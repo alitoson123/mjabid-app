@@ -13,7 +13,7 @@
 .mjEntryOffer button:active{filter:brightness(.92)}
 @media(max-width:350px){.mjEntryOfferPanel{padding:26px 18px 20px}.mjEntryOffer h2{font-size:20px}.mjEntryOffer .mjEntryOfferSubscribe,.mjEntryOffer .mjEntryOfferWatch{font-size:14px}}
 .mjEntryAdBadge{box-sizing:border-box;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:18px;max-width:104px;padding:2px 8px;border:1px solid #dac18755;border-radius:8px;background:#0c281db8;color:#f6dfaa;font:700 10px/1.4 var(--fb)!important;white-space:nowrap;pointer-events:none;flex:none;direction:rtl;letter-spacing:0}
-.mjEntryAdBadge[hidden]{display:none!important}
+.mjEntryAdBadge[hidden],.mjEntryOffer[hidden]{display:none!important}
 .mjEntryAdBadge[data-state="free"]{min-width:39px;border-color:transparent;background:transparent;padding-inline:4px}
 .mjEntryAdDot{display:block;box-sizing:border-box;width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#b5ad9240;border:1px solid #d7c39477;box-shadow:none}
 .mjEntryAdDot.available{background:linear-gradient(145deg,#ffe7a7,#d6a646);border-color:#ffe9aa;box-shadow:0 0 7px #f9d77d40}

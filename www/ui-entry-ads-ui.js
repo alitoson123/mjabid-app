@@ -5,10 +5,12 @@
  const selectors='#hOnl,#hSessions,#hTournament,#majabeedCup [data-mc="start"],#majabeedCup [data-mc="join"],#blHomeMenu [data-bl="competitive"],#blHomeMenu [data-bl="sessions"],#blHomeMenu [data-bl="createDialog"],#blModal [data-bl="create"]';
  const plusBadgeSelectors='#hOnl,#blHomeMenu [data-bl="competitive"]';
  const account=()=>typeof FB!=='undefined'?FB.user?.uid||null:null;
- let gate=null,queued=false,serial=0;
+ let gate=null,queued=false,serial=0,lastAdCancelled=false;
  function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;refresh();});}
  function chooseEntry({isCurrent}){
   if(document.hidden||!isCurrent())return Promise.resolve('cancel');
+  // This explicit offer can attach to an existing load without presenting it.
+  root.showInterstitialAd?.preload?.();
   return new Promise(resolve=>{
    const previous=document.activeElement,host=document.getElementById('frame'),wasInert=host?.inert;
    const overlay=document.createElement('section');overlay.className='mjEntryOffer';overlay.id='mjEntryOffer';
@@ -17,12 +19,20 @@
    document.body.append(overlay);if(host)host.inert=true;
    let done=false,timer;
    const valid=()=>!document.hidden&&isCurrent();
+   overlay.majabeedAdIsCurrent=()=>!done&&valid();
    function finish(choice){
     if(done)return;done=true;
     if(!valid())choice='cancel';
     clearInterval(timer);document.removeEventListener('visibilitychange',visibility);document.removeEventListener('pause',cancel);
     root.removeEventListener('pagehide',cancel);root.removeEventListener('popstate',cancel);root.removeEventListener('keydown',keyboard,true);
-    overlay.remove();if(host)host.inert=wasInert;
+    if(choice==='watch'){
+     // Hand off the current explicit intent to the loading dialog in the same
+     // turn. A native init callback between these two dialogs must still see it.
+     overlay.majabeedAdIsCurrent=valid;
+     overlay.querySelectorAll('button').forEach(button=>{button.disabled=true;});
+     setTimeout(()=>overlay.remove(),0);
+    }else overlay.remove();
+    if(host)host.inert=wasInert;
     if(choice!=='store'&&previous?.isConnected&&!document.hidden)previous.focus?.({preventScroll:true});
     resolve(choice);
    }
@@ -46,6 +56,31 @@
    overlay.querySelector('.mjEntryOfferSubscribe').focus({preventScroll:true});
   });
  }
+ async function showEntryAd(options){
+  lastAdCancelled=false;
+  document.getElementById('mjEntryOffer')?.remove();
+  let cancelled=false;
+  const current=()=>!cancelled&&!document.hidden&&options.isCurrent();
+  if(!current())return false;
+  const overlay=document.createElement('section'),previous=document.activeElement;
+  overlay.className='mjEntryOffer';overlay.id='mjEntryLoading';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','mjEntryLoadingTitle');
+  overlay.innerHTML='<div class="mjEntryOfferPanel" dir="rtl"><h2 id="mjEntryLoadingTitle">جارٍ تجهيز الإعلان…</h2><p role="status" aria-live="polite">سيظهر الإعلان عند اكتمال تحميله؛ لا تحتاج إلى تكرار الضغط.</p><button type="button" class="mjEntryOfferWatch">إلغاء</button></div>';
+  const host=document.getElementById('frame'),wasInert=host?.inert;
+  overlay.majabeedAdIsCurrent=current;
+  document.body.append(overlay);if(host)host.inert=true;
+  function presenting(){return root.MajabeedAdSafety?.presenting===true;}
+  function cancel(){if(presenting())return;cancelled=true;lastAdCancelled=true;root.showInterstitialAd?.cancelPending?.();}
+  function visibility(){if(document.hidden)cancel();}
+  const button=overlay.querySelector('button');button.onclick=cancel;
+  function keyboard(event){if(presenting())return;if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();cancel();}else if(event.key==='Tab'){event.preventDefault();button.focus();}}
+  root.addEventListener('keydown',keyboard,true);
+  root.addEventListener('popstate',cancel);root.addEventListener('pagehide',cancel);
+  document.addEventListener('pause',cancel);document.addEventListener('visibilitychange',visibility);
+  const paint=()=>{const state=root.MajabeedAds?.getState('interstitial');overlay.hidden=state?.status==='presenting';};
+  const unsubscribe=root.MajabeedAds?.subscribe(paint);paint();button.focus({preventScroll:true});
+  try{return !!await root.showInterstitialAd?.({...options,isCurrent:current});}
+  finally{unsubscribe?.();root.removeEventListener('keydown',keyboard,true);root.removeEventListener('popstate',cancel);root.removeEventListener('pagehide',cancel);document.removeEventListener('pause',cancel);document.removeEventListener('visibilitychange',visibility);overlay.remove();if(host)host.inert=wasInert;if(previous?.isConnected&&!document.hidden)previous.focus?.({preventScroll:true});}
+ }
  gate=root.MajabeedEntryAds.create({
   getUser:account,
   isNative:()=>!!root.Capacitor?.isNativePlatform?.(),
@@ -53,8 +88,8 @@
   exempt:()=>!!root.VipClient?.active?.(),
   chooseEntry,
   openStore:()=>{goHome();openShop('gold');},
-   showAd:options=>root.showInterstitialAd?.(options),
-  onAdUnavailable:()=>{if(typeof toast2==='function')toast2('تعذّر عرض الإعلان. لم يتم بدء اللعب؛ حاول مرة أخرى.');},
+  showAd:showEntryAd,
+  onAdUnavailable:()=>{if(!lastAdCancelled&&typeof toast2==='function')toast2('تعذّر عرض الإعلان. لم يتم بدء اللعب؛ حاول مرة أخرى.');},
   storage:()=>root.localStorage,
   onChange:schedule
  });

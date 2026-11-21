@@ -2,7 +2,7 @@
 'use strict';
 // Local native patch only. No npm, CocoaPods, Xcode, network, signing or credential access.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const VERSION='2.2.52',BUNDLE_ID='com.mjabid.play';
+const VERSION='2.2.55',BUNDLE_ID='com.mjabid.play';
 const FILES={pod:'ios/App/Podfile',plist:'ios/App/App/Info.plist',story:'ios/App/App/Base.lproj/Main.storyboard',project:'ios/App/App.xcodeproj/project.pbxproj'};
 const PAYLOAD_HASHES={'FriendlyVoicePlugin.swift':'fa9183bdfc5f143a04d42e9129fd8ae5153bee1baf709d85f1d48ea2b2750573','FriendlyVoiceViewController.swift':'8597ce9ae37bf2b35648c017283c3b5625146403a556add4779ff097d60e9df9','ScreenAwakePlugin.swift':'0d1426687461b4674715dc4220ddfbf858029fd06fb3af6fda25926801a4f0ce'};
 const PRE_AWAKE_CONTROLLER_HASH='3ff28f0df0ee7f0a98c81016a63613f2cccac6ee96cae62517c72b29169432ff';
@@ -44,11 +44,11 @@ function patchProject(text,requestedBuild){
  for(const config of configurations){need(value(config,'isa')==='XCBuildConfiguration','Invalid App configuration.');const s=get(config,'buildSettings');
   need(value(s,'PRODUCT_BUNDLE_IDENTIFIER')===BUNDLE_ID,'This patch is only for com.mjabid.play.');need(value(s,'INFOPLIST_FILE')==='App/Info.plist','Custom Info.plist location needs manual review.');
   need(!get(s,'PRODUCT_MODULE_NAME')||value(s,'PRODUCT_MODULE_NAME')==='App','Custom Swift module needs manual review.');
-  const ver=value(s,'MARKETING_VERSION'),build=value(s,'CURRENT_PROJECT_VERSION');need(/^2\.2\.(?:3[3-9]|4[0-9]|5[0-2])$/.test(ver||''),'Native version must be 2.2.33 through 2.2.52.');
+  const ver=value(s,'MARKETING_VERSION'),build=value(s,'CURRENT_PROJECT_VERSION');need(/^2\.2\.(?:3[3-9]|4[0-9]|5[0-5])$/.test(ver||''),'Native version must be 2.2.33 through 2.2.55.');
   need(/^[1-9][0-9]*$/.test(build||'')&&Number.isSafeInteger(Number(build)),'App build number must be a positive integer.');versions.push(ver);builds.push(Number(build));
  }
  need(new Set(versions).size===1&&new Set(builds).size===1,'App configurations have inconsistent versions or builds.');
- const upgrading=versions[0]!==VERSION,minBuild=Math.max(47,builds[0]+(upgrading?1:0)),build=requestedBuild===undefined?minBuild:requestedBuild;
+ const upgrading=versions[0]!==VERSION,minBuild=Math.max(50,builds[0]+(upgrading?1:0)),build=requestedBuild===undefined?minBuild:requestedBuild;
  need(Number.isSafeInteger(build)&&build>=minBuild,'Build must be at least '+minBuild+'; existing builds cannot be lowered or reused for a version upgrade.');
  for(const config of configurations){const s=get(config,'buildSettings');for(const [key,newValue]of [['CURRENT_PROJECT_VERSION',String(build)],['MARKETING_VERSION',VERSION]]){const n=get(s,key);if(n.value!==newValue)changes.push({start:n.start,end:n.end,text:newValue});}}
  const sourceIds=array(get(target,'buildPhases')).filter(id=>value(get(objects,id),'isa')==='PBXSourcesBuildPhase'),source=get(objects,one(sourceIds,'App Sources phase'));
@@ -116,7 +116,7 @@ function safePath(root,relative,allowMissing=false){
 }
 function verifyWeb(target){
  const checks=[],read=relative=>{const bytes=fs.readFileSync(safePath(target,relative));checks.push({root:target,relative,digest:hash(bytes)});return bytes.toString('utf8');};
- const core=read('www/game-core.js'),versions=[...core.matchAll(/\bconst\s+APP_VERSION\s*=\s*(['"])([^'"]+)\1\s*;/g)];need(versions.length===1&&versions[0][2]===VERSION,'Merge the 2.2.52 www update before applying the native patch.');
+ const core=read('www/game-core.js'),versions=[...core.matchAll(/\bconst\s+APP_VERSION\s*=\s*(['"])([^'"]+)\1\s*;/g)];need(versions.length===1&&versions[0][2]===VERSION,'Merge the 2.2.55 www update before applying the native patch.');
  const index=read('www/index.html'),scripts=[...index.matchAll(/<script\b[^>]*\bsrc\s*=\s*(['"])([^'"]+)\1[^>]*>/gi)].map(m=>m[2].replace(/^\.\//,'').split('?')[0]);
  need(scripts.includes('ui-friendly-voice-config.js')&&scripts.includes('ui-friendly-voice.js')&&scripts.indexOf('ui-friendly-voice-config.js')<scripts.indexOf('ui-friendly-voice.js'),'The merged web page is missing the voice scripts or their load order.');
  need(scripts.includes('ui-screen-awake.js'),'The merged web page is missing the screen-awake script.');read('www/ui-screen-awake.js');
@@ -166,6 +166,6 @@ function applyInstall(options={}){
   throw Error('Installation stopped; original native files were preserved/restored. '+error.message+(backup?' Backup: '+backup:''));
  }finally{for(const temp of temps)if(fs.existsSync(temp))fs.unlinkSync(temp);if(!keepLock&&fs.existsSync(lock))fs.unlinkSync(lock);}
 }
-function parseArgs(args){let targetDir,build,check=false;for(let i=0;i<args.length;i++){if(args[i]==='--check'){need(!check,'Repeated --check.');check=true;}else if(args[i]==='--build'){need(build===undefined&&/^[1-9][0-9]*$/.test(args[i+1]||''),'Use --build followed by an integer.');build=Number(args[++i]);need(Number.isSafeInteger(build)&&build>=47,'Build must be 47 or higher.');}else{need(!args[i].startsWith('--')&&targetDir===undefined,'Usage: node APPLY_IOS_VOICE_2_2_52.cjs [project-root] [--build NUMBER] [--check]');targetDir=args[i];}}return {targetDir,build,check};}
+function parseArgs(args){let targetDir,build,check=false;for(let i=0;i<args.length;i++){if(args[i]==='--check'){need(!check,'Repeated --check.');check=true;}else if(args[i]==='--build'){need(build===undefined&&/^[1-9][0-9]*$/.test(args[i+1]||''),'Use --build followed by an integer.');build=Number(args[++i]);need(Number.isSafeInteger(build)&&build>=50,'Build must be 50 or higher.');}else{need(!args[i].startsWith('--')&&targetDir===undefined,'Usage: node APPLY_IOS_VOICE_2_2_55.cjs [project-root] [--build NUMBER] [--check]');targetDir=args[i];}}return {targetDir,build,check};}
 module.exports={VERSION,FILES,PAYLOAD_HASHES,parsePbx,planInstall,applyInstall,parseArgs};
 if(require.main===module){try{const result=applyInstall(parseArgs(process.argv.slice(2)));console.log(JSON.stringify(result,null,2));console.log(result.check?'Native preflight passed. No files changed.':result.alreadyInstalled?'Native voice and screen-awake integration is already installed. No files changed.':'Native patch complete. Signing, Firebase, entitlements and custom settings were preserved. Run the normal CocoaPods/Xcode steps on the Mac.');}catch(error){console.error('IOS_VOICE_PATCH_STOPPED: '+error.message);process.exitCode=1;}}

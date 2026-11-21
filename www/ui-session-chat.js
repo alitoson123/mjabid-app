@@ -4,8 +4,10 @@
  const MESSAGE='الشات مغلق في هذه الجلسة';
  const records={majabeed:null,baloot:null};
  const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/></svg>';
+ function competitive(state){return state?.active===true&&!!(state.cup||state.lobby?.tier?.fee>0||state.view?.isFriendly===false&&state.view?.isFriendlySession!==true);}
+ function allowsReactions(game,state){return game==='majabeed'&&competitive(state)||allows(game,state);}
  function allows(game,state){
-  if(game==='majabeed'&&state?.active===true&&state?.cup)return false;
+  if(game==='majabeed'&&competitive(state))return false;
   if(game==='majabeed'&&state?.active!==true)return true;
   return state?.friendlyChatEnabled!==false&&state?.lobby?.friendlyChatEnabled!==false&&state?.view?.friendlyChatEnabled!==false;
  }
@@ -22,6 +24,11 @@
  }
  function maySendMajabeed(){
   const enabled=allows('majabeed',typeof ONL!=='undefined'?ONL:null);
+  if(!enabled&&typeof oToast==='function')oToast(MESSAGE);
+  return enabled;
+ }
+ function mayReactMajabeed(){
+  const enabled=allowsReactions('majabeed',typeof ONL!=='undefined'?ONL:null);
   if(!enabled&&typeof oToast==='function')oToast(MESSAGE);
   return enabled;
  }
@@ -65,18 +72,19 @@
  }
  function paintMajabeed(state){
   const closed=!allows('majabeed',state),panel=document.getElementById('oChatPanel');
-  const cup=state?.active===true&&!!state?.cup,table=document.getElementById('onl');
+  const cup=competitive(state),reactions=allowsReactions('majabeed',state),table=document.getElementById('onl');
   // The Cup has no chat, including retained panels from a previous friendly room.
   if(table)table.dataset.cupChatDisabled=String(cup);
-  if(cup){panel?.classList.add('hidden');document.getElementById('oChatBubble')?.classList.add('hidden');document.body.classList.remove('uiOnlineChatOpen');table?.classList.remove('uiChatOpen');}
+  if(cup){panel?.classList.add('hidden');if(!document.getElementById('oChatBubble')?.classList.contains('reactBubble'))document.getElementById('oChatBubble')?.classList.add('hidden');document.body.classList.remove('uiOnlineChatOpen');table?.classList.remove('uiChatOpen');}
   if(panel){
    let note=panel.querySelector('.uiRoomChatClosed');
    if(!note){note=document.createElement('p');note.className='uiRoomChatClosed';note.setAttribute('role','status');note.textContent=MESSAGE;panel.prepend(note);}note.hidden=!closed;
    panel.querySelectorAll('#oChatInput,#oChatSendBtn,#oChatQuickTab button').forEach(el=>{el.disabled=closed;});
   }
   const chat=document.getElementById('oChatBtn');if(chat){chat.dataset.chatClosed=String(closed);chat.setAttribute('aria-label',closed?'الشات مغلق؛ عرض سجل المحادثة':'شات الجلسة');}
-  const react=document.getElementById('oReactBtn');if(react){react.disabled=closed;react.title=closed?MESSAGE:'التعبيرات';}
-  if(closed){document.getElementById('reactBackdrop')?.remove();document.querySelectorAll('#onl .oppBubble,#oChatBubble').forEach(el=>{clearTimeout(el._t);el.classList.add('hidden');});}
+  const react=document.getElementById('oReactBtn');if(react){react.disabled=!reactions;react.title=reactions?'التعبيرات':MESSAGE;}
+  if(!reactions)document.getElementById('reactBackdrop')?.remove();
+  if(closed)document.querySelectorAll('#onl .oppBubble,#oChatBubble').forEach(el=>{if(reactions&&el.classList.contains('reactBubble'))return;clearTimeout(el._t);el.classList.add('hidden');});
  }
  function syncMajabeed(state){sync('majabeed',state,m=>typeof oSend==='function'?oSend(m):false);paintMajabeed(state);}
  function syncSakka(state,send){
@@ -84,7 +92,7 @@
   const closed=!allows('baloot',state);
   document.querySelectorAll('#blGame [data-bl="chat"]').forEach(el=>{el.dataset.chatClosed=String(closed);el.setAttribute('aria-label',closed?'الشات مغلق؛ عرض سجل المحادثة':'شات الجلسة');});
  }
- root.MajabeedSessionChat=Object.freeze({MESSAGE,allows,describe,maySendMajabeed,syncMajabeed,syncSakka});
+ root.MajabeedSessionChat=Object.freeze({MESSAGE,allows,allowsReactions,describe,maySendMajabeed,mayReactMajabeed,syncMajabeed,syncSakka});
  // Six-player lobby has its own renderer and participates in the same policy.
  if(typeof renderLobbySix==='function'){const old=renderLobbySix;renderLobbySix=function(){const result=old.apply(this,arguments);syncMajabeed(ONL);return result;};}
 })(window);

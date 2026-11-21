@@ -37,7 +37,7 @@ const $=s=>document.querySelector(s);
 // ⚠️ الصق مفاتيح مشروعك هنا (من إعدادات Firebase → تطبيق الويب).
 // هذه المفاتيح آمنة للنشر في كود الواجهة (مصمّمة لذلك).
 // رقم إصدار التطبيق — يُحدَّث يدويًا مع كل نسخة تُرفع للمتاجر (مو نفس رقم كاش الـSW)
-const APP_VERSION='3.0.2'; // V429: explicit Majabeed voice creation pricing with recovered match connections.
+const APP_VERSION='3.0.3'; // V432: confirmed competitive exit and simplified ranked search.
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCZZrU2tip4efYEfYhUi9F_DNfuRZ22adU",
   authDomain: "jops-e508d.firebaseapp.com",
@@ -1697,6 +1697,7 @@ function show(id,overlay){
   if(typeof uiNavRoute==='function')uiNavRoute(id,overlay);
   window.MajabeedScreenAwake?.sync();
   quickScreen(id,overlay); // QUICK-MATCH — فتح/غلق مراقبة العدد عند التنقل فقط
+  if(id==='home'||id==='shop'||id==='rewardScr')window.MajabeedAds?.preload();
   if(typeof lgAutoWake==='function')lgAutoWake(); // v331: navigation explicitly wakes/stops home admission.
 }
 let toastT;
@@ -2719,7 +2720,8 @@ function oToast(txt){
   clearTimeout(oToast._t);oToast._t=setTimeout(()=>el.classList.remove('show'),2400);
 }
 function oSend(obj){
-  if(['chat','react'].includes(obj.type)&&window.MajabeedSessionChat?.maySendMajabeed()===false)return false;
+  if(obj.type==='chat'&&window.MajabeedSessionChat?.maySendMajabeed()===false)return false;
+  if(obj.type==='react'&&window.MajabeedSessionChat?.mayReactMajabeed()===false)return false;
   if(window.UISessionReturn?.blocked('majabeed')&&!['sessionAway','sessionReturn','leave','sync','ping','connectionAck'].includes(obj.type))return;
   if(ONL.stateReady===false&&ONL.status!==null&&!['leave','sessionAway'].includes(obj.type)){ONL.queue.push(obj);return;}
   if(ONL.transport==='poll'){ oPost(obj); return; }
@@ -2793,6 +2795,9 @@ function adRewardRemainingMs(){
   return lastTime>0?Math.max(0,Math.min(AD_REWARD_COOLDOWN_MS,AD_REWARD_COOLDOWN_MS-(Date.now()-lastTime))):0;
 }
 function updateAdRewardDisplay(){
+  const ad=window.MajabeedAds?.getState('rewarded');
+  const ready=ad?.ready===true,showing=ad?.status==='presenting';
+  const availability=ready?'الإعلان جاهز':ad?.loading?'جارٍ تجهيز الإعلان…':'بانتظار توفر إعلان';
   const remaining=adRewardRemainingMs(),seconds=Math.ceil(remaining/1000);
   const countdown=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   for(const id of ['adRewardBtn','rwAd']){
@@ -2801,10 +2806,10 @@ function updateAdRewardDisplay(){
     button.setAttribute('aria-busy',String(_adRewardBusy));
   }
   for(const id of ['adRewardBtnTxt','rwAdSub']){
-    const el=document.getElementById(id);if(el)el.textContent=_adRewardBusy?'جاري تحميل الإعلان…':'شاهد إعلاناً واكسب '+AD_REWARD_GOLD+' ذهب';
+    const el=document.getElementById(id);if(el)el.textContent=_adRewardBusy?(showing?'الإعلان قيد العرض':'جارٍ تجهيز الإعلان…'):'شاهد إعلاناً واكسب '+AD_REWARD_GOLD+' ذهب';
   }
   for(const id of ['adRewardStatus','rwAdStatus']){
-    const el=document.getElementById(id);if(el)el.textContent=_adRewardBusy?'انتظر قليلاً':remaining>0?'إعادة المشاهدة بعد':'اكسب ذهب الآن';
+    const el=document.getElementById(id);if(el)el.textContent=_adRewardBusy?'انتظر قليلاً':remaining>0?'إعادة المشاهدة بعد':availability;
   }
   for(const id of ['adRewardCountdown','rwAdCountdown']){
     const el=document.getElementById(id);if(!el)continue;
@@ -2813,9 +2818,9 @@ function updateAdRewardDisplay(){
     el.setAttribute('aria-label','إعادة مشاهدة الإعلان بعد '+Math.floor(seconds/60)+' دقيقة و'+seconds%60+' ثانية');
   }
   const homeClock=document.getElementById('hAdCountdown');
-  if(homeClock)homeClock.textContent=_adRewardBusy?'جارٍ العرض':remaining>0?countdown:'جاهز';
+  if(homeClock)homeClock.textContent=_adRewardBusy?(showing?'جارٍ العرض':'جارٍ التجهيز'):remaining>0?countdown:ready?'جاهز':'تجهيز الإعلان';
   const gift=document.getElementById('hDaily');
-  if(gift)gift.setAttribute('aria-label',remaining>0?'الهدايا؛ إعلان المكافأة بعد '+Math.floor(seconds/60)+' دقيقة و'+seconds%60+' ثانية':'الهدايا؛ إعلان المكافأة جاهز');
+  if(gift)gift.setAttribute('aria-label',remaining>0?'الهدايا؛ إعلان المكافأة بعد '+Math.floor(seconds/60)+' دقيقة و'+seconds%60+' ثانية':'الهدايا؛ '+availability);
   const badge=document.getElementById('hDailyBadge');
   if(badge)badge.classList.toggle('hidden',!(checkDaily().due||remaining<=0));
   if(remaining<=0&&!_adRewardBusy){clearInterval(_adRewardTimer);_adRewardTimer=null;}
@@ -2823,8 +2828,17 @@ function updateAdRewardDisplay(){
 function renderAdRewardBtn(){
   clearInterval(_adRewardTimer);_adRewardTimer=null;
   updateAdRewardDisplay();
+  window.MajabeedAds?.preload();
   if(adRewardRemainingMs()>0||_adRewardBusy)_adRewardTimer=setInterval(updateAdRewardDisplay,1000);
 }
+// Load in advance only on idle menu screens; showing still needs a current user intent.
+window.uiAdsCanPreload=function(){
+  const visible=id=>{const el=document.getElementById(id);return !!el&&!el.hidden&&!el.classList.contains('hidden');};
+  const b=window.MajabeedBaloot?.state;
+  return !document.hidden&&!ONL.active&&!MATCH.on&&!QUICK_SEARCH.wanted&&!b?.room&&!b?.queue&&!b?.loading&&!UI_FRIENDLY_ENTRY.room&&
+    !document.documentElement.classList.contains('mjRankedLocked')&&!document.documentElement.classList.contains('mcPageLocked')&&
+    !visible('sessionsModal')&&!visible('blModal')&&(visible('home')||visible('shop'));
+};
 function uiRewardAdCanPresent(user,origin){
   const visible=id=>{const el=document.getElementById(id);return !!el&&!el.hidden&&!el.classList.contains('hidden');};
   const b=window.MajabeedBaloot?.state;
@@ -2861,6 +2875,7 @@ async function watchAdForGold(){
 $('#adRewardBtn').onclick=watchAdForGold;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderAdRewardBtn();else{clearInterval(_adRewardTimer);_adRewardTimer=null;}});
 window.addEventListener('pageshow',renderAdRewardBtn);
+window.addEventListener('majabeed-ads-ready',()=>window.MajabeedAds?.subscribe(updateAdRewardDisplay));
 window.addEventListener('storage',event=>{if(event.key==='wb-lastAdRewardTime')renderAdRewardBtn();});
 // حين ننشر على Cloudflare، الخادم منفصل عن الواجهة دائماً (نطاق مختلف)، فلا onSrvHost.
 // إن كانت الواجهة على نفس نطاق الـWorker (نادر) نكتشفه؛ وإلا نتصل بالعنوان المطلق.
@@ -3096,12 +3111,19 @@ function uiOnlineLeaveMessage(){
   const admission=uiSpectatorAdmissionContext(),matchId=admission?.matchId||ONL.friendlyMatchId,participationId=admission?.participationId||ONL.friendlyParticipationId;
   return {type:'leave',...(ONL.competitiveMatchId?{competitiveMatchId:ONL.competitiveMatchId}:{}),...(matchId?{friendlyMatchId:matchId,friendlyParticipationId:participationId}:{})};
 }
+// Capture the departing room/account before local cleanup invalidates the transport.
+function uiOnlineLeaveFallback(message){
+  if(!ONL.active||ONL.transport!=='poll'&&ONL.ws?.readyState===1||!FB.user)return;
+  const user=FB.user,url=oBase()+'?send=1&pid='+encodeURIComponent(ONL.pid)+(ONL.room?.startsWith('f6-')?'&tableProtocol=385':'')+oWatchQuery();
+  return uiBoundedIdToken(user,false,4000).then(idToken=>fetch(url,{method:'POST',headers:{authorization:'Bearer '+idToken,'content-type':'application/json'},body:JSON.stringify({...message,idToken}),keepalive:true})).catch(()=>{});
+}
 function leaveOnline(){
 window.MajabeedFriendlyVoice?.disconnect('majabeed');
   window.UISessionReturn?.reset('majabeed');
   uiRememberRoom(ONL.room,'dismissed');
   uiFriendlyEntryCancel();
   const leaveMessage=uiOnlineLeaveMessage();
+  const rankedExit=window.MajabeedRanked?.beginExit?.(leaveMessage)===true;
   uiHomeWalletTrackLeave();
   uiSessionStartReset();
   if(typeof uiCancelResultPreparation==='function')uiCancelResultPreparation();
@@ -3110,15 +3132,14 @@ window.MajabeedFriendlyVoice?.disconnect('majabeed');
   $('#quitConfirm').classList.add('hidden');
   $('#specNotice').classList.add('hidden');
   ONL._specNoticeKey=null;ONL._specDismissedKey=null;
-  if(ONL.active&&ONL.transport==='poll'){
-    const leaveUrl=oBase()+'?send=1&pid='+encodeURIComponent(ONL.pid),headers=oMatchHeaders();
-    Promise.resolve(headers).then(value=>fetch(leaveUrl,{method:'POST',headers:value,body:JSON.stringify(leaveMessage),keepalive:true})).catch(()=>{});
-  }
+  if(!rankedExit)uiOnlineLeaveFallback(leaveMessage);
   ONL.active=false;
   if(ONL.iv){clearInterval(ONL.iv);ONL.iv=null}
   if(ONL.ws){try{if(ONL.ws.readyState===1)ONL.ws.send(JSON.stringify(leaveMessage));}catch(e){} try{ONL.ws.onclose=null;ONL.ws.close()}catch(e){}} // NEW CODE — أضفنا إرسال leave قبل الإغلاق: يفعّل عقوبة السيرفر الفورية بدل انتظار مهلة الحضور
   oDisconnectTransport();
   ONL.assignmentPid=null;ONL.cup=null;ONL.paymentPending=false;ONL.friendlyJoinIntent=null;ONL.view=null;ONL.status=null;ONL.transport='ws';
+  ONL.room=null;ONL.you=null;ONL.queue=[];ONL.sessionMatch=null;ONL.sessionToken=null;
+  MATCH.on=false;QUICK_SEARCH.wanted=false;QUICK_SEARCH.tier=null;QUICK_SEARCH.assigned=false;QUICK_SEARCH.botAssigned=false;quickClose();
   if(typeof uiSyncOnlineAudience==='function')uiSyncOnlineAudience();
   if(typeof uiPlayerPanelsRoom==='function')uiPlayerPanelsRoom('');
   if(ONL.hbIv){clearInterval(ONL.hbIv);ONL.hbIv=null} // NEW CODE — إيقاف النبضة عند مغادرة الطاولة فعلياً
@@ -3345,7 +3366,7 @@ function expressionArt(r){
 }
 function openReactionsPanel(){
   if(!uiOnlineCanPlay())return;
-  if(window.MajabeedSessionChat?.maySendMajabeed()===false)return;
+  if(window.MajabeedSessionChat?.mayReactMajabeed()===false)return;
   if(document.getElementById('reactBackdrop'))return;
   const sc=$('#onl');
   const wrap=document.createElement('div');wrap.id='reactBackdrop';
@@ -3384,7 +3405,7 @@ function openReactionsPanel(){
 }
 function sendReaction(reactId,targetPid){
   if(!uiOnlineCanPlay())return;
-  if(window.MajabeedSessionChat?.maySendMajabeed()===false)return;
+  if(window.MajabeedSessionChat?.mayReactMajabeed()===false)return;
   if(!ONL.view||!ONL.view.seats.includes(targetPid)||targetPid===ONL.you)return;
   if(!EXPRESSIONS.some(r=>r.id===reactId))return;
   if(!(ONL.active&&ONL.ws&&ONL.ws.readyState===1)){oToast('التعبيرات متاحة أثناء الاتصال بالطاولة');return;}
@@ -3393,7 +3414,7 @@ function sendReaction(reactId,targetPid){
 // استقبال تفاعل — بنفس منطق استقبال الدردشة بالضبط، لكن نعرضه حتى لصاحبه (بانتظار تأكيد السيرفر الفعلي،
 // بعكس الدردشة المجانية اللي تنعرض محلياً فوراً بلا انتظار — هنا فيه تكلفة ذهب حقيقية، فالعرض دليل النجاح)
 function oReceiveReact(msg){
-  if(window.MajabeedSessionChat?.allows('majabeed',ONL)===false)return;
+  if(window.MajabeedSessionChat?.allowsReactions('majabeed',ONL)===false)return;
   const r=EXPRESSIONS.find(x=>x.id===msg.reactId)||REACTIONS.find(x=>x.id===msg.reactId); if(!r)return;
   const v=ONL.view; if(!v)return;
   if(msg.targetPid&&Number.isInteger(r.sprite)){receiveTargetExpression(msg,r);return;}
@@ -4009,7 +4030,8 @@ function uiSessionStartReset(){
 }
 function uiFriendlyLobbyFeeText(lb,policy){
   const paid=lb?.creationFee?.paid===true;
-  return '<b>رسوم الجلسة مرة واحدة</b><br>المنشئ <bdi>'+toH(policy.creatorFee)+'</bdi> ذهب وتشمل مقعده'+(paid?' · رسوم الإنشاء مدفوعة':'')+'<br>دخول كل لاعب آخر <bdi>'+toH(policy.entryFee)+'</bdi> ذهب عند أول مشاركة، مع إعفاء مشتركي VIP المؤهلين.<br><small>'+(paid?'':'تُخصم رسوم الإنشاء عند بدء الجلسة. ')+'لكل فائز <bdi>'+toH(policy.winGold)+'</bdi> ذهب في كل جولة · بلا نقاط تنافسية</small>';
+  const item=(label,value)=>'<span><small>'+label+'</small><strong><bdi>'+toH(value)+'</bdi> <em>ذهب</em></strong></span>';
+  return '<details class="uiLobbyFeeDetails"><summary aria-label="تفاصيل رسوم الجلسة"><span class="uiLobbyFeeGrid">'+item(paid?'الإنشاء · مدفوع':'الإنشاء',policy.creatorFee)+item('دخول اللاعب',policy.entryFee)+item('لكل فائز',policy.winGold)+'</span><span class="uiLobbyFeeMore" aria-hidden="true">ⓘ</span></summary><div class="uiLobbyFeeInfo"><b>رسوم الجلسة مرة واحدة</b><p>المنشئ <bdi>'+toH(policy.creatorFee)+'</bdi> ذهب وتشمل مقعده'+(paid?' · رسوم الإنشاء مدفوعة':'')+'. دخول كل لاعب آخر <bdi>'+toH(policy.entryFee)+'</bdi> ذهب عند أول مشاركة، لجميع اللاعبين.</p><p>'+(paid?'':'تُخصم رسوم الإنشاء عند بدء الجلسة. ')+'لكل فائز <bdi>'+toH(policy.winGold)+'</bdi> ذهب في كل جولة · بلا نقاط تنافسية</p></div></details>';
 }
 function uiSessionFeeModel(lb){
   if(!ONL.room||ONL.room.startsWith('pub-')||ONL.cup||ONL.league||ONL.tournament||lb?.tier?.fee)return null;
@@ -4122,7 +4144,7 @@ function renderLobby(){
   const friendlyPolicy=!ONL.cup&&!ONL.league&&!ONL.tournament&&!lb.tier?.fee&&uiFriendlyEconomy(lb.friendlyEconomy||ONL.friendlyEconomy);
   if(friendlyPolicy){
     if(!economy){economy=document.createElement('div');economy.id='uiFriendlyLobbyEconomy';economy.style.cssText='padding:12px 14px;margin:10px 0;border:1px solid #d5ba7455;border-radius:16px;background:#082c24;color:#f7e7ba;font-size:12px;line-height:1.9;text-align:center';const start=document.getElementById('lobbyStart');start.parentNode.insertBefore(economy,start);}
-    economy.innerHTML=uiFriendlyLobbyFeeText(lb,friendlyPolicy);economy.hidden=false;
+    const feeHTML=uiFriendlyLobbyFeeText(lb,friendlyPolicy);if(economy._uiFeeMarkup!==feeHTML){economy.innerHTML=feeHTML;economy._uiFeeMarkup=feeHTML;}economy.hidden=false;
   }else if(economy)economy.hidden=true;
   // أزرار الوضع
   for(const b of document.querySelectorAll('#lobbyMode .lmBtn')){
@@ -4347,7 +4369,8 @@ function oTick(){
 $('#onlBtn').onclick=enterOnline;
 function showQuitConfirm(){
   const isTiered=!!G_TIER;
-  $('#quitWarnTxt').innerHTML=isTiered
+  const rankedMode=window.MajabeedRanked?.returnMode();
+  $('#quitWarnTxt').innerHTML=rankedMode==='ranked'?'يُحتسب الانسحاب خسارة، ويكمل الكمبيوتر مكانك. يمكنك بدء بحث جديد بعد تأكيد النتيجة.':isTiered
     ?'لو خرجت الحين، البوت يكمّل مكانك، وتُحتسب مثل الخسارة — <b style="color:#ff8a70">−30 نقطة تنافسية</b>'
     :'لو خرجت الحين، البوت يكمّل مكانك لبقية هذي الجولة';
   $('#quitRankCard').style.display=isTiered?'':'none';
@@ -5155,7 +5178,7 @@ function showDailyReward(){
 
 function goHome(){ window.MajabeedFriendlyVoice?.disconnect(); clearInterval(LB_COUNTDOWN_TIMER); refreshHome(); show('home'); mountNav('home','home'); try{inbListen()}catch(e){} try{updateDmBadge()}catch(e){} }
 function toast2(t){ try{toast(t)}catch(e){alert(t)} }
-$('#hRules').onclick=()=>{SFX.tick();$('#rules').classList.remove('hidden')};
+$('#hRules').onclick=()=>{SFX.tick();if(window.MajabeedTutorial)return window.MajabeedTutorial.open();$('#rules').classList.remove('hidden')};
 $('#rulesX').onclick=$('#rulesOk').onclick=()=>$('#rules').classList.add('hidden');
 // REMOVED — $('#hSession') (جلسة كاملة) حُذف مع كامل عائلة session بالعميل
 $('#tiersBack').onclick=()=>goHome();
@@ -5178,13 +5201,7 @@ function quickEntryAllowed(tier){
   return !!admission&&admission.uid===FB.user?.uid&&admission.tier===tier&&admission.mode==='team'&&admission.generation===TIER_ENTRY.generation;
 }
 function quickCounts(){
-  if(!QUICK_SEARCH)return;
-  const counts=QUICK_SEARCH.counts,total=counts?Object.values(counts).reduce((a,b)=>a+b,0):null;
-  const totalEl=document.getElementById('uiQuickTotal');
-  if(totalEl)totalEl.textContent=total===null?'العدد غير متاح':toH(total)+' يبحثون الآن';
-  document.querySelectorAll('[data-quick-tier]').forEach(el=>{
-    el.textContent=counts?toH(counts[el.dataset.quickTier]||0)+' يبحثون الآن':'تعذّر تحديث العدد';
-  });
+  document.querySelectorAll('#uiQuickTotal,[data-quick-tier]').forEach(el=>el.remove());
 }
 // v346: display-only net value; fees and awards remain server-authoritative.
 function tierNetLabel(fee,win){
@@ -5253,10 +5270,11 @@ function quickClose(){
   quickCounts();
 }
 function quickScreen(id,overlay){
+  window.MajabeedRanked?.searchCountScreen?.(id,overlay);
   if(!QUICK_SEARCH||overlay)return;
   if(TIER_ENTRY.busy&&!['tiers','match'].includes(id)){TIER_ENTRY.generation++;TIER_ENTRY.busy=false;}
   if(id!=='match'&&MATCH.on&&!QUICK_SEARCH.assigned){TIER_ENTRY.admission=null;MATCH.on=false;QUICK_SEARCH.tier=null;quickClose();}
-  QUICK_SEARCH.wanted=['home','tiers','match'].includes(id)&&!QUICK_SEARCH.assigned;
+  QUICK_SEARCH.wanted=(['tiers','match'].includes(id)||id==='home'&&!window.MajabeedRanked?.searchCountScreen)&&!QUICK_SEARCH.assigned;
   if(QUICK_SEARCH.wanted)quickConnect();else quickClose();
 }
 function quickConnect(){
@@ -5427,10 +5445,15 @@ window._rebindWelcome=()=>{ try{
 }catch(e){ window.wbLog&&window.wbLog('rebind welcome: '+e.message); } };
 
 // بعد نجاح أي تسجيل دخول: حمّل بيانات اللاعب من السحابة ثم ادخل الرئيسية
-async function afterAuth(user){
+async function afterAuth(user,isNewAccount=false){
   window.MajabeedBoot?.set('account');
   if(UI_COST.uid!==user.uid)uiCostReset(user.uid);
   FB.user=user;
+  // Mark proven creation before a concurrent restored-auth profile load can
+  // expose Play. Missing profiles, zero games and new devices never opt in.
+  if(isNewAccount===true&&FB.auth?.currentUser?.uid===user.uid){
+    window.MajabeedTutorial?.markNewAccount(user.uid);
+  }
   window.VipClient?.refresh().catch(()=>{});
   uiHomeWalletAccount(user.uid);
   if(typeof uiThemeSetAccount==='function')uiThemeSetAccount(user.uid);
@@ -5474,7 +5497,23 @@ async function afterAuth(user){
   if(document.hidden){uiClearRoomRoute();UI_SESSION_RETURN_HOME=true;return;}
   if(window.MajabeedBaloot?.needsChoice?.()&&localStorage.getItem('wb-username')){goHome();return;}
   const linkedRoom=uiFreshLinkedRoom(cloud);
-  if(linkedRoom&&!uiHomeWalletLeavingRoom(linkedRoom)){ONL.pendingTier=null;ONL.pendingMode=null;enterOnline();return;}
+  if(linkedRoom&&!uiHomeWalletLeavingRoom(linkedRoom)){
+    if(window.MajabeedTutorial?.needsIntro(user.uid)){
+      const route=location.search;
+      goHome();
+      const current=()=>FB.user?.uid===user.uid&&FB.auth?.currentUser?.uid===user.uid&&
+        !document.hidden&&!ONL.active&&!MATCH.on&&!window.MajabeedEntryGate?.busy&&
+        ONL.generation===authRoomGeneration&&UI_FRIENDLY_ENTRY.serial===authEntrySerial&&
+        location.search===route&&!uiHomeWalletLeavingRoom(linkedRoom)&&
+        document.getElementById('home')?.classList.contains('hidden')===false;
+      window.MajabeedTutorial.open({automatic:true,isCurrent:current,onComplete:()=>{
+        if(!current())return;
+        ONL.pendingTier=null;ONL.pendingMode=null;enterOnline();
+      }});
+      return;
+    }
+    ONL.pendingTier=null;ONL.pendingMode=null;enterOnline();return;
+  }
   // Cloud presence describes friends' activity; it never authorizes automatic room entry.
   // إن لم يكن للمستخدم اسم مستخدم بعد (حساب Google جديد مثلاً) → شاشة الإكمال
   if(!localStorage.getItem('wb-username')){
@@ -5657,7 +5696,7 @@ async function doApple(){
     // Apple's relay address is private contact information, not a player nickname.
     if(!localStorage.getItem('wb-name'))localStorage.setItem('wb-name',user.displayName||appleName||'لاعب');
     phase='profile';
-    await afterAuth(user);
+    await afterAuth(user,signedIn.additionalUserInfo?.isNewUser===true);
     if(FB.auth.currentUser&&FB.auth.currentUser.uid===user.uid)toast2('تم الدخول بنجاح ✓');
   }catch(e){
     const rawCode=String(e&&e.code||'');
@@ -5689,6 +5728,7 @@ async function doApple(){
     if(label)label.textContent=oldLabel;
   }
 }
+let UI_GOOGLE_AUTH_RESULT=null;
 async function doGoogle(){
   // FIX — جوجل يمنع OAuth داخل أي WebView مضمّن (سياسة أمنية عامة من يوليو 2023) — signInWithRedirect/Popup
   // الوِبيّة محكوم عليها بالفشل حتماً داخل تطبيق أندرويد الأصلي. الحل الحقيقي (لا مجرد حجب الميزة كالسابق):
@@ -5723,7 +5763,7 @@ async function doGoogle(){
         if(d&&d.token){
           stop();
           const res=await FB.auth.signInWithCustomToken(d.token);
-          await afterAuth(res.user);
+          await afterAuth(res.user,d.newAccount===true&&d.uid===res.user.uid);
           toast2('تم الدخول بنجاح ✓');
           return;
         }
@@ -5743,16 +5783,23 @@ async function doGoogle(){
   // ببعض بيئات المتصفحات الحديثة (تقييد كوكيز الطرف الثالث) فترجع لزر الدخول فاضية بلا أي خطأ ظاهر — جوجل
   // نفسها توصي الآن بالمنبثقة. المنبثقة تُحسم بنفس الصفحة بلا أي مغادرة، وأي خطأ حقيقي يظهر مرئياً.
   // إعادة التوجيه بقيت حلاً احتياطياً فقط لو المتصفح حجب المنبثقة فعلياً.
+  // The auth observer may run before the popup promise. The browser relay must
+  // wait for this exact result rather than guess from an absent player profile.
+  let finishGoogleResult;
+  const googleResult=new Promise(resolve=>{finishGoogleResult=resolve;});
+  UI_GOOGLE_AUTH_RESULT=googleResult;
   try{
     const r=await FB.auth.signInWithPopup(prov);
+    finishGoogleResult(r);
     if(window._GLOGIN_ACTIVE)return; // FIX — بوضع ربط التطبيق: مستمع حالة الدخول بالإقلاع يتكفل بالتسليم (gloginFinish) — لا ندخل واجهة اللعب هنا
-    await afterAuth(r.user);
+    await afterAuth(r.user,r.additionalUserInfo?.isNewUser===true);
   }catch(e){
+    finishGoogleResult(null);
     if(e.code&&(e.code.includes('popup-blocked')||e.code.includes('popup-closed')||e.code.includes('cancelled'))){
       if(e.code.includes('popup-blocked')){ try{ await FB.auth.signInWithRedirect(prov); }catch(e2){ toast2(authErr(e2)); } } // FIX — محجوبة فعلاً: جرّب التوجيه كخطة أخيرة
       // أغلقها المستخدم بنفسه: لا رسالة خطأ
     }else toast2(authErr(e));
-  }
+  }finally{if(UI_GOOGLE_AUTH_RESULT===googleResult)UI_GOOGLE_AUTH_RESULT=null;}
 }
 // v347 — change only the current authenticated user's password; no recovery email.
 let UI_PROFILE_RESET={uid:null,pending:false,message:''};
@@ -5910,6 +5957,8 @@ async function doSignupFull(){
   window.wbLog&&window.wbLog('  ✍️ أنشئ الحساب...');
   try{
     const r=await FB.auth.createUserWithEmailAndPassword(em,pw);
+    // Photo upload/profile saving must not delay the first-play tutorial marker.
+    if(FB.auth.currentUser?.uid===r.user.uid)window.MajabeedTutorial?.markNewAccount(r.user.uid);
     // خزّن الهوية محلياً قبل الحفظ السحابي
     localStorage.setItem('wb-name',name);
     localStorage.setItem('wb-username',user);
@@ -6004,7 +6053,7 @@ function renderTiers(){
     card.innerHTML=`<div class="uiTierHeading"><div class="uiTierIdentity"><img class="uiTierCrest" src="ui-art/tier-crest-${t.key}-v349.svg" width="60" height="60" alt="" aria-hidden="true"><div><span class="uiTierEyebrow">لعب تنافسي</span><h3>${esc(t.name)}</h3></div></div><span class="uiTierGoal">الهدف <bdi dir="ltr">${toH(tierVal(t,'goal'))}</bdi></span></div>
       <div class="uiTierDetails"><span>الدخول<b><bdi dir="ltr">${toH(fee)}</bdi> <small>ذهب</small></b></span><span class="uiTierNet">صافي الفوز<b><bdi dir="ltr">${tierNetLabel(fee,win)}</bdi> <small>ذهب</small></b></span></div>
       <details class="uiTierBreakdown"><summary class="tierInfoBtn" data-tidx="${tIdx}">تفاصيل الجوائز</summary><div class="uiTierPayout"><p>صافي الفوز محسوب بعد رسوم الدخول.</p><dl><div><dt>جائزة الفوز الإجمالية</dt><dd><bdi dir="ltr">${toH(win)}</bdi> ذهب</dd></div><div><dt>صافي الخسارة</dt><dd><bdi dir="ltr">${Number(fee)>0?'-':''}${toH(fee)}</bdi> ذهب</dd></div><div><dt>نقاط الرتبة عند الفوز</dt><dd><bdi dir="ltr">+${toH(pts.win)}</bdi></dd></div><div><dt>نقاط الرتبة عند الخسارة</dt><dd><bdi dir="ltr">-${toH(pts.loss)}</bdi></dd></div></dl></div></details>
-      <div class="uiTierFooter">${(tiersMode==='online'||tiersMode==='online-team')?'<span class="uiTierSearching" data-quick-tier="'+t.key+'">جارٍ تحديث العدد</span>':'<span>مباراة جماعية</span>'}<button type="button" class="uiTierChoose" ${locked?'disabled':''}>${locked?'الذهب لا يكفي':'ابحث عن مباراة'}</button></div>`;
+      <div class="uiTierFooter"><span>مباراة جماعية</span><button type="button" class="uiTierChoose" ${locked?'disabled':''}>${locked?'الذهب لا يكفي':'ابحث عن مباراة'}</button></div>`;
     if(!locked)card.onclick=()=>enterTier(t);
     else card.onclick=()=>toast2(`ذهبك لا يكفي — تحتاج ${toH(fee)} ذهب لدخول ${t.name}`);
     list.appendChild(card);
@@ -7378,9 +7427,13 @@ async function bootTo(){
     if(!GLOGIN)return false; // NEW CODE
     if(gloginFinish._done)return true; gloginFinish._done=true; // NEW CODE — مرة واحدة مهما تعددت مصادر النداء
     try{ // NEW CODE
+      const result=await (UI_GOOGLE_AUTH_RESULT||googleRedirectResult).catch(()=>null);
+      if(FB.auth.currentUser?.uid!==user.uid){gloginFinish._done=false;return true;}
+      const newAccount=result?.user?.uid===user.uid&&result.additionalUserInfo?.isNewUser===true;
       const idToken=await user.getIdToken(); // NEW CODE
+      if(FB.auth.currentUser?.uid!==user.uid){gloginFinish._done=false;return true;}
       const r=await fetch('https://'+GAME_SRV+'/auth/app-handoff',{method:'POST', // NEW CODE
-        headers:{'content-type':'application/json'},body:JSON.stringify({handoff:GLOGIN,idToken})}); // NEW CODE
+        headers:{'content-type':'application/json'},body:JSON.stringify({handoff:GLOGIN,idToken,...(newAccount?{newAccount:true}:{})})}); // Cosmetic tutorial hint, never an authorization or reward claim.
       const d=await r.json().catch(()=>({})); // NEW CODE
       showGloginScreen(!!(d&&d.ok)); // NEW CODE
     }catch(e){ showGloginScreen(false); } // NEW CODE
@@ -7402,9 +7455,10 @@ async function bootTo(){
     b.onclick=()=>{ doGoogle(); }; // FIX — نقرة حقيقية = المنبثقة مسموحة
     d.appendChild(b); document.body.appendChild(d); // FIX
   } // FIX
-  FB.auth.getRedirectResult().then(async(r)=>{
+  const googleRedirectResult=FB.auth.getRedirectResult();
+  googleRedirectResult.then(async(r)=>{
     _redirectChecked=true; // FIX
-    if(r&&r.user){ _redirectHandled=true; if(await gloginFinish(r.user))return; await afterAuth(r.user); } // NEW CODE — glogin أولاً
+    if(r&&r.user){ _redirectHandled=true; if(await gloginFinish(r.user))return; await afterAuth(r.user,r.additionalUserInfo?.isNewUser===true); } // NEW CODE — glogin أولاً
     else if(GLOGIN&&!(FB.auth&&FB.auth.currentUser))showGloginPrompt(); // FIX — محسومة بلا مستخدم: اعرض شاشة الربط (بزرها) بدل أي إطلاق تلقائي
   }).catch(e=>{ _redirectChecked=true; if(GLOGIN&&!(FB.auth&&FB.auth.currentUser))showGloginPrompt(); try{toast2(authErr(e))}catch(x){} }); // FIX
   // راقب حالة الدخول: لا رئيسية إلا بحساب مسجّل (لا ضيف)

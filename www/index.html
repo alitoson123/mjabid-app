@@ -28,14 +28,14 @@
 <script defer src="ui-navigation.js?v=420-championships-1"></script>
 <script defer src="ui-player-panels.js?v=365"></script>
 <script defer src="ui-table-view.js?v=411-finale-1"></script>
-<link rel="stylesheet" href="ui-cup.css?v=411-finale-1">
+<link rel="stylesheet" href="ui-cup.css?v=430-ads-return-1">
 <link rel="stylesheet" href="ui-card-motion.css?v=357">
 <link rel="stylesheet" href="ui-community.css">
 <link rel="stylesheet" href="ui-profile-trophies.css?v=420-championships-1">
 <link rel="stylesheet" href="ui-field-cards-v348.css">
 <link rel="stylesheet" href="ui-match-tiers-v349.css">
 <link rel="stylesheet" href="ui-table-cards-v350.css">
-<link rel="stylesheet" href="ui-lobby-chat-v351.css?v=417-recovery-1">
+<link rel="stylesheet" href="ui-lobby-chat-v351.css?v=430-ads-return-1">
 <link rel="stylesheet" href="ui-pile-joker-v352.css">
 <link rel="stylesheet" href="ui-session-polish-v353.css">
 <link rel="stylesheet" href="ui-bid-stack-v355.css">
@@ -46,15 +46,15 @@
 <link rel="stylesheet" href="ui-auth-v369.css?v=369">
 <link rel="stylesheet" href="ui-entry-v380.css?v=399-project-1">
 <script src="ui-entry-v380.js?v=399-project-1"></script>
-<script src="ui-session-ads-v380.js?v=429-voice-fees-1"></script>
+<script src="ui-session-ads-v380.js?v=430-ads-return-1"></script>
 <script src="ui-entry-ads.js?v=429-voice-fees-1"></script>
-<link rel="stylesheet" href="ui-entry-ads.css?v=401-ad-choice-1">
+<link rel="stylesheet" href="ui-entry-ads.css?v=430-ads-return-1">
 <link rel="stylesheet" href="ui-friendly-hand.css?v=403-friendly-session-1">
 <link rel="stylesheet" href="ui-deck-order.css?v=407-sessions-2">
 <link rel="stylesheet" href="ui-friendly-session.css?v=403-friendly-session-1">
 <script src="ui-deck-order-core.js?v=404-return-1"></script>
 <link rel="stylesheet" href="ui-fixes-v381.css?v=398-brand-1">
-<script defer src="ui-vip.js?v=383"></script>
+<script defer src="ui-vip.js?v=430-ads-return-1"></script>
 <link rel="stylesheet" href="ui-vip.css?v=383">
 <link rel="stylesheet" href="ui-six-v388.css">
 <link rel="stylesheet" href="ui-table-hud-v389.css?v=417-recovery-1">
@@ -62,6 +62,7 @@
 <link rel="stylesheet" href="ui-baloot-motion.css?v=400-stack-1">
 <link rel="stylesheet" href="ui-baloot-lobby-v398.css?v=399-project-1">
 <link rel="stylesheet" href="ui-game-help.css?v=399-project-1">
+<link rel="stylesheet" href="ui-rules-tutorial.css?v=431-rules-1">
 <link rel="stylesheet" href="ui-player-experience-v398.css?v=420-championships-1">
 <link rel="stylesheet" href="ui-home-v399.css?v=399-project-1">
 <link rel="stylesheet" href="ui-sessions-catalog.css?v=424-voice-status-1">
@@ -695,7 +696,6 @@
       <div class="hMenu">
         <aside id="uiHomeNotice" class="uiNotice uiHomeNotice" aria-label="إعلان مجابيد" hidden><span class="uiNoticeMark" aria-hidden="true">✦</span><div><small>إعلانات مجابيد</small><h3 id="uiHomeNoticeTitle"></h3><p id="uiHomeNoticeBody"></p><a id="uiHomeNoticeLink" target="_blank" rel="noopener noreferrer" hidden></a></div></aside>
         <button class="hBig onl" id="hOnl">
-          <span class="live"><i></i><span id="uiQuickTotal">العدد غير متاح</span></span>
           <span style="display:flex;align-items:center;gap:14px">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9c-2.8-2.6-4-5.6-4-9s1.2-6.4 4-9z"></path></svg>
             <span><b style="font-size:24px">لعب تنافسي</b><span>بحث عن لاعبين — جماعي 2×2</span></span><!-- FIX — الطور الفردي الأونلاين حُذف بطلب صريح؛ بقي الجماعي فقط -->
@@ -722,7 +722,6 @@
           <button class="hBig grp" id="hGroup" aria-label="أنشئ جلسة مع أصدقائك">
             <span class="hTileHead"><span class="hTileIcon hCreateEmblem" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="7" y="8" width="22" height="30" rx="4" transform="rotate(-12 7 8)" fill="#234c3d" stroke="#dfc385" stroke-width="1.5"/><rect x="16" y="7" width="22" height="30" rx="4" fill="#f5e5bb" stroke="#fff2d0" stroke-width="1.5"/><path d="m27 13 5 7-5 7-5-7 5-7Z" fill="#244d3d"/><circle cx="36" cy="35" r="10" fill="#cfa96a" stroke="#163b2e" stroke-width="3"/><path d="M36 30v10m-5-5h10" stroke="#143c2b" stroke-width="2.5" stroke-linecap="round"/></svg></span><span class="hTileCopy"><small>مجلسك الخاص</small><b>أنشئ جلسة</b></span></span>
             <span class="hCreateCaption">اجمع أصدقاءك على طاولتك</span>
-            <span class="hSessionCost"><span>الدخول</span><bdi id="uiCreationPrice">…</bdi><img class="uiGoldCoin" src="ui-art/gold-coin.svg" alt="ذهب" width="20" height="20"></span>
           </button>
 
         </div>
@@ -738,24 +737,12 @@
       <div id="frBody"></div>
     </div>
   </div>
-  <!-- قوانين اللعب -->
+  <!-- Illustrated rules retain the existing menu/modal contract. -->
   <div class="hidden" id="rules">
     <div id="rulesCard">
-      <div id="rulesHead"><span class="t">قوانين اللعب</span><span class="cnt">11 قانونًا</span><button class="qBtn" id="rulesX">✕</button></div>
-      <div id="rulesList">
-        <div class="rCard"><div class="n">1</div><div><b>هدف اللعبة</b><p>اجمع أكبر نقاط في كومتك. <b>العشرة والصور والإكّة = 10 نقاط</b>، و<b>الجوكر = 50</b>، وباقي الأرقام صفر. عند نهاية الجولة يفوز صاحب أعلى نقاط، أو الفريق بمجموع كومتَي شريكيه. عند تساوي النقاط يُحسم الفوز بعدد الورق، وإن تساوى أيضًا تكون النتيجة تعادلًا. في مباراة لها هدف نقاط تنتهي عند بلوغه، وقد تنتهي قبله عند نفاد الرزمة والأيدي أو تعذّر الحركة للجميع والرزمة خالية.</p></div></div>
-        <div class="rCard"><div class="n">2</div><div><b>التوزيع</b><p>القرعة تحدد الموزّع — يبدأ بـ<b>10 أوراق</b> ويلعب أول، وبقية اللاعبين <b>9 أوراق</b>. الميدان يفتح بـ<b>13 ورقة</b>: وحدة من كل رتبة بلا جوكر. الدور يمشي عكس عقارب الساعة. ويدك <b>تتجدد إلى 10 أوراق</b> من الرزمة عند بداية دورك، وكذلك بعد استقرار الأكلة إذا استمر دورك، ما دامت فيها أوراق.</p></div></div>
-        <div class="rCard"><div class="n">3</div><div><b>الأكل</b><p>في دورك، انزل ورقة تطابق رقماً بالميدان أو أعلى كومة خصم — وتكنس بها <b>كل</b> المطابق: ورق الميدان وكل السلاسل المكشوفة من نفس الرقم عند خصومك دفعة واحدة. إذا كانت الورقة تأكل من الميدان أو كومة خصم فلا تُرمى بالميدان. تقدر ترمي ورقة أخرى مسموحة، ويصير الأكل إجباريًا إذا ما عندك رمية قانونية وكل ورقك يأكل.</p></div></div>
-        <div class="rCard"><div class="n">4</div><div><b>وقّف!</b><p>بعد كل أكلة، ما دامت الرزمة لم تنفد، تفتح نافذة <b>5 ثوانٍ</b>: أي لاعب غير صاحب الأكلة وعنده نفس الرقم أو جوكر يضغط «وقّف!» ويخطفها. كل خطفة تعيد العدّ من جديد — وآخر من تستقر عنده يواصل دوره حتى يرمي.</p></div></div>
-        <div class="rCard"><div class="n">5</div><div><b>السرقة</b><p>لو أعلى كومة خصمك يطابق ورقة بيدك، انزلها وخذ كل مكشوفها ومعه الجوكرات المدفونة فيه — <b>ومعها كل مطابق بالميدان وعند بقية الخصوم</b>. المدفون المختلف يبقى لصاحبه.</p></div></div>
-        <div class="rCard"><div class="n">6</div><div><b>الجوكر</b><p>ياكل أي بطاقة تختارها، وفيتو يوقّف أي أكلة — لكنه <b>لا يُرمى بالميدان أبداً</b>، ولا يكون المكشوف أعلى الكومة: يُدفن مع البطاقة التي أُكل بها.</p></div></div>
-        <div class="rCard"><div class="n">7</div><div><b>الطور الختامي</b><p>لما <b>تخلص الرزمة</b> تتغيّر قواعد «وقّف» تماماً: <b>فقط اللاعب التالي</b> يحق له الخطف، و<b>خطفة وحدة تحسمها فوراً</b> بلا إعادة عدّ. والأهم: <b>الخاطف ما يلعب</b> — الدور ينتقل مباشرة للي بعده. وأي لاعب يده فاضية يُتجاوز تلقائيًا. إذا انتهت الأيدي بأكلة استقرّت، تضم ما بقي في الميدان؛ أما النهاية برمية أو تعذّر الحركة فتُهمل بقية الميدان.</p></div></div>
-        <div class="rCard"><div class="n">8</div><div><b>إذا وقف الجميع</b><p>لو دار الدور على الأربعة وما عند أحد حركة قانونية، <b>تنقلب ورقة من الرزمة للميدان</b> ويكمل اللعب (والجوكر ما ينقلب أبداً). وإذا كانت الرزمة خالية أصلاً، تنتهي الجولة و<b>أي ورق متبقٍ بالميدان يُهمَل — ما يُحسب لأحد</b>.</p></div></div>
-        <div class="rCard"><div class="n">9</div><div><b>المؤقتات</b><p>في الأونلاين لكل دور لعب <b>10 ثوانٍ</b>، ولمزايدة «وقّف» <b>5 ثوانٍ</b> ظاهرة. إذا انتهى وقت اللعب يتولى الكمبيوتر التحكم. في الأونلاين، الغياب يُحسب على أدوار اللعب فقط؛ وبعد <b>3 أدوار متتالية</b> بلا مشاركة يحل الكمبيوتر مكانك ولا تعود للجولة نفسها. عدم المزايدة لا يُحسب غيابًا.</p></div></div>
-        <div class="rCard"><div class="n">10</div><div><b>الجماعي 2×2</b><p>شريكك مقابلك. كومته <b>مفتوحة لك تاكل منها</b> إذا احتجت، لكن ما ترمي بالميدان ورقة تكشف كومته ما دام عندك بديل ثاني — عشان ما تسهّل على الخصوم سرقتها.</p></div></div>
-        <div class="rCard" id="uiDeckRule"><div class="n">11</div><div><b>البواصر ورص الرزمة</b><p>في التنافسي واللعب التلقائي تتكرر هذه الرصة: <b>٥، صورة، ٨، ٣، صورة، ٢، صورة، ٩، صورة، ٤، ٦، صورة، ٧</b>. الصور هنا هي <b>العشرة والولد والبنت والشايب والآكة</b>؛ تظهر كل واحدة مرة في الرصة، وتتبدل كل صورة عن موضعها في الرصة السابقة، وأشكال الأوراق عشوائية. رزمة التنافسي والتلقائي فيها <b>٤١٦ ورقة عادية و٢٧ جوكرًا</b>. في الجلسة الودية يحدد المنشئ <b>٥ إلى ٣٢ باصرة</b>؛ كل باصرة <b>١٣ ورقة من ٢ إلى الآكة</b>، وتستمر الجولة حتى انتهاء اللعب بالرزمة. يختار المنشئ الرص المعتمد أو المخصص أو العشوائي، والجواكر من <b>٠ إلى ١٠٠</b> وتتوزع تلقائيًا. الميدان يأخذ ورقة من كل رتبة، ثم يُوزَّع الباقي. يجب أن يكفي مجموع الورق للميدان وأيدي جميع اللاعبين، والموزّع له ورقة إضافية. يستطيع المنشئ إخفاء النقاط أثناء اللعب؛ تظهر النتيجة النهائية للجميع عند نهاية الجولة. احتساب نقاط الأوراق يبقى كما هو.</p></div></div>
-      </div>
-      <button id="rulesOk">فهمت — يلا نلعب</button>
+      <div id="rulesHead"><span class="t">تعليمات مجابيد</span><button class="qBtn" id="rulesX" type="button" aria-label="إغلاق التعليمات">×</button></div>
+      <div id="rulesList"><p>تعلّم مجابيد خطوة بخطوة: الورق، النقاط، الأكل والمزايدة.</p></div>
+      <button id="rulesOk" type="button">إغلاق</button>
     </div>
   </div>
   <!-- البحث عن لاعبين -->
@@ -801,7 +788,8 @@
 
 </div>
 <script src="ui-content-filter.js?v=425-play-safety-1"></script>
-<script src="game-core.js?v=429-voice-fees-1"></script>
+<script src="game-core.js?v=432-ranked-exit-1"></script>
+<script src="ui-rules-tutorial.js?v=432-ranked-exit-1"></script>
 <script>
 if('serviceWorker' in navigator&&location.protocol==='https:'){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -832,37 +820,40 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   const ADMOB_INTERSTITIAL_AD_UNIT_ID = isIOS
     ? 'ca-app-pub-9959043037119536/1244005261' // وحدة إعلانات الآيفون الخلالية
     : 'ca-app-pub-9959043037119536/1979507056'; // وحدة إعلانات الأندرويد الخلالية
-  // FIX — قيم الأحداث ثابتة مباشرة من فحص ملف plugin.js الفعلي، بلا اعتماد على أي كائن enum مستورَد
-  const EV_REWARDED='onRewardedVideoAdReward', EV_REWARD_DISMISSED='onRewardedVideoAdDismissed'; // FIX
-  const EV_INTERSTITIAL_DISMISSED='interstitialAdDismissed'; // FIX
-  function getAdMob(){ return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AdMob; } // FIX — الوصول القياسي الموثوق، لا الاسم الغريب بالملف
-  const _AdMob=getAdMob(); // FIX
+  function getAdMob(){ return window.Capacitor?.Plugins?.AdMob; }
+  const _AdMob=getAdMob();
   if(_AdMob){
-    // Restore existing game audio after a native ad, including dismissal without visibilitychange.
+    // Keep existing game-audio restoration after native dismissal.
     for(const event of ['interstitialAdDismissed','interstitialAdFailedToShow','onRewardedVideoAdDismissed','onRewardedVideoAdFailedToShow']){
       try{Promise.resolve(_AdMob.addListener(event,uiAudioForeground)).catch(()=>{});}catch(_){}
     }
-    _AdMob.initialize()
-      .then(() => {
-        if (isIOS) {
-          // طلب إذن تتبع المستخدم لعرض إعلانات مخصصة في نظام iOS 14+
-          _AdMob.requestTrackingAuthorization().catch(e => console.warn('[AdMob] ATT failed', e));
-        }
-      })
-      .catch(e=>console.warn('[AdMob] فشلت التهيئة —',e&&e.message));
-  } // FIX
-  else{ console.warn('[AdMob] Capacitor.Plugins.AdMob غير متوفرة — تأكد admob-plugin.js محمَّل صح وقبل هذا السكربت'); } // FIX
-  // FIX — Promise<boolean>: true فقط لو حدث "Rewarded" فعلياً قبل الإغلاق (Dismissed لا يعني المكافأة تحققت،
-  // يُطلَق بكلتا الحالتين حسب توثيق الإضافة الصريح — لازم الاستماع لحدث Rewarded تحديداً كإثبات)
+  }
+  const canPreload=()=>typeof window.uiAdsCanPreload==='function' && window.uiAdsCanPreload();
+  const canRequestTracking=()=>{
+    if(canPreload())return true;
+    // An explicit entry offer may sit over the ranked screen. Its route lock
+    // blocks background warmup, but must not block a first iOS ATT request.
+    const b=window.MajabeedBaloot?.state;
+    if(document.hidden||typeof ONL==='undefined'||ONL.active||typeof MATCH==='undefined'||MATCH.on||b?.room||b?.queue||b?.loading)return false;
+    return ['mjEntryOffer','mjEntryLoading'].some(id=>{
+      const el=document.getElementById(id);
+      return !!el&&!el.hidden&&el.majabeedAdIsCurrent?.()===true;
+    });
+  };
+  const readiness=window.MajabeedAds.createReadiness({
+    getPlugin:getAdMob, isIOS, canRequestTracking
+  });
+  window.MajabeedAds.configure({ensureReady:readiness,canPreload});
   window.MajabeedRewardedAd=window.MajabeedRewarded.create({getPlugin:getAdMob,adId:ADMOB_REWARDED_AD_UNIT_ID});
   window.showRewardedAd=options=>window.MajabeedRewardedAd.show(options);
-  // FIX — Promise<void>: يُحل فور إغلاق الإعلان فعلياً، أو فوراً لو تعذّر العرض أصلاً
-  // V380: shared failure/dismissal handling; existing platform ad-unit IDs retained.
   window.showInterstitialAd=window.MajabeedInterstitial.create({
     getPlugin:getAdMob,
     adId:ADMOB_INTERSTITIAL_AD_UNIT_ID,
     isExempt:()=>window.VipClient?.checkActive()||false
   });
+  // Loads only; presentation always requires a current explicit user action.
+  window.dispatchEvent(new Event('majabeed-ads-ready'));
+  window.MajabeedAds.preload();
 })();
 </script>
 <!-- ============ تكامل تسجيل الدخول بجوجل الأصلي — نفس نمط AdMob المؤكَّد بالضبط ============ -->
@@ -879,7 +870,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <link rel="stylesheet" href="ui-connection-quality.css?v=405-speed-1">
 <script src="ui-connection-quality.js?v=404-return-1"></script>
 <script src="ui-session-return.js?v=404-return-1"></script>
-<script src="ui-six-v388.js?v=429-voice-fees-1"></script>
+<script src="ui-six-v388.js?v=430-ads-return-1"></script>
 <script src="ui-render-pipeline.js?v=414-play-1"></script>
 <script src="ui-table-hud-v389.js?v=417-recovery-1"></script>
 <script src="ui-card-motion.js?v=416-table-3"></script>
@@ -894,21 +885,21 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <script src="ui-baloot-motion.js?v=400-stack-1"></script>
 <script src="ui-sessions-catalog.js?v=424-voice-status-1"></script>
 <script src="ui-session-theme.js?v=417-recovery-1"></script>
-<script src="ui-session-chat.js?v=411-finale-1"></script>
-<link rel="stylesheet" href="ui-friendly-voice.css?v=429-voice-fees-1">
+<script src="ui-session-chat.js?v=430-ads-return-1"></script>
+<link rel="stylesheet" href="ui-friendly-voice.css?v=430-ads-return-1">
 <script src="ui-screen-awake.js?v=425-play-safety-1"></script>
 <script src="ui-friendly-voice-config.js?v=424-voice-status-1"></script>
 <script src="ui-friendly-voice.js?v=429-voice-fees-1"></script>
 <script src="ui-baloot.js?v=429-voice-fees-1"></script>
 <script src="ui-game-help.js?v=399-project-1"></script>
-<script src="ui-entry-ads-ui.js?v=429-voice-fees-1"></script>
+<script src="ui-entry-ads-ui.js?v=430-ads-return-1"></script>
 <script src="ui-friendly-hand.js?v=414-play-1"></script>
 <script src="ui-deck-order.js?v=414-play-1"></script>
 <script src="ui-friendly-session.js?v=414-play-1"></script>
 <link rel="stylesheet" href="ui-session-details.css?v=404-return-1">
 <script src="ui-session-details.js?v=414-play-1"></script>
 <link rel="stylesheet" href="ui-ranked.css?v=420-championships-1">
-<script src="ui-ranked.js?v=421-levels-1"></script>
+<script src="ui-ranked.js?v=432-ranked-exit-1"></script>
 <link rel="stylesheet" href="ui-table-realism.css?v=417-recovery-1">
 <script src="ui-table-realism.js?v=416-table-5"></script>
 </body>

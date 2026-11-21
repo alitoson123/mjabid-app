@@ -1,145 +1,205 @@
-/* V380 — native interstitial lifecycle and alternate active-session visits.
- * No polling, reward claims, or server writes. AdMob v6 event names.
+/* Native ad cache and presentation safety. Capacitor AdMob 6.2 event names.
+ * Loading has no request ID or cancellation API. A UI timeout cancels the
+ * presentation intent, never the native load or a dispatched native display.
  */
 (function (root) {
   'use strict';
-  let presentation = null, rewardController = null;
-  const pendingInterstitials = new Set();
-  const claimPresentation = owner => { if (presentation) return false; presentation = owner; return true; };
-  const releasePresentation = owner => { if (presentation === owner) presentation = null; };
-  // Loading can be cancelled. A dispatched native presentation must finish first.
-  root.MajabeedAdSafety = {
-    beforeEntry() { rewardController?.cancelPending(); for (const cancel of [...pendingInterstitials]) cancel(); return presentation === null; },
-    get presenting() { return presentation !== null; }
-  };
-  root.MajabeedRewarded = {
-    create({getPlugin, adId, loadTimeoutMs = 8000}) {
-      let flight = null, nativeLoading = false;
-      function cancelPending() { if (flight && !flight.presenting) flight.finish(false); }
-      function show({isCurrent = () => false} = {}) {
-        // An unfinished native load has no request ID in AdMob's global events.
-        // Do not overlap a retry with an abandoned load from the previous request.
-        if (flight || nativeLoading || presentation) return Promise.resolve(false);
-        const valid = () => { try { return isCurrent() === true; } catch (_) { return false; } };
-        const plugin = getPlugin(); if (!plugin || !valid()) return Promise.resolve(false);
-        const owner = {}, handles = []; let ended = false, rewarded = false, timer, observer;
-        let resolve; const promise = new Promise(r => { resolve = r; });
-        const record = {presenting:false, finish}; flight = record;
-        const remove = handle => { try { Promise.resolve(handle.remove()).catch(() => {}); } catch (_) {} };
-        function finish(result) {
-          if (ended) return; ended = true; clearTimeout(timer); observer?.disconnect();
-          root.document?.removeEventListener('visibilitychange', validate);
-          root.document?.removeEventListener('pause', cancelPending);
-          root.removeEventListener?.('pagehide', cancelPending);
-          handles.splice(0).forEach(remove); releasePresentation(owner);
-          if (flight === record) flight = null; resolve(result === true);
-        }
-        function validate() { if (!record.presenting && !valid()) finish(false); }
-        async function listen(event, callback) {
-          const handle = await plugin.addListener(event, callback);
-          if (ended) { remove(handle); return false; } handles.push(handle); return true;
-        }
-        timer = setTimeout(() => finish(false), loadTimeoutMs);
-        root.document?.addEventListener('visibilitychange', validate);
-        root.document?.addEventListener('pause', cancelPending);
-        root.addEventListener?.('pagehide', cancelPending);
-        if (root.MutationObserver && root.document?.body) {
-          observer = new root.MutationObserver(validate);
-          observer.observe(root.document.body, {subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
-        }
-        (async () => {
-          if (!await listen('onRewardedVideoAdReward', () => { if (record.presenting) rewarded = true; })) return;
-          if (!await listen('onRewardedVideoAdDismissed', () => finish(rewarded))) return;
-          if (!await listen('onRewardedVideoAdFailedToLoad', () => { if (!record.presenting) finish(false); })) return;
-          if (!await listen('onRewardedVideoAdFailedToShow', () => finish(rewarded))) return;
-          if (ended || !valid()) { finish(false); return; }
-          nativeLoading = true;
-          try { await plugin.prepareRewardVideoAd({adId}); } finally { nativeLoading = false; }
-          if (ended) return;
-          if (!valid() || !claimPresentation(owner)) { finish(false); return; }
-          record.presenting = true; clearTimeout(timer);
-          // No timeout after native show dispatch: it could otherwise appear over a new match.
-          await plugin.showRewardVideoAd();
-          // Resolving show() is neither dismissal nor proof of a reward.
-        })().catch(() => finish(rewarded));
-        return promise;
-      }
-      const controller = {show, cancelPending, get busy() { return !!flight; }, get presenting() { return !!flight?.presenting; }};
-      rewardController = controller; return controller;
-    }
-  };
+  let presentation = null;
+  const controllers = new Map(), subscribers = new Set(), diagnosticLog = [];
+  let ensureReady = () => true, canPreload = () => false;
+  const CACHE_MS = 55 * 60 * 1000, RETRIES = [5000, 15000, 30000, 60000];
+  const remove = handle => { try { Promise.resolve(handle?.remove()).catch(() => {}); } catch (_) {} };
+  const notify = () => { for (const fn of [...subscribers]) { try { fn(); } catch (_) {} } };
+  const safe = fn => { try { return fn() === true; } catch (_) { return false; } };
+  function note(kind, event, start, error) {
+    // Never record native messages, ad IDs, user IDs, URLs or response data.
+    const raw = error?.code, code = typeof raw === 'number' && Number.isFinite(raw) ? raw :
+      (typeof raw === 'string' && /^[A-Z0-9_-]{1,40}$/i.test(raw) ? raw : null);
+    diagnosticLog.push({kind, event, durationMs:Math.max(0, Date.now() - start), code});
+    if (diagnosticLog.length > 40) diagnosticLog.shift();
+  }
   function nativePlatform() {
     const cap = root.Capacitor;
     return !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
   }
   function bounded(work, ms) {
     let timer;
-    return Promise.race([
-      Promise.resolve().then(work),
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); })
-    ]).finally(() => clearTimeout(timer));
+    return Promise.race([Promise.resolve().then(work), new Promise((_, reject) => {
+      timer = setTimeout(() => reject({code:'WAIT_TIMEOUT'}), ms);
+    })]).finally(() => clearTimeout(timer));
   }
-  root.MajabeedInterstitial = {
-    create({ getPlugin, adId, isExempt = () => false, isNative = nativePlatform, loadTimeoutMs = 8000 }) {
-      let flight = null, nativeLoading = false;
-      return function showInterstitial({isCurrent = () => true} = {}) {
-        if (flight) return flight.promise;
-        if (nativeLoading || presentation || !isNative()) return Promise.resolve(false);
-        const valid = () => { try { return !root.document?.hidden && isCurrent() === true; } catch (_) { return false; } };
-        const plugin = getPlugin(); if (!plugin || !valid()) return Promise.resolve(false);
-        const owner = {}, handles = []; let ended = false, shown = false, timer, observer;
-        let resolve; const promise = new Promise(r => { resolve = r; });
-        const record = {promise, presenting:false}; flight = record;
-        const remove = handle => { try { Promise.resolve(handle.remove()).catch(() => {}); } catch (_) {} };
-        function finish(result) {
-          if (ended) return; ended = true; clearTimeout(timer); observer?.disconnect();
-          root.document?.removeEventListener('visibilitychange', validate);
-          root.document?.removeEventListener('pause', cancelPending);
-          root.removeEventListener?.('pagehide', cancelPending);
-          pendingInterstitials.delete(cancelPending); handles.splice(0).forEach(remove); releasePresentation(owner);
-          if (flight === record) flight = null; resolve(result === true);
+  root.MajabeedAdSafety = {
+    beforeEntry() { for (const c of controllers.values()) c.cancelPending(); return presentation === null; },
+    get presenting() { return presentation !== null; }
+  };
+  root.MajabeedAds = {
+    configure(options = {}) {
+      if (typeof options.ensureReady === 'function') ensureReady = options.ensureReady;
+      if (typeof options.canPreload === 'function') canPreload = options.canPreload;
+    },
+    preload() {
+      if (!safe(canPreload) || root.document?.hidden || presentation) return Promise.resolve([]);
+      return Promise.all([...controllers.values()].map(c => c.preload()));
+    },
+    cancelPending() { for (const c of controllers.values()) c.cancelPending(); },
+    getState(kind = 'rewarded') { return controllers.get(kind)?.getState() || {status:'idle', ready:false, loading:false, retryInMs:0}; },
+    subscribe(fn) { subscribers.add(fn); return () => subscribers.delete(fn); },
+    diagnostics() { return diagnosticLog.map(row => ({...row})); },
+    // Preserve the existing SDK + iOS ATT policy. UMP adoption needs a separate
+    // verified AdMob messaging setup and is not introduced by this cache fix.
+    // A timed-out readiness wait never starts a second native initialization.
+    createReadiness({getPlugin, isIOS = false, canRequestTracking = () => false}) {
+      let initialized = false, tracking = !isIOS, pending = null, retryAt = 0;
+      async function ready() {
+        if (initialized && tracking) return true;
+        if (!pending && Date.now() < retryAt) return false;
+        if (!pending) {
+          const started = Date.now();
+          pending = Promise.resolve().then(async () => {
+            const plugin = getPlugin(); if (!plugin || !nativePlatform()) return false;
+            if (!initialized) { await plugin.initialize(); initialized = true; }
+            if (!tracking) {
+              if (!safe(canRequestTracking) || root.document?.hidden || presentation) return false;
+              // Denied/restricted ATT is still a completed choice.
+              // The original integration also permitted ads on ATT API failure;
+              // iOS still enforces its tracking authorization independently.
+              try { await plugin.requestTrackingAuthorization(); }
+              catch (error) { note('setup', 'tracking-unavailable', started, error); }
+              tracking = true;
+            }
+            note('setup', 'ready', started); return true;
+          }).catch(error => { note('setup', 'failed', started, error); return false; })
+            .then(result => { if (!result) retryAt = Date.now() + 15000; return result; })
+            .finally(() => { pending = null; notify(); });
         }
-        function cancelPending() { if (!record.presenting) finish(false); }
-        function validate() { if (!record.presenting && !valid()) finish(false); }
-        async function listen(event, callback) {
-          const handle = await plugin.addListener(event, callback);
-          if (ended) { remove(handle); return false; } handles.push(handle); return true;
-        }
-        pendingInterstitials.add(cancelPending);
-        timer = setTimeout(() => finish(false), loadTimeoutMs);
-        root.document?.addEventListener('visibilitychange', validate);
-        root.document?.addEventListener('pause', cancelPending);
-        root.addEventListener?.('pagehide', cancelPending);
-        if (root.MutationObserver && root.document?.body) {
-          observer = new root.MutationObserver(validate);
-          observer.observe(root.document.body, {subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
-        }
-        (async () => {
-          // An unknown entitlement must never turn into an ad for a paid member.
-          if (await bounded(isExempt, 2500)) { finish(false); return; }
-          if (ended) return;
-          if (!valid() || presentation) { finish(false); return; }
-          if (!await listen('interstitialAdDismissed', () => finish(shown))) return;
-          if (!await listen('interstitialAdFailedToLoad', () => { if (!record.presenting) finish(false); })) return;
-          if (!await listen('interstitialAdFailedToShow', () => finish(false))) return;
-          if (!await listen('interstitialAdShowed', () => { if (record.presenting) shown = true; })) return;
-          if (ended || !valid()) { finish(false); return; }
-          nativeLoading = true;
-          try { await plugin.prepareInterstitial({adId}); } finally { nativeLoading = false; }
-          if (ended) return;
-          if (!valid() || !claimPresentation(owner)) { finish(false); return; }
-          record.presenting = true; clearTimeout(timer);
-          // Native show cannot be cancelled. Only dismissal/failure releases entry now.
-          await plugin.showInterstitial();
-          if (!ended) shown = true;
-        })().catch(() => finish(false));
-        return promise;
-      };
+        const waitStarted = Date.now(), work = pending;
+        try { return await bounded(() => work, 20000); }
+        catch (error) { note('setup', 'wait-timeout', waitStarted, error); return false; }
+      }
+      return ready;
     }
   };
+
+  function createController({kind, getPlugin, adId, isExempt, isNative = () => true, loadTimeoutMs = 20000}) {
+    const rewarded = kind === 'rewarded';
+    const events = rewarded ? {reward:'onRewardedVideoAdReward', dismissed:'onRewardedVideoAdDismissed',
+      failedLoad:'onRewardedVideoAdFailedToLoad', failedShow:'onRewardedVideoAdFailedToShow', showed:'onRewardedVideoAdShowed'} :
+      {dismissed:'interstitialAdDismissed', failedLoad:'interstitialAdFailedToLoad', failedShow:'interstitialAdFailedToShow', showed:'interstitialAdShowed'};
+    let flight = null, loading = null, readyAt = null, failures = 0, retryAt = 0, warmTimer = null;
+    function fresh() { if (readyAt !== null && Date.now() - readyAt >= CACHE_MS) readyAt = null; return readyAt !== null; }
+    function getState() {
+      const ready = fresh();
+      return {status:flight?.presenting ? 'presenting' : ready ? 'ready' : loading ? 'loading' :
+        Date.now() < retryAt ? 'backoff' : 'idle', ready, loading:!!loading, waiting:!!flight && !flight.presenting,
+        retryInMs:Math.max(0, retryAt - Date.now())};
+    }
+    function scheduleWarm(ms) {
+      clearTimeout(warmTimer);
+      warmTimer = setTimeout(() => {
+        warmTimer = null;
+        if (!root.document?.hidden && !presentation && safe(canPreload)) preload();
+      }, ms);
+    }
+    function preload() {
+      if (fresh()) return Promise.resolve(true);
+      if (loading) return loading.promise;
+      if (presentation || !safe(isNative) || Date.now() < retryAt) return Promise.resolve(false);
+      const plugin = getPlugin(); if (!plugin) return Promise.resolve(false);
+      const record = {started:Date.now(), failed:false, error:null, promise:null}; loading = record;
+      record.promise = Promise.resolve().then(async () => {
+        if (!await ensureReady()) return false;
+        // Preloading has no presentation intent. Only show() may display.
+        let handle;
+        try {
+          handle = await plugin.addListener(events.failedLoad, error => {
+            record.failed = true; record.error = error;
+            if (flight && !flight.presenting) flight.finish(false, 'load-failed');
+          });
+          await plugin[rewarded ? 'prepareRewardVideoAd' : 'prepareInterstitial']({adId});
+          if (record.failed) return false;
+          readyAt = Date.now(); failures = 0; retryAt = 0;
+          note(kind, 'loaded', record.started); scheduleWarm(CACHE_MS); return true;
+        } catch (error) { record.error = record.error || error; return false; }
+        finally { remove(handle); }
+      }).catch(error => { record.error = error; return false; }).then(result => {
+        if (!result) {
+          readyAt = null; retryAt = Date.now() + RETRIES[Math.min(failures++, RETRIES.length - 1)];
+          note(kind, 'load-failed', record.started, record.error); scheduleWarm(retryAt - Date.now());
+        }
+        return result;
+      }).finally(() => { if (loading === record) loading = null; notify(); });
+      notify(); return record.promise;
+    }
+    function cancelPending() { if (flight && !flight.presenting) flight.finish(false, 'cancelled'); }
+    function show({isCurrent = () => !rewarded} = {}) {
+      if (flight) return rewarded ? Promise.resolve(false) : flight.promise;
+      if (presentation || !safe(isNative)) return Promise.resolve(false);
+      const valid = () => !root.document?.hidden && safe(isCurrent);
+      const plugin = getPlugin(); if (!plugin || !valid()) return Promise.resolve(false);
+      const owner = {}, handles = []; let ended = false, earned = false, shown = false, timer, observer;
+      let resolve; const promise = new Promise(r => { resolve = r; });
+      const record = {promise, presenting:false, finish, started:Date.now()}; flight = record;
+      function finish(result, reason = 'dismissed') {
+        if (ended) return; ended = true; clearTimeout(timer); observer?.disconnect();
+        root.document?.removeEventListener('visibilitychange', validate);
+        root.document?.removeEventListener('pause', cancelPending);
+        root.removeEventListener?.('pagehide', cancelPending);
+        handles.splice(0).forEach(remove);
+        if (presentation === owner) presentation = null;
+        if (flight === record) flight = null;
+        note(kind, reason, record.started); notify(); resolve(result === true);
+        if (record.presenting) scheduleWarm(1000);
+      }
+      function validate() { if (!record.presenting && !valid()) finish(false, 'cancelled'); }
+      async function listen(event, callback) {
+        const handle = await plugin.addListener(event, callback);
+        if (ended) { remove(handle); return false; } handles.push(handle); return true;
+      }
+      timer = setTimeout(() => finish(false, 'wait-timeout'), loadTimeoutMs);
+      root.document?.addEventListener('visibilitychange', validate);
+      root.document?.addEventListener('pause', cancelPending);
+      root.addEventListener?.('pagehide', cancelPending);
+      if (root.MutationObserver && root.document?.body) {
+        observer = new root.MutationObserver(validate);
+        observer.observe(root.document.body, {subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
+      }
+      notify();
+      (async () => {
+        if (isExempt && await bounded(isExempt, 2500)) { finish(false, 'exempt'); return; }
+        if (ended || !valid() || presentation) { finish(false, 'cancelled'); return; }
+        if (rewarded && !await listen(events.reward, () => { if (!ended && record.presenting) earned = true; })) return;
+        if (!await listen(events.dismissed, () => { if (record.presenting) finish(rewarded ? earned : shown); })) return;
+        if (!await listen(events.failedShow, error => {
+          note(kind, 'show-failed', record.started, error); finish(rewarded && earned, 'show-failed');
+        })) return;
+        if (!await listen(events.showed, () => { if (record.presenting) shown = true; })) return;
+        if (ended || !valid()) { finish(false, 'cancelled'); return; }
+        if (!await preload()) { finish(false, 'unavailable'); return; }
+        if (ended) return;
+        // Final synchronous check is required even for an already-cached ad.
+        if (!valid() || presentation || !fresh()) { finish(false, 'cancelled'); return; }
+        presentation = owner; record.presenting = true; readyAt = null;
+        clearTimeout(timer); clearTimeout(warmTimer); notify();
+        // No watchdog may release this lock after native show dispatch.
+        // Resolving rewarded show() is neither reward proof nor dismissal.
+        await plugin[rewarded ? 'showRewardVideoAd' : 'showInterstitial']();
+        if (!ended && !rewarded) shown = true;
+      })().catch(error => { note(kind, 'request-failed', record.started, error); finish(rewarded && earned, 'request-failed'); });
+      return promise;
+    }
+    const controller = {show, preload, cancelPending, getState, get busy() { return !!flight; }, get presenting() { return !!flight?.presenting; }};
+    controllers.set(kind, controller); return controller;
+  }
+  root.MajabeedRewarded = {create(options) { return createController({...options, kind:'rewarded'}); }};
+  root.MajabeedInterstitial = {create(options) {
+    const c = createController({isNative:nativePlatform, isExempt:() => false, ...options, kind:'interstitial'});
+    return Object.assign(c.show, {preload:c.preload, cancelPending:c.cancelPending, getState:c.getState});
+  }};
+  for (const event of ['resume', 'visibilitychange']) root.document?.addEventListener(event, () => {
+    if (!root.document?.hidden) root.MajabeedAds.preload();
+  });
   root.MajabeedSessionAds = {
-    create({ button, open, showAd, canOpen = () => true, isNative = nativePlatform,
-      storage = () => root.localStorage }) {
+    create({button, open, showAd, canOpen = () => true, isNative = nativePlatform, storage = () => root.localStorage}) {
       const key = 'wb-active-sessions-next-v380';
       let busy = false, next = 'ad';
       try { if (storage().getItem(key) === 'skip') next = 'skip'; } catch (_) {}
@@ -149,8 +209,7 @@
         if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
         try {
           if (isNative()) {
-            const due = next === 'ad';
-            next = due ? 'skip' : 'ad';
+            const due = next === 'ad'; next = due ? 'skip' : 'ad';
             try { storage().setItem(key, next); } catch (_) {}
             if (due) { try { await showAd(); } catch (_) {} }
           }

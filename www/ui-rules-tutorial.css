@@ -1,0 +1,86 @@
+/* The rules dialog uses the game's original card artwork, without changing table cards. */
+#rules.mjTutorial{position:fixed;inset:0;z-index:3200;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));box-sizing:border-box;background:#031711d9;backdrop-filter:blur(8px)}
+#rules.mjTutorial.hidden{display:none!important}
+body.mjTutorialOpen{overflow:hidden!important}
+#rules.mjTutorial #rulesCard{box-sizing:border-box;width:100%;max-width:510px;height:min(740px,100%);max-height:100%;overflow:hidden;border:1px solid #d8bd7955;border-radius:25px;background:linear-gradient(155deg,#1d4936,#0d2c22 70%);color:#fbefd1;box-shadow:0 24px 80px #0007;animation:mjLessonIn .18s ease-out;font-family:var(--fb,sans-serif);display:flex;flex-direction:column}
+#rules.mjTutorial #rulesHead{padding:16px 20px 10px;gap:10px;align-items:center;flex:none;box-sizing:border-box}
+#rules.mjTutorial #rulesHead>div{min-width:0;display:flex;flex-direction:column;gap:1px}
+#rules.mjTutorial #rulesHead .t{font:400 23px/1.25 var(--fh,sans-serif);color:#f8e1a6}
+.mjLessonEyebrow{font-size:11px;font-weight:700;letter-spacing:.1px;color:#c1d1bc}
+#rules.mjTutorial #rulesX{margin-inline-start:auto;margin-right:auto;min-width:44px;width:44px;min-height:44px;height:44px;flex:none;color:#f6e7be;background:#183b2d;border:1px solid #dbca9855;border-radius:50%;font-size:25px;font-weight:400;line-height:1}
+.mjLessonProgress{padding:0 20px 12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:#d9dfc8;font-size:11px;flex:none}
+#mjLessonCount{color:#e8d198;font-weight:700}
+.mjLessonProgress>[role=progressbar]{width:100%;height:4px;border-radius:9px;background:#ffffff12;overflow:hidden}
+.mjLessonProgress i{display:block;height:100%;background:linear-gradient(90deg,#c5a960,#f3dd9d);border-radius:9px;transition:width .18s ease}
+#rules.mjTutorial #rulesList{padding:8px 20px 16px;min-height:0;flex:1;display:flex;flex-direction:column;gap:15px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a9996280 transparent}
+#mjLessonTitle{color:#fff1cb;font:400 26px/1.35 var(--fh,sans-serif);margin:0;outline:none;text-align:right}
+.mjLessonBody{font-size:15px;line-height:1.85;color:#f7f0de;margin:0}
+.mjLessonNote{margin:0;padding:10px 12px;border-inline-start:3px solid #d3b56f;border-radius:9px;background:#ffffff08;color:#d1ddc9;font-size:12px;line-height:1.8}
+.mjLessonDiagram{box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;padding:18px 12px;border:1px solid #f4e3ae1f;border-radius:19px;background:radial-gradient(ellipse at 50% 20%,#305b43,#082b21 85%);min-height:185px;flex:none;isolation:isolate;overflow:hidden}
+.mjLessonGroup{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;min-width:0;position:relative}
+.mjLessonLabel{display:block;font-size:11px;line-height:1.5;color:#c9d9be;text-align:center}
+.mjLessonCards{display:flex;align-items:center;justify-content:center;gap:5px;direction:ltr}
+.mjLessonCard{display:block;width:67px;height:auto;aspect-ratio:7/10;object-fit:contain;max-width:none;border-radius:5px;box-shadow:0 3px 8px #0005;background:#fffdf5;flex:none;user-select:none;pointer-events:none}
+.mjLessonAccent{outline:2px solid #edce82;outline-offset:3px;box-shadow:0 0 16px #e3c27040,0 3px 8px #0005}
+.mjLessonDim{opacity:.42;filter:saturate(.45)}
+.mjLessonArrow{font-size:30px;line-height:1;color:#e4c581;font-family:serif;align-self:center;flex:none}
+.mjLessonResult{flex:0 0 100%;margin-top:2px;font-size:13px;color:#f9e4ac;font-weight:700}
+.mjLessonZones{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mjLessonZones>.mjLessonGroup:last-child{grid-column:1/-1}
+.mjLessonZones .mjLessonCard{width:50px}
+.mjLessonPile{width:100px;padding-inline-end:12px}
+.mjLessonPile .mjLessonCard+img{margin-left:-25px;transform:rotate(9deg) translateY(-3px)}
+.mjLessonValues{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px;min-height:230px}
+.mjLessonValues>.mjLessonGroup:nth-child(2){grid-column:1/-1;grid-row:2}
+.mjLessonValues .mjLessonCard{width:45px}
+.mjLessonValues .mjLessonScore{font-weight:700;color:#ffe5a2;font-size:13px}
+.mjLessonDeal{flex-direction:column;gap:20px;min-height:210px}
+.mjLessonFan{padding:5px 12px;gap:0}
+.mjLessonFan .mjLessonCard{width:45px}
+.mjLessonFan .mjLessonCard+img{margin-left:-24px}
+.mjLessonDeal>.mjLessonGroup:last-child{flex-direction:row;gap:16px}
+.mjLessonDeal>.mjLessonGroup:last-child .mjLessonCard{width:48px}
+.mjLessonNumber{font:bold 48px/1.2 var(--fb,sans-serif);color:#efd291;direction:ltr}
+.mjLessonNumber i{font-style:normal;color:#b5c8b0;font-size:27px}
+.mjLessonChoices{display:flex;gap:14px;align-items:center;justify-content:center}
+.mjLessonTurn{gap:25px}
+.mjLessonTurn .mjLessonChoices>span{min-width:52px;padding:9px 15px;border-radius:50px;border:1px solid #c9b47766;background:#52724c33;color:#f4e4ad;font-size:17px}
+.mjLessonCapture{gap:11px}
+.mjLessonStackRow{gap:0}
+.mjLessonStackRow .mjLessonCard{width:46px}
+.mjLessonStackRow .mjLessonCard+img{margin-left:-13px}
+.mjLessonPileExample>.mjLessonGroup:first-child .mjLessonCard{width:55px}
+.mjLessonPileExample>.mjLessonGroup:nth-of-type(2)>.mjLessonLabel{max-width:140px}
+.mjLessonDiscard{gap:26px}
+.mjLessonDiscard .mjLessonCard{width:55px}
+.mjLessonBid .mjLessonCard{width:53px}
+.mjLessonBid>.mjLessonGroup:first-child .mjLessonCard{width:60px}
+.mjLessonFlow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;list-style:none;padding:0;margin:0;width:100%}
+.mjLessonFlow li{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;position:relative}
+.mjLessonFlow li+li:before{content:'←';position:absolute;right:-15px;top:60%;color:#dfc488;font-size:20px}
+.mjLessonFlow li>span{width:23px;height:23px;display:grid;place-items:center;background:#dfc486;color:#153d2b;border-radius:50%;font-size:12px;font-weight:bold}
+.mjLessonFlow b{font-size:11px;line-height:1.5;color:#dfe7d2}
+.mjLessonFlow .mjLessonCard{width:53px}
+.mjLessonEnd{gap:18px}
+.mjLessonEmptyDeck{width:79px;height:112px;border:2px dashed #afc7ad66;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#bed1b8}
+.mjLessonEmptyDeck>span{font:700 43px/1 var(--fb,sans-serif)}
+.mjLessonEmptyDeck small{font-size:12px}
+.mjLessonFinale{display:flex;flex-direction:column;gap:10px;color:#f0d9a3;text-align:center}
+.mjLessonFinale b{font-size:15px}.mjLessonFinale span{font-size:13px}.mjLessonFinale small{color:#bfd0bb;font-size:11px}
+.mjLessonResults{gap:13px;min-height:210px}
+.mjLessonTeam{display:flex;flex-direction:column;align-items:center;gap:11px;min-width:83px;border:1px solid #d1c28d33;border-radius:16px;padding:16px 10px;background:#08281d}
+.mjLessonTeam small{font-size:11px;color:#c7d2bd}.mjLessonTeam strong{font-size:26px;line-height:1.3;color:#f4e3b2}.mjLessonTeam em{display:block;font-size:11px;font-style:normal;font-weight:400}.mjLessonTeam>span{font-size:13px}.mjLessonTeam>b{font-size:12px;color:#173f29;background:#edd596;padding:3px 16px;border-radius:50px}
+.mjLessonWinning{border-color:#efd18a;box-shadow:0 0 0 3px #d3b36c12;background:#264e35}.mjLessonVersus{font-size:11px;color:#a7c1ad}
+.mjLessonDetails{border:1px solid #c7b57b44;border-radius:12px;padding:0 12px;background:#082a20;color:#d7dfc7;font-size:12px}
+.mjLessonDetails summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;color:#ebd79f;font-weight:700;line-height:1.5}
+.mjLessonDetails p{margin:0 0 12px;font-size:12px;line-height:1.9}
+.mjLessonFooter{display:flex;gap:10px;padding:12px 20px 17px;flex:none;border-top:1px solid #c9b67b22;background:#0c2c21}
+#rules.mjTutorial #rulesOk{margin:0;min-height:48px;height:auto;flex:1;width:auto;padding:9px 16px;border-radius:14px;background:linear-gradient(115deg,#f3dfa4,#d4b779);border:1px solid #f5e1ac;box-shadow:0 3px 10px #0002;color:#123526;font:400 21px/1.2 var(--fh,sans-serif);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+#mjLessonPrevious{min-width:84px;min-height:48px;padding:9px 13px;border:1px solid #ccb77b55;border-radius:14px;background:#193d2d;color:#f1dfae;font:700 14px/1.4 var(--fb,sans-serif);cursor:pointer}
+#mjLessonPrevious:disabled{opacity:.36;cursor:default}
+#rules.mjTutorial button:focus-visible,#rules.mjTutorial summary:focus-visible{outline:3px solid #ffe7a5;outline-offset:2px}
+@keyframes mjLessonIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:350px){#rules.mjTutorial{padding-inline:9px}#rules.mjTutorial #rulesHead{padding-inline:14px}#rules.mjTutorial #rulesHead .t{font-size:21px}.mjLessonProgress{padding-inline:14px}#rules.mjTutorial #rulesList{padding-inline:14px;gap:11px}#mjLessonTitle{font-size:23px}.mjLessonBody{font-size:14px;line-height:1.8}.mjLessonDiagram{padding-inline:9px;gap:9px}.mjLessonCard{width:58px}.mjLessonValues .mjLessonCard{width:40px}.mjLessonBid .mjLessonCard{width:43px}.mjLessonBid>.mjLessonGroup:first-child .mjLessonCard{width:50px}.mjLessonCapture .mjLessonArrow{font-size:22px}.mjLessonStackRow .mjLessonCard{width:42px}.mjLessonPileExample>.mjLessonGroup:first-child .mjLessonCard{width:49px}.mjLessonDiscard{gap:18px}.mjLessonDiscard .mjLessonCard{width:50px}.mjLessonTeam{min-width:73px;padding-inline:8px}.mjLessonResults{gap:9px}.mjLessonFooter{padding-inline:14px}}
+@media(max-height:660px){#rules.mjTutorial #rulesHead{padding-top:10px;padding-bottom:7px}.mjLessonProgress{padding-bottom:7px;gap:5px}#rules.mjTutorial #rulesList{gap:10px;padding-top:5px}.mjLessonDiagram{min-height:145px;padding-block:13px}.mjLessonValues{min-height:215px}.mjLessonZones .mjLessonCard{width:39px}.mjLessonDeal{gap:13px}.mjLessonDeal .mjLessonCard{width:37px}.mjLessonFan .mjLessonCard+img{margin-left:-19px}.mjLessonFooter{padding-top:9px;padding-bottom:10px}#mjLessonTitle{font-size:22px}.mjLessonNote{padding:8px 10px}}
+@media(max-height:460px) and (min-width:500px){#rules.mjTutorial #rulesCard{max-width:740px}#rules.mjTutorial #rulesList{display:grid;grid-template-columns:1fr 1fr;gap:9px 18px;align-content:start}#mjLessonTitle{grid-column:1/-1}.mjLessonDiagram{grid-column:1;grid-row:2/5;align-self:start}.mjLessonBody,.mjLessonNote,.mjLessonDetails{grid-column:2}.mjLessonDiagram{min-height:150px}.mjLessonFooter{padding-block:8px}.mjLessonProgress{padding-bottom:4px}#rules.mjTutorial #rulesHead{padding-block:7px}}
+@media(prefers-reduced-motion:reduce){#rules.mjTutorial #rulesCard{animation:none}.mjLessonProgress i{transition:none}}

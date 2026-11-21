@@ -122,3 +122,76 @@
   #onlWait.uiLobbyCompact #lobbyPlayers .lobbyRow{min-height:72px}
   #onlWait.uiLobbyCompact #lobbyPlayers .lr-ava{width:40px;height:40px}
 }
+/* The table tab keeps seats, invitations, voice and its price in separate rows. */
+#onlWait.uiLobbyCompact{padding:calc(64px + var(--ui-safe-top,env(safe-area-inset-top,0px))) max(12px,env(safe-area-inset-right,0px)) calc(10px + var(--ui-safe-bottom,env(safe-area-inset-bottom,0px))) max(12px,env(safe-area-inset-left,0px));overflow-y:auto!important}
+#onlWait.uiLobbyCompact .uiLobbyShell{gap:8px}
+#onlWait.uiLobbyCompact .uiLobbyHeader{gap:8px}
+#onlWait.uiLobbyCompact #uiLobbyCount{padding:6px 10px;border-radius:13px}
+#onlWait.uiLobbyCompact h2{font-size:23px}
+#onlWait.uiLobbyCompact .uiLobbyPanel{gap:7px;padding:0 1px}
+#onlWait.uiLobbyCompact #uiLobbySeatsPanel{overflow:visible;flex:1 1 auto;min-height:min-content;justify-content:center}
+#onlWait.uiLobbyCompact #lobbyPlayers .lobbyRow{min-height:72px;grid-template-columns:38px minmax(0,1fr);gap:2px 7px;padding:8px;border-radius:14px}
+#onlWait.uiLobbyCompact #lobbyPlayers .lr-ava{width:38px;height:38px}
+#onlWait.uiLobbyCompact #lobbyPlayers .lr-nm{font-size:12px;line-height:1.35}
+#onlWait.uiLobbyCompact #lobbyPlayers .lr-tag{font-size:9px}
+#onlWait.uiLobbyCompact #lobbyPlayers .teamZone,#onlWait.uiLobbyCompact .uiLobbySoloSeats{gap:5px}
+#onlWait.uiLobbyCompact .uiLobbyVersus{margin:4px 0 2px;font-size:8px}
+#onlWait.uiLobbyCompact #uiLobbySeatHelp{font-size:10px;line-height:1.4}
+#onlWait.uiLobbyCompact .uiLobbyInvites{gap:7px;margin-top:0}
+#onlWait.uiLobbyCompact .uiLobbyInvites button{min-height:44px;padding:7px 5px;font-size:12px;line-height:1.4}
+#onlWait.uiLobbyCompact .uiLobbyFooter{position:relative;z-index:120;flex:none;margin-top:0;padding-top:6px}
+#onlWait.uiLobbyCompact #lobbyStart{min-height:48px!important;padding:8px 11px!important;font-size:17px!important;border-radius:13px!important}
+#onlWait.uiLobbyCompact #lobbyHint{margin-top:5px!important;line-height:1.4;animation:none}
+#onlWait.uiLobbyCompact #uiFriendlyLobbyEconomy{position:relative;margin:0 0 7px!important;padding:0!important;border-radius:13px!important;font-size:11px!important;line-height:1.5!important;text-align:start!important}
+#onlWait.uiLobbyCompact #uiFriendlyLobbyEconomy[hidden]{display:none!important}
+.uiLobbyFeeDetails>summary{display:flex;align-items:center;gap:6px;min-height:48px;list-style:none;cursor:pointer;padding:5px 8px;box-sizing:border-box;touch-action:manipulation}
+.uiLobbyFeeDetails>summary::-webkit-details-marker{display:none}
+.uiLobbyFeeDetails>summary:focus-visible{outline:2px solid #f2d18a;outline-offset:2px;border-radius:12px}
+.uiLobbyFeeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;flex:1;min-width:0;text-align:center}
+.uiLobbyFeeGrid>span+span{border-inline-start:1px solid #d8bd7933}
+.uiLobbyFeeGrid small{display:block;color:#c5d2bd;font-size:10px;line-height:1.4}
+.uiLobbyFeeGrid strong{display:block;color:#f7e4b2;font-size:15px;line-height:1.4;white-space:nowrap}
+.uiLobbyFeeGrid em{font-size:9px;font-style:normal;font-weight:500;color:#c5d2bd}
+.uiLobbyFeeMore{flex:none;font-size:18px;color:#e8cf90}
+.uiLobbyFeeInfo{position:absolute;z-index:140;inset-inline:0;bottom:calc(100% + 5px);max-height:min(300px,60vh);overflow:auto;overscroll-behavior:contain;padding:13px;background:#153b2f;border:1px solid #c9b173;border-radius:14px;box-shadow:0 8px 24px #001a14aa;color:#f6edcf;font-size:12px;line-height:1.8;text-align:start}
+.uiLobbyFeeInfo p{margin:6px 0 0}
+#onlWait.uiLobbyCompact[data-lobby-tab="settings"] #mjFriendlyVoice{display:none!important}
+#onl.uiSixTable #onlWait.uiLobbyCompact #lobbyPlayers{gap:7px}
+#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbyTeam{padding:6px;border-radius:13px}
+#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbyTeam h3{font-size:11px;line-height:1.4;margin:0 0 4px}
+#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat{grid-template-columns:30px minmax(0,1fr);min-height:52px;padding:5px;gap:1px 5px;margin:4px 0 0}
+#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat>span{width:30px;height:30px;overflow:hidden;display:grid;place-items:center;font-size:21px}
+#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat>span>*{max-width:30px;max-height:30px}
+#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat b{font-size:11px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat small{font-size:9px;line-height:1.3}
+@media(max-height:720px){
+ #onlWait.uiLobbyCompact .uiLobbyShell{gap:5px}
+ #onlWait.uiLobbyCompact .uiLobbyEyebrow{display:none}
+ #onlWait.uiLobbyCompact h2{font-size:21px}
+ #onlWait.uiLobbyCompact #lobbyPlayers .lobbyRow{min-height:57px;padding:5px 6px}
+ #onlWait.uiLobbyCompact .uiLobbyPanel{gap:5px}
+ #onlWait.uiLobbyCompact .uiLobbyFooter{padding-top:4px}
+ #onlWait.uiLobbyCompact #lobbyHint{margin-top:4px!important;font-size:9px!important}
+ #onlWait.uiLobbyCompact #uiFriendlyLobbyEconomy{margin-bottom:5px!important}
+ #onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat{min-height:46px;padding:4px;margin-top:3px}
+}
+@media(max-height:620px){
+ #onlWait.uiLobbyCompact .uiLobbyShell{gap:4px}
+ #onlWait.uiLobbyCompact .uiLobbyHeader .sub,#onlWait.uiLobbyCompact #uiLobbySeatHelp,#onlWait.uiLobbyCompact .uiLobbyVersus{display:none}
+ #onlWait.uiLobbyCompact #lobbyPlayers .lobbyRow{min-height:46px;padding:3px 5px;grid-template-columns:30px minmax(0,1fr)}
+ #onlWait.uiLobbyCompact #lobbyPlayers .lr-ava{width:30px;height:30px}
+ #onlWait.uiLobbyCompact #lobbyPlayers .lr-nm{font-size:11px}
+ #onlWait.uiLobbyCompact #lobbyPlayers .teamZone+.teamZone{margin-top:4px}
+ #onlWait.uiLobbyCompact #lobbyPlayers .teamZoneLabel{font-size:9px}
+ #onlWait.uiLobbyCompact #lobbyHint{display:none}
+ #onlWait.uiLobbyCompact #lobbyStart{min-height:44px!important}
+ #onlWait.uiLobbyCompact .uiSessionStartCost{font-size:16px;gap:4px;padding-inline-start:7px}
+ #onlWait.uiLobbyCompact .uiSessionFeePaid{font-size:10px;white-space:normal;max-width:100px}
+ .uiLobbyFeeDetails>summary{min-height:44px;padding-block:3px}
+}
+/* Access remains available with enlarged text or exceptionally short windows. */
+@media(max-height:520px){
+ #onlWait.uiLobbyCompact{overflow-y:auto!important}
+ #onlWait.uiLobbyCompact .uiLobbyShell{height:auto;min-height:100%;flex:none}
+ #onlWait.uiLobbyCompact #uiLobbySeatsPanel{flex:none}
+}

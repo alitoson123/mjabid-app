@@ -6,9 +6,8 @@
 #onl[data-cup-chat-disabled="true"] #oChatWrap,
 #onl[data-cup-chat-disabled="true"] #oChatBtn,
 #onl[data-cup-chat-disabled="true"] #oChatPanel,
-#onl[data-cup-chat-disabled="true"] #oChatBubble,
-#onl[data-cup-chat-disabled="true"] #oReactBtn,
-#onl[data-cup-chat-disabled="true"] .oppBubble{display:none!important}
+#onl[data-cup-chat-disabled="true"] #oChatBubble:not(.reactBubble),
+#onl[data-cup-chat-disabled="true"] .oppBubble:not(.reactBubble){display:none!important}
 /* Reuse the home Cup tile footprint; its status belongs to the current account. */
 #home #hTournament.mcHasHomeState{gap:8px;min-height:80px;padding:8px 12px}
 #hTournament.mcHasHomeState .cupButtonText>small{display:none}

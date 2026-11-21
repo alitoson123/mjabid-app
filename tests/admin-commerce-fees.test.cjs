@@ -44,6 +44,6 @@ test('account change during token wait cancels old write and unlocks new account
 test('old response cannot repaint another admin account after reset',async()=>{
  const pending=deferred(),b=fixture({response:()=>pending.promise});await b.load();b.change('admin-other');pending.resolve({ok:true,json:async()=>({ok:true,revision:'old',value:{creatorFee:777,voiceCreatorFee:888,offers:[]}})});await flush();assert.notEqual(b.get('cmVoiceCreatorFee').value,888);assert.equal(b.get('cmVoiceCreatorFee').disabled,true);assert.equal(b.get('cmStatus').textContent,'');
 });
-test('current admin HTML explains total price, consent, VIP exception and Sakka boundary',()=>{
- const html=fs.readFileSync(path.join(__dirname,'../www/admin.html'),'utf8');for(const text of ['cmVoiceCreatorFee','إجمالي رسوم الإنشاء','بعد موافقة المنشئ','إعفاء مشتركي VIP','رسوم صكة لا تتغير','admin-commerce.js?v=429-voice-fees-1'])assert.ok(html.includes(text),text);
+test('current admin HTML explains total price, consent, equal entry fee and Sakka boundary',()=>{
+ const html=fs.readFileSync(path.join(__dirname,'../www/admin.html'),'utf8');for(const text of ['cmVoiceCreatorFee','إجمالي رسوم الإنشاء','بعد موافقة المنشئ','بما فيهم مشتركو بلس','رسوم صكة لا تتغير','admin-commerce.js?v=429-voice-fees-1'])assert.ok(html.includes(text),text);
 });

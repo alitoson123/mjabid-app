@@ -398,7 +398,7 @@ function renderLobbySix(){
   const friendlyPolicy=!ONL.cup&&!ONL.league&&!ONL.tournament&&!lb.tier?.fee&&uiFriendlyEconomy(lb.friendlyEconomy||ONL.friendlyEconomy);
   if(friendlyPolicy){
     if(!economy){economy=document.createElement('div');economy.id='uiFriendlyLobbyEconomy';economy.style.cssText='padding:12px 14px;margin:10px 0;border:1px solid #d5ba7455;border-radius:16px;background:#082c24;color:#f7e7ba;font-size:12px;line-height:1.9;text-align:center';const start=document.getElementById('lobbyStart');start.parentNode.insertBefore(economy,start);}
-    economy.innerHTML=uiFriendlyLobbyFeeText(lb,friendlyPolicy);economy.hidden=false;
+    const feeHTML=uiFriendlyLobbyFeeText(lb,friendlyPolicy);if(economy._uiFeeMarkup!==feeHTML){economy.innerHTML=feeHTML;economy._uiFeeMarkup=feeHTML;}economy.hidden=false;
   }else if(economy)economy.hidden=true;
   for(const b of document.querySelectorAll('#lobbyMode .lmBtn')){
     b.classList.toggle('on',b.dataset.m===lb.mode);

@@ -1,0 +1,7 @@
+#onlWait.mjLobbyGuest #uiLobbySettingsTab,#onlWait.mjLobbyGuest #uiLobbySettingsPanel,#onlWait.mjLobbyGuest .uiLobbyInvites{display:none!important}
+#mjLobbyJoin[hidden],#mjLobbyKick[hidden]{display:none!important}
+#mjLobbyJoin{width:100%;min-height:44px;border:1px solid #dec382;border-radius:12px;background:#e9ca86;color:#163c2d;font:700 16px var(--fb);padding:8px 14px}
+#mjLobbyJoin:disabled{opacity:.55}
+#mjLobbyKick{display:flex;gap:8px;margin:6px 0;align-items:center}
+#mjLobbyKick select{flex:1;min-width:0;min-height:40px;border:1px solid #d8bc7b66;border-radius:10px;background:#183e30;color:#f9edcf;font:inherit;padding:6px}
+#mjLobbyKick button{flex:none;min-height:40px;border:1px solid #dd9b8b66;border-radius:10px;background:#512c27;color:#ffddd1;font:700 12px var(--fb);padding:6px 12px}

@@ -37,7 +37,7 @@ const $=s=>document.querySelector(s);
 // ⚠️ الصق مفاتيح مشروعك هنا (من إعدادات Firebase → تطبيق الويب).
 // هذه المفاتيح آمنة للنشر في كود الواجهة (مصمّمة لذلك).
 // رقم إصدار التطبيق — يُحدَّث يدويًا مع كل نسخة تُرفع للمتاجر (مو نفس رقم كاش الـSW)
-const APP_VERSION='3.0.3'; // V432: confirmed competitive exit and simplified ranked search.
+const APP_VERSION='3.0.4'; // V435: result ticket and authenticated match feedback.
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCZZrU2tip4efYEfYhUi9F_DNfuRZ22adU",
   authDomain: "jops-e508d.firebaseapp.com",
@@ -111,10 +111,14 @@ async function ensureFB(){
 const CLOUD_KEYS=['gold','level','games','wins','best','avatar','av-owned','owned','eq-theme','eq-back','daily-last','daily-streak','username','rank','dayPts','weekPts','monthPts','achievement','achievementDate','lastAdRewardTime']; // NEW CODE — أضفنا achievement/achievementDate: كانا يعتمدان فقط على pullServerStats اللاحقة (غير مضمونة التوقيت)، صارا يُحمَّلان فورًا وقت تسجيل الدخول مثل rank تمامًا. FIX — أضفنا lastAdRewardTime لعرض حالة تبريد إعلان المكافأة الصحيحة فور فتح المتجر
 // حمّل بيانات اللاعب من Firestore إلى localStorage
 async function fbLoadProfile(uid){
+  FB.profileReadyUid=null;
+  const accountGeneration=UI_COST.generation;
   const walletRevision=uiWalletForAccount(uid),readStartedAt=Date.now();
   try{
-    const doc=await FB.db.collection('players').doc(uid).get();
-    if(FB.user?.uid!==uid)return null;
+    // A failed/offline read must never authorize creating or overwriting a profile.
+    const doc=await uiReadPlayerProfile(uid);
+    if(FB.user?.uid!==uid||accountGeneration!==UI_COST.generation)return undefined;
+    FB.profileReadyUid=uid;
     if(doc.exists){
       const d=doc.data();
       if(!d['eq-theme'])localStorage.setItem('wb-eq-theme','theme-persian');
@@ -129,7 +133,7 @@ async function fbLoadProfile(uid){
       if(typeof uiPlayerPanelsProfileLoaded==='function')uiPlayerPanelsProfileLoaded(uid,d);
       return d;
     }
-  }catch(e){ console.warn('load profile failed',e); }
+  }catch(e){ console.warn('load profile failed',e?.code||'unavailable');return undefined; }
   return null;
 }
 // احفظ بيانات اللاعب من localStorage إلى Firestore
@@ -141,7 +145,7 @@ let _fbProfileSaveSession=null;
 const _fbProfileSavePending=new Map(); // Client RAM only; pending writes stay ordered for the same UID across auth generations.
 function _fbProfileSaveCurrent(session){
   return !!session&&FB.ready&&FB.db===session.db&&FB.user===session.user&&FB.user?.uid===session.uid
-    &&(!FB.auth||FB.auth.currentUser?.uid===session.uid)&&UI_COST.generation===session.generation;
+    &&(!FB.auth||FB.auth.currentUser?.uid===session.uid)&&FB.profileReadyUid===session.uid&&UI_COST.generation===session.generation;
 }
 function _fbProfileSaveAccount(){
   if(!FB.ready||!FB.user?.uid||!FB.db||(FB.auth&&FB.auth.currentUser?.uid!==FB.user.uid)){
@@ -173,7 +177,7 @@ function _buildProfileData(){ // FIX — بناء البيانات مرة واح
   return data;
 }
 async function _fbSaveProfileNow(session=_fbProfileSaveAccount()){ // Immediate saves also wait for preceding changes before sign-out.
-  if(!_fbProfileSaveCurrent(session))return;
+  if(!_fbProfileSaveCurrent(session))return false;
   const data=_buildProfileData();
   // These fields are server-owned under the supplied production Firestore rules.
   for(const key of ['gold','weekPts','dayPts','monthPts','rank','level','daily-last','daily-streak','lastAdRewardTime','games','wins','best','owned'])delete data[key];
@@ -186,18 +190,22 @@ async function _fbSaveProfileNow(session=_fbProfileSaveAccount()){ // Immediate 
   if(pending?.session===session&&pending.fullKey===fullKey)return pending.task;
   const previous=pending?.task||Promise.resolve();
   const task=previous.then(async()=>{
-    if(!_fbProfileSaveCurrent(session)||session.fullKey===fullKey)return;
+    if(!_fbProfileSaveCurrent(session))return false;
+    if(session.fullKey===fullKey)return true;
     session.fullKey=null; // A rejected write may have an uncertain remote outcome; allow retry.
     if(session.cosmeticKey!==cosmeticKey)session.cosmeticKey=null;
     try{
       await ref.set(data,{merge:true});
-      if(_fbProfileSaveCurrent(session)){session.fullKey=fullKey;session.cosmeticKey=cosmeticKey;}
+      if(_fbProfileSaveCurrent(session)){session.fullKey=fullKey;session.cosmeticKey=cosmeticKey;return true;}
+      return false;
     }catch(e){
-      if(!_fbProfileSaveCurrent(session)||session.cosmeticKey===cosmeticKey)return;
+      if(!_fbProfileSaveCurrent(session))return false;
+      if(session.cosmeticKey===cosmeticKey)return true;
       try{
         await ref.set(cosmetic,{merge:true});
-        if(_fbProfileSaveCurrent(session))session.cosmeticKey=cosmeticKey;
-      }catch(err){console.warn('save profile failed',err);}
+        if(_fbProfileSaveCurrent(session)){session.cosmeticKey=cosmeticKey;return true;}
+        return false;
+      }catch(err){console.warn('save profile failed',err?.code||'unavailable');return false;}
     }
   });
   const entry={session,fullKey,task};_fbProfileSavePending.set(session.uid,entry);
@@ -208,7 +216,7 @@ function fbSaveProfile(immediate){ // FIX — immediate=true: تنفيذ فور�
   clearTimeout(_fbSaveTimer);
   _fbSaveTimer=null;
   const session=_fbProfileSaveAccount();
-  if(!session)return Promise.resolve();
+  if(!session)return Promise.resolve(false);
   if(immediate)return _fbSaveProfileNow(session);
   _fbSaveTimer=setTimeout(()=>{_fbSaveTimer=null;_fbSaveProfileNow(session);},800);
   return Promise.resolve();
@@ -225,6 +233,9 @@ function uiCostStop(){
 }
 function uiCostReset(uid){
   window.MajabeedTrophies?.accountChanged(uid);
+  FB.profileReadyUid=null;
+  document.getElementById('uiProfileRetry')?.remove();
+  UI_FRIEND_PROFILES.clear();
   window.VipClient?.reset();
   if(document.getElementById('uiFriendlyEntry'))uiFriendlyEntryCancel(true);
   if(typeof UI_HOME_WALLET!=='undefined')uiHomeWalletAccount(uid);
@@ -904,6 +915,7 @@ function uiCardMotion(el,frames,options,removeAfter){
   }catch(_){cleanup();return null}
 }
 function uiSoundButtons(){
+  if(muted)window.MajabeedTicket?.stopSound();
   if(muted){uiCancelAudioEffects();uiStopVoices();}
   for(const id of ['sndBtn','oSnd']){
     const el=document.getElementById(id);if(!el)continue;
@@ -1040,8 +1052,9 @@ function cardEl(c,cls){
   d.className='card '+(c.rank===JOKER?'jok':(red?'rd':'bk'))+' '+(cls||'');
   d.setAttribute('aria-label',c.rank===JOKER?'جوكر':rankAr(c.rank)+' '+({'♠':'بستوني','♥':'قلوب','♦':'ديناري','♣':'سباتي'}[c.suit]||''));
   d.dataset.id=c.id;d.dataset.rank=c.rank; // NEW CODE — يخدم اكتشاف هدف السحب والإفلات لاحقاً بلا أي تكرار منطق
-  const img=c.rank===JOKER?'court_JOKER_v352.png':`cards/${rankTxt(c.rank)}${SUIT_CODE[c.suit]}.png`;
+  const img=c.rank===JOKER?(window.MajabeedJokers?.face(c)||'court_JOKER_v352.png'):`cards/${rankTxt(c.rank)}${SUIT_CODE[c.suit]}.png`;
   d.style.backgroundImage=`url('${img}')`;
+  if(c.rank===JOKER&&img!=='court_JOKER_v352.png'){d.classList.add('mjCustomJoker');d.style.setProperty('background-color','transparent','important');d.style.setProperty('border-color','transparent','important');}
   return d;
 }
 
@@ -1668,7 +1681,7 @@ function endRound(){
   uiPresentLocalResult(resultWon,resultDraw);
   // احتفال
   const winMe=resultWon;
-  if(winMe){SFX.win();confetti()}else SFX.lose();
+  if(!window.MajabeedTicket){if(winMe){SFX.win();confetti()}else SFX.lose();}
 }
 function confetti(){
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -1685,6 +1698,7 @@ function confetti(){
 
 /* ================= الواجهة ================= */
 function show(id,overlay){
+  window.MajabeedTicket?.route(id);
   window.MajabeedRewardedAd?.cancelPending();
   id=window.MajabeedBaloot?.routeFor?.(id,overlay)||id;
   if(!overlay&&document.getElementById('uiFriendlyEntry'))uiFriendlyEntryCancel(true);
@@ -1694,6 +1708,7 @@ function show(id,overlay){
   $('#'+id).classList.remove('hidden');
   if(!overlay&&typeof uiCommunityRoute==='function')uiCommunityRoute(id);
   if(!overlay&&typeof uiThemeRoute==='function')uiThemeRoute(id);
+  if(!overlay)window.MajabeedJokers?.route(id);
   if(typeof uiNavRoute==='function')uiNavRoute(id,overlay);
   window.MajabeedScreenAwake?.sync();
   quickScreen(id,overlay); // QUICK-MATCH — فتح/غلق مراقبة العدد عند التنقل فقط
@@ -1867,16 +1882,16 @@ const MiniProfile={
         <div><b id="mpRate">—</b><span>نسبة الفوز</span></div>
       </div>
       <div id="mpRankLine"></div>
-      <button id="mpFriendBtn"></button>
+      <button id="mpFriendBtn"></button><div id="mpVoiceActions"></div>
     </div>`;
     $('#frame').appendChild(ov); // داخل #frame لا document.body — يبقى محصوراً بإطار التطبيق نفسه، لا بعرض المتصفح الكامل
     ov.addEventListener('click',e=>{ if(e.target===ov)this.close(); }); // نقرة بمكان فاضٍ خارج البطاقة = إغلاق
     ov.querySelector('#mpClose').onclick=()=>this.close();
     this.el=ov; return ov;
   },
-  open(uid,name,ava){
+  open(uid,name,ava,game='majabeed'){
     if(!uid)return; // بلا uid موثّق ما فيه شي حقيقي نعرضه
-    this.current={uid};
+    this.current={uid,account:FB.user?.uid,game};
     const ov=this.ensureDom();
     ov.querySelector('#mpAva').innerHTML=avatarHTML(ava||'😎',72);
     ov.querySelector('#mpName').textContent=name||'لاعب';
@@ -1885,28 +1900,31 @@ const MiniProfile={
     ov.querySelector('#mpRankLine').textContent='...جارِ التحميل';
     const fb=ov.querySelector('#mpFriendBtn'); fb.style.display='none'; fb.onclick=null;
     ov.classList.remove('hidden');
-    this._fetchAndFill(uid);
+    window.MajabeedFriendlyVoice?.mountPlayerActions(uid,ov.querySelector('#mpVoiceActions'));
+    this._fetchAndFill(uid,this.current);
   },
   close(){ if(this.el)this.el.classList.add('hidden'); this.current=null; },
-  async _fetchAndFill(uid){
+  async _fetchAndFill(uid,request=this.current){
     let d;
     try{
       const {idToken}=await withIdToken({});
       const res=await fetch('https://'+GAME_SRV+'/user-mini-profile?uid='+encodeURIComponent(uid),
         {headers:idToken?{authorization:'Bearer '+idToken}:{}});
       d=await res.json().catch(()=>({ok:false}));
+      // Keep the authenticated friendship state, with the selected game's record.
+      if(request.game==='sakka'&&window.MajabeedBaloot?.compactRecord)d={...d,...await window.MajabeedBaloot.compactRecord(uid)};
     }catch(e){ d={ok:false}; }
-    if(!this.current||this.current.uid!==uid)return; // أُغلقت النافذة أو فُتح لاعب آخر قبل ما يوصل الرد — نتجاهله
+    if(this.current!==request||request.account!==FB.user?.uid)return; // أُغلقت النافذة أو فُتح لاعب آخر قبل ما يوصل الرد — نتجاهله
     const ov=this.el;
     if(!d||!d.ok){ ov.querySelector('#mpRankLine').textContent='تعذّر تحميل البيانات'; return; }
-    ov.querySelector('#mpBadge').innerHTML=rankBadgeHTML(d.rank||0,11);
+    ov.querySelector('#mpBadge').innerHTML=d.badgeHTML||rankBadgeHTML(d.rank||0,11);
     applyRankColor(ov.querySelector('#mpAva'),d.rank||0); // NEW CODE — لون الحلقة حسب رتبة اللاعب الحقيقية (بعد وصولها، لا وقت العرض الأولي)
     ov.querySelector('#mpWins').textContent=toH(d.wins||0);
     ov.querySelector('#mpLoss').textContent=toH(d.losses||0);
     const rate=d.games?Math.round((d.wins||0)/d.games*100):0;
     ov.querySelector('#mpRate').textContent=rate+'%';
     ov.querySelector('#mpRankLine').textContent='🏅 '+toH(d.rank||0)+' نقطة تصنيف';
-    const fb=ov.querySelector('#mpFriendBtn'); fb.style.display='';
+    const fb=ov.querySelector('#mpFriendBtn'); fb.style.display=uid===FB.user?.uid?'none':'';
     if(d.isFriend){ fb.textContent='صديقك ✓'; fb.disabled=true; }
     else if(hasSentReq(uid)){ fb.textContent='طلب مُرسل ✓'; fb.disabled=true; } // hasSentReq نفس الدالة الموجودة أصلاً — DRY
     else{
@@ -2476,7 +2494,7 @@ async function uiFriendlyEntryOpen(room,{restore=false,fromSpectator=false}={}){
   };
   let timer,abort;
   try{
-    const operation=(async()=>{const idToken=await user.getIdToken();if(!current())return null;const response=await fetch('https://'+GAME_SRV+'/friendly-entry-info',{method:'POST',headers:{'content-type':'application/json'},signal:controller.signal,body:JSON.stringify({idToken,room,playerId})});const data=await response.json();if(!response.ok)throw Error('entry info failed');return data;})();
+    const operation=(async()=>{const idToken=await user.getIdToken();if(!current())return null;const response=await fetch('https://'+GAME_SRV+'/friendly-entry-info',{method:'POST',headers:{'content-type':'application/json'},signal:controller.signal,body:JSON.stringify({idToken,room,playerId})});const data=await response.json();if(data.error==='FRIENDLY_KICKED'){if(current()){uiFriendlyEntryExit();toast2('تم طردك من هذه الجلسة، ولا يمكنك الانضمام إليها مجددًا');}return null;}if(!response.ok)throw Error('entry info failed');return data;})();
     const info=await Promise.race([operation,new Promise((_,reject)=>{abort=()=>reject(Error('entry info aborted'));controller.signal.addEventListener('abort',abort,{once:true});timer=setTimeout(()=>controller.abort(),15000);})]);
     if(!current())return;
     if(!info?.ok||info.room!==room||typeof info.exists!=='boolean'||!Number.isSafeInteger(info.entryAmount)||info.entryAmount<0)throw Error('invalid entry info');
@@ -2931,6 +2949,7 @@ async function oPost(obj){
     const d=await uiOnlineJSON(url,{method:'POST',headers,body:JSON.stringify(obj)});if(!current())return;
     if(d?.type&&d.type!=='error'){if(d.type==='state')oHandle(d);else uiConnectionMessage(d);}
     if(d&&d.type==='error'){
+      if(window.MajabeedFriendlyLobby?.receive(d))return;
       if(obj.type==='join'&&uiOnlineEntryFailed(d.error))return;
       if(uiSpectatorJoinPending()){uiFinishSpectatorJoin(d.error);return {ok:false,retry:false,error:d.error};}
       if(obj.type==='join')return {ok:false,retry:false,error:d.error};
@@ -3172,6 +3191,7 @@ function uiSessionReturnConfigure(){
   });
 }
 function uiConnectionMessage(msg){
+  if(window.MajabeedFriendlyLobby?.receive(msg))return true;
   if(msg.type==='connectionProbe'){
     if(!document.hidden&&ONL.ws?.readyState===1)ONL.ws.send(JSON.stringify({type:'connectionAck',id:msg.id}));
     if(msg.connections){ONL.connections=msg.connections;window.UIConnectionQuality?.paintMajabeed(ONL.view,ONL.you,ONL.connections,msg.now);}
@@ -3236,7 +3256,9 @@ function oHandle(msg){
   uiFriendlyStateContext(msg);
   ONL.friendlyJoinIntent=null;
   if(msg.wallet)uiReceiveWallet(msg.wallet);
+  ONL.jokerCosmetics=msg.jokerCosmetics===1;ONL.jokerStyle=msg.jokerStyle||null;if(window.MajabeedJokers)queueMicrotask(()=>window.MajabeedJokers?.publish());
   document.getElementById('onl').dataset.tournament=msg.tournament?'true':'false';ONL.tournament=msg.tournament||null;ONL.status=msg.status;ONL.seats=msg.seats||[];ONL.you=msg.you;ONL.view=msg.view;ONL.result=msg.result;ONL.lobby=msg.lobby||null;ONL.sessionTheme=typeof msg.sessionTheme==='string'?msg.sessionTheme:null;ONL.friendlyChatEnabled=msg.friendlyChatEnabled!==false;ONL.spectators=msg.spectators||0;
+  ONL.uids=msg.uids||{};
   uiSyncSpectatorJoin();
   // FIX — إصلاح جذري: السيرفر يرسل uids كحقل شقيق لـview (server.js: uids:this._safeUidsMap())، لكن هنا كنا
   // نسند ONL.view=msg.view مباشرة بلا دمج uids فيها إطلاقاً — يعني ONL.view.uids كانت undefined دائماً بكل
@@ -4003,9 +4025,9 @@ function uiLobbySeatsHTML(lb,seats,you){
     const pid=seats[index],mine=!!pid&&pid===you,bot=!!pid&&pid.startsWith('bot-');
     if(!pid)return `<div class="lobbyRow uiLobbyEmptySeat" data-seat="${index}"><div class="lr-ava" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><div class="lr-nm">مقعد متاح</div><div class="lr-tag">بانتظار لاعب</div></div>`;
     // Names are escaped once by oHandle. Avatars use the same cached renderer as gameplay.
-    const name=bot?'كمبيوتر':(lb.names&&lb.names[pid])||(mine?'أنت':'لاعب '+(index+1));
+    const name=bot?'بوت':(lb.names&&lb.names[pid])||(mine?'أنت':'لاعب '+(index+1));
     const avatar=(lb.avatars&&lb.avatars[pid])||(mine?myAvatar():bot?'🤖':'🎭');
-    return `<div class="lobbyRow${mine?' uiLobbyOwnSeat':''}${mine&&lb.mode==='team'?' draggableRow':''}" data-seat="${index}"><div class="lr-ava">${avatarHTML(avatar,52)}</div><div class="lr-nm">${name}${mine?'<small>أنت</small>':''}</div><div class="lr-tag">${pid===lb.creator?'منشئ الجلسة':bot?'كمبيوتر':'في الطاولة'}</div></div>`;
+    return `<div class="lobbyRow${mine?' uiLobbyOwnSeat':''}${mine&&lb.mode==='team'?' draggableRow':''}" data-seat="${index}"><div class="lr-ava">${avatarHTML(avatar,52)}</div><div class="lr-nm">${name}${mine?'<small>أنت</small>':''}</div><div class="lr-tag">${pid===lb.creator?'منشئ الجلسة':bot?'بوت':'في الطاولة'}</div></div>`;
   };
   if(lb.mode!=='team')return `<div class="uiLobbySoloSeats">${[0,1,2,3].map(seatRow).join('')}</div>`;
   // Match _startGame exactly: when only two humans are present, they become partners.
@@ -4184,6 +4206,7 @@ function renderLobby(){
   if(ONL.tournament)$('#lobbyStart').classList.add('hidden');
   if(ONL.tournament)$('#lobbyHint').textContent='مباراة البطولة تبدأ تلقائيًا عند اتصال اللاعبين الأربعة';
   uiSessionRenderStart(lb);
+  window.MajabeedFriendlyLobby?.render();
   const pubBtn=$('#pubInviteBtn');
   pubBtn.onclick=async()=>{
     if(pubBtn.disabled)return;
@@ -4283,6 +4306,7 @@ function renderOver(){
   uiResultFeeLine(UI_RESULT.online);
   uiFinishOnlineResultContent(UI_RESULT.online.ranksReady);
   if(ONL.cup?.rankedProtocol===1)window.MajabeedCup?.renderResult();
+  window.MajabeedTicket?.update('online');
 }
 // NEW CODE — يرسل طلب صداقة فعلي (لا مجرد توست وهمي) عبر آلية WBMsg.sendFriendReq الموجودة أصلاً، بعد حلّ
 // uid الحقيقي للاعب من ONL.view.uids (السيرفر يصدّرها الآن للمقاعد الموثّقة فقط — راجع _stateFor)
@@ -4546,6 +4570,7 @@ function viewProfile(player){
   };
   $('#pfDeleteAcc').style.display=isMeForReport?'':'none';
   show('profile');
+  window.MajabeedTicket?.profile(player.uid);
 }
 const WEEKLY_PRIZES={1:5000,2:3000,3:2000};
 const MONTHLY_PRIZES={1:20000,2:10000,3:5000};
@@ -5412,7 +5437,7 @@ function renderMatch(){
     const p=seats[i];
     if(!p)return '<div class="mSlot empty"><div class="mAva">···</div><div class="mNm">بانتظار لاعب</div></div>';
     const me=p.pid===you,bot=String(p.pid).startsWith('bot-');
-    return '<div class="mSlot'+(me?' me':'')+'"><div class="mAva">'+avatarHTML(me?myAvatar():p.avatar,40)+'</div><div class="mNm">'+(me?'أنت':esc(p.name||'لاعب'))+'</div><div class="mTag">'+(bot?'كمبيوتر':'جاهز للعب')+'</div></div>';
+    return '<div class="mSlot'+(me?' me':'')+'"><div class="mAva">'+avatarHTML(me?myAvatar():p.avatar,40)+'</div><div class="mNm">'+(me?'أنت':esc(p.name||'لاعب'))+'</div><div class="mTag">'+(bot?'بوت':'جاهز للعب')+'</div></div>';
   }).join('');
   const closed=assigned&&ONL.status==='closed';
   $('#mTitle').textContent=closed?'تعذّر اكتمال دخول الطاولة':QUICK_SEARCH.error||(assigned?(QUICK_SEARCH.botAssigned?'نجهّز مباراة الكمبيوتر':'اكتمل العدد، نجهّز المباراة'):QUICK_SEARCH.botPending?'نجهّز طاولتك مع الكمبيوتر':'جارٍ البحث عن منافسين');
@@ -5444,6 +5469,28 @@ window._rebindWelcome=()=>{ try{
   bindTap('lgBack',()=>show('welcome'));
 }catch(e){ window.wbLog&&window.wbLog('rebind welcome: '+e.message); } };
 
+async function uiWaitForProfileSave(){
+  let timer;
+  try{return await Promise.race([fbSaveProfile(true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),8000);})]);}
+  finally{clearTimeout(timer);}
+}
+async function uiReadPlayerProfile(uid){
+  let timer;
+  try{return await Promise.race([
+    FB.db.collection('players').doc(uid).get({source:'server'}),
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('profile-timeout')),8000);})
+  ]);}finally{clearTimeout(timer);}
+}
+function uiProfileLoadFailed(user){
+  if(FB.user?.uid!==user.uid||document.getElementById('uiProfileRetry'))return;
+  const box=document.createElement('div');box.id='uiProfileRetry';box.className='uiProfileRetry';
+  box.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="profileRetryTitle"><h2 id="profileRetryTitle">تعذّر تحميل حسابك</h2><p>تحقّق من الاتصال وأعد المحاولة لاستعادة صورتك وبياناتك المحفوظة.</p><button type="button" data-profile-retry>إعادة المحاولة</button><button type="button" data-profile-signout>تسجيل الخروج</button></section>';
+  const retry=box.querySelector('[data-profile-retry]'),out=box.querySelector('[data-profile-signout]');
+  retry.onclick=async()=>{if(FB.user?.uid!==user.uid)return;retry.disabled=true;retry.textContent='جارٍ تحميل حسابك…';try{await afterAuth(user);}finally{retry.disabled=false;retry.textContent='إعادة المحاولة';}};
+  out.onclick=async()=>{if(FB.user?.uid!==user.uid)return;out.disabled=true;try{await FB.auth.signOut();box.remove();}catch(_){toast2('تعذّر تسجيل الخروج');out.disabled=false;}};
+  document.body.appendChild(box);retry.focus();
+}
+
 // بعد نجاح أي تسجيل دخول: حمّل بيانات اللاعب من السحابة ثم ادخل الرئيسية
 async function afterAuth(user,isNewAccount=false){
   window.MajabeedBoot?.set('account');
@@ -5457,6 +5504,7 @@ async function afterAuth(user,isNewAccount=false){
   window.VipClient?.refresh().catch(()=>{});
   uiHomeWalletAccount(user.uid);
   if(typeof uiThemeSetAccount==='function')uiThemeSetAccount(user.uid);
+  window.MajabeedJokers?.account(user.uid);window.MajabeedJokers?.sync(true);
   // اسم مبدئي من البريد أو حساب Google
   let nm=localStorage.getItem('wb-name');
   if(!nm){ nm=(user.displayName||(user.email||'لاعب').split('@')[0]).slice(0,14); localStorage.setItem('wb-name',nm); }
@@ -5465,6 +5513,8 @@ async function afterAuth(user,isNewAccount=false){
   const cloud=await fbLoadProfile(user.uid);
   window.MajabeedBoot?.set('ready');
   if(FB.user?.uid!==user.uid)return;
+  if(cloud===undefined){uiProfileLoadFailed(user);return;}
+  document.getElementById('uiProfileRetry')?.remove();
   if(cloud&&cloud.banned){
     toast2(cloud.banReason?('هذا الحساب محظور: '+cloud.banReason):'هذا الحساب محظور — تواصل مع الدعم'); // NEW CODE — يعرض سبب الحظر المحدَّد لو أدخله الأدمن
     await FB.auth.signOut();
@@ -5476,7 +5526,7 @@ async function afterAuth(user,isNewAccount=false){
     // FIX — حُذف "الرصيد الوهمي 500": كان عرضاً محلياً بحتاً لا وجود له بقاعدة البيانات، فأول عملية سيرفرية
     // (المكافأة اليومية) كانت تكشف الرصيد الحقيقي (صفر) وتبخّر الـ500 أمام اللاعب. المنحة صارت حقيقية أدناه.
     localStorage.setItem('wb-welcomed','1');
-    localStorage.setItem('wb-avatar',randomNewAvatar()); // NEW CODE — حساب جديد تماماً: أفاتار عشوائي من المجموعة الجديدة
+    if(!localStorage.getItem('wb-avatar'))localStorage.setItem('wb-avatar',randomNewAvatar()); // Preserve the avatar chosen during account creation.
     fbSaveProfile();
   } else if(isOldStyleAvatar(cloud.avatar)){ // NEW CODE — الترحيل الإجباري: حساب موجود بأفاتار من المجموعة القديمة (إيموجي أو بلا أفاتار) — لا يشمل شارات AV_PRO المدفوعة
     localStorage.setItem('wb-avatar',randomNewAvatar()); // NEW CODE
@@ -5802,18 +5852,21 @@ async function doGoogle(){
   }finally{if(UI_GOOGLE_AUTH_RESULT===googleResult)UI_GOOGLE_AUTH_RESULT=null;}
 }
 // v347 — change only the current authenticated user's password; no recovery email.
-let UI_PROFILE_RESET={uid:null,pending:false,message:''};
+let UI_PROFILE_RESET={uid:null,pending:false,message:'',expanded:false};
 function uiClearProfilePassword(){
  for(const id of ['pfNewPassword','pfConfirmPassword']){const el=document.getElementById(id);if(el)el.value='';}
 }
 function uiRenderProfileRecovery(reopen=false){
  const user=FB.user,uid=user?.uid||null;
- if(UI_PROFILE_RESET.uid!==uid){uiClearProfilePassword();UI_PROFILE_RESET={uid,pending:false,message:''};}
+ if(UI_PROFILE_RESET.uid!==uid){uiClearProfilePassword();UI_PROFILE_RESET={uid,pending:false,message:'',expanded:false};}
  const m=UI_PROFILE_RESET,box=$('#pfRecovery'),button=$('#pfResetPassword');
  if(!box||!button)return;
  box.hidden=!!viewedProfile||!uid||user.isAnonymous===true;
- if(box.hidden){uiClearProfilePassword();return;}
- if(reopen&&!m.pending){uiClearProfilePassword();m.message='';}
+ if(box.hidden){m.expanded=false;uiClearProfilePassword();$('#pfPasswordForm').hidden=true;$('#pfPasswordToggle').setAttribute('aria-expanded','false');return;}
+ if(reopen&&!m.pending){uiClearProfilePassword();m.message='';m.expanded=false;}
+ $('#pfPasswordForm').hidden=!m.expanded;
+ $('#pfPasswordToggle').setAttribute('aria-expanded',String(m.expanded));
+ $('#pfPasswordToggle').disabled=m.pending;
  const eligible=!!user.email;
  button.disabled=m.pending||!eligible;
  button.textContent=m.pending?'جارٍ حفظ كلمة المرور…':'حفظ كلمة المرور';
@@ -5839,6 +5892,11 @@ async function uiResetProfilePassword(){
   if(FB.user===user&&UI_PROFILE_RESET===m)m.message=e.code==='auth/requires-recent-login'?'لأمان حسابك، سجّل الدخول من جديد ثم أعد تعيين كلمة المرور.':e.code==='auth/weak-password'?'كلمة المرور لا تحقق متطلبات الأمان؛ اختر كلمة أقوى.':authErr(e);
  }finally{if(UI_PROFILE_RESET===m){m.pending=false;uiClearProfilePassword();uiRenderProfileRecovery();}}
 }
+document.getElementById('pfPasswordToggle').onclick=()=>{
+ uiRenderProfileRecovery();const m=UI_PROFILE_RESET;if(m.pending||$('#pfRecovery').hidden)return;
+ m.expanded=!m.expanded;uiClearProfilePassword();m.message='';uiRenderProfileRecovery();
+ if(m.expanded)$('#pfNewPassword').focus();
+};
 document.getElementById('pfPasswordForm').onsubmit=e=>{e.preventDefault();uiResetProfilePassword();};
 
 // استعادة كلمة المرور
@@ -6240,17 +6298,25 @@ async function handleAvatarUpload(file){
   const orig=btn.innerHTML; btn.innerHTML='⏳ جارٍ الرفع...'; btn.disabled=true;
   try{
     if(!(await ensureFB())||!FB.user||!FB.storage)throw new Error('تعذّر الاتصال');
+    const uid=FB.user.uid;
     const blob=await resizeImageToBlob(file,320,0.85);
-    const url=await uploadBlobToStorage(blob,FB.user.uid);
+    const url=await uploadBlobToStorage(blob,uid);
+    if(FB.user?.uid!==uid)return;
     localStorage.setItem('wb-avatar',url);
-    try{fbSaveProfile()}catch(e){}
-    renderAvatarPicker(); refreshHome();
+    if(await uiWaitForProfileSave()!==true)throw new Error('profile-save-failed');
+    if(FB.user?.uid!==uid)return;
+    renderAvatarPicker(); refreshHome(); uiRefreshOwnProfileAvatar();
     toast2('تم رفع صورتك ✓');
   }catch(e){
     toast2('تعذّر رفع الصورة — حاول مرة ثانية');
   }finally{
     btn.innerHTML=orig; btn.disabled=false;
   }
+}
+function uiRefreshOwnProfileAvatar(){
+ const profile=document.getElementById('profile'),avatar=document.getElementById('pfAva');
+ if(!avatar||!profile||profile.classList.contains('hidden')||viewedProfile)return;
+ avatar.innerHTML=avatarHTML(myAvatar(),80);applyRankColor(avatar,ST.n('rank'));
 }
 function openAvatarPicker(){
   let sc=$('#avPicker');
@@ -6300,7 +6366,7 @@ function renderAvatarPicker(){
     // نفس العنصر. الحل: نقل الحد لـbox-shadow (لا يؤثر على أبعاد الصندوق إطلاقاً) بدل border
     d.style.cssText=`position:relative;width:100%;height:0;padding-bottom:100%;border-radius:999px;box-shadow:0 0 0 ${on?'2.5px':'2px'} ${on?'var(--clay)':'transparent'};overflow:hidden;padding-left:0;padding-right:0;cursor:pointer;background:#f0e3cc;display:block;border:none`; // FIX
     d.innerHTML=`<div style="position:absolute;inset:0">${avatarHTML(e,60)}</div>`; // FIX — نلف المحتوى بحاوية absolute تملأ المربع الناتج عن padding-bottom بدقة
-    d.onclick=()=>{localStorage.setItem('wb-avatar',e);try{fbSaveProfile()}catch(x){}renderAvatarPicker();refreshHome();};
+    d.onclick=()=>{localStorage.setItem('wb-avatar',e);try{fbSaveProfile()}catch(x){}renderAvatarPicker();refreshHome();uiRefreshOwnProfileAvatar();};
     fg.appendChild(d);
   }
   // FIX — حُذف قسم "شعارات مميزة (بالذهب)" كاملاً من واجهة المتجر بطلب صريح — لا شراء جديد ممكن بعد الآن.
@@ -6359,6 +6425,7 @@ function openProfile(){
   }
   renderAchievements();
   show('profile');
+  window.MajabeedTicket?.profile(FB.user?.uid);
 }
 // Championship records are read from the server-backed trophy gallery.
 function renderAchievements(player){
@@ -6374,7 +6441,10 @@ $('#pfEdit').onclick=()=>{
 };
 $('#pfOut').onclick=async()=>{
   if(!confirm('تسجيل الخروج؟ بياناتك محفوظة في حسابك وتُستعاد عند العودة'))return;
-  try{ await fbSaveProfile(true); if(FB.ready&&FB.auth)await FB.auth.signOut(); }catch(e){} // FIX — كان الحفظ مؤجّلاً ٨٠٠مل بينما تسجيل الخروج فوري، فيفوت المؤقت وFB.user صار null → آخر تغييرات الملف تضيع
+  try{
+    if(await uiWaitForProfileSave()!==true){toast2('تعذّر حفظ تغييرات حسابك. تحقّق من الاتصال ثم أعد تسجيل الخروج.');return;}
+    if(FB.ready&&FB.auth)await FB.auth.signOut();
+  }catch(e){toast2('تعذّر تسجيل الخروج. حاول مرة أخرى.');return;}
   FB.user=null;
   // امسح البيانات المحلية كي لا تختلط مع حساب آخر
   for(const k of CLOUD_KEYS)localStorage.removeItem('wb-'+k);
@@ -6571,13 +6641,13 @@ function uiFinishSpectatorJoin(message,{cancel=true}={}){
   ONL.friendlyJoinIntent=null;
   // Cancel the server's waiting intent without leaving or reconnecting the table.
   if(cancel&&pending.sent&&pending.payload&&(ONL.transport==='poll'||ONL.ws?.readyState===1))oSend({...pending.payload,spectate:true});
-  uiRenderSpectatorJoin(ONL.view,false);
+  uiRenderSpectatorJoin(ONL.view,false);window.MajabeedFriendlyLobby?.render();
   if(message)oToast(message);
 }
 async function uiRequestSpectatorSeat(approval){
   if(uiSpectatorJoinPending()||!uiSpectatorCanJoin()||approval.room!==ONL.room||approval.uid!==FB.user?.uid)return false;
   const pending={room:ONL.room,uid:FB.user.uid,generation:ONL.generation,sent:false,payload:null,timer:null};
-  ONL.spectatorJoin=pending;uiRenderSpectatorJoin(ONL.view,false);
+  ONL.spectatorJoin=pending;uiRenderSpectatorJoin(ONL.view,false);window.MajabeedFriendlyLobby?.render();
   const current=()=>ONL.spectatorJoin===pending&&uiSpectatorJoinPending();
   pending.timer=setTimeout(()=>{if(current())uiFinishSpectatorJoin('لم يتأكد المقعد بعد؛ يمكنك متابعة المشاهدة والمحاولة مجددًا');},20000);
   try{
@@ -6594,6 +6664,11 @@ async function uiRequestSpectatorSeat(approval){
 }
 function uiSyncSpectatorJoin(){
   const v=ONL.view;
+  if(ONL.status==='lobby'&&ONL.spectateOnly&&ONL.seats?.includes(ONL.you)){
+    uiFinishSpectatorJoin('',{cancel:false});uiFriendlyEntryCancel();ONL.spectateOnly=false;ONL.spectatorAdmission=null;
+    const params=new URLSearchParams(location.search);params.delete('spectate');history.replaceState(null,'',location.pathname+(params.size?'?'+params:'')+location.hash);uiRememberRoom(ONL.room,'play');return;
+  }
+  if(ONL.status==='lobby')return;
   // Only a real human seat in authoritative state ends spectator mode.
   if(ONL.spectateOnly&&v?.viewerStatus==='seated'&&v.seats?.includes(ONL.you)&&v.humans?.includes(ONL.you)){
     uiFinishSpectatorJoin('',{cancel:false});uiFriendlyEntryCancel();ONL.spectateOnly=false;ONL.spectatorAdmission=null;
@@ -6608,6 +6683,7 @@ function uiSyncSpectatorJoin(){
   }
 }
 function uiSpectatorCanJoin(v=ONL.view){
+  if(ONL.status==='lobby')return !!(ONL.active&&ONL.spectateOnly&&FB.user&&ONL.lobby?.creator&&!ONL.cup&&!ONL.league&&!ONL.tournament&&!ONL.lobby?.tier?.fee&&!ONL.room?.startsWith('pub-')&&!ONL.seats?.includes(ONL.you)&&ONL.seats?.length<(ONL.room?.startsWith('f6-')?6:4));
   if(!ONL.active||!ONL.spectateOnly||ONL.status!=='playing'||ONL.cup||ONL.league||ONL.tournament||!FB.user||!v)return false;
   if(v.isFriendlySession!==true||v.isFriendly===false||v.phase!=='turn'||v.ended)return false;
   if(v.viewerStatus&&v.viewerStatus!=='spectator')return false;
@@ -6669,13 +6745,16 @@ function joinRoomFromChat(room, expectSeat){
   enterOnline();
 }
 // افتح بروفايل لاعب عام من Firestore
+let uiPublicProfileSerial=0;
 async function viewPublicProfile(uid){
   if(typeof uiCupProfile==='function')uiCupProfile(uid);
   if(!uid)return;
+  const serial=++uiPublicProfileSerial,account=FB.user?.uid,origin=document.querySelector('.screen:not(.hidden)')?.id;
   toast2('جارٍ فتح الملف...');
   if(!(await ensureFB()))return;
   try{
-    const doc=await FB.db.collection('players').doc(uid).get();
+    const doc=await uiReadPlayerProfile(uid);
+    if(serial!==uiPublicProfileSerial||FB.user?.uid!==account||document.querySelector('.screen:not(.hidden)')?.id!==origin)return;
     if(!doc.exists){ toast2('الملف غير متاح'); return; }
     const d=doc.data();
     viewProfile({ name:d.name||'لاعب', ava:d.avatar||'🎭', lv:d.level||1, gold:d.gold||0, rpts:d.rank||0,
@@ -6852,8 +6931,13 @@ $('#chSend').onclick=sendChatMsg;
 $('#chMsg').addEventListener('keydown',e=>{ if(e.key==='Enter')sendChatMsg(); });
 
 /* ================= الأصدقاء والدعوات ================= */
+const UI_FRIEND_PROFILES=new Map();
+function uiFriendIdentity(f){
+  const p=UI_FRIEND_PROFILES.get(f.uid);
+  return p&&p.owner===FB.user?.uid?{...f,...p.identity}:f;
+}
 let FB_FRIENDS=[];   // قائمة الأصدقاء المتزامنة من Firebase
-const FR={list:()=>FB_FRIENDS,
+const FR={list:()=>FB_FRIENDS.map(uiFriendIdentity),
   save(l){ /* لم تعُد تُحفظ محلياً — الصداقة مركزية في Firebase */ },
   add(pid,name,uid){ /* الإضافة صارت عبر طلب/قبول مركزي */ }};
 // ابدأ مزامنة الأصدقاء من Firebase (مرة واحدة)
@@ -7088,26 +7172,42 @@ async function watchFriendInGame(uid,game){
     if(!d.activeRoom||d.activeGame==='baloot'||d.activeSince&&d.activeSince<Date.now()-10800000){toast2('الصديق لم يعد يلعب مجابيد');return;}joinRoomFromChat(d.activeRoom,false);
   }catch(_){toast2('تعذّر تحديث حالة الصديق');}
 }
-async function refreshFriendsActiveStatus(fl){
-  const serial=++friendStatusSerial,game=friendGame(),uid=FB.user?.uid;
-  let rows=[];
-  if(game==='baloot')rows=await window.MajabeedBaloot.friendActivity(fl.filter(f=>f.uid).map(f=>f.uid));
-  else{if(!(await ensureFB()))return;rows=(await Promise.all(fl.filter(f=>f.uid).map(async f=>{try{const doc=await uiCostDoc('players/'+f.uid),d=doc.exists?doc.data():{};return d.activeGame!=='baloot'&&d.activeRoom&&!(d.activeSince&&d.activeSince<Date.now()-10800000)?{uid:f.uid,room:d.activeRoom}:null;}catch(_){return null;}}))).filter(Boolean);}
-  if(serial!==friendStatusSerial||game!==friendGame()||uid!==FB.user?.uid)return;
-  for(const f of fl){const active=rows.find(r=>r.uid===f.uid);if(!active)continue;const row=document.querySelector('.frRow[data-fpid="'+CSS.escape(f.pid)+'"]');if(row)row.outerHTML=frRow(f,active.room,game);}
-  document.querySelectorAll('.frBtn.watch[data-watch]').forEach(b=>b.onclick=()=>watchFriendInGame(b.dataset.uid,b.dataset.game));
+async function refreshFriendsActiveStatus(fl,force=false){
+  const serial=++friendStatusSerial,game=friendGame(),uid=FB.user?.uid,generation=UI_COST.generation;
+  const current=()=>serial===friendStatusSerial&&uid===FB.user?.uid&&generation===UI_COST.generation&&game===friendGame();
+  if(!uid||!(await ensureFB())||!current())return;
+  const pending=fl.filter(f=>f.uid);let failed=0;
+  // Limit concurrent reads even after loading additional pages.
+  await Promise.all(Array.from({length:Math.min(6,pending.length)},async()=>{
+    while(pending.length&&current()){
+      const f=pending.shift(),cached=UI_FRIEND_PROFILES.get(f.uid);
+      if(!force&&cached?.owner===uid&&Date.now()-cached.at<30000)continue;
+      try{
+        const doc=await uiReadPlayerProfile(f.uid);if(!current())return;
+        if(doc.exists){const d=doc.data();UI_FRIEND_PROFILES.set(f.uid,{owner:uid,at:Date.now(),identity:{name:d.name||f.name,username:d.username||d.username_lc||f.username,ava:d.avatar||f.ava},room:d.activeGame!=='baloot'&&d.activeRoom&&!(d.activeSince&&d.activeSince<Date.now()-10800000)?d.activeRoom:null});}
+      }catch(_){failed++;}
+    }
+  }));
+  if(!current())return;
+  let activities=[];
+  if(game==='baloot')try{activities=await window.MajabeedBaloot.friendActivity(fl.filter(f=>f.uid).map(f=>f.uid));}catch(_){failed++;}
+  if(!current()||$('#friends').classList.contains('hidden'))return;
+  for(const old of fl){
+    if(!FR.list().some(f=>f.uid===old.uid&&f.pid===old.pid))continue;
+    const f=uiFriendIdentity(old),room=game==='baloot'?activities.find(r=>r.uid===f.uid)?.room:UI_FRIEND_PROFILES.get(f.uid)?.room;
+    const row=document.querySelector('.frRow[data-fpid="'+CSS.escape(f.pid)+'"]');if(row)row.outerHTML=frRow(f,room,game);
+  }
+  const status=$('#frRefreshStatus');if(status)status.textContent=failed?'تعذّر تحديث بعض الأصدقاء؛ أعد المحاولة.':'';
 }
 function frRow(f,activeRoom,game=friendGame()){
-  const ava=f.ava||'🎭';
-  const canDM=!!f.uid;
-  const invBtn='<button class="frBtn inv" data-inv="'+f.pid+'" data-nm="'+esc(f.name)+'" data-uid="'+(f.uid||'')+'">دعوة للعب</button>';
-  const msgBtn=canDM?'<button class="frBtn" data-dm="'+f.pid+'" data-nm="'+esc(f.name)+'" data-uid="'+f.uid+'" data-ava="'+encodeURIComponent(ava)+'" style="background:#ece0ca;color:var(--clay)">💬</button>':'';
-  const watchBtn=activeRoom?'<button class="frBtn watch" data-watch="'+esc(activeRoom)+'" data-game="'+game+'" data-uid="'+esc(f.uid||'')+'" style="background:#dcebd6;color:var(--sage)">'+uiWatchIcon()+'<span>شاهد</span></button>':'';
-  const removeBtn=f.uid?'<button type="button" class="frBtn frRemove" data-remove-friend="'+esc(f.uid)+'" aria-label="حذف '+esc(f.name)+' من الأصدقاء">حذف</button>':'';
-  const statusLine=activeRoom?'<div class="fSt on">🟢 يلعب الآن</div>':'<div class="fSt">'+(f.uid?'@'+esc(f.username||''):'صديق')+'</div>';
-  return `<div class="frRow" data-fpid="${esc(f.pid)}"><div class="fAva" style="overflow:hidden">${avatarHTML(ava,44)}</div>
-    <div class="fBody"><div class="fNm">${esc(f.name)}</div>${statusLine}</div>
-    <div style="display:flex;gap:6px">${activeRoom?watchBtn:(msgBtn+invBtn)}${removeBtn}</div></div>`;
+  const ava=f.ava||'🎭',uid=esc(f.uid||''),pid=esc(f.pid||''),name=esc(f.name||'لاعب');
+  const profile=f.uid?' data-friend-profile="'+uid+'" aria-label="فتح ملف '+name+'"':'';
+  const identity='<'+(f.uid?'button type="button"':'div')+' class="frIdentity"'+profile+'><span class="fAva">'+avatarHTML(ava,48)+'</span><span class="fBody"><span class="fNm">'+name+'</span><span class="fSt">'+(f.username?'@'+esc(f.username):'صديق')+'</span></span>'+(f.uid?'<span class="frProfileArrow" aria-hidden="true">‹</span>':'')+'</'+(f.uid?'button':'div')+'>';
+  const watch=activeRoom?'<button type="button" class="frBtn watch" data-watch="'+esc(activeRoom)+'" data-game="'+game+'" data-uid="'+uid+'">'+uiWatchIcon()+'<span>شاهد اللعب</span></button>':'';
+  const dm=f.uid?'<button type="button" class="frBtn" data-dm="'+pid+'" data-nm="'+name+'" data-uid="'+uid+'">مراسلة</button>':'';
+  const invite='<button type="button" class="frBtn inv" data-inv="'+pid+'" data-nm="'+name+'" data-uid="'+uid+'">دعوة للعب</button>';
+  const remove=f.uid?'<button type="button" class="frBtn frRemove" data-remove-friend="'+uid+'" aria-label="حذف '+name+' من الأصدقاء">حذف</button>':'';
+  return '<article class="frRow frCard" data-fpid="'+pid+'">'+identity+(activeRoom?'<span class="frPlaying">● يلعب الآن</span>':'')+'<div class="frActions">'+(activeRoom?watch:invite)+dm+remove+'</div></article>';
 }
 const UI_FRIEND_REMOVALS=new Set();
 function confirmRemoveFriend(uid){
@@ -7148,8 +7248,12 @@ function confirmRemoveFriend(uid){
 }
 // Delegation survives live presence replacing a friend row with its playing state.
 $('#frBody').addEventListener('click',e=>{
-  const button=e.target.closest('[data-remove-friend]');
-  if(button&&e.currentTarget.contains(button))confirmRemoveFriend(button.dataset.removeFriend);
+  const b=e.target.closest('button');if(!b||b.disabled||!e.currentTarget.contains(b))return;
+  if(b.dataset.removeFriend)confirmRemoveFriend(b.dataset.removeFriend);
+  else if(b.dataset.friendProfile)viewPublicProfile(b.dataset.friendProfile);
+  else if(b.dataset.watch)watchFriendInGame(b.dataset.uid,b.dataset.game);
+  else if(b.hasAttribute('data-inv'))fbSendInvite(b.dataset.inv,b.dataset.nm,b.dataset.uid);
+  else if(b.hasAttribute('data-dm')){openChat();openDM(b.dataset.dm,b.dataset.nm,b.dataset.uid);}
 });
 let FB_FREQS=[];   // طلبات الصداقة الواردة عبر Firebase
 function renderFriends(){
@@ -7168,11 +7272,9 @@ function renderFriends(){
   }else if(fl.length){
     body.insertAdjacentHTML('beforeend','<div class="frSec">أصدقائي — '+fl.length+'</div>');
     for(const f of fl)body.insertAdjacentHTML('beforeend',frRow(f,null));
-    refreshFriendsActiveStatus(fl.slice(-50));
+    refreshFriendsActiveStatus(fl);
   }
   uiCostMoreButton(body,'friends');uiCostMoreButton(body,'requests');
-  body.querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>fbSendInvite(b.dataset.inv,b.dataset.nm,b.dataset.uid));
-  body.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{ openChat(); setTimeout(()=>openDM(b.dataset.dm,b.dataset.nm,b.dataset.uid),100); });
   body.querySelectorAll('[data-facc]').forEach(b=>b.onclick=()=>acceptFbFriend(b.dataset.facc,b.dataset.nm,b.dataset.un));
   body.querySelectorAll('[data-frej]').forEach(b=>b.onclick=()=>{ WBMsg.clearFriendReq(b.dataset.frej); });
 }
@@ -7188,7 +7290,7 @@ async function acceptFbFriend(fromUid, name, user){
   toast2('أصبحتما صديقين ✓');
 }
 function openFriends(){
-  renderFriends(); show('friends'); mountNav('friends','friends');
+  show('friends'); renderFriends(); mountNav('friends','friends');
   startFriendReqListener();
 }
 let _freqListening=false;
@@ -7209,6 +7311,7 @@ function startFriendReqListener(){
 }
 $('#frX').onclick=()=>goHome();
 $('#frAdd').onclick=()=>openAddFr();
+$('#frRefresh').onclick=async()=>{const b=$('#frRefresh');b.disabled=true;$('#frRefreshStatus').textContent='جارٍ تحديث الأصدقاء…';try{await refreshFriendsActiveStatus(FR.list(),true);}finally{b.disabled=false;}};
 
 /* ================= شاشة إضافة صديق ================= */
 const AF={tab:'players',recent:()=>{try{return JSON.parse(localStorage.getItem('wb-recent')||'[]')}catch(e){return[]}},
@@ -7477,6 +7580,7 @@ async function bootTo(){
     }else{
       uiCostReset(null);FB.user=null;
       if(typeof uiThemeSetAccount==='function')uiThemeSetAccount(null);
+      window.MajabeedJokers?.account(null);
       _appleHandledUid=null;
       if(GLOGIN){ if(_redirectChecked)showGloginPrompt(); return; } // FIX — بوضع الربط: شاشة الربط فقط (بعد حسم العودة)، لا ترحيب عادي ولا أي إطلاق تلقائي
       // غير مسجّل: أظهر شاشة الترحيب مع زر الدخول

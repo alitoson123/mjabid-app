@@ -21,7 +21,7 @@ function fixture({fee=quote(),game='majabeed',owner=true,response}={}){
   if(action==='settings'){state.enabled=body.enabled;if(body.feeConfirmation)state.voiceFee=quote({paid:true,status:'paid',amount:0});}
   return {ok:true,status:200,json:async()=>['join','renew'].includes(action)?{...state,appId:'a'.repeat(32),channel:'fixture',uid:1,token:'offline-lease',expiresAt:Date.now()+180000}:state};
  }};
- vm.runInNewContext(source,sandbox);const sync=(room='friendly-room')=>game==='sakka'?root.MajabeedFriendlyVoice.syncSakka({mode:'friendly',room,me:0,seats:[{uid:'account-A'}]},true):root.MajabeedFriendlyVoice.syncMajabeed({active:true,room,you:'p-A',seats:['p-A','p-B'],stateReady:true});
+ vm.runInNewContext(source,sandbox);const sync=(room='friendly-room')=>game==='sakka'?root.MajabeedFriendlyVoice.syncSakka({mode:'friendly',room,me:0,seats:[{uid:'account-A'}]},true):root.MajabeedFriendlyVoice.syncMajabeed({active:true,status:'lobby',room,you:'p-A',seats:['p-A','p-B'],stateReady:true});
  const click=action=>{const host=nodes.get(action==='panel'?'mjFriendlyVoice':'mjVoicePanel')||nodes.get('mjFriendlyVoice'),button={dataset:{voice:action},disabled:false,focus(){}};host.onclick({target:{closest:()=>button},preventDefault(){},stopPropagation(){}});};
  return {root,state,requests,native,bridge,nodes,timers,sync,click,controller:()=>root.MajabeedFriendlyVoice.getController(),html:()=>nodes.get('mjVoicePanel')?.innerHTML||'',setToken:fn=>token=fn,emit:name=>(events.get(name)||[]).forEach(fn=>fn())};
 }
@@ -29,7 +29,7 @@ async function open(options){const b=fixture(options);b.sync();await flush();b.c
 const settings=b=>b.requests.filter(r=>r.action==='settings');
 
 test('owner sees actual 800 total before explicit confirmation; opening, rule consent and joining do not pay',async()=>{
- const b=await open();assert.match(b.html(),/800/);assert.match(b.html(),/تأكيد التفعيل مقابل 800 ذهب/);assert.match(b.html(),/تشمل مقعدك/);assert.equal(settings(b).length,0);b.click('accept');b.click('join');await flush();assert.equal(settings(b).length,0);assert.equal(b.native.some(x=>x.method==='join'),false);
+ const b=await open();assert.match(b.html(),/800/);assert.match(b.html(),/تأكيد التفعيل مقابل 800 ذهب/);assert.match(b.html(),/تشمل مقعدك/);assert.equal(settings(b).length,0);b.click('accept');b.click('panel');b.click('join');await flush();assert.equal(settings(b).length,0);assert.equal(b.native.some(x=>x.method==='join'),false);
  b.click('fee-confirm');await flush();assert.equal(settings(b).length,1);assert.deepEqual(settings(b)[0].body,{game:'majabeed',roomId:'friendly-room',enabled:true,feeConfirmation:{version:1,quoteId:'server-quote-1',amount:800}});assert.match(b.html(),/رسوم الجلسة الصوتية مدفوعة/);assert.equal(b.native.some(x=>x.method==='getMicrophonePermission'||x.method==='setMicrophone'),false);
 });
 test('already paid base shows only frozen 300 upgrade and 800 total',async()=>{

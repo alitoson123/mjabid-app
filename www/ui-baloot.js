@@ -953,6 +953,12 @@
  // A viewed player's Sakka record comes from the hub, never the shared Majabeed counters.
  function cancelPublicProfile(){const request=B.publicProfileRequest;B.publicProfileRequest=null;request?.cancel?.();}
  function publicProfileCurrent(request){return B.publicProfileRequest===request&&B.selected==='baloot'&&user()?.uid===request.account&&!document.hidden;}
+ async function compactRecord(uid){
+  const [progress]=await friendRequest('publicProfile',{uid});
+  if(progress?.uid!==uid||progress.game!=='baloot'||['points','played','wins','days'].some(k=>!Number.isSafeInteger(progress[k])||progress[k]<0)||progress.wins>progress.played)throw Error('profile unavailable');
+  const r=rankInfo(progress);
+  return {ok:true,rank:progress.points,games:progress.played,wins:progress.wins,losses:progress.played-progress.wins,badgeHTML:'<span>'+E(r.current.name)+'</span>'};
+ }
  async function openBalootPublicProfile(uid){
   cancelPublicProfile();if(typeof uid!=='string'||!uid||uid.length>128||/[\/\x00-\x1f]/.test(uid)||!user())return;
   const request={uid,account:user().uid};B.publicProfileRequest=request;let timer;
@@ -1026,7 +1032,7 @@
   window.addEventListener('pagehide',()=>{background('pagehide');closeLink('hub');if(!window.UISessionReturn?.blocked('baloot'))closeLink('room');clearInterval(B.clock);B.clock=null;});
   window.addEventListener('pageshow',foreground);
   window.addEventListener('mj-voice-background',event=>{const c=event.detail;if(c?.game==='sakka'&&c.roomId===B.state?.room&&c.accountId===user()?.uid)background('native-background');});
-  home();if(B.selected==='baloot')loadProfile();window.MajabeedBaloot={state:B,select,join,receive,render,close:leaveLocal,needsChoice,routeFor,friendActivity,watchFriend};
+  home();if(B.selected==='baloot')loadProfile();window.MajabeedBaloot={state:B,compactRecord,select,join,receive,render,close:leaveLocal,needsChoice,routeFor,friendActivity,watchFriend};
  }
  const renderWithConnections=render;render=function(){const result=renderWithConnections.apply(this,arguments);window.MajabeedScreenAwake?.sync();window.UIConnectionQuality?.paintSakka(B.state,B.connections,Date.now()+B.offset);return result;};
  init();

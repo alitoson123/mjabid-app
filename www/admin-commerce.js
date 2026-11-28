@@ -16,7 +16,7 @@
   })()]);}finally{clearTimeout(timer);}
  }
  const validFee=value=>Number.isSafeInteger(value)&&value>=0&&value<=100000;
- function show(d){if(!d?.value||!validFee(d.value.creatorFee)||!Array.isArray(d.value.offers)||d.value.voiceCreatorFee!==undefined&&!validFee(d.value.voiceCreatorFee))throw Error('تعذّر التحقق من إعدادات الرسوم؛ أعد التحميل.');revision=d.revision;el('cmCreatorFee').value=d.value.creatorFee;voiceSupported=d.value.voiceCreatorFee!==undefined;el('cmVoiceCreatorFee').disabled=!voiceSupported;el('cmVoiceCreatorFee').value=voiceSupported?d.value.voiceCreatorFee:'';el('cmVoiceFeeNote').textContent=voiceSupported?'تسري الأسعار على الجلسات الجديدة؛ الجلسات القائمة تحتفظ بسعرها.':'يلزم تحديث السيرفر لتعديل رسوم المجموعة الصوتية.';for(const row of rows.children){const o=d.value.offers.find(o=>o.tierKey===row.dataset.tier);for(const f of row.querySelectorAll('[data-f]')){if(f.dataset.f==='enabled')f.checked=!!o?.enabled;else if(f.dataset.f.endsWith('At'))f.value=local(o?.[f.dataset.f]);else f.value=o?.[f.dataset.f]??(f.dataset.f==='title'?'عرض خاص للكوينز':100);}}loaded=true;}
+ function show(d){if(!d?.value||!validFee(d.value.creatorFee)||!Array.isArray(d.value.offers)||d.value.voiceCreatorFee!==undefined&&!validFee(d.value.voiceCreatorFee))throw Error('تعذّر التحقق من إعدادات الرسوم؛ أعد التحميل.');revision=d.revision;el('cmCreatorFee').value=d.value.creatorFee;voiceSupported=d.value.voiceCreatorFee!==undefined;for(const row of rows.children){const o=d.value.offers.find(o=>o.tierKey===row.dataset.tier);for(const f of row.querySelectorAll('[data-f]')){if(f.dataset.f==='enabled')f.checked=!!o?.enabled;else if(f.dataset.f.endsWith('At'))f.value=local(o?.[f.dataset.f]);else f.value=o?.[f.dataset.f]??(f.dataset.f==='title'?'عرض خاص للكوينز':100);}}loaded=true;}
  async function act(fn){if(busy)return;const version=epoch;busy=true;for(const b of panel.querySelectorAll('button'))b.disabled=true;status.textContent='جارٍ الاتصال…';try{await fn();}catch(e){if(version===epoch)status.textContent=e.message;}finally{if(version===epoch){busy=false;for(const b of panel.querySelectorAll('button'))b.disabled=false;}}}
  const load=()=>act(async()=>{loaded=false;show(await api({action:'read'}));status.textContent='الإعدادات محدثة.';});
  el('cmReload').onclick=load;document.querySelector('[data-tab="commerce"]').addEventListener('click',load);
@@ -25,8 +25,8 @@
   if(!loaded)throw Error('أعد تحميل الإعدادات أولًا');const offers=[];
   for(const row of rows.children){const get=k=>row.querySelector('[data-f="'+k+'"]');if(!get('enabled').checked)continue;offers.push({tierKey:row.dataset.tier,enabled:true,title:get('title').value,bonusGold:Number(get('bonusGold').value),startsAt:Date.parse(get('startsAt').value+':00+03:00'),endsAt:Date.parse(get('endsAt').value+':00+03:00')});}
   const readFee=id=>{const raw=String(el(id).value).trim(),value=Number(raw);if(!raw||!validFee(value))throw Error('أدخل رسومًا صحيحة من 0 إلى 100000 ذهب.');return value;};
-  const value={creatorFee:readFee('cmCreatorFee'),offers};if(voiceSupported)value.voiceCreatorFee=readFee('cmVoiceCreatorFee');
+  const value={creatorFee:readFee('cmCreatorFee'),offers};
   show(await api({action:'save',revision,value}));status.textContent='حُفظت الرسوم والعروض. رسوم الجلسات القائمة لا تتغير.';
  });};
- auth.onAuthStateChanged(()=>{epoch++;loaded=false;revision=null;busy=false;voiceSupported=false;status.textContent='';form.reset();el('cmVoiceCreatorFee').disabled=true;el('cmVoiceFeeNote').textContent='يظهر السعر الصوتي بعد تحميل الإعدادات من السيرفر.';for(const b of panel.querySelectorAll('button'))b.disabled=false;el('cmPurchases').replaceChildren();});
+ auth.onAuthStateChanged(()=>{epoch++;loaded=false;revision=null;busy=false;voiceSupported=false;status.textContent='';form.reset();for(const b of panel.querySelectorAll('button'))b.disabled=false;el('cmPurchases').replaceChildren();});
 })();

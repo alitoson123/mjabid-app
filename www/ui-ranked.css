@@ -238,3 +238,15 @@ html.mjRankedLocked,body.mjRankedLocked{overflow:hidden!important;overscroll-beh
  :is(#mjRanked.mjCupPage,#majabeedCup.mcModern) .mj-search-count{padding:8px 0}
  :is(#mjRanked.mjCupPage,#majabeedCup.mcModern) .mj-match-policy{padding:8px 6px;margin-bottom:5px}
 }
+
+/* Bot filling is an explicit search preference, separate from game controls. */
+#mjRanked .mj-bot-choice{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin:0 0 12px;padding:12px;text-align:right;color:var(--mj-ink);background:#ffffff08;border:1px solid var(--mj-line);border-radius:14px;font:inherit;cursor:pointer}
+#mjRanked .mj-bot-choice>span:last-child{min-width:0;flex:1}
+#mjRanked .mj-bot-choice strong{display:block;font-size:13px;line-height:1.65}
+#mjRanked .mj-bot-choice small{display:block;font-size:11px;line-height:1.65;color:var(--mj-muted);margin-top:3px}
+#mjRanked .mj-bot-switch{position:relative;flex:0 0 36px;height:22px;border-radius:20px;background:#ffffff25;border:1px solid #ffffff40}
+#mjRanked .mj-bot-switch:after{content:"";position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;background:#e5e7e6;transition:transform .15s}
+#mjRanked .mj-bot-choice[aria-checked="true"] .mj-bot-switch{background:#cdb77b;border-color:#cdb77b}
+#mjRanked .mj-bot-choice[aria-checked="true"] .mj-bot-switch:after{transform:translateX(-14px);background:#11362c}
+#mjRanked .mj-bot-choice:focus-visible{outline:2px solid #e7d6a6;outline-offset:3px}
+#mjRanked .mj-bot-choice:disabled{cursor:default;opacity:.65}

@@ -1,7 +1,7 @@
 /* V404: presentation only. Quality is measured by the server, never inferred from Wi-Fi bars. */
 (function(root){
  'use strict';
- const LABELS={good:'اتصال جيد',fair:'اتصال متوسط',weak:'اتصال ضعيف',offline:'غير متصل',away:'خارج التطبيق مؤقتًا',unknown:'جودة الاتصال لم تُقَس بعد',bot:'كمبيوتر'};
+ const LABELS={good:'اتصال جيد',fair:'اتصال متوسط',weak:'اتصال ضعيف',offline:'غير متصل',away:'خارج التطبيق مؤقتًا',unknown:'جودة الاتصال لم تُقَس بعد',bot:'بوت'};
  const LEVELS={good:3,fair:2,weak:1,offline:0,away:0,unknown:0,bot:0};
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function describe(connection,options={}){

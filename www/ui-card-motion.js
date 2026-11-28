@@ -4,7 +4,7 @@ window.UICardFlow=(()=>{
   const contexts=new Map(), masks=new WeakMap(), reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   const number=n=>Number.isFinite(n)?n:0;
   const key=c=>String(c.id);
-  const copy=c=>c?{id:c.id,rank:c.rank,suit:c.suit,by:c.by}:null;
+  const copy=c=>c?{id:c.id,rank:c.rank,suit:c.suit,by:c.by,...(typeof c.jokerSkin==='string'?{jokerSkin:c.jokerSkin}:{})}:null;
   const list=cards=>(cards||[]).map(copy);
   const claims=w=>(Array.isArray(w?.capturePiles)?w.capturePiles:[]).filter(p=>p?.pid!=null&&Array.isArray(p.ids)).map(p=>({pid:p.pid,ids:p.ids.map(String)}));
   const heldBy=w=>new Map(claims(w).flatMap(p=>p.ids.map(id=>[id,p])));

@@ -66,9 +66,9 @@ function uiPlayerPanelsWriteRank(el,rank,bot){
     target.removeAttribute('title');target.setAttribute('aria-label','الرتبة التنافسية');
   }else{
     const role=document.createElement('span');role.className='uiSeatRole';
-    role.textContent=bot?'كمبيوتر':'—';target.replaceChildren(role);
-    target.setAttribute('title',bot?'لاعب كمبيوتر':'الرتبة غير متاحة');
-    target.setAttribute('aria-label',bot?'لاعب كمبيوتر':'الرتبة غير متاحة');
+    role.textContent=bot?'بوت':'—';target.replaceChildren(role);
+    target.setAttribute('title',bot?'لاعب بوت':'الرتبة غير متاحة');
+    target.setAttribute('aria-label',bot?'لاعب بوت':'الرتبة غير متاحة');
   }
 }
 function uiPlayerPanelsPaintCurrent(uid,rank){

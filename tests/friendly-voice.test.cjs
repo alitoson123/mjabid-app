@@ -12,7 +12,7 @@ function fixture(overrides={}){
  bridge.getMicrophonePermission=async()=>{log.push(['getMicrophonePermission']);return await overrides.native?.('getMicrophonePermission')??{granted:true};};
  bridge.addListener=async(name,fn)=>{bridge.event=fn;return {remove:async()=>{log.push(['remove']);}};};
  const request=async(action,body,accountId)=>{requests.push({action,body,accountId});if(overrides.request){const value=await overrides.request(action,body,accountId);if(value!==undefined)return value;}if(action==='settings')enabled=body.enabled;if(['join','renew'].includes(action))return {...status(),appId:'a'.repeat(32),channel:'voice-channel',uid:people.find(p=>p.playerId==='p-'+accountId.at(-1))?.uid||1,token:'007-test-token',expiresAt:now+180000};return status();};
- const c=createController({bridge,request,onChange:s=>changes.push(s),onBackground:c=>{backgrounds.push(c);overrides.onBackground?.(c);},now:()=>now,randomId:()=>`test-lease-${++sequence}`,setTimer:(fn,delay)=>{const id=++sequence;timers.set(id,{fn,delay});return id;},clearTimer:id=>timers.delete(id)});
+ const c=createController({bridge,request,onChange:s=>changes.push(s),onBackground:c=>{backgrounds.push(c);overrides.onBackground?.(c);},now:()=>now,randomId:()=>`test-lease-${++sequence}`,setTimer:(fn,delay)=>{const id=++sequence;timers.set(id,{fn,delay});return id;},clearTimer:id=>timers.delete(id),...overrides.controller});
  return {c,bridge,requests,log,changes,backgrounds,timers,status,setNow:n=>now=n,setEnabled:v=>enabled=v,async ready(id='A'){c.setContext(context(id));await tick();c.acceptRules();},async joined(id='A'){await this.ready(id);assert.equal(await c.join(),true);return log.findLast(x=>x[0]==='join')[1];}};
 }
 test('spectator, missing account, competitive game and disconnected state cannot request voice',async()=>{
@@ -221,4 +221,27 @@ test('pending revocation explains the previous connection and leaves only an exp
  let pending=true;const f=fixture({request:a=>{if(a==='join'&&pending)throw Object.assign(Error('pending'),{code:'VOICE_REVOCATION_PENDING',status:503});}});await f.ready();assert.equal(await f.c.join(),false);
  assert.equal(f.c.snapshot().error,'جارٍ إنهاء الاتصال السابق؛ انتظر قليلًا ثم أعد الانضمام.');assert.equal(f.c.snapshot().phase,'idle');assert.equal(f.c.snapshot().pending,false);assert.equal(visible(f.c.snapshot()),true);assert.equal(f.c.snapshot().enabled,true);assert.equal(f.log.some(x=>x[0]==='join'),false);
  await f.c.refresh();assert.equal(f.requests.filter(x=>x.action==='join').length,1);pending=false;assert.equal(await f.c.join(),true);assert.equal(f.requests.filter(x=>x.action==='join').length,2);assert.equal(f.c.snapshot().microphone,false);
+});
+
+test('alternating local silence never erases a remote speaker; ring expires after silence',async()=>{
+ const f=fixture(),joined=await f.joined();
+ f.bridge.event({type:'speaking',sessionId:joined.sessionId,uids:[2]});
+ f.setNow(100200);f.bridge.event({type:'speaking',sessionId:joined.sessionId,uids:[]});assert.deepEqual(f.c.snapshot().speaking,[2]);
+ f.setNow(100700);f.bridge.event({type:'speaking',sessionId:joined.sessionId,uids:[2,3]});
+ f.setNow(101000);f.bridge.event({type:'speaking',sessionId:joined.sessionId,uids:[]});assert.deepEqual(f.c.snapshot().speaking,[2,3]);
+ f.setNow(101551);for(const t of [...f.timers.values()])if(t.delay===200)t.fn();assert.deepEqual(f.c.snapshot().speaking,[]);
+ await f.c.leave();assert.equal([...f.timers.values()].some(t=>t.delay===200),false);
+});
+test('saved consent auto-connects muted using remembered speaker preference and never charges',async()=>{
+ const f=fixture({controller:{autoConnect:true,hasConsent:uid=>uid==='account-A',readPlayback:()=>false}});
+ f.c.setContext(context());await tick();await tick();assert.equal(f.c.snapshot().phase,'joined');assert.equal(f.c.snapshot().microphone,false);assert.equal(f.c.snapshot().playback,false);
+ assert.equal(f.requests.filter(r=>r.action==='settings').length,0);assert.equal(f.log.some(x=>x[0]==='setMicrophone'),false);
+ const count=f.log.filter(x=>x[0]==='join').length;f.c.setContext({...context(),manageAllowed:false});await tick();assert.equal(f.log.filter(x=>x[0]==='join').length,count);assert.equal(f.c.snapshot().canManage,false);
+ assert.equal(await f.c.action('kick',{targetPlayerId:'p-B'}),false);assert.equal(await f.c.action('settings',{enabled:false}),false);
+ await f.c.leave();await f.c.refresh();assert.equal(f.c.snapshot().phase,'idle');assert.equal(f.log.filter(x=>x[0]==='join').length,count);
+});
+test('automatic listening requires this account consent and a visible enabled room',async()=>{
+ for(const opts of [{hasConsent:()=>false},{hasConsent:()=>true,isHidden:()=>true}]){
+  const f=fixture({controller:{autoConnect:true,...opts}});f.c.setContext(context());await tick();assert.equal(f.log.some(x=>x[0]==='join'),false);
+ }
 });

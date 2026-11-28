@@ -433,6 +433,7 @@ function renderLobbySix(){
   if(ONL.tournament)$('#lobbyStart').classList.add('hidden');
   if(ONL.tournament)$('#lobbyHint').textContent='مباراة البطولة تبدأ تلقائيًا عند اتصال اللاعبين الأربعة';
   uiSessionRenderStart(lb);
+  window.MajabeedFriendlyLobby?.render();
   const pubBtn=$('#pubInviteBtn');
   pubBtn.onclick=async()=>{
     if(pubBtn.disabled)return;

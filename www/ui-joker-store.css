@@ -1,0 +1,42 @@
+/* Store layout only. Card hit areas, hand spacing and gameplay remain untouched. */
+#shop .uiStoreTabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;border-color:#ccb27b38}
+#shop .uiStoreTabs>button{gap:6px;padding:10px 4px;min-width:0;font-size:13px}
+#shop .uiStoreTabs svg{width:19px;height:19px}
+#shop .uiStoreIntro{margin-bottom:14px}#shop .uiStoreIntro h2{font-size:24px;margin-top:2px}
+#shop .uiStoreScroll{scroll-padding-top:14px}
+#shop .uiStoreIntro p{color:#d0d7c5}
+.mjStoreEyebrow{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#f3d495;font-size:11px;font-weight:700}
+.mjStoreEyebrow small{color:#cbd6c5;font-size:10px}
+.mjJokerShowcase{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center;direction:ltr;border:1px solid #b99b61;border-radius:22px;padding:17px;background:radial-gradient(ellipse at 16% 30%,#46644a,#122e23 75%);box-shadow:0 10px 25px #0003}
+.mjJokerHero{display:block;width:112px;height:166px;object-fit:contain;filter:drop-shadow(0 6px 8px #0006)}
+.mjJokerCopy{direction:rtl;text-align:right;min-width:0}
+.mjJokerCopy h3{font-family:var(--fh);color:#fff0cd;font-size:24px;line-height:1.4;margin:0 0 4px}
+.mjJokerCopy p{color:#d1dccb;font-size:12px;margin:3px 0 10px;line-height:1.7}
+.mjJokerCopy .mjJokerDuration{font-size:12px;color:#f3d495;font-weight:800;margin:0 0 10px}
+.mjJokerPrimary{display:block;width:100%;min-height:44px;padding:10px 7px;border:0;border-radius:11px;background:linear-gradient(130deg,#f4d998,#d7ad63);color:#153a2b;font:800 12px/1.5 var(--fb);cursor:pointer}
+.mjJokerPrimary:disabled{background:#53705866;color:#dde7d5;cursor:default}
+.mjJokerCopy small{display:block;color:#c2cbbb;font-size:10px;margin-top:8px;line-height:1.6}
+.mjJokerService{border:1px solid #dbb77466;border-radius:12px;background:#fff0d7;color:#563b24;padding:10px 12px;margin:12px 0;font:700 12px/1.8 var(--fb)}
+.mjJokerService[hidden],#uiJokerRetry[hidden]{display:none}
+.mjJokerRetry{border:1px solid #ddc58a;color:#f2dcaa;background:transparent;border-radius:10px;min-height:40px;padding:6px 16px;font:700 12px var(--fb);margin-bottom:10px;cursor:pointer}
+.mjJokerGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mjJokerTile{display:flex;flex-direction:column;min-width:0;border:1px solid #afbd9c3b;border-radius:17px;background:#102c22;color:#fff2d9;padding:9px 9px 11px;cursor:pointer;text-align:center;box-shadow:0 4px 10px #0002}
+.mjJokerTile[aria-pressed=true]{border-color:#e4c37c;box-shadow:inset 0 0 0 1px #e4c37c;background:#254a34}
+.mjJokerTileArt{position:relative;display:grid;place-items:center;width:100%;height:145px;border-radius:11px;background:radial-gradient(ellipse,#c5a86824,transparent 75%);margin-bottom:6px}
+.mjJokerTileArt img{width:92px;height:136px;object-fit:contain;filter:drop-shadow(0 4px 5px #0005)}
+.mjJokerBadge{position:absolute;right:-1px;top:0;border-radius:7px;background:#e8d19a;color:#20412d;font-size:10px;font-weight:800;padding:3px 7px;border:1px solid #f4e4b7}
+.mjJokerTile strong{font-size:14px;line-height:1.7}.mjJokerTile small{font-size:10px;line-height:1.7;color:#d2d9c4;margin-top:2px}
+#shop .uiCatalogHeading{margin-top:20px}.mjJokerFootnote{font-size:11px;line-height:1.8;color:#bfcdb7;margin:15px 0 0}
+#shop #uiShopScene.uiIllustratedRoom{aspect-ratio:1.5;background-position:center 42%}
+#shop .uiSceneDetails{padding:14px}#shop .uiPlusStoreCard{margin-top:4px;margin-bottom:20px;padding:20px 15px}
+.mjStoreSectionLabel{font-size:13px;color:#efd396;font-weight:800;margin:22px 0 12px}
+#uiJokerConfirm{position:fixed;inset:0;margin:auto;height:fit-content;width:min(340px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100dvh - 40px);overflow:auto;border:1px solid #d4b674;border-radius:24px;background:#133526;color:#fff0d0;padding:22px;text-align:center;box-shadow:0 20px 65px #0008;font-family:var(--fb)}
+#uiJokerConfirm::backdrop{background:#02150edb;backdrop-filter:blur(4px)}
+#uiJokerConfirm img{width:86px;height:128px;object-fit:contain}#uiJokerConfirm h3{font-family:var(--fh);font-size:24px;margin:8px 0}
+#uiJokerConfirm p{font-size:13px;line-height:1.8;color:#d5e0cb}#uiJokerConfirm strong{color:#ffdf9c}
+#uiJokerConfirmCancel{width:100%;min-height:42px;border:0;background:transparent;color:#d3dcc7;font:700 13px var(--fb);margin-top:8px;cursor:pointer}
+#shop button:focus-visible,#uiJokerConfirm button:focus-visible{outline:3px solid #f9e4a7;outline-offset:3px}
+@media(max-width:350px){.mjJokerShowcase{grid-template-columns:94px minmax(0,1fr);padding:13px;gap:10px}.mjJokerHero{width:94px;height:142px}.mjJokerCopy h3{font-size:21px}.mjJokerCopy p{font-size:11px}.mjJokerPrimary{font-size:11px}.mjJokerGrid{gap:9px}.mjJokerTileArt{height:130px}.mjJokerTileArt img{height:122px;width:84px}#shop .uiStoreTabs>button{font-size:12px}#shop .uiStoreTabs svg{width:17px}}
+
+/* Keep the transparent edges of rental artwork clear on hands, bids, piles and flights. */
+.card.mjCustomJoker:not(.back)::before{background:none!important;box-shadow:none!important}

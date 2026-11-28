@@ -66,12 +66,6 @@
       if(typeof chatListNearBottom==='function'&&chatListNearBottom(chatList)){UI_CHAT_STATE.pending=0;newMessages.classList.add('hidden');}
     },{passive:true});
   }
-  const profileExit=document.getElementById('pfOut');
-  if(profileExit&&SHOW_STORE){
-    const button=document.createElement('button');button.id='uiAppearanceBtn';button.type='button';
-    button.innerHTML=icon('cards')+'<span>خلفياتي في المتجر</span>';
-    button.onclick=()=>openShop('themes');profileExit.before(button);
-  }
   if(typeof applyEquippedTheme==='function')applyEquippedTheme();
   const toast=document.querySelector('#toastG span');if(toast){toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');}
   // Keyboard activation mirrors the existing click handler, including its guards.

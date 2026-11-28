@@ -43,3 +43,13 @@
 @media(max-height:600px){#profile #pfAva{width:44px;height:44px;margin-top:35px}#profile #pfName{font-size:18px}#pfTabs{margin-top:7px}#profile #pfHead{padding-bottom:8px}}
 
 #home .hMenu.uiHasNotice{grid-template-rows:auto minmax(84px,1.2fr) minmax(52px,.72fr) minmax(88px,1.1fr) minmax(64px,.8fr)}
+
+/* Password fields are disclosed only after the account action is selected. */
+#profile #pfPasswordForm[hidden]{display:none!important}
+#profile #pfPasswordToggle{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 12px;background:#19382b;color:#f7ecd1;border:1px solid #cfb47566;border-radius:14px;font:800 14px var(--fb);cursor:pointer}
+#pfPasswordToggle svg{width:22px;height:22px;flex:none;color:#e7ca83}
+#pfPasswordToggle .pfPasswordChevron{margin-inline-start:auto;transition:transform .15s}
+#pfPasswordToggle[aria-expanded=true] .pfPasswordChevron{transform:rotate(180deg)}
+#profile #pfPasswordForm:not([hidden]){margin-top:12px}
+
+#profile #pfRecovery{padding:0;border:0;background:transparent}

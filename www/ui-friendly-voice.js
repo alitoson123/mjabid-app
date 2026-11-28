@@ -29,12 +29,13 @@
   const bridge=options.bridge,request=options.request,changed=options.onChange||(()=>{}),clock=options.now||Date.now;
   const later=options.setTimer||setTimeout,cancel=options.clearTimer||clearTimeout,random=options.randomId||uuid;
   let context=null,epoch=0,queue=Promise.resolve(),poll=null,renewal=null,listener=null,destroyed=false,refreshing=false;
+  let speakerTimer=null,speakerSeen=new Map();
   let lease=null,acceptedFor='',micRequest=0,micPending=false,permissionGate=null,subscribed=new Set(),state=initial();
    function initial(){return {phase:'idle',capability:false,available:false,enabled:false,microphone:false,playback:true,canManage:false,voiceFee:null,participants:[],speaking:[],error:'',notice:'',accepted:false,pending:false};}
   function emit(){try{changed(clone({...state,context:context?{game:context.game,roomId:context.roomId,accountId:context.accountId,playerId:context.playerId}:null}));}catch(_){}}
   function current(n,c){return !destroyed&&n===epoch&&allowed(context)&&key(c)===key(context);}
   function serial(fn){const next=queue.catch(()=>{}).then(fn);queue=next.catch(()=>{});return next;}
-  function clearTimers(){cancel(poll);cancel(renewal);poll=renewal=null;}
+  function clearTimers(){cancel(poll);cancel(renewal);cancel(speakerTimer);speakerTimer=null;speakerSeen.clear();poll=renewal=null;}
   function payload(c,l,extra){return {game:c.game,roomId:c.roomId,...(l?{sessionId:l.sessionId,clientId:l.clientId}:{}),...extra};}
   async function api(path,c,l,extra){
    // An explicit price confirmation must still belong to this room when its
@@ -59,7 +60,7 @@
    if(oldLease?.nativeSessionId){
     try{Promise.resolve(bridge.cancel({sessionId:oldLease.nativeSessionId})).catch(()=>bridge.leave({sessionId:oldLease.nativeSessionId})).catch(()=>{});}catch(_){try{Promise.resolve(bridge.leave({sessionId:oldLease.nativeSessionId})).catch(()=>{});}catch(_) {}}
    }
-    state={...initial(),capability:state.capability,available:state.available,enabled:state.enabled,canManage:state.canManage,voiceFee:state.voiceFee,participants:state.participants,accepted:acceptedFor===context?.accountId,notice:reason};emit();
+    state={...initial(),capability:state.capability,available:state.available,enabled:state.enabled,canManage:state.canManage,voiceFee:state.voiceFee,participants:state.participants,accepted:acceptedFor===context?.accountId||options.hasConsent?.(context?.accountId)===true,notice:reason};emit();
    // Cancellation can erase the native session before a later background event.
    // Replay any deferred game cleanup now, with its old identity and gate cleared
    // first, so the handler can safely call suspend/disconnect without recursion.
@@ -73,14 +74,14 @@
   function setContext(next){
    if(!allowed(next))next=null;
    if(key(next)!==key(context)){
-    stop();context=next?{...next}:null;state=initial();state.accepted=acceptedFor===context?.accountId;emit();
+    stop();context=next?{...next}:null;state=initial();state.accepted=acceptedFor===context?.accountId||options.hasConsent?.(context?.accountId)===true;emit();
     if(context)refresh();return;
    }
-   context=next?{...next}:null;
+   context=next?{...next}:null;if(context?.manageAllowed===false)state.canManage=false;
    if(context&&!poll&&!refreshing)refresh();
   }
   function applyStatus(data){
-   state.available=data.available===true;state.enabled=data.enabled===true;state.canManage=data.canManage===true;
+   state.available=data.available===true;state.enabled=data.enabled===true;state.canManage=data.canManage===true&&context?.manageAllowed!==false;
     state.voiceFee=context?.game==='majabeed'?readVoiceFee(data.voiceFee):null;
    state.participants=Array.isArray(data.participants)?data.participants.filter(p=>typeof p.playerId==='string').map(p=>({uid:Number.isSafeInteger(p.uid)&&p.uid>0?p.uid:null,playerId:p.playerId,name:String(p.name||'لاعب').slice(0,80),joined:p.joined===true,blocked:p.blocked===true,muted:!!state.participants.find(x=>x.playerId===p.playerId)?.muted})):[];
    if(lease&&['joined','reconnecting'].includes(state.phase)){
@@ -112,6 +113,7 @@
     if(lease&&!data.participants?.some(p=>p.playerId===c.playerId&&p.uid===lease.uid)){await stop('انتهى تصريحك لهذه المحادثة الصوتية.');return false;}
     state.capability=true;applyStatus(data);state.error='';emit();
     if(lease&&(!data.enabled||!data.available)){await stop('أُغلقت المحادثة الصوتية لهذه الجلسة.');return false;}
+    if(options.autoConnect===true&&state.accepted&&state.enabled&&!lease&&!state.pending&&!state.notice&&state.phase==='idle'&&!options.isHidden?.())await join();
     return true;
    }catch(e){
     if(current(n,c)){
@@ -121,10 +123,10 @@
     }return false;
    }finally{if(n===epoch)refreshing=false;schedule();}
   }
-  function acceptRules(){if(context){acceptedFor=context.accountId;state.accepted=true;emit();}}
+  function acceptRules(){if(context){acceptedFor=context.accountId;state.accepted=true;options.saveConsent?.(context.accountId);emit();}}
   async function join(){
    if(!allowed(context)||!state.capability||!state.available||!state.enabled||!state.accepted||state.pending||lease||destroyed)return false;
-   const n=epoch,c={...context},candidate={clientId:random(),sessionId:null,nativeSessionId:null};
+   const n=epoch,c={...context},listenEnabled=options.readPlayback?.(context.accountId)!==false,candidate={clientId:random(),sessionId:null,nativeSessionId:null};
    state.phase='connecting';state.pending=true;state.error='';state.notice='';emit();
    try{
     const data=await api('join',c,candidate);
@@ -137,10 +139,10 @@
      await bridge.join({appId:data.appId,channel:data.channel,uid:data.uid,token:data.token,sessionId:candidate.nativeSessionId,playbackEnabled:false});
      if(!current(n,c)||lease!==candidate)return;
      if(!await syncSubscriptions(candidate,n,c))return;
-     if(current(n,c)&&lease===candidate)await bridge.setPlayback({enabled:true,sessionId:candidate.nativeSessionId});
+     if(current(n,c)&&lease===candidate)await bridge.setPlayback({enabled:listenEnabled,sessionId:candidate.nativeSessionId});
     });
     if(!current(n,c)||lease!==candidate)return false;
-    state.phase='joined';state.pending=false;state.microphone=false;state.playback=true;state.error='';emit();armRenew(data.expiresAt,n,c);schedule();return true;
+    state.phase='joined';state.pending=false;state.microphone=false;state.playback=listenEnabled;state.notice=listenEnabled?'تسمع اللاعبين الآن، ومايكك مكتوم.':'السماعة والمايك مغلقان.';state.error='';emit();armRenew(data.expiresAt,n,c);schedule();return true;
    }catch(e){
     if(current(n,c)){if(unavailableError(e)){state.capability=false;state.available=false;state.enabled=false;}await stop();state.error=e?.code==='VOICE_DISABLED'?'المحادثة مغلقة حاليًا.':e?.code==='VOICE_REVOCATION_PENDING'?'جارٍ إنهاء الاتصال السابق؛ انتظر قليلًا ثم أعد الانضمام.':ERROR;emit();}
     else safeLeaveRemote(c,candidate);return false;
@@ -171,13 +173,13 @@
      }
      if(valid())await bridge.setMicrophone({enabled,sessionId:l.nativeSessionId});
     });
-    if(!valid())return false;state.microphone=enabled;return true;
+    if(!valid())return false;state.microphone=enabled;state.notice=enabled?'المايك يعمل؛ يسمعك لاعبو الطاولة.':'المايك مكتوم.';return true;
    }catch(e){if(current(n,c)){state.microphone=false;state.error=e?.code==='E_MIC_PERMISSION'?'إذن المايك غير متاح؛ يمكنك الاستماع ومواصلة اللعب.':'تعذّر تشغيل المايك؛ حاول مجددًا.';}return false;}
    finally{if(gate){gate.settled=true;settlePermission(gate);}if(current(n,c)&&m===micRequest){micPending=false;state.pending=false;emit();}}
   }
   async function playback(enabled){
    if(state.phase!=='joined'||!lease||typeof enabled!=='boolean')return false;const n=epoch,c={...context},l=lease;
-   try{await serial(()=>current(n,c)&&lease===l?bridge.setPlayback({enabled,sessionId:l.nativeSessionId}):undefined);if(!current(n,c)||lease!==l)return false;state.playback=enabled;emit();return true;}catch(_){if(current(n,c)){state.error='تعذّر تغيير صوت اللاعبين.';emit();}return false;}
+   try{await serial(()=>current(n,c)&&lease===l?bridge.setPlayback({enabled,sessionId:l.nativeSessionId}):undefined);if(!current(n,c)||lease!==l)return false;state.playback=enabled;state.notice=enabled?'السماعة تعمل.':'أصوات اللاعبين مكتومة لديك.';options.savePlayback?.(c.accountId,enabled);emit();return true;}catch(_){if(current(n,c)){state.error='تعذّر تغيير صوت اللاعبين.';emit();}return false;}
   }
   async function mute(playerId,muted){
    const p=state.participants.find(p=>p.playerId===playerId);if(!p?.uid||p.playerId===context?.playerId||!lease||typeof muted!=='boolean')return false;
@@ -201,12 +203,23 @@
     if(result.left&&lease){await stop('حُظر اللاعب وغادرت الصوت لمنع التواصل معه.',false);await refresh();return true;}
     state.notice=type==='report'?'تم تسجيل البلاغ.':type==='block'?(extra.blocked?'حُظر صوت هذا اللاعب.':'أُلغي حظر صوت اللاعب.'):type==='kick'&&result.enforced===false?'سُجل المنع؛ تعذّر تأكيد الفصل الفوري، ويجري إيقاف الوصول للصوت.':'تم حفظ إعداد الصوت.';await refresh();return true;
    }
-    catch(e){if(current(n,c)){if(feeError(e?.code)||fee&&!fee.paid)await refresh();if(!current(n,c))return false;if(unavailableError(e)){state.capability=false;state.available=false;state.enabled=false;if(lease)await stop();}state.error=feeError(e?.code)||(fee&&!fee.paid?'تعذّر تأكيد النتيجة؛ أعد التحقق من العملية قبل المحاولة.':'تعذّر تنفيذ الطلب؛ حاول مجددًا.');emit();}return false;}
+    catch(e){if(current(n,c)){if(feeError(e?.code)||fee&&!fee.paid)await refresh();if(!current(n,c))return false;if(unavailableError(e)){state.capability=false;state.available=false;state.enabled=false;if(lease)await stop();}state.error=(e?.code==='VOICE_SETTINGS_LOCKED'?'إعداد المجموعة ثابت بعد بدء المباراة.':null)||feeError(e?.code)||(fee&&!fee.paid?'تعذّر تأكيد النتيجة؛ أعد التحقق من العملية قبل المحاولة.':'تعذّر تنفيذ الطلب؛ حاول مجددًا.');emit();}return false;}
    finally{if(current(n,c)){state.pending=false;emit();}}
+  }
+  function updateSpeakers(){
+   cancel(speakerTimer);speakerTimer=null;
+   for(const [uid,at] of speakerSeen)if(clock()-at>=850)speakerSeen.delete(uid);
+   state.speaking=[...speakerSeen.keys()];emit();
+   if(speakerSeen.size)speakerTimer=later(updateSpeakers,200);
   }
   function nativeEvent(e){
    if(!lease||e?.sessionId!==lease.nativeSessionId)return;
-   if(e.type==='speaking'){state.speaking=Array.isArray(e.uids)?e.uids.filter(Number.isSafeInteger):[];emit();}
+   if(e.type==='speaking'){
+    // Agora emits local and remote volume independently. Never let the local
+    // silence callback erase a remote speaker. Expire each UID on its own.
+    for(const uid of Array.isArray(e.uids)?e.uids:[])if(Number.isSafeInteger(uid)&&uid>0)speakerSeen.set(uid,clock());
+    updateSpeakers();
+   }
    else if(e.type==='microphone'&&e.enabled===false){state.microphone=false;emit();}
    else if(e.type==='token-expiring')renew();
    else if(['participant-joined','participant-left'].includes(e.type))refresh();
@@ -214,7 +227,7 @@
    else if(e.type==='left'||e.type==='error'||e.type==='connection'&&['failed','disconnected'].includes(e.state)){stop('انقطع الصوت؛ يمكنك إعادة الانضمام.');}
    else if(e.type==='connection'&&['reconnecting','connecting'].includes(e.state)&&state.phase!=='connecting'){
     if(micPending){stop('انقطع الاتصال أثناء طلب إذن المايك؛ انضم مجددًا عند العودة.');return;}
-    const l=lease;++micRequest;state.phase='reconnecting';state.microphone=false;state.speaking=[];emit();
+    const l=lease;++micRequest;state.phase='reconnecting';state.microphone=false;cancel(speakerTimer);speakerSeen.clear();state.speaking=[];emit();
     serial(()=>lease===l?bridge.setMicrophone({enabled:false,sessionId:l.nativeSessionId}):undefined).catch(()=>stop(ERROR));
    }else if(e.type==='connection'&&e.state==='connected'&&state.phase==='reconnecting'){
     state.phase='joined';state.microphone=false;state.notice='عاد اتصال الصوت؛ المايك مغلق.';emit();renew();
@@ -231,11 +244,42 @@
  if(!root.document)return;
  const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const icons={mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>',off:'<path d="m3 3 18 18M9 9v3a3 3 0 0 0 5 2M9 5V4a3 3 0 0 1 6 0v7M5 10v2a7 7 0 0 0 12 5M19 10v2M12 19v3M8 22h8"/>',sound:'<path d="M11 4 6 8H2v8h4l5 4V4ZM15 8a6 6 0 0 1 0 8M18 4a11 11 0 0 1 0 16"/>',people:'<circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-3-5"/>'};
+ icons.soundOff='<path d="M11 4 6 8H2v8h4l5 4V4ZM16 9l6 6m0-6-6 6"/>';
  icons.group='<path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="11" width="4" height="8" rx="2"/><rect x="17.5" y="11" width="4" height="8" rx="2"/><path d="M9 13v4m3-7v10m3-7v4"/>';
  const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
  const reportReasons=Object.freeze({abuse:'إساءة أو ألفاظ غير لائقة',harassment:'مضايقة',hate:'خطاب كراهية',sexual:'محتوى جنسي',threat:'تهديد',spam:'إزعاج أو تكرار',privacy:'كشف معلومات خاصة',other:'مخالفة أخرى'});
   let controller=null,last=null,toolbar=null,panel=null,opened=false,lastFocus=null,bound=false,panelModel='',toolbarModel='',activeEndpoint='',reportDraft=null,feeDraft=null;
  const views={majabeed:null,sakka:null};
+ let selectedPlayer=null,consentAction=null,profileActions=null;
+ const pref=(uid,k,value)=>{try{const name='mj-voice-v2:'+uid+':'+k;if(value!==undefined)root.localStorage.setItem(name,String(value));return root.localStorage.getItem(name);}catch(_){return null;}};
+ const lobbyState=s=>s.context?.game==='majabeed'?views.majabeed?.status==='lobby':!views.sakka?.game;
+ const profileUid=p=>last?.context?.game==='sakka'?p.playerId:views.majabeed?.uids?.[p.playerId]||views.majabeed?.view?.uids?.[p.playerId];
+ function openCompactPlayer(p,s){
+  const uid=profileUid(p);if(!uid||typeof MiniProfile==='undefined')return false;
+  const v=views[s.context.game],ava=s.context.game==='sakka'?v?.seats?.find(x=>x?.uid===uid)?.avatar:v?.view?.avatars?.[p.playerId]||v?.avatars?.[p.playerId]||v?.lobby?.avatars?.[p.playerId];
+  closePanel();MiniProfile.open(uid,p.name,ava,s.context.game);return true;
+ }
+ function mountPlayerActions(uid,container){
+  if(!container)return;profileActions={uid,container,contextKey:key(last?.context)};
+  container.addEventListener('click',handle);container.addEventListener('change',changeReport);paintPlayerActions(last);
+ }
+ function paintPlayerActions(s){
+  const a=profileActions;if(!a)return;
+  const p=s?.participants?.find(p=>profileUid(p)===a.uid&&p.playerId!==s.context?.playerId);
+  if(!visible(s)||a.contextKey!==key(s.context)||!p){a.container.innerHTML='';a.model='';return;}
+  const joined=['joined','reconnecting'].includes(s.phase),html='<nav aria-label="خيارات اللاعب الصوتية">'+personButton(p,'mute',p.muted?'إلغاء الكتم':'كتم الصوت',s.pending||!joined||!p.uid||p.blocked,p.muted)+personButton(p,'block',p.blocked?'إلغاء الحظر':'حظر التواصل الصوتي',s.pending,p.blocked)+personButton(p,'report','إبلاغ',s.pending)+'</nav>'+reportHTML(s,p);
+  // Avoid replacing a focused reason select on audio-level notifications.
+  if(a.model!==html){a.model=html;a.container.innerHTML=html;}
+ }
+ async function enableAudio(action){
+  if(!controller)return;const c=controller,s=c.snapshot(),identity=key(s.context);
+  if(!s.enabled||s.pending)return;
+  if(!s.accepted){consentAction={identity,action};opened=true;paint(s);return;}
+  if(s.phase!=='joined'&&!await c.join()){if(c===controller&&key(c.snapshot().context)===identity){opened=true;paint(c.snapshot());}return;}
+  if(c!==controller||key(c.snapshot().context)!==identity)return;
+  const ok=action==='mic'?await c.microphone(!s.microphone):await c.playback(s.phase==='joined'?!s.playback:true);if(!ok&&c===controller&&key(c.snapshot().context)===identity){opened=true;paint(c.snapshot());}
+ }
+
  const account=()=>typeof FB!=='undefined'?FB.user:null;
  const runtime=()=>readRuntimeConfig(root.MJ_FRIENDLY_VOICE_CONFIG);
  function plugin(){try{if(root.Capacitor?.isPluginAvailable?.('FriendlyVoice')!==true)return null;const bridge=root.Capacitor?.Plugins?.FriendlyVoice||(root.Capacitor?.registerPlugin?root.Capacitor.registerPlugin('FriendlyVoice'):null);return bridge&&['join','leave','cancel','getMicrophonePermission','setMicrophone','setPlayback','muteParticipant','renewToken','addListener'].every(method=>typeof bridge[method]==='function')?bridge:null;}catch(_){return null;}}
@@ -246,7 +290,7 @@
   if(controller&&activeEndpoint!==config.endpoint)resetController();
   if(controller)return controller;
   activeEndpoint=config.endpoint;let created;
-  created=createController({bridge,request:async(action,body,accountId,isCurrent=()=>true)=>{
+  created=createController({bridge,autoConnect:true,isHidden:()=>document.hidden,hasConsent:uid=>!!uid&&pref(uid,'rules')==='1',saveConsent:uid=>pref(uid,'rules',1),readPlayback:uid=>pref(uid,'playback')!=='false',savePlayback:(uid,v)=>pref(uid,'playback',v),request:async(action,body,accountId,isCurrent=()=>true)=>{
    if(runtime()?.endpoint!==config.endpoint||!plugin())throw Error('Voice unavailable');
    const user=account();if(!user||user.uid!==accountId)throw Error('Account changed');
    const abort=new AbortController();let timeout;
@@ -266,15 +310,15 @@
   const table=document.getElementById('onl');if(!table||table.hidden||table.classList.contains?.('hidden')){if(controller?.snapshot().context?.game==='majabeed')controller.setContext(null);return;}
   const c=ensure();if(!c)return;views.majabeed=s;const user=account(),friendly=!!s?.room&&s.active===true&&!/^(pub-|cm-|lg-|tourn)/.test(s.room)&&!s.cup&&!s.league&&!s.tournament&&!s.pendingTier&&!s.lobby?.tier?.fee&&s.view?.isFriendlySession!==false&&s.view?.isFriendly!==false;
   const seated=!!s?.you&&Array.isArray(s.seats)&&s.seats.includes(s.you)&&!s.spectateOnly;
-  c.setContext({game:'majabeed',roomId:s?.room,accountId:user?.uid,playerId:s?.you,eligible:friendly&&seated,connected:s?.stateReady===true,returnBlocked:root.UISessionReturn?.blocked('majabeed')===true});paint(c.snapshot());
+  c.setContext({game:'majabeed',roomId:s?.room,accountId:user?.uid,playerId:s?.you,eligible:friendly&&seated,manageAllowed:s.status==='lobby',connected:s?.stateReady===true,returnBlocked:root.UISessionReturn?.blocked('majabeed')===true});paint(c.snapshot());
  }
  function syncSakka(s,connected=true){
   const table=document.getElementById('blGame');if(!table||table.hidden||table.classList.contains?.('hidden')){if(controller?.snapshot().context?.game==='sakka')controller.setContext(null);return;}
   const c=ensure();if(!c)return;views.sakka=s;const user=account(),seat=s?.seats?.[s?.me];
-  c.setContext({game:'sakka',roomId:s?.room,accountId:user?.uid,playerId:seat?.uid,eligible:s?.mode==='friendly'&&s.me>=0&&seat?.uid===user?.uid&&!seat?.bot&&!seat?.vacant,connected:connected===true,returnBlocked:root.UISessionReturn?.blocked('baloot')===true});paint(c.snapshot());
+  c.setContext({game:'sakka',roomId:s?.room,accountId:user?.uid,playerId:seat?.uid,manageAllowed:!s?.game,eligible:s?.mode==='friendly'&&s.me>=0&&seat?.uid===user?.uid&&!seat?.bot&&!seat?.vacant,connected:connected===true,returnBlocked:root.UISessionReturn?.blocked('baloot')===true});paint(c.snapshot());
  }
  function button(label,action,svg='',disabled=false,pressed){return '<button type="button" data-voice="'+action+'"'+(disabled?' disabled':'')+(typeof pressed==='boolean'?' aria-pressed="'+pressed+'"':'')+' aria-label="'+E(label)+'">'+(svg?icon(svg):'')+'<span>'+E(label)+'</span></button>';}
- function closePanel(){opened=false;reportDraft=null;feeDraft=null;panel?.remove();panel=null;panelModel='';lastFocus?.focus?.({preventScroll:true});lastFocus=null;}
+ function closePanel(){opened=false;selectedPlayer=null;consentAction=null;reportDraft=null;feeDraft=null;panel?.remove();panel=null;panelModel='';lastFocus?.focus?.({preventScroll:true});lastFocus=null;}
  function reportTarget(s,id){return s.participants?.find(p=>p.playerId===id&&p.playerId!==s.context?.playerId);}
  function validReport(s,draft=reportDraft){return !!draft&&draft.contextKey===key(s.context)&&!!reportTarget(s,draft.playerId);}
   function pricedVoice(s){return s.context?.game==='majabeed'&&!!s.voiceFee;}
@@ -309,11 +353,19 @@
  function handle(e){
   const b=e.target.closest('[data-voice]');if(!b||b.disabled||!controller)return;e.preventDefault();e.stopPropagation();
   const s=controller.snapshot(),action=b.dataset.voice;
-   if(action==='panel'){opened=true;lastFocus=b;captureFee(s);paint(s);panel?.querySelector('button')?.focus();}
+   if(action==='panel'){selectedPlayer=null;opened=true;lastFocus=b;captureFee(s);paint(s);panel?.querySelector('button')?.focus();}
   else if(action==='close')closePanel();
   else if(action==='join')controller.join();else if(action==='leave')controller.leave();
-  else if(action==='mic')controller.microphone(!s.microphone);else if(action==='sound')controller.playback(!s.playback);
-   else if(action==='accept')controller.acceptRules();
+  else if(action==='mic'||action==='sound')enableAudio(action);
+   else if(action==='accept'){
+    const wanted=consentAction;controller.acceptRules();closePanel();
+    if(wanted&&wanted.identity===key(controller.snapshot().context))enableAudio(wanted.action);
+   }
+   else if(action==='person'){selectedPlayer=b.dataset.player;paint(s);}
+   else if(action==='profile'){
+    const p=reportTarget(s,b.dataset.player),uid=p&&profileUid(p);
+    if(uid)openCompactPlayer(p,s);
+   }
    else if(action==='settings'){
     if(!s.enabled&&pricedVoice(s)&&!s.voiceFee.paid){opened=true;lastFocus=b;captureFee(s);paint(s);panel?.querySelector('[data-voice="fee-confirm"]')?.focus();}
     else controller.action('settings',{enabled:!s.enabled});
@@ -322,7 +374,7 @@
    else if(action==='fee-review'){captureFee(s);paint(s);}
    else if(action==='fee-refresh')refreshFee(s);
   else if(action==='mute')controller.mute(b.dataset.player,b.dataset.muted!=='true');
-  else if(action==='block')controller.action('block',{targetPlayerId:b.dataset.player,blocked:b.dataset.blocked!=='true'});
+  else if(action==='block'){const blocked=b.dataset.blocked!=='true';if(!blocked||root.confirm('حظر التواصل الصوتي يمنع سماع بعضكما. ستغادر أنت الصوت في هذه الجلسة المشتركة، ويبقى اللاعب في المباراة. هل تريد المتابعة؟'))controller.action('block',{targetPlayerId:b.dataset.player,blocked});}
   else if(action==='report'&&reportTarget(s,b.dataset.player)){
    reportDraft={contextKey:key(s.context),playerId:b.dataset.player,reason:'',submitting:false,error:''};paint(s);panel?.querySelector('[data-voice-reason]')?.focus();
   }else if(action==='report-cancel'){reportDraft=null;paint(s);}
@@ -346,7 +398,7 @@
   if(!lobbyRow)host.classList.add('mjVoiceHost');
   toolbar.dataset.inline=lobbyRow?'lobby':'true';return true;
  }
- function isSpeaking(s,p){return s.playback!==false&&p.uid>0&&!p.blocked&&!p.muted&&(s.speaking||[]).includes(p.uid);}
+ function isSpeaking(s,p){const mine=p.playerId===s.context?.playerId;return (mine?s.microphone:s.playback!==false)&&p.uid>0&&!p.blocked&&!p.muted&&(s.speaking||[]).includes(p.uid);}
  function personButton(p,action,label,disabled=false,pressed){
   return '<button type="button" data-voice="'+action+'" data-player="'+E(p.playerId)+'" data-muted="'+(p.muted===true)+'" data-blocked="'+(p.blocked===true)+'"'+(disabled?' disabled':'')+(typeof pressed==='boolean'?' aria-pressed="'+pressed+'"':'')+' aria-label="'+E(label+' · '+p.name)+'">'+(action==='mute'?icon('sound'):'')+'<span>'+E(label)+'</span></button>';
  }
@@ -356,21 +408,23 @@
   return '<div class="mjVoiceReport" role="group" aria-label="بلاغ عن '+E(p.name)+'"><label for="mjVoiceReportReason">سبب البلاغ عن '+E(p.name)+'</label><select id="mjVoiceReportReason" data-voice-reason'+(d.submitting?' disabled':'')+'><option value="">اختر سبب البلاغ</option>'+Object.entries(reportReasons).map(([value,label])=>'<option value="'+value+'"'+(value===d.reason?' selected':'')+'>'+label+'</option>').join('')+'</select><p class="mjVoiceReportHint">اختر السبب ثم اضغط إرسال البلاغ.</p>'+(d.error?'<p role="status" class="mjVoiceReportError">'+E(d.error)+'</p>':'')+'<div>'+button(d.submitting?'جارٍ الإرسال…':'إرسال البلاغ','report-submit','',d.submitting||s.pending||!Object.hasOwn(reportReasons,d.reason))+button('إلغاء','report-cancel','',d.submitting)+'</div></div>';
  }
  function personHTML(s,p,joined){
-  const mine=p.playerId===s.context.playerId,status=mine?'أنت':p.blocked?'محظور صوتيًا':p.muted?'صوته مكتوم لديك':p.joined?'في المجموعة':'لم ينضم بعد';
-  return '<article data-voice-user="'+(p.uid||'')+'"><div class="mjVoicePersonHead"><span class="mjVoicePersonAvatar'+(isSpeaking(s,p)?' speaking':'')+'" aria-hidden="true">'+E(Array.from(p.name||'لاعب')[0])+'</span><div class="mjVoicePersonName"><b>'+E(p.name)+'</b><small>'+E(status)+'</small></div>'+(!mine?personButton(p,'mute',p.muted?'إلغاء الكتم':'كتم الصوت',s.pending||!joined||!p.uid||p.blocked,p.muted):'')+'</div>'+(!mine?'<nav aria-label="خيارات '+E(p.name)+'">'+personButton(p,'block',p.blocked?'إلغاء الحظر':'حظر الصوت',s.pending,p.blocked)+personButton(p,'report','إبلاغ',s.pending)+(s.canManage?personButton(p,'kick','إزالة من الصوت',s.pending):'')+'</nav>':'')+reportHTML(s,p)+'</article>';
+  const mine=p.playerId===s.context.playerId,status=mine?'أنت':p.blocked?'محظور صوتيًا':p.muted?'صوته مكتوم لديك':p.joined?'متصل بالصوت':'الصوت غير متصل';
+  const expanded=selectedPlayer===p.playerId;
+  return '<article data-voice-user="'+(p.uid||'')+'"><button class="mjVoicePersonHead" data-voice="person" data-player="'+E(p.playerId)+'" aria-expanded="'+expanded+'"><span class="mjVoicePersonAvatar'+(isSpeaking(s,p)?' speaking':'')+'" aria-hidden="true">'+E(Array.from(p.name||'لاعب')[0])+'</span><span class="mjVoicePersonName"><b>'+E(p.name)+'</b><small>'+E(status)+'</small></span><span aria-hidden="true">⌄</span></button>'+(!mine&&expanded?'<nav aria-label="خيارات '+E(p.name)+'">'+personButton(p,'profile','الملف الشخصي',!profileUid(p))+personButton(p,'mute',p.muted?'إلغاء الكتم':'كتم الصوت',s.pending||!joined||!p.uid||p.blocked,p.muted)+personButton(p,'block',p.blocked?'إلغاء الحظر':'حظر التواصل الصوتي',s.pending,p.blocked)+personButton(p,'report','إبلاغ',s.pending)+'</nav>':'')+reportHTML(s,p)+'</article>';
  }
  function paint(s){
-  last=s;if(reportDraft&&!validReport(s))reportDraft=null;
+  last=s;if(reportDraft&&!validReport(s))reportDraft=null;paintPlayerActions(s);
    if(feeDraft&&(feeDraft.contextKey!==key(s.context)||!s.canManage||s.enabled||!s.voiceFee||s.voiceFee.paid))feeDraft=null;
   if(!visible(s)||!runtime()||!plugin()){toolbar?.parentElement?.classList.remove('mjVoiceHost');toolbar?.remove();toolbar=null;toolbarModel='';closePanel();paintSpeakers({participants:[]});return;}
   if(!toolbar){toolbar=document.createElement('aside');toolbar.id='mjFriendlyVoice';toolbar.setAttribute('aria-label','المجموعة الصوتية');toolbar.addEventListener('click',handle);}
   toolbar.dataset.game=s.context.game;
   if(!placeToolbar(s)){paintSpeakers({participants:[]});return;}
   const joined=['joined','reconnecting'].includes(s.phase),lobby=toolbar.dataset.inline==='lobby';
-   const nextToolbar=JSON.stringify([joined,s.microphone,s.canManage,s.enabled,s.pending,lobby,s.voiceFee]);
+   const nextToolbar=JSON.stringify([joined,s.microphone,s.playback,s.canManage,s.enabled,s.pending,lobby,s.voiceFee,s.error,s.phase]);
   if(toolbarModel!==nextToolbar||!toolbar.firstChild){
    toolbarModel=nextToolbar;
-   toolbar.innerHTML=button('المجموعة الصوتية','panel','group',false,joined)+(lobby?'<div class="mjVoiceLobbyLabel"><b>المجموعة الصوتية</b><small>'+(s.enabled?(joined?'أنت متصل':'متاحة للاعبي الطاولة'):s.canManage&&pricedVoice(s)&&!s.voiceFee.paid&&!s.voiceFee.invalid?'التفعيل '+s.voiceFee.amount+' ذهب':'المحادثة مغلقة')+'</small></div>'+(s.canManage?button(s.enabled?'إيقاف المحادثة':pricedVoice(s)&&!s.voiceFee.paid?'عرض رسوم التفعيل':'السماح بالمحادثة','settings','',s.pending,s.enabled):''):'');
+   toolbar.innerHTML=button(s.microphone?'إغلاق المايك':'تشغيل المايك','mic',s.microphone?'mic':'off',!s.enabled||s.pending||s.phase==='reconnecting',s.microphone)+button(joined&&s.playback?'كتم السماعة':'تشغيل السماعة','sound',joined&&s.playback?'sound':'soundOff',!s.enabled||s.pending||s.phase==='reconnecting',joined&&s.playback)+(lobby?'<div class="mjVoiceLobbyLabel"><b>المجموعة الصوتية</b><small>'+(s.error?'تعذّر الاتصال · أعد المحاولة':s.phase==='connecting'?'جارٍ الاتصال…':s.enabled?(joined?'المايك والسماعة تحت تحكمك':'شغّل السماعة أو المايك'): 'غير مفعّلة')+'</small></div>':'')+(lobby&&s.canManage?button(s.enabled?'إيقاف المجموعة الصوتية':'تفعيل المجموعة الصوتية','settings','',s.pending,s.enabled).replace('type="button"','type="button" role="switch" aria-checked="'+s.enabled+'"'):'');
+   if(!lobby&&s.error)toolbar.setAttribute('aria-label',s.error);else toolbar.setAttribute('aria-label','المجموعة الصوتية');
   }
   toolbar.dataset.live=String(s.microphone);toolbar.dataset.connected=String(joined);paintSpeakers(s);
   if(!opened)return;
@@ -378,16 +432,35 @@
    panel=document.createElement('section');panel.id='mjVoicePanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','mjVoiceTitle');panel.addEventListener('click',handle);panel.addEventListener('change',changeReport);(document.getElementById('frame')||document.body).append(panel);
    panel.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel();if(e.key==='Tab'){const list=[...panel.querySelectorAll('button:not(:disabled),select:not(:disabled)')],first=list[0],end=list.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();end?.focus();}else if(!e.shiftKey&&document.activeElement===end){e.preventDefault();first?.focus();}}});
   }
-   const nextPanel=JSON.stringify({...s,speaking:[],context:s.context,reportDraft,feeDraft});
+   const nextPanel=JSON.stringify({...s,speaking:[],context:s.context,reportDraft,feeDraft,selectedPlayer,consentAction});
   if(panelModel===nextPanel){for(const el of panel.querySelectorAll('[data-voice-user]')){const p=s.participants.find(p=>p.uid===Number(el.dataset.voiceUser));el.querySelector('.mjVoicePersonAvatar')?.classList.toggle('speaking',!!p&&isSpeaking(s,p));}return;}panelModel=nextPanel;
   const active=document.activeElement,focus=active&&panel.contains(active)?{action:active.dataset.voice,player:active.dataset.player,reason:active.matches?.('[data-voice-reason]')}:null,scroll=panel.querySelector('.mjVoiceCard')?.scrollTop||0;
-  panel.innerHTML='<div class="mjVoiceCard"><header><div><small>مع لاعبي طاولتك</small><h2 id="mjVoiceTitle">المجموعة الصوتية</h2></div>'+button('إغلاق','close')+'</header><p class="mjVoiceHelp">يبدأ المايك مغلقًا. تحكّم في صوتك وصوت اللاعبين، وغادر المجموعة متى أردت.</p>'+(s.canManage&&(!pricedVoice(s)||s.voiceFee.paid)?'<div class="mjVoiceSetting"><div><b>السماح بالمحادثة الصوتية</b><small>'+(s.voiceFee?.paid?'رسوم الجلسة الصوتية مدفوعة · دون رسوم إضافية':'أنت منشئ الجلسة')+'</small></div>'+button(s.enabled?'إيقاف':'السماح','settings','',s.pending,s.enabled)+'</div>':feeHTML(s))+
-   (!s.accepted?'<div class="mjVoiceConsent"><p>أوافق على تجنّب الإساءة والتهديد ومشاركة المعلومات الخاصة، وعلى قواعد المحادثة. يمكن الإبلاغ عن المخالفات وحظر أصحابها.</p>'+button('أوافق على قواعد المحادثة','accept')+'</div>':'')+
-   '<div class="mjVoiceMain">'+(joined?button(s.microphone?'إغلاق المايك':'تشغيل المايك','mic',s.microphone?'mic':'off',s.pending||s.phase!=='joined',s.microphone)+button(s.playback?'كتم الجميع':'سماع الجميع','sound','sound',s.phase!=='joined',s.playback)+button('مغادرة المجموعة','leave'):button(s.phase==='connecting'?'جارٍ الاتصال…':'الانضمام للمجموعة الصوتية','join','group',!s.accepted||!s.enabled||!s.available||s.pending))+'</div><p class="mjVoiceStatus" role="status">'+E(s.error||s.notice||(s.phase==='reconnecting'?'إعادة الاتصال بالصوت…':!s.enabled?'المحادثة مغلقة؛ يستطيع منشئ الجلسة السماح بها.':joined?(s.microphone?'المايك يعمل؛ يسمعك لاعبو الطاولة.':'أنت في المجموعة؛ المايك مغلق.'):'انضم عند رغبتك في سماع اللاعبين.'))+'</p><div class="mjVoicePeople">'+s.participants.map(p=>personHTML(s,p,joined)).join('')+'</div></div>';
+  panel.innerHTML='<div class="mjVoiceCard"><header><div><small>مع لاعبي طاولتك</small><h2 id="mjVoiceTitle">المجموعة الصوتية</h2></div>'+button('إغلاق','close')+'</header><p class="mjVoiceHelp">اضغط على اللاعب لملفه وخيارات الكتم والحظر والإبلاغ. الكتم يغيّر ما تسمعه أنت فقط.</p>'+(s.canManage&&(!pricedVoice(s)||s.voiceFee.paid)?'<div class="mjVoiceSetting"><div><b>السماح بالمحادثة الصوتية</b><small>'+(s.voiceFee?.paid?'رسوم الجلسة الصوتية مدفوعة · دون رسوم إضافية':'أنت منشئ الجلسة')+'</small></div>'+button(s.enabled?'إيقاف':'السماح','settings','',s.pending,s.enabled)+'</div>':feeHTML(s))+
+   (!s.accepted&&consentAction?'<div class="mjVoiceConsent"><p>تسري سياسة مجابيد على المحادثة الصوتية: تُمنع الإساءة والتهديد والكراهية وكشف المعلومات الخاصة. يمكنك كتم أي لاعب وحظر التواصل الصوتي معه والإبلاغ بسبب محدد. يبدأ المايك مكتومًا ولا يفتح إلا باختيارك. <a href="terms.html" target="_blank" rel="noopener">شروط الاستخدام</a></p>'+button('أوافق وأتابع','accept')+'</div>':'')+
+   '<p class="mjVoiceStatus" role="status">'+E(s.error||s.notice||(s.phase==='reconnecting'?'إعادة الاتصال بالصوت…':!s.enabled?'المجموعة الصوتية غير مفعّلة.':joined?(s.microphone?'المايك يعمل؛ يسمعك لاعبو الطاولة.':'المايك مكتوم.'):'شغّل السماعة أو المايك من الأزرار.'))+'</p><div class="mjVoicePeople">'+s.participants.map(p=>personHTML(s,p,joined)).join('')+'</div></div>';
+
   if(focus?.reason)panel.querySelector('[data-voice-reason]')?.focus({preventScroll:true});
   else if(focus?.action)for(const el of panel.querySelectorAll('[data-voice]'))if(el.dataset.voice===focus.action&&el.dataset.player===focus.player){el.focus({preventScroll:true});break;}
   const card=panel.querySelector('.mjVoiceCard');if(card)card.scrollTop=scroll;
  }
+ function avatarPlayer(el,s){
+  const lobbyRow=el.closest?.('#lobbyPlayers .lobbyRow[data-seat]');
+  const v=views.majabeed,seats=v?.view?.seats||v?.seats||[];
+  if(s.context?.game==='majabeed'){
+   if(lobbyRow)return seats[Number(lobbyRow.dataset.seat)];
+   if(!el.closest?.('.avaWrap,.ava'))return null;
+   const ids=seats.length===6?['oIdent','oSeatR','oSixSeat2','oSeat','oSixSeat4','oSeatL']:['oIdent','oSeatR','oSeat','oSeatL'];
+   const i=ids.findIndex(id=>el.closest?.('#'+id));return i<0?null:seats[(Math.max(0,seats.indexOf(v?.you))+i)%seats.length];
+  }
+  const seat=el.closest?.('.blSeat[data-seat],.blLobbySeat[data-seat]');
+  return seat&&el.closest?.('.blAvatarFrame,.blAvatar')?views.sakka?.seats?.[Number(seat.dataset.seat)]?.uid:null;
+ }
+ document.addEventListener('click',e=>{
+  const s=controller?.snapshot();if(!visible(s))return;
+  const pid=avatarPlayer(e.target,s);if(!pid||pid===s.context.playerId||!s.participants.some(p=>p.playerId===pid))return;
+  const p=s.participants.find(p=>p.playerId===pid);
+   if(openCompactPlayer(p,s)){e.preventDefault();e.stopImmediatePropagation();}
+ },true);
  function paintSpeakers(s){
   document.querySelectorAll('[data-mj-voice-speaking]').forEach(el=>el.removeAttribute('data-mj-voice-speaking'));
   for(const p of s.participants||[]){if(!isSpeaking(s,p))continue;
@@ -404,5 +477,5 @@
    }
   }
  }
- root.MajabeedFriendlyVoice=Object.freeze({syncMajabeed,syncSakka,disconnect:game=>{if(!controller)return;const s=controller.snapshot();if(!game||s.context?.game===game)controller.setContext(null);},suspend:()=>controller?.suspend(),deferLifecycle:source=>controller?.deferLifecycle(source)===true,resumeLifecycle:()=>controller?.resumeLifecycle(),getController:()=>controller});
+ root.MajabeedFriendlyVoice=Object.freeze({syncMajabeed,syncSakka,mountPlayerActions,disconnect:game=>{if(!controller)return;const s=controller.snapshot();if(!game||s.context?.game===game)controller.setContext(null);},suspend:()=>controller?.suspend(),deferLifecycle:source=>controller?.deferLifecycle(source)===true,resumeLifecycle:()=>controller?.resumeLifecycle(),getController:()=>controller});
 })(typeof window==='object'?window:globalThis);

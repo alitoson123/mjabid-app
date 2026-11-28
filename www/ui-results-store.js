@@ -1,7 +1,7 @@
 /* v320 presentation: reads existing rewards; never grants gold, XP or rank. */
 'use strict';
 const UI_RESULT={online:null,local:null};
-const UI_SHOP={tab:'themes',preview:null,busy:false};
+const UI_SHOP={tab:'jokers',preview:null,busy:false};
 let uiArtSerial=0;
 function uiGoldCoin(){return '<img class="uiGoldCoin" src="ui-art/gold-coin.svg" alt="" aria-hidden="true" width="32" height="32">';}
 function uiShopIcon(kind){
@@ -58,6 +58,7 @@ function uiShowResultRewards(scope){
   const note=document.getElementById(p+'RewardNote');
   if(note)note.textContent=scope!=='online'?'رصيدك بعد الجولة':model.synced?'تم تأكيد النتيجة · رصيدك الحالي':model.fetching?'جارٍ التحقق من المكافأة…':model.exhausted?'لم يكتمل تأكيد المكافأة بعد. حدّث الرصيد للتحقق.':'بانتظار تأكيد مكافأة الجولة…';
   if(scope==='online')uiResultFeeLine(model);
+  window.MajabeedTicket?.update(scope);
   const refresh=document.getElementById('oRewardRefresh');
   if(scope==='online'&&refresh){refresh.hidden=model.synced||!model.financial;refresh.disabled=!!model.fetching;refresh.onclick=()=>{if(typeof uiRequestWalletSync==='function')uiRequestWalletSync();pullServerStats(0);};}
 }
@@ -185,7 +186,9 @@ function uiWaitResultImages(m){
   Promise.allSettled(assets).then(()=>{if(uiResultIsCurrent(m)&&m.preparing){m.contentReady=true;uiTryRevealOnlineResult();}});
 }
 function uiDeferResultRankToast(from,to){
-  const m=UI_RESULT.online;if(!uiResultIsCurrent(m)||!m.preparing||m.revealed)return false;
+  const m=UI_RESULT.online;if(!uiResultIsCurrent(m))return false;
+  if(window.MajabeedTicket&&m.revealed)return true;
+  if(!m.preparing||m.revealed)return false;
   m.rankChange={from:m.rankChange?.from??from,to};return true;
 }
 function uiTryRevealOnlineResult(){
@@ -201,16 +204,19 @@ function uiTryRevealOnlineResult(){
   const root=document.getElementById('oOver');root.dataset.ready='true';root.setAttribute('aria-busy','false');root.scrollTop=0;
   document.getElementById('oResultLoading').hidden=true;
   uiShowResultRewards('online');
-  if(m.seated&&m.won&&typeof SFX!=='undefined')SFX.win();
-  if(m.rankChange)showRankChangeToast(m.rankChange.from,m.rankChange.to);
+  if(window.MajabeedTicket)MajabeedTicket.show('online');
+  else{if(m.seated&&m.won&&typeof SFX!=='undefined')SFX.win();
+  if(m.rankChange)showRankChangeToast(m.rankChange.from,m.rankChange.to);}
 }
 function uiPresentLocalResult(won,draw){
+  G._ticketOutcome={won,draw};
   const base=G._uiRewardBase||uiRewardSnapshot();
   UI_RESULT.local={seated:true,base,current:uiRewardSnapshot(),synced:true};
   for(const label of ['Gold','Xp']){const el=document.getElementById('lMy'+label+'Num');if(el){if(el._uiFrame)cancelAnimationFrame(el._uiFrame);el._uiValue=base[label.toLowerCase()];}}
   uiSetupResult('local',{won,draw,competitive:!!G._tierResult,watching:false});
   uiShowResultRewards('local');
   if(UI_RESULT.local.current.gold>base.gold){const box=document.getElementById('lGoldReward');box.classList.remove('is-gaining');void box.offsetWidth;box.classList.add('is-gaining');}
+  window.MajabeedTicket?.show('local');
 }
 
 // One catalog and one active theme, including migration of the older local picker.
@@ -228,12 +234,12 @@ function uiMigrateThemeChoice(){
 }
 function uiOpenShop(tab){
   if(!SHOW_STORE)return;
-  UI_SHOP.tab=tab==='gold'?'gold':'themes';
+  UI_SHOP.tab=['jokers','themes','gold'].includes(tab)?tab:'jokers';
   uiMigrateThemeChoice();renderShop();renderAdRewardBtn();show('shop');mountNav('shop','shop');
 }
 function uiSelectShopTab(tab){
   if(!SHOW_STORE)return;
-  UI_SHOP.tab=tab==='gold'?'gold':'themes';uiRenderShop();
+  UI_SHOP.tab=['jokers','themes','gold'].includes(tab)?tab:'jokers';uiRenderShop();
 }
 function uiRenderThemePreview(){
   const theme=SHOP_THEMES.find(t=>t.id===UI_SHOP.preview)||SHOP_THEMES.find(t=>t.id===UI_FREE_THEME);
@@ -257,12 +263,14 @@ function uiRenderShop(){
   const gold=UI_SHOP.tab==='gold',eq=uiThemeResolve();
   if(!UI_SHOP.preview)UI_SHOP.preview=eq;
   document.getElementById('shopGold').textContent=toH(ST.n('gold'));
-  for(const name of ['themes','gold']){
-    const tab=document.getElementById(name==='gold'?'uiGoldTab':'uiThemesTab');
+  for(const name of ['jokers','themes','gold']){
+    const tab=document.getElementById(name==='gold'?'uiGoldTab':name==='jokers'?'uiJokersTab':'uiThemesTab');
     tab.setAttribute('aria-selected',String(UI_SHOP.tab===name));tab.classList.toggle('active',UI_SHOP.tab===name);
     tab.onclick=()=>uiSelectShopTab(name);
   }
-  document.getElementById('uiThemesPanel').classList.toggle('hidden',gold);
+  document.getElementById('uiJokersPanel').classList.toggle('hidden',UI_SHOP.tab!=='jokers');
+  document.getElementById('uiThemesPanel').classList.toggle('hidden',UI_SHOP.tab!=='themes');
+  window.MajabeedJokers?.render();
   document.getElementById('uiGoldPanel').classList.toggle('hidden',!gold);
   const list=document.getElementById('shopList');list.innerHTML='';
   for(const theme of SHOP_THEMES){

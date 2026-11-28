@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="icon192.png?v=398-brand-1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&family=Lalezar&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="game-core.css?v=414-play-1">
+<link rel="stylesheet" href="game-core.css?v=434-friends-1">
 <!-- Firebase SDK (compat — يعمل مع السكربتات الكلاسيكية) -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -23,14 +23,18 @@
 <link rel="stylesheet" href="ui-polish.css?v=421-levels-1">
 <link rel="stylesheet" href="ui-friendly-v369.css?v=370">
 <script defer src="ui-theme-rentals.js?v=416-table-1"></script>
-<script defer src="ui-results-store.js?v=416-table-1"></script>
-<script defer src="ui-polish.js"></script>
+<script defer src="ui-results-store.js?v=441-joker-store-1"></script>
+<link rel="stylesheet" href="ui-joker-store.css?v=442-joker-fix-1">
+<script defer src="ui-joker-store.js?v=441-joker-store-1"></script>
+<link rel="stylesheet" href="ui-match-ticket.css?v=435-ticket-2">
+<script defer src="ui-match-ticket.js?v=436-lobby-1"></script>
+<script defer src="ui-polish.js?v=440-voice-profile-1"></script>
 <script defer src="ui-navigation.js?v=420-championships-1"></script>
-<script defer src="ui-player-panels.js?v=365"></script>
+<script defer src="ui-player-panels.js?v=439-joker-reserve-1"></script>
 <script defer src="ui-table-view.js?v=411-finale-1"></script>
 <link rel="stylesheet" href="ui-cup.css?v=430-ads-return-1">
 <link rel="stylesheet" href="ui-card-motion.css?v=357">
-<link rel="stylesheet" href="ui-community.css">
+<link rel="stylesheet" href="ui-community.css?v=440-voice-profile-1">
 <link rel="stylesheet" href="ui-profile-trophies.css?v=420-championships-1">
 <link rel="stylesheet" href="ui-field-cards-v348.css">
 <link rel="stylesheet" href="ui-match-tiers-v349.css">
@@ -69,6 +73,8 @@
 <link rel="stylesheet" href="ui-session-theme.css?v=417-recovery-1">
 <link rel="stylesheet" href="ui-session-chat.css?v=409-themes-chat-1">
 <link rel="stylesheet" href="ui-player-levels.css?v=421-levels-1">
+<link rel="stylesheet" href="ui-friendly-lobby.css?v=436-lobby-1">
+<script defer src="ui-friendly-lobby.js?v=436-lobby-1"></script>
 </head>
 <body>
 <div id="frame">
@@ -549,7 +555,7 @@
       </section>
       <section id="pfPanelAccount" role="tabpanel" aria-labelledby="pfTabAccount" tabindex="0" hidden>
       <h2 class="pfPageTitle">إعدادات الحساب</h2>
-      <section id="pfRecovery" hidden><form id="pfPasswordForm">
+      <section id="pfRecovery" hidden><button id="pfPasswordToggle" type="button" aria-expanded="false" aria-controls="pfPasswordForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span>أعد كلمة المرور</span><span aria-hidden="true" class="pfPasswordChevron">⌄</span></button><form id="pfPasswordForm" hidden>
         <h3>إعادة تعيين كلمة المرور</h3>
         <label for="pfNewPassword">كلمة المرور الجديدة</label><input id="pfNewPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
         <label for="pfConfirmPassword">تأكيد كلمة المرور الجديدة</label><input id="pfConfirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
@@ -606,11 +612,19 @@
         <span style="margin-right:auto;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:#33302c;color:#f6c14d;font-weight:800;font-size:13.5px;flex:none"><i style="width:15px;height:15px;border-radius:999px;background:url('icons/gold-coin.png') center/contain no-repeat;display:inline-block"></i><span id="shopGold">0</span></span>
       </div>
       <div class="uiStoreTabs" role="tablist" aria-label="أقسام المتجر">
-        <button id="uiThemesTab" type="button" role="tab" aria-controls="uiThemesPanel" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="m12 7 3 5-3 5-3-5 3-5Z"/></svg>خلفيات الطاولة</button>
-        <button id="uiGoldTab" type="button" role="tab" aria-controls="uiGoldPanel" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="7" rx="8" ry="4"/><path d="M4 7v5c0 2 4 4 8 4s8-2 8-4V7M4 12v5c0 2 4 4 8 4s8-2 8-4v-5"/></svg>البلس والمكافآت</button>
+        <button id="uiJokersTab" type="button" role="tab" aria-controls="uiJokersPanel" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="m8 10 4 3 4-3-1 7H9l-1-7ZM9 6h1m4 0h1"/></svg>الجواكر</button>
+        <button id="uiThemesTab" type="button" role="tab" aria-controls="uiThemesPanel" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="m12 7 3 5-3 5-3-5 3-5Z"/></svg>الخلفيات</button>
+        <button id="uiGoldTab" type="button" role="tab" aria-controls="uiGoldPanel" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="7" rx="8" ry="4"/><path d="M4 7v5c0 2 4 4 8 4s8-2 8-4V7M4 12v5c0 2 4 4 8 4s8-2 8-4v-5"/></svg>بلس</button>
       </div>
       <div class="uiStoreScroll">
-        <section id="uiThemesPanel" role="tabpanel" aria-labelledby="uiThemesTab">
+        <section id="uiJokersPanel" role="tabpanel" aria-labelledby="uiJokersTab">
+          <div class="uiStoreIntro"><div class="mjStoreEyebrow"><span>جواكر مجابيد</span><small id="uiJokerEquipped"></small></div><h2>جوكر يعبّر عنك</h2><p>اختر شكلك، وخلّ لورقتك حضورها.</p></div>
+          <div id="uiJokerShowcase" class="mjJokerShowcase"><img id="uiJokerHero" class="mjJokerHero" alt="" decoding="async"><div class="mjJokerCopy"><h3 id="uiJokerName"></h3><p id="uiJokerCaption"></p><div id="uiJokerDuration" class="mjJokerDuration"></div><button id="uiJokerActivate" class="mjJokerPrimary" type="button"></button><small id="uiJokerTerms">7 أيام من الاستئجار<br>دون تجديد تلقائي</small></div></div>
+          <p id="uiJokerServiceNote" class="mjJokerService" role="status" hidden></p><button id="uiJokerRetry" class="mjJokerRetry" type="button" hidden>تحديث الحالة</button>
+          <div class="uiCatalogHeading"><h3>مجموعة الجواكر</h3><span>اختر للمعاينة</span></div><div id="uiJokerList" class="mjJokerGrid"></div>
+          <p class="mjJokerFootnote">المظهر فقط يتغيّر؛ قيمة الجوكر وقواعده ثابتة. عند انتهاء المدة يعود الجوكر الأصلي.</p>
+        </section>
+        <section id="uiThemesPanel" class="hidden" role="tabpanel" aria-labelledby="uiThemesTab">
           <div class="uiStoreIntro"><span>على ذوقك</span><h2>كل طاولة… لها جوّها</h2><p>خلفياتك المجانية والمميزة، في مكان واحد.</p></div>
           <div id="uiShopShowcase"><div id="uiShopScene"></div><div class="uiSceneDetails"><div><h3 id="uiShopSceneName"></h3><p id="uiShopSceneNote"></p></div><p id="uiThemeServiceNote" class="uiThemeServiceNote" role="status" hidden></p>
           <button id="uiShopActivate" type="button"></button><p class="uiRentalTerms">الإيجار لا يتجدد تلقائيًا.</p></div></div>
@@ -618,14 +632,16 @@
           <div id="shopList"></div>
         </section>
         <section id="uiGoldPanel" class="hidden" role="tabpanel" aria-labelledby="uiGoldTab">
-          <div class="uiStoreIntro"><span>مزايا مجلسك</span><h2>بلس ومكافآت</h2><p>فعّل البلس من رصيد الذهب، أو اكسب ذهبًا بمشاهدة إعلان.</p></div>
+          <div class="uiStoreIntro"><span>مزايا مجلسك</span><h2>مجابيد بلس</h2><p>فعّل البلس من رصيد الذهب، أو اكسب ذهبًا بمشاهدة إعلان.</p></div>
           <button type="button" class="vipProfileButton uiPlusStoreCard" onclick="VipClient.open()"><span aria-hidden="true">♛</span><span><strong>مجابيد بلس</strong><small id="uiPlusStoreStatus">يومي، شهري أو سنوي من رصيد الذهب</small></span><span aria-hidden="true">←</span></button>
+          <h3 class="mjStoreSectionLabel">مكافأتك المجانية</h3>
           <button id="adRewardBtn" class="uiStoreAd" type="button"><span class="uiAdPlay" aria-hidden="true">▷</span><span class="uiAdCopy"><span id="adRewardBtnTxt">شاهد إعلاناً واكسب 200 ذهب</span><span class="uiAdAvailability"><small id="adRewardStatus">اكسب ذهب الآن</small><span id="adRewardCountdown" class="uiAdCountdown" dir="ltr" hidden></span></span></span><span aria-hidden="true">←</span></button>
           <div id="goldPkgList" hidden></div>
         </section>
       </div>
     </div>
   </div>
+  <dialog id="uiJokerConfirm" aria-labelledby="uiJokerConfirmTitle"><img id="uiJokerConfirmImage" alt=""><h3 id="uiJokerConfirmTitle">تأكيد الاستئجار</h3><p>جوكر <strong id="uiJokerConfirmName"></strong><br><strong>600 ذهب لمدة 7 أيام</strong><br>يُفعّل بعد التأكيد، ولا يتجدد تلقائيًا.</p><button id="uiJokerConfirmSubmit" class="mjJokerPrimary" type="button">تأكيد · 600 ذهب</button><button id="uiJokerConfirmCancel" type="button">رجوع</button></dialog>
   <!-- الصدارة -->
   <div class="screen hidden" id="lboard">
     <div data-navholder style="position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(130% 90% at 50% 22%,#2f5138 0%,#16281c 85%)">
@@ -734,6 +750,8 @@
   <div class="screen hidden" id="friends">
     <div id="frWrap" data-navholder>
       <div id="frHead"><button class="qBtn" id="frX" style="width:40px;height:40px;border-radius:999px;border:0;background:rgba(0,0,0,.32);color:#ffc6a5;display:flex;align-items:center;justify-content:center;flex:none;font-size:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button><span class="t">الأصدقاء</span><button id="frAdd">👤+ إضافة صديق</button></div>
+      <div class="frTools"><p>أصدقاؤك أقرب للطاولة</p><button type="button" id="frRefresh">تحديث</button></div>
+      <p id="frRefreshStatus" role="status" aria-live="polite"></p>
       <div id="frBody"></div>
     </div>
   </div>
@@ -788,7 +806,7 @@
 
 </div>
 <script src="ui-content-filter.js?v=425-play-safety-1"></script>
-<script src="game-core.js?v=432-ranked-exit-1"></script>
+<script src="game-core.js?v=443-joker-border-1"></script>
 <script src="ui-rules-tutorial.js?v=432-ranked-exit-1"></script>
 <script>
 if('serviceWorker' in navigator&&location.protocol==='https:'){
@@ -868,17 +886,17 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
      أيضاً عنده ملف بنفس الاسم بالضبط بمجلده — لو الاثنين اتسمّوا plugin.js بنفس مجلد www، الثاني يمحو الأول). -->
 <script src="firebase-auth-plugin.js"></script>
 <link rel="stylesheet" href="ui-connection-quality.css?v=405-speed-1">
-<script src="ui-connection-quality.js?v=404-return-1"></script>
+<script src="ui-connection-quality.js?v=439-joker-reserve-1"></script>
 <script src="ui-session-return.js?v=404-return-1"></script>
-<script src="ui-six-v388.js?v=430-ads-return-1"></script>
+<script src="ui-six-v388.js?v=436-lobby-1"></script>
 <script src="ui-render-pipeline.js?v=414-play-1"></script>
 <script src="ui-table-hud-v389.js?v=417-recovery-1"></script>
-<script src="ui-card-motion.js?v=416-table-3"></script>
+<script src="ui-card-motion.js?v=442-joker-fix-1"></script>
 <link rel="stylesheet" href="ui-majabeed-finale.css?v=411-finale-1">
 <script src="ui-majabeed-finale.js?v=414-play-1"></script>
 <script src="ui-profile-trophies.js?v=419-trophies-1"></script>
 <script src="ui-community.js?v=419-trophies-1"></script>
-<script src="ui-cup.js?v=419-trophies-1"></script>
+<script src="ui-cup.js?v=435-ticket-1"></script>
 <script src="ui-baloot-sounds.js?v=398-social-1"></script>
 <script src="ui-baloot-audio.js?v=406-projects-1"></script>
 <script src="ui-baloot-ranks.js?v=398"></script>
@@ -886,11 +904,11 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <script src="ui-sessions-catalog.js?v=424-voice-status-1"></script>
 <script src="ui-session-theme.js?v=417-recovery-1"></script>
 <script src="ui-session-chat.js?v=430-ads-return-1"></script>
-<link rel="stylesheet" href="ui-friendly-voice.css?v=430-ads-return-1">
+<link rel="stylesheet" href="ui-friendly-voice.css?v=440-voice-profile-1">
 <script src="ui-screen-awake.js?v=425-play-safety-1"></script>
 <script src="ui-friendly-voice-config.js?v=424-voice-status-1"></script>
-<script src="ui-friendly-voice.js?v=429-voice-fees-1"></script>
-<script src="ui-baloot.js?v=429-voice-fees-1"></script>
+<script src="ui-friendly-voice.js?v=440-voice-profile-1"></script>
+<script src="ui-baloot.js?v=440-voice-profile-1"></script>
 <script src="ui-game-help.js?v=399-project-1"></script>
 <script src="ui-entry-ads-ui.js?v=430-ads-return-1"></script>
 <script src="ui-friendly-hand.js?v=414-play-1"></script>
@@ -898,8 +916,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <script src="ui-friendly-session.js?v=414-play-1"></script>
 <link rel="stylesheet" href="ui-session-details.css?v=404-return-1">
 <script src="ui-session-details.js?v=414-play-1"></script>
-<link rel="stylesheet" href="ui-ranked.css?v=420-championships-1">
-<script src="ui-ranked.js?v=432-ranked-exit-1"></script>
+<link rel="stylesheet" href="ui-ranked.css?v=438-ranked-bots-1">
+<script src="ui-ranked.js?v=438-ranked-bots-1"></script>
 <link rel="stylesheet" href="ui-table-realism.css?v=417-recovery-1">
 <script src="ui-table-realism.js?v=416-table-5"></script>
 </body>

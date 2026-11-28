@@ -64,7 +64,7 @@ test('gameplay keeps a single 44px icon slot and never mounts an overlay after i
  assert.match(css,/#mjFriendlyVoice\{position:static/);assert.match(css,/width:44px;height:44px;min-width:44px/);
 });
 test('founder controls are visible and actionable before consent or voice join; ordinary players have no toggle',()=>{
- const f=fixture();f.open();assert.match(f.html(),/السماح بالمحادثة الصوتية/);assert.match(f.html(),/الانضمام للمجموعة الصوتية/);f.click('settings');assert.deepEqual(f.calls.at(-1),{action:'settings',body:{enabled:false}});assert.equal(f.state().accepted,false);assert.equal(f.calls.some(x=>x.action==='join'),false);
+ const f=fixture();f.open();assert.match(f.html(),/السماح بالمحادثة الصوتية/);assert.doesNotMatch(f.html(),/الانضمام للمجموعة الصوتية/);f.click('settings');assert.deepEqual(f.calls.at(-1),{action:'settings',body:{enabled:false}});assert.equal(f.state().accepted,false);assert.equal(f.calls.some(x=>x.action==='join'),false);
  const ordinary=fixture({owner:false});ordinary.open();assert.doesNotMatch(ordinary.html(),/data-voice="settings"/);assert.doesNotMatch(ordinary.nodes.get('mjFriendlyVoice').innerHTML,/data-voice="settings"/);
 });
 test('report opens inline for the selected player and sends only after valid reason plus explicit submit',async()=>{
@@ -86,8 +86,8 @@ test('report input is allowlisted and player display fields remain escaped',()=>
  assert.match(f.html(),/value="hate"/);assert.match(f.html(),/value="sexual"/);assert.match(f.html(),/value="spam"/);f.click('report',{player:'not-in-roster'});assert.equal(f.draft().playerId,'p-" onclick="bad');
 });
 test('individual mute is beside the name and global playback controls remain separate',()=>{
- const f=fixture();f.setState({phase:'joined',accepted:true});f.open();assert.match(f.html(),/mjVoicePersonHead[\s\S]*?data-voice="mute"/);assert.match(f.html(),/كتم الجميع/);f.click('mute',{player:'p-B',muted:'false'});f.click('sound');assert.deepEqual(f.calls,[{action:'mute',id:'p-B',muted:true},{action:'playback',enabled:false}]);
- f.setState({playback:false,participants:people.map(p=>({...p,muted:p.playerId==='p-B'}))});f.paint();assert.match(f.html(),/سماع الجميع/);assert.match(f.html(),/إلغاء الكتم/);
+ const f=fixture();f.setState({phase:'joined',accepted:true});f.open();f.click('person',{player:'p-B'});assert.match(f.html(),/mjVoicePersonHead[\s\S]*?data-voice="mute"/);assert.match(f.nodes.get('mjFriendlyVoice').innerHTML,/كتم السماعة/);f.click('mute',{player:'p-B',muted:'false'});f.click('sound');assert.deepEqual(f.calls,[{action:'mute',id:'p-B',muted:true},{action:'playback',enabled:false}]);
+ f.setState({playback:false,participants:people.map(p=>({...p,muted:p.playerId==='p-B'}))});f.paint();assert.match(f.nodes.get('mjFriendlyVoice').innerHTML,/تشغيل السماعة/);assert.match(f.html(),/إلغاء الكتم/);
 });
 for(const game of ['majabeed','sakka'])test(game+' speaking rings target all four lobby/game avatars only and respect mute/block/playback',()=>{
  const f=fixture({game}),avatars=[],rows=[];f.root.__ui.setView(game,game==='majabeed'?{you:'p-A',seats:people.map(p=>p.playerId)}:{seats:people.map(p=>({uid:p.playerId}))});
@@ -99,7 +99,7 @@ for(const game of ['majabeed','sakka'])test(game+' speaking rings target all fou
    f.selectors.set('#blGame .blLobbySeat[data-seat="'+i+'"] .blAvatar',lobby);f.selectors.set('#blGame .blSeat[data-seat="'+i+'"] .blAvatarFrame',play);
   }
  });
- f.setState({speaking:[1,2,3,4],phase:'joined'});f.root.__ui.paintSpeakers(f.state());assert.equal(avatars.filter(n=>n.getAttribute('data-mj-voice-speaking')).length,8);assert.ok(rows.every(n=>!n.getAttribute('data-mj-voice-speaking')));
+ f.setState({speaking:[1,2,3,4],phase:'joined',microphone:true});f.root.__ui.paintSpeakers(f.state());assert.equal(avatars.filter(n=>n.getAttribute('data-mj-voice-speaking')).length,8);assert.ok(rows.every(n=>!n.getAttribute('data-mj-voice-speaking')));
  f.setState({participants:people.map(p=>({...p,muted:p.uid===2,blocked:p.uid===3}))});f.root.__ui.paintSpeakers(f.state());assert.equal(avatars.filter(n=>n.getAttribute('data-mj-voice-speaking')).length,4);
- f.setState({playback:false});f.root.__ui.paintSpeakers(f.state());assert.equal(avatars.filter(n=>n.getAttribute('data-mj-voice-speaking')).length,0);
+ f.setState({playback:false,microphone:false});f.root.__ui.paintSpeakers(f.state());assert.equal(avatars.filter(n=>n.getAttribute('data-mj-voice-speaking')).length,0);
 });

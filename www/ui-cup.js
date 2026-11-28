@@ -300,6 +300,7 @@
   if(!confirmed){host.innerHTML='<p>جارٍ تأكيد نتيجة الكأس…</p><button type="button" class="mcSecondary" data-cup-retry>تحديث النتيجة</button>';host.querySelector('button').onclick=()=>fetchResult(on.cup.match,on.cup.test);return;}
   const status=result.status==='won'?'بطل كأس مجابيد':result.status==='lost'?'انتهت المحاولة · تبدأ التالية من المرحلة الأولى':result.stageAfter>result.stageBefore?'تأهلت إلى المرحلة '+n(result.stageAfter+1):'المرحلة '+n(result.stageAfter+1)+' · '+n(result.wins)+' انتصارات';
   host.innerHTML='<h3>'+esc(status)+'</h3>'+(result.forfeited===true?'<p class="mcForfeitReason">احتُسبت هذه المباراة انسحابًا على حسابك</p>':'')+hearts(Number(result.losses)||0,3)+(on.cup.test?'<p>تجربة فقط · لم يتغير الذهب أو التصنيف</p>':'<div class="mcResultAmounts"><span><bdi>'+delta(result.rankDelta)+'</bdi> تصنيف</span><span><bdi>'+delta(result.goldDelta)+'</bdi> ذهب</span></div>'+(result.stageBonus?'<small>تشمل مكافأة المرحلة +'+n(result.stageBonus)+' تصنيف</small>':''));
+  window.MajabeedTicket?.protocolResult({...result,mode:'cup'});
   if(C.resultSeen!==result.match){C.resultSeen=result.match;if(!on.cup.test&&typeof pullServerStats==='function')pullServerStats(0);}
  }
  function showResult(){

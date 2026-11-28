@@ -1,0 +1,73 @@
+/* Result and profile surfaces only. No selectors touch a live table. */
+#oOver.mtActive,#results.mtActive{overflow:hidden!important;padding:10px!important;align-items:center!important;justify-content:center!important}
+#oOver.mtActive #resCard,#results.mtActive #resCard{width:min(100%,410px)!important;max-width:410px!important;height:min(680px,calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))!important;max-height:calc(100vh - 32px)!important;min-height:0!important;padding:0!important;border:1px solid #ccb37c!important;border-radius:24px!important;background:#f3ebdb!important;overflow:hidden!important;box-shadow:0 18px 70px #001d1a66!important}
+/* Paid-friendly legacy rewards have an ID-heavy !important rule. Hide them only while the ticket owns the result. */
+#oOver.mtActive #resCard>*:not(.mtTicket),#results.mtActive #resCard>*:not(.mtTicket),#oOver.mtActive #resCard>#oMyStats{display:none!important}
+.mtTicket{height:100%;display:flex;flex-direction:column;overflow:hidden;direction:rtl;text-align:right;color:#214a3b;font-family:var(--fb),Tahoma,sans-serif;background:#f3ebdb;position:relative}
+.mtTicket button{font:inherit;cursor:pointer;touch-action:manipulation}
+.mtHeader{flex:none;background:#153b2e;color:#f1d28d;text-align:center;padding:12px 16px 14px;position:relative}
+.mtBrand{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#d7dfcf;gap:8px}
+.mtBrand b{font:700 18px var(--fh),Tahoma;color:#f1d28d}
+.mtClose{width:36px;height:36px;border-radius:50%;border:1px solid #ffffff30;background:transparent;color:#e7dfc7;font-size:22px!important;display:grid;place-items:center}
+#oOver.mtActive .mtHeader h2,#results.mtActive .mtHeader h2{font:800 28px/1.3 var(--fh),Tahoma!important;color:#efd08b!important;margin:4px 0!important}
+.mtHeader p{font-size:12px;line-height:1.4;margin:0;color:#cbd9ca}
+.mtTabs{display:flex;gap:6px;padding:7px 12px;background:#153b2e;flex:none}
+.mtTabs button{flex:1;min-height:38px;border:0;border-radius:9px;background:transparent;color:#d9e1d2;font-size:12px;font-weight:700}
+.mtTabs button[aria-selected=true]{background:#e6c783;color:#1c4234}
+.mtViewport{flex:1;min-height:0;overflow:hidden;padding:12px 16px;position:relative}
+.mtPages{height:100%;overflow:hidden}
+.mtPage{height:100%;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.mtPage[hidden]{display:none}
+.mtBlock{flex:none;min-width:0}
+.mtScore{display:flex;justify-content:space-evenly;gap:8px;align-items:center;text-align:center;padding:10px 0;border-bottom:1px solid #244c3c22}
+.mtScore small{display:block;font-size:11px;color:#53715f}
+.mtScore strong{font:700 28px/1.15 Arial;display:block;color:#214d3c;margin-top:4px}
+.mtScore>span{font-size:11px;color:#6a7d68}
+.mtMetrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mtMetric{padding:12px 8px;border-radius:12px;background:#e5dcc6;text-align:center}
+.mtMetric small{display:block;font-size:11px;color:#496651;margin-bottom:5px}
+.mtMetric strong{display:block;direction:ltr;font:700 23px/1.3 Arial;color:#244b3b}
+.mtMetric strong.mtPending{font:700 12px/1.7 var(--fb),Tahoma;direction:rtl}
+.mtRank{border-block:1px solid #244c3c22;padding:10px 0;font-size:12px}
+.mtRankLine{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mtRankLine span{font-size:11px;color:#65765b}
+.mtTrack{height:6px;background:#284b3919;border-radius:6px;overflow:hidden;margin:10px 0}
+.mtTrack i{display:block;height:100%;background:#b28b40;border-radius:inherit}
+.mtRankNumber,.mtRankChange{text-align:center;font-size:11px;min-height:17px;color:#536d50}
+.mtRankChange{font-weight:700;color:#8b6728}
+.mtNote{font-size:12px;line-height:1.6;text-align:center;padding:9px 10px;background:#e5dcc666;border-radius:10px;color:#42614e;margin:0;overflow-wrap:anywhere}
+.mtStatus{font-size:11px;line-height:1.5;color:#5b7058;text-align:center;margin:0}
+.mtRetry{border:1px solid #375c4b44;background:transparent;color:#214b39;border-radius:9px;min-height:36px;padding:6px 12px}
+.mtPlayer{display:flex;align-items:center;gap:8px;min-width:0;padding:10px 0;border-bottom:1px solid #254c3d20}
+.mtAvatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;overflow:hidden;background:#dfc78d;display:grid;place-items:center}
+.mtAvatar img{width:100%;height:100%;object-fit:cover}
+.mtPerson{flex:1;min-width:0;background:none;border:0;color:#244b3c;text-align:right;padding:0;min-height:44px}
+.mtPerson b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.mtPerson small{font-size:11px;color:#61745c;display:block}
+.mtVotes{display:flex;gap:4px;flex:none}
+.mtVote{width:38px;height:44px;display:grid;place-items:center;border:1px solid #2f584633;border-radius:10px;background:#fffaf0;color:#52715d}
+.mtVote svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6}
+.mtVote[aria-pressed=true][data-value="1"]{background:#244c3b;color:#fff0ca}
+.mtVote[aria-pressed=true][data-value="-1"]{background:#9b5446;color:#fff4dd}
+.mtVote:disabled{opacity:.45;cursor:default}
+.mtPaging{flex:none;display:flex;gap:10px;align-items:center;justify-content:center;height:34px;font-size:11px;border-top:1px solid #214b3b15}
+.mtPaging button{min-height:30px;min-width:60px;border:0;background:transparent;color:#335540;font-size:12px}
+.mtPaging button:disabled{opacity:.3}
+.mtFooter{display:flex;flex:none;gap:8px;padding:9px 12px 12px}
+.mtFooter button{flex:1;min-height:43px;border:1px solid #2f58462b;border-radius:12px;background:#e3dac5;color:#234a38;font-size:13px;font-weight:700}
+.mtFooter button.mtMain{background:#214b38;color:#fff3ce}
+.mtConfirm{position:absolute;inset:0;background:#12362bee;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:22px;text-align:center;color:#ffefd1}
+.mtConfirm h3{font:700 20px var(--fh),Tahoma;color:#f0ce85;margin:0}
+.mtConfirm p{font-size:13px;line-height:1.6;margin:0}
+.mtConfirm button{min-height:44px;padding:10px 20px;border:1px solid #ead29c;border-radius:12px;background:#e6c783;color:#214b38}
+.mtProfileFeedback{padding:14px;border:1px solid #d4bc8144;border-radius:16px;background:#153a2d;color:#f5e6c5;margin:14px 0}
+.mtProfileFeedback h3{font-size:15px;margin:0 0 10px;color:#f4d598}
+.mtProfileFeedback .mtFeedbackCounts{display:flex;justify-content:space-evenly;gap:10px;text-align:center}
+.mtProfileFeedback strong{display:block;font:700 26px Arial;color:#f4d598}
+.mtProfileFeedback small,.mtProfileFeedback p{font-size:12px;line-height:1.5;color:#e4e5d6;margin:6px 0 0}
+.mtProfileFeedback button{margin-top:8px;min-height:40px;padding:6px 14px;background:#e5c78d;color:#234a38;border:0;border-radius:9px}
+.mtEnter .mtHeader h2{animation:mtResultIn .45s ease-out both}
+@keyframes mtResultIn{from{transform:translateY(12px) scale(.95);opacity:0}to{transform:none;opacity:1}}
+@media(max-height:520px){.mtHeader{padding:5px 12px}.mtBrand{font-size:11px}.mtBrand b{font-size:14px}.mtClose{width:28px;height:28px}.mtHeader h2{font-size:20px!important;margin:0!important}.mtHeader p{display:none}.mtTabs{padding:4px 10px}.mtTabs button{min-height:30px}.mtViewport{padding:6px 12px}.mtFooter{padding:5px 10px}.mtFooter button{min-height:35px}.mtPaging{height:29px}.mtMetric{padding:6px}.mtMetric strong{font-size:19px}.mtRank{padding:5px 0}.mtScore{padding:5px 0}.mtScore strong{font-size:22px}.mtPlayer{padding:5px 0}}
+@media(max-width:350px){.mtViewport{padding-inline:10px}.mtVotes{gap:3px}.mtVote{width:35px}.mtAvatar{width:32px;height:32px;flex-basis:32px}.mtPlayer{gap:6px}}
+@media(prefers-reduced-motion:reduce){.mtTicket *{animation:none!important;transition:none!important}}

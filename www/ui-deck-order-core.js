@@ -77,8 +77,8 @@ var MajabeedDeckCore = (() => {
       return settings;
     if (!Number.isInteger(handCards) || handCards < 7 || handCards > 15)
       throw new Error("\u0627\u062E\u062A\u0631 \u0639\u062F\u062F \u0623\u0648\u0631\u0627\u0642 \u0627\u0644\u064A\u062F \u0645\u0646 7 \u0625\u0644\u0649 15");
-    if (seatCount !== 4 && seatCount !== 6)
-      throw new Error("\u0639\u062F\u062F \u0627\u0644\u0644\u0627\u0639\u0628\u064A\u0646 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 4 \u0623\u0648 6");
+    if (seatCount !== 4)
+      throw new Error("الطاولة تتطلب أربعة لاعبين");
     const available = 13 * settings.basraCount + settings.jokerCount;
     const required = 13 + seatCount * handCards + 1;
     if (available < required) {

@@ -64,7 +64,7 @@
   if(!current())return false;
   const overlay=document.createElement('section'),previous=document.activeElement;
   overlay.className='mjEntryOffer';overlay.id='mjEntryLoading';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','mjEntryLoadingTitle');
-  overlay.innerHTML='<div class="mjEntryOfferPanel" dir="rtl"><h2 id="mjEntryLoadingTitle">جارٍ تجهيز الإعلان…</h2><p role="status" aria-live="polite">سيظهر الإعلان عند اكتمال تحميله؛ لا تحتاج إلى تكرار الضغط.</p><button type="button" class="mjEntryOfferWatch">إلغاء</button></div>';
+  overlay.innerHTML='<div class="mjEntryOfferPanel" dir="rtl"><h2 id="mjEntryLoadingTitle">إعلان الدخول</h2><p role="status" aria-live="polite">سيظهر الإعلان عند اكتمال تحميله؛ لا تحتاج إلى تكرار الضغط.</p><button type="button" class="mjEntryOfferWatch">إلغاء</button></div>';
   const host=document.getElementById('frame'),wasInert=host?.inert;
   overlay.majabeedAdIsCurrent=current;
   document.body.append(overlay);if(host)host.inert=true;

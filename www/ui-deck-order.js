@@ -16,7 +16,7 @@ window.MajabeedDeckSettings=(()=>{
  const label=rank=>rank>=10?'صورة':number(rank);
  const layoutLabel=s=>s.mode==='random'?'خلط عشوائي':s.mode==='custom'?'رص مخصص':'الرص المعتمد';
  const handCount=()=>Number.isInteger(ONL.lobby?.handCards)&&ONL.lobby.handCards>=7&&ONL.lobby.handCards<=15?ONL.lobby.handCards:9;
- const tableLabel=()=>ONL.lobby.mode==='team'?(ONL.room.startsWith('f6-')||ONL.lobby.tableFormat==='3v3'?'جماعي 3 ضد 3':'جماعي 2 ضد 2'):'فردي';
+ const tableLabel=()=>ONL.lobby.mode==='team'?'جماعي 2 ضد 2':'فردي';
  const glyph=(kind)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
   basras:'<rect x="8" y="3" width="12" height="17" rx="2"/><path d="m8 7-4 1v13l12-1M12 8l4 4-4 4-2-4Z"/>',
   hand:'<path d="m6 18-3-9 6-2 2 3M9 18V5h6v13m0 0 2-11 5 2-3 11Z"/><path d="M6 20h13"/>',
@@ -55,7 +55,7 @@ window.MajabeedDeckSettings=(()=>{
  }
  function validate(){
   const j=jokerValue(),b=basraValue,invalidJoker=j===null,invalidBasra=!validBasras(b);
-  const seats=ONL.room?.startsWith('f6-')||ONL.lobby?.tableFormat==='3v3'?6:4,hand=ONL.lobby?.handCards;
+  const seats=4,hand=ONL.lobby?.handCards;
   const perHand=Number.isInteger(hand)&&hand>=7&&hand<=15?hand:9,required=13+seats*perHand+1,total=invalidJoker||invalidBasra?null:13*b+j,short=total!==null&&total<required;
   get('uiDeckSizeHelp').textContent=total===null?'':number(b)+' بواصر = '+number(13*b)+' ورقة + '+number(j)+' جوكر = '+number(total)+' ورقة.';
   error.textContent=invalidBasra?'اختر عدد البواصر من '+number(5)+' إلى '+number(32)+'.':invalidJoker?'اكتب عدد جواكر صحيحًا من '+number(0)+' إلى '+number(100)+'.':short?'هذه الطاولة تحتاج '+number(required)+' ورقة على الأقل للميدان و'+number(seats)+' لاعبين. زِد البواصر أو الجواكر، أو قلّل عدد الورق لكل لاعب.':'';
@@ -130,7 +130,6 @@ window.MajabeedDeckSettings=(()=>{
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
  });
  const four=renderLobby;renderLobby=function(){const result=four.apply(this,arguments);render();return result;};
- const six=renderLobbySix;renderLobbySix=function(){const result=six.apply(this,arguments);render();return result;};
  // Render pipeline hook: deck-order.
  window.MajabeedRenderPipeline.registerOnline('deck-order',50,next=>function(){
   const result=next.apply(this,arguments);

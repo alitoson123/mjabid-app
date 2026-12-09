@@ -19,6 +19,13 @@ function fixture(){
  return {context,hooks,elements,timers,fire};
 }
 
+test('legacy cup marks fresh search entry for presentation but never a resume',async()=>{
+ const assignment={room:'cm-new-match',playerId:'cp-alice',status:'waiting'};
+ const make=()=>{const f=fixture(),calls=[];f.context.enterOnline=options=>{calls.push(options);return true;};f.context.fetch=async()=>({ok:true,json:async()=>({...data(),progress:{status:'active',rulesVersion:1},assignment})});return {f,calls};};
+ const fresh=make();fresh.f.hooks.C.autoEnter=true;await fresh.f.context.window.MajabeedCup.refresh();assert.equal(fresh.calls.length,1);assert.equal(fresh.calls[0].freshMatch,true);
+ const restored=make();await restored.f.context.window.MajabeedCup.refresh();assert.equal(restored.calls.length,0);await restored.f.hooks.action('resume');assert.equal(restored.calls.length,1);assert.equal(restored.calls[0].freshMatch,false);
+});
+
 test('Cup removes the header reload and experimental entry controls',()=>{
  assert.doesNotMatch(source,/aria-label="تحديث الكأس"|data-mc="test"|تجربة البحث|botFillAt|mcCountdown/);
  const f=fixture();assert.doesNotMatch(f.hooks.footer(),/data-mc="refresh"|تجربة/);

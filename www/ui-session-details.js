@@ -5,7 +5,7 @@
  const num=n=>String(n);
  const validInt=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
  function describe(view){
-  if(!view||!Array.isArray(view.seats)||![4,6].includes(view.seats.length)||!validInt(view.handCards,7,15))return null;
+  if(!view||!Array.isArray(view.seats)||view.seats.length!==4||!validInt(view.handCards,7,15))return null;
   const order=view.deckOrder&&typeof view.deckOrder==='object'?view.deckOrder:null;
   const mode=order&&['fixed','custom','random'].includes(order.mode)?order.mode:null;
   const ranks=order&&Array.isArray(order.ranks)&&order.ranks.length===13&&new Set(order.ranks).size===13&&order.ranks.every(n=>validInt(n,2,14))?order.ranks.slice():null;
@@ -51,7 +51,7 @@
  }
  root.UISessionDetails={describe,detailsHTML,open,close,refresh};
  if(typeof document==='undefined')return;
- // A single presentation hook follows the existing 4/6-seat render path. No sockets or timers.
+ // A single presentation hook follows the existing four-seat render path. No sockets or timers.
  // Render pipeline hook: session-details (outermost presentation layer).
  if(typeof renderOnl==='function')root.MajabeedRenderPipeline.registerOnline('session-details',70,next=>function(){
   const result=next.apply(this,arguments);

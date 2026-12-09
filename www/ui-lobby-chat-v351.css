@@ -100,6 +100,22 @@
 #chat .uiChatOpen .cTime{font-size:9px}
 #chat .uiChatOpen .cSide{min-width:34px}
 #chat .inviteMsgRow{margin:3px 0!important}
+#chat .inviteMsgRow{display:flex;justify-content:center}
+#chat .saduPublicInvite{position:relative;box-sizing:border-box;width:100%;max-width:355px;overflow:hidden;padding:17px 15px 12px;border:1px solid #92744b;border-radius:17px;background:#123c34;color:#fff6de;text-align:start;font-family:var(--fb)}
+#chat .saduPublicInvite::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:repeating-linear-gradient(45deg,#973e34 0 5px,#e0be83 5px 8px,#253f33 8px 13px,#d58b58 13px 16px)}
+#chat .saduPublicInvite header,#chat .saduPublicInvite footer,#chat .saduInviteFacts{display:flex;align-items:center;gap:10px}
+#chat .saduInviteAvatar{flex:none;display:grid;place-items:center;width:40px;height:40px;overflow:hidden;border:1px solid #cba574;border-radius:12px;background:#244d40}
+#chat .saduPublicInvite .publicInviteAuthor{display:flex;align-items:center;flex-wrap:wrap;gap:1px 5px;min-width:0;flex:1}
+#chat .saduPublicInvite .publicInviteAuthor strong{font-size:16px;overflow-wrap:anywhere}
+#chat .saduPublicInvite .publicInviteAuthor small:not(.publicModBadge){order:1;flex-basis:100%;font-size:12px;color:#e5d9c2}
+#chat .saduInviteFacts{flex-wrap:wrap;gap:8px 18px;margin-top:9px}
+#chat .saduInviteFacts span{display:inline-flex;align-items:center;gap:5px}
+#chat .saduInviteFacts bdi{font-weight:800}
+#chat .saduInviteFacts i{color:#edcd93;font:700 22px/1 sans-serif}
+#chat .saduInviteFacts img{width:16px;height:21px;object-fit:contain}
+#chat .saduPublicInvite footer{justify-content:space-between;flex-wrap:wrap;border-top:1px solid #aa98634d;padding-top:9px;margin-top:9px}
+#chat .saduInviteVoice{font-size:13px;color:#e5d9c2}
+#chat .inviteMsgRow .saduPublicInvite .invJoinBtn{min-height:44px;margin:0!important;padding:5px 16px!important;border:0;background:#ebcb92!important;color:#283729!important;font:700 14px var(--fb)}
 #chat .inviteMsgRow>div{width:100%!important;max-width:340px!important;border:1px solid #d6bf7b55;border-radius:14px!important;background:#31513b!important;box-shadow:none!important}
 #chat .inviteMsgRow>div>div{padding:9px 11px 6px!important}
 #chat .inviteMsgRow .invJoinBtn{min-height:44px;padding:7px!important;margin-bottom:8px!important;border-radius:10px!important;font-size:13px!important;box-shadow:none!important}
@@ -156,14 +172,6 @@
 .uiLobbyFeeInfo{position:absolute;z-index:140;inset-inline:0;bottom:calc(100% + 5px);max-height:min(300px,60vh);overflow:auto;overscroll-behavior:contain;padding:13px;background:#153b2f;border:1px solid #c9b173;border-radius:14px;box-shadow:0 8px 24px #001a14aa;color:#f6edcf;font-size:12px;line-height:1.8;text-align:start}
 .uiLobbyFeeInfo p{margin:6px 0 0}
 #onlWait.uiLobbyCompact[data-lobby-tab="settings"] #mjFriendlyVoice{display:none!important}
-#onl.uiSixTable #onlWait.uiLobbyCompact #lobbyPlayers{gap:7px}
-#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbyTeam{padding:6px;border-radius:13px}
-#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbyTeam h3{font-size:11px;line-height:1.4;margin:0 0 4px}
-#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat{grid-template-columns:30px minmax(0,1fr);min-height:52px;padding:5px;gap:1px 5px;margin:4px 0 0}
-#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat>span{width:30px;height:30px;overflow:hidden;display:grid;place-items:center;font-size:21px}
-#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat>span>*{max-width:30px;max-height:30px}
-#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat b{font-size:11px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-#onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat small{font-size:9px;line-height:1.3}
 @media(max-height:720px){
  #onlWait.uiLobbyCompact .uiLobbyShell{gap:5px}
  #onlWait.uiLobbyCompact .uiLobbyEyebrow{display:none}
@@ -173,7 +181,6 @@
  #onlWait.uiLobbyCompact .uiLobbyFooter{padding-top:4px}
  #onlWait.uiLobbyCompact #lobbyHint{margin-top:4px!important;font-size:9px!important}
  #onlWait.uiLobbyCompact #uiFriendlyLobbyEconomy{margin-bottom:5px!important}
- #onl.uiSixTable #onlWait.uiLobbyCompact .sixLobbySeat{min-height:46px;padding:4px;margin-top:3px}
 }
 @media(max-height:620px){
  #onlWait.uiLobbyCompact .uiLobbyShell{gap:4px}

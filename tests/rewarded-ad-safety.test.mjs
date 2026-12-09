@@ -124,10 +124,10 @@ test('a completed interstitial admits the original valid entry only after native
 test('late Plus check cannot prepare an interstitial once a rewarded presentation has started',async()=>{
  const f=fixture(),membership=defer();let prepares=0;f.plugin.prepareInterstitial=async()=>prepares++;const inter=f.c.MajabeedInterstitial.create({getPlugin:()=>f.plugin,adId:'fixture',isNative:()=>true,isExempt:()=>membership.promise});const p=inter();await flush();const {promise}=await dispatch(f);membership.resolve(false);assert.equal(await p,false);assert.equal(prepares,0);f.emit('onRewardedVideoAdDismissed');await promise;
 });
-test('direct Majabeed and Sakka joins reject presentation before any transport or lobby effects',async()=>{
+test('direct Majabeed joins reject presentation before any transport or lobby effects',async()=>{
  const f=fixture(),{promise}=await dispatch(f);let sideEffects=0;f.c.ac=()=>sideEffects++;
  const start=core.indexOf('function enterOnline('),end=core.indexOf('// NEW CODE ================= قائمة الجلسات النشطة',start);vm.runInContext(core.slice(start,end),f.c);assert.equal(f.c.enterOnline(),false);assert.equal(sideEffects,0);
- const sakka=webSource('ui-baloot.js'),s=sakka.indexOf('  async function join(')>=0?sakka.indexOf('  async function join('):sakka.indexOf(' async function join('),e=sakka.indexOf(' function requestLeave()',s);assert.ok(s>=0&&e>s);vm.runInContext(sakka.slice(s,e),f.c);assert.equal(await f.c.join('ABCDEFGH',true),false);f.emit('onRewardedVideoAdDismissed');await promise;
+ f.emit('onRewardedVideoAdDismissed');await promise;
 });
 
 test('preloaded rewarded ad shows once without preparing again and still requires native reward proof',async()=>{

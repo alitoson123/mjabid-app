@@ -12,9 +12,6 @@
 #profile #pfPages{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:12px}
 #pfPages [role="tabpanel"]{padding-bottom:12px;animation:pfPageIn 140ms ease-out}
 .pfPageTitle{font:800 19px/1.5 var(--fb);color:#1d4432;margin:18px 18px 8px}
-.pfPageEmpty{font:500 13px/1.8 var(--fb);color:#697860;margin:18px}
-#pfHistoryRow{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important}
-#pfHistoryRow>span{width:auto!important;min-height:46px;font-size:13px!important;padding:8px}
 #pfPanelAchievements .lg-profile{margin:16px}
 #pfProfileActions[hidden]{display:none}
 #pfRecovery{margin-top:12px}

@@ -18,11 +18,7 @@
 #onl .uiConnectionBadge .uiConnectionBars i:nth-child(3){height:8px}
 /* The four-seat hand count also gets its own upper-left corner; the turn's
    seconds keep their original bottom-center position and numeric behavior. */
-#onl:not(.uiSixTable) .uiConnectionAnchor.avaWrap>.handCountBadge{left:-4px;right:auto;top:0;bottom:auto}
-/* Six-seat avatar rules style every direct span; keep this status badge compact. */
-#onl.uiSixTable .ava>.uiConnectionBadge{display:grid!important;font-size:10px!important}
-#onl.uiSixTable.uiSixTight .uiConnectionBadge{width:15px;height:12px;right:-2px;top:-3px;border-radius:4px}
-#onl.uiSixTable.uiSixTight .uiConnectionBadge .uiConnectionGlyph{font-size:9px}
+#onl[id="onl"] .uiConnectionAnchor.avaWrap>.handCountBadge{left:-4px;right:auto;top:0;bottom:auto}
 #uiReturnPrompt{position:absolute;inset:0;z-index:20000;display:grid;place-items:center;padding:22px;background:#061b16d9;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);isolation:isolate;touch-action:manipulation;box-sizing:border-box;color:#fff0ce;font-family:var(--fb,sans-serif)}
 .uiReturnPanel{width:100%;max-width:340px;max-height:100%;overflow:auto;box-sizing:border-box;text-align:center;background:linear-gradient(150deg,#244e40,#102d24);border:1px solid #dbc58b99;border-radius:25px;padding:24px 20px;box-shadow:0 18px 65px #0006;outline:none}
 .uiReturnIcon{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 10px;border-radius:50%;background:#f1d69b1a;color:#f1d69b;font-size:30px}

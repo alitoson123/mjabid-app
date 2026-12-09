@@ -90,7 +90,7 @@
   paint(r);
   // On supported waiting rooms, publish the owner's equipped theme once. Do not
   // repeatedly resend while awaiting the authoritative snapshot or after failure.
-  if(info.editable&&!info.choice&&!r.initialized){r.initialized=true;choose(r,preferred());}
+  if(info.editable&&!info.choice&&!r.initialized&&!root.MajabeedSessionPreferences?.restoringTheme(game,state)){r.initialized=true;choose(r,preferred());}
  }
  function syncMajabeed(state){sync('majabeed',state,message=>typeof oSend==='function'?oSend(message):false);}
  function syncSakka(state,send){sync('baloot',state,send);}

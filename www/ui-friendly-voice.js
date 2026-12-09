@@ -16,7 +16,7 @@
    return Object.freeze({endpoint:url.origin});
   }catch(_){return null;}
  }
- function validCapability(data){return !!data&&data.ok===true&&data.available===true&&typeof data.enabled==='boolean'&&typeof data.sessionId==='string'&&data.sessionId.length>0&&data.sessionId.length<=128&&typeof data.canManage==='boolean'&&Array.isArray(data.participants)&&data.participants.length<=6;}
+ function validCapability(data){return !!data&&data.ok===true&&data.available===true&&typeof data.enabled==='boolean'&&typeof data.sessionId==='string'&&data.sessionId.length>0&&data.sessionId.length<=128&&typeof data.canManage==='boolean'&&Array.isArray(data.participants)&&data.participants.length<=4;}
  const visible=state=>!!state?.context&&state.available===true&&state.capability===true;
  const unavailableError=e=>[404,410].includes(e?.status)||['VOICE_DISABLED','VOICE_NOT_CONFIGURED','VOICE_NOT_FOUND'].includes(e?.code);
   function readVoiceFee(value){
@@ -197,7 +197,7 @@
      if(!fee.canConfirm){state.error=feeError('VOICE_FEE_PENDING');emit();return false;}
      if(confirm?.version!==1||confirm.quoteId!==fee.quoteId||confirm.amount!==fee.amount){state.error=feeError('VOICE_FEE_CONFIRMATION_REQUIRED');emit();return false;}
     }
-   const n=epoch,c={...context};state.pending=true;state.error='';emit();
+   if(type==='settings')root.MajabeedSessionPreferences?.noteVoice({...state,context},extra.enabled);const n=epoch,c={...context};state.pending=true;state.error='';emit();
    try{
     const result=await api(type,c,lease,extra);if(!current(n,c))return false;
     if(result.left&&lease){await stop('حُظر اللاعب وغادرت الصوت لمنع التواصل معه.',false);await refresh();return true;}
@@ -413,6 +413,7 @@
   return '<article data-voice-user="'+(p.uid||'')+'"><button class="mjVoicePersonHead" data-voice="person" data-player="'+E(p.playerId)+'" aria-expanded="'+expanded+'"><span class="mjVoicePersonAvatar'+(isSpeaking(s,p)?' speaking':'')+'" aria-hidden="true">'+E(Array.from(p.name||'لاعب')[0])+'</span><span class="mjVoicePersonName"><b>'+E(p.name)+'</b><small>'+E(status)+'</small></span><span aria-hidden="true">⌄</span></button>'+(!mine&&expanded?'<nav aria-label="خيارات '+E(p.name)+'">'+personButton(p,'profile','الملف الشخصي',!profileUid(p))+personButton(p,'mute',p.muted?'إلغاء الكتم':'كتم الصوت',s.pending||!joined||!p.uid||p.blocked,p.muted)+personButton(p,'block',p.blocked?'إلغاء الحظر':'حظر التواصل الصوتي',s.pending,p.blocked)+personButton(p,'report','إبلاغ',s.pending)+'</nav>':'')+reportHTML(s,p)+'</article>';
  }
  function paint(s){
+  root.MajabeedSessionPreferences?.syncVoice(s,enabled=>controller.action('settings',{enabled}));
   last=s;if(reportDraft&&!validReport(s))reportDraft=null;paintPlayerActions(s);
    if(feeDraft&&(feeDraft.contextKey!==key(s.context)||!s.canManage||s.enabled||!s.voiceFee||s.voiceFee.paid))feeDraft=null;
   if(!visible(s)||!runtime()||!plugin()){toolbar?.parentElement?.classList.remove('mjVoiceHost');toolbar?.remove();toolbar=null;toolbarModel='';closePanel();paintSpeakers({participants:[]});return;}
@@ -449,7 +450,7 @@
   if(s.context?.game==='majabeed'){
    if(lobbyRow)return seats[Number(lobbyRow.dataset.seat)];
    if(!el.closest?.('.avaWrap,.ava'))return null;
-   const ids=seats.length===6?['oIdent','oSeatR','oSixSeat2','oSeat','oSixSeat4','oSeatL']:['oIdent','oSeatR','oSeat','oSeatL'];
+   const ids=['oIdent','oSeatR','oSeat','oSeatL'];
    const i=ids.findIndex(id=>el.closest?.('#'+id));return i<0?null:seats[(Math.max(0,seats.indexOf(v?.you))+i)%seats.length];
   }
   const seat=el.closest?.('.blSeat[data-seat],.blLobbySeat[data-seat]');
@@ -466,7 +467,7 @@
   for(const p of s.participants||[]){if(!isSpeaking(s,p))continue;
    if(s.context?.game==='majabeed'){
     const v=views.majabeed,seats=v?.view?.seats||v?.seats||[],seat=seats.indexOf(p.playerId),count=seats.length,base=Math.max(0,seats.indexOf(v?.you)),index=(seat-base+count)%count;
-    const ids=count===6?['oIdent','oSeatR','oSixSeat2','oSeat','oSixSeat4','oSeatL']:['oIdent','oSeatR','oSeat','oSeatL'];
+    const ids=['oIdent','oSeatR','oSeat','oSeatL'];
     if(seat>=0){
      document.getElementById(ids[index])?.querySelector('.avaWrap,.ava')?.setAttribute('data-mj-voice-speaking','true');
      document.querySelector('#lobbyPlayers .lobbyRow[data-seat="'+seat+'"] .lr-ava')?.setAttribute('data-mj-voice-speaking','true');

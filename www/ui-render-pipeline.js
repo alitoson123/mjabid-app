@@ -1,6 +1,6 @@
 /*
  * Majabeed table rendering middleware.
- * Load after the base/six-seat renderer and before its presentation features.
+ * Load after the base renderer and before its presentation features.
  * The public renderOnl function has one stable owner; features register named
  * layers instead of replacing that global function themselves.
  */

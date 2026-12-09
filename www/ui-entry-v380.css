@@ -55,3 +55,76 @@
 @media(max-height:600px){#welcome #wMid{min-height:260px;padding-top:8px}#welcome #wTitle{font-size:clamp(34px,11vw,46px)}#welcome #wCards{height:156px;margin-bottom:4px}#welcome #wCards img{width:78px;height:114px;left:calc(50% - 39px);top:12px}#welcome #wLoading{min-height:94px}#welcome #wVer{padding-top:12px}.entrySteps{margin-top:15px}}
 @media(max-height:480px){#welcome #wMid{min-height:230px}#welcome #wCards{height:140px}#welcome #wCards img{width:72px;height:105px;left:calc(50% - 36px);top:5px}#welcome #wTitle{font-size:clamp(34px,11vw,46px)}#welcome #wSub{margin:0}#pageLoader{justify-content:flex-start}#pageLoader #plCards{min-height:150px;flex:none}}
 @media(prefers-reduced-motion:reduce){#welcome #wCards img,.entryPulse,#pageLoader #plCards img,#pageLoader .uiEntryRail::after{animation:none!important}}
+
+
+/* The welcome and sign-in screens use the same local artwork as the launcher. */
+#welcome #wTitle {padding:0;margin:0 auto clamp(12px,2vh,22px);line-height:0}
+#wTitle .entrySignature {display:block;width:min(57vw,31vh,224px);height:auto;border-radius:22%}
+#welcome #wSub {margin:0 0 8px}
+#login #lgAva {width:clamp(60px,11vh,96px);height:auto;display:block;transform:none;margin:6px auto 0}
+#login #lgAva::before {display:none}
+#lgAva .entrySignature {display:block;width:100%;height:auto;border-radius:22%}
+@media(max-height:520px){#login #lgAva{width:48px;margin-top:0}}
+
+/* The existing boot and connection states control when these scenes are visible. */
+#welcome,#login{background:radial-gradient(ellipse at 48% 44%,#824038,#56221f 65%,#3c1918);color:#fcf1d6}
+#welcome::before{display:none}
+#welcome #wWrap{padding:calc(22px + env(safe-area-inset-top,0px)) 24px calc(26px + env(safe-area-inset-bottom,0px))}
+#welcome #wMid{display:grid;grid-template-rows:minmax(72px,1fr) minmax(140px,2.25fr);justify-items:center;align-items:center;min-height:250px;flex:1;padding:0}
+#welcome #wTitle{margin:0;width:min(40vw,185px);padding:0;line-height:0}
+.mjLoadMark{display:block;width:100%;height:auto}
+.mjDealFan{position:relative;width:100%;height:clamp(105px,24vh,195px);isolation:isolate;pointer-events:none}
+.mjDealFan img{position:absolute;height:100%;width:auto;top:0;left:50%;transform-origin:50% 92%;filter:drop-shadow(0 4px 5px #26080680)}
+.mjDealFan img:first-child{transform:translateX(-68%) rotate(-24deg)}
+.mjDealFan img:nth-child(2){transform:translateX(-32%) rotate(22deg)}
+.mjDealFan img:last-child{transform:translate(-50%,-5%) rotate(-3deg)}
+#welcome #wBtns{align-self:center;width:min(100%,380px);padding:10px 0 0}
+#welcome #wLoading{min-height:65px;color:#fff1d8}
+#welcome #entryDetail{color:#f0d8c8}
+#welcome[data-boot-waiting="false"] #entryDetail{display:none}
+.mjLoadThread{display:block;width:108px;height:2px;margin:11px auto;background:linear-gradient(to left,#f0d9ab 0 44%,#d4a78a4d 44%);background-size:160% 100%}
+#welcome[data-boot-waiting="true"] .mjLoadThread{visibility:hidden}
+#login #lgAva{display:flex;align-items:center;justify-content:center;gap:12px;width:190px;height:clamp(56px,10vh,92px);margin:6px auto}
+#lgAva .mjLoadMark{width:52%;max-height:100%;object-fit:contain}
+#lgAva .mjDealFan{width:35%;height:72%}
+#login #lgHead .sub{color:#f0d8c8}
+#pageLoader{--load-frame:min(86vw,460px);background:radial-gradient(ellipse at 48% 37%,#24513e,#09291e 68%,#061b13);color:#fcf1d6;justify-content:center;gap:0}
+#pageLoader::before{inset:clamp(10px,3vw,22px);border-color:#cdb88754;border-radius:18px}
+#pageLoader .mjLoadMark{width:min(78vw,430px,72vh);object-fit:contain;max-height:45vh}
+#pageLoader .mjLoadStatus{position:absolute;bottom:max(9%,calc(18px + env(safe-area-inset-bottom,0px)));width:var(--load-frame);text-align:center}
+#pageLoader #pageLoaderTxt{color:#fcf1d6;font:700 17px/1.6 var(--fb);text-shadow:0 1px 4px #081710}
+.mjLoadDiamonds{display:flex;justify-content:center;gap:8px;margin:12px auto 0}
+.mjLoadDiamonds i{display:block;width:7px;height:7px;background:#e8c58b;transform:rotate(45deg)}
+.mjLoadDiamonds i:nth-child(2){opacity:.65}.mjLoadDiamonds i:last-child{opacity:.35}
+#pageLoader[data-scene="diwaniya"],#uiFriendlyEntry,#sessionsModal .scLoading{
+ background:linear-gradient(#11201b11,#0c21194d 46%,#091c16a3),url("ui-art/rooms-v362/diwaniya-room.webp") center / cover no-repeat,#10291f;
+}
+#pageLoader[data-scene="diwaniya"]::before{display:none}
+#pageLoader[data-scene="diwaniya"] .mjLoadMark{width:min(63vw,350px,58vh);filter:drop-shadow(0 3px 8px #0007)}
+#pageLoader[data-scene="diwaniya"] .mjLoadStatus{bottom:25%}
+#uiFriendlyEntry{background-image:linear-gradient(#0c211944,#091c1699),url("ui-art/rooms-v362/diwaniya-room.webp")!important;background-size:cover!important;background-position:center!important}
+#sessionsModal .scLoading{min-height:clamp(180px,36vh,320px);border-radius:16px;color:#fcf1d6;flex-direction:column}
+#sessionsModal .scLoading::before{content:"";width:126px;height:77px;background:url("ui-art/majlis-signature-v455.webp") center / contain no-repeat}
+@media(prefers-reduced-motion:no-preference){
+ #welcome .mjDealFan img:last-child{animation:mjLoadingDeal 2.5s ease-in-out infinite alternate}
+ #welcome[data-boot-waiting="false"] .mjLoadThread{animation:mjLoadingThread 1.8s ease-in-out infinite alternate}
+ .mjLoadDiamonds i{animation:mjLoadingBreathe 1.8s ease-in-out infinite alternate}
+ .mjLoadDiamonds i:nth-child(2){animation-delay:.3s}.mjLoadDiamonds i:last-child{animation-delay:.6s}
+}
+@keyframes mjLoadingDeal{to{transform:translate(-50%,-9%) rotate(2deg)}}
+@keyframes mjLoadingThread{to{background-position:100% 0}}
+@keyframes mjLoadingBreathe{to{opacity:.26}}
+@media(max-height:480px){
+ #welcome #wWrap{padding-block:12px;overflow:auto}
+ #welcome #wMid{grid-template-rows:66px minmax(105px,1fr);min-height:180px}
+ #welcome #wTitle{width:104px}
+ #pageLoader{justify-content:center}
+ #pageLoader[data-scene="diwaniya"] .mjLoadStatus{bottom:max(6%,env(safe-area-inset-bottom,0px))}
+}
+
+.loadingHeritage {
+  margin: 0 0 6px; text-align: center;
+  color: #f5e3bd; font: 700 15px/1.4 var(--fb);
+}
+.loadingHeritage small { margin-inline-start: 6px; color: #e1d2bd; font-size: 11px; font-weight: 500; }
+#pageLoader[data-scene="diwaniya"] .loadingHeritage { display: none; }

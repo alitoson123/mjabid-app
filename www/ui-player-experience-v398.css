@@ -56,10 +56,6 @@
 #profile .blRankRates{padding-top:7px;gap:6px;font-size:10px}
 #profile .blRankLink{margin-top:10px;min-height:36px;background:#ffffff08;color:#ead397;border:1px solid #d5b96d30}
 #profile .pfPageTitle{margin:0 0 14px;color:#e9d6a3;font:400 22px/1.5 var(--fh)}
-#profile .pfPageEmpty{margin:28px 8px;text-align:center;color:#afc0ac;font:500 13px/1.9 var(--fb)}
-#profile #pfHistory{margin:0!important}
-#profile #pfHistoryRow{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
-#profile #pfHistoryRow>span{border:1px solid #fff2;border-radius:13px!important;min-height:48px;box-shadow:0 3px 9px #0002}
 #profile #pfAchievements{margin:0!important}
 #profile #pfAchievements>.t{color:#e9d6a3;margin-bottom:14px}
 #profile #pfProfileActions{margin:12px 0 0}
@@ -81,8 +77,8 @@
 #onl .avaWrap:has(> .handCountBadge) .targetExpression{bottom:22px}
 #onl .avaWrap:has(> .handCountBadge) .targetExpression .expressionArt{width:44px;height:44px}
 #onl .targetExpression>span{display:block;max-width:106px;margin:-2px 0 0;padding:3px 8px;border:1px solid #d4b570;border-radius:9px;background:#fff0cc;color:#173c2b;box-shadow:0 3px 8px #0005;font:800 11px/16px var(--fb);white-space:normal;text-align:center;text-wrap:balance;overflow-wrap:break-word}
-#onl #oSeatR .targetExpression,#onl #oSixSeat2 .targetExpression{right:0;left:auto;transform:none}
-#onl #oSeatL .targetExpression,#onl #oSixSeat4 .targetExpression{left:0;right:auto;transform:none}
+#onl #oSeatR .targetExpression{right:0;left:auto;transform:none}
+#onl #oSeatL .targetExpression{left:0;right:auto;transform:none}
 #onl .expressionAvatarActive{z-index:35;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 @media(max-width:360px){
  #profile #pfHead{padding-inline:16px}.pfIdentity{gap:13px}#profile #pfName{font-size:25px}#profile #pfAva{width:66px;height:66px;flex-basis:66px;border-radius:20px}
@@ -92,3 +88,27 @@
  #profile #pfHead{padding-top:calc(7px + var(--ui-safe-top));padding-bottom:12px}.pfIdentity{margin-top:10px;min-height:76px}#profile #pfAva{width:62px;height:62px;flex-basis:62px;border-radius:18px}#profile #pfName{font-size:24px}
  #profile #pfPages [role="tabpanel"]{padding-top:12px}.pfSectionHeading{margin-bottom:10px}#profile #pfStats .pfStat{padding-block:7px}#profile #pfTabs button{min-height:44px}
 }
+
+/* Account actions share one RTL list. The public profile retains its own membership display. */
+#profile #pfPanelAccount{background:#12352d;color:#fff4df}
+#profile #pfPanelAccount .pfPageTitle{color:#fff4df}
+#profile .pfAccountList{display:grid;gap:8px}
+#profile #pfPanelAccount .pfAccountRow{
+ display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:48px;box-sizing:border-box;
+ margin:0;padding:9px 12px;border:1px solid #456557;border-radius:12px;
+ color:#fff4df;background:#20483b;text-align:start;font:700 14px/1.6 var(--fb);cursor:pointer;
+}
+#profile #pfPanelAccount .pfAccountRow[hidden]{display:none}
+#profile #pfPanelAccount .pfAccountRow svg{width:23px;height:23px;flex:none;color:#e8c58c}
+#profile .pfAccountArrow{margin-inline-start:auto;color:#c6d6cc;font:400 22px/1 var(--fb)}
+#profile #pfPanelAccount #pfPasswordToggle[aria-expanded=true] .pfPasswordChevron{transform:rotate(-90deg)}
+#profile #pfPanelAccount #pfRecovery{margin:0}
+#profile .pfMemberCopy{display:grid;gap:2px}
+#profile .pfMemberCopy small{font:500 12px/1.6 var(--fb);color:#c6d6cc}
+#profile #pfPanelAccount #pfDeleteAcc{width:100%!important;margin:3px 0 0!important;color:#ffb8a8!important;border-color:transparent;background:transparent!important;font-size:14px!important}
+#profile #pfPanelAccount #pfDeleteAcc svg{color:inherit}
+#profile .pfAccountLegal{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+#profile .pfAccountLegal a{display:inline-flex;align-items:center;min-height:44px;color:#c6d6cc;font-size:12px;text-underline-offset:3px}
+
+.publicModBadge{display:inline-block;margin-inline:4px;padding:1px 6px;border-radius:6px;background:#f2dba7;color:#493311;font:700 11px/1.6 var(--fb)}
+.publicModHide{margin-inline-start:auto;min-height:32px;padding:2px 8px;border:1px solid #ab9866;border-radius:7px;background:#183d32;color:#fff2ce;font:700 12px var(--fb)}

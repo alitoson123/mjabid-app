@@ -1,6 +1,5 @@
-/* The score row shares one safe-area-aware layout across friendly 2v2/3v3 and competitive tables. */
+/* The score row shares one safe-area-aware layout across friendly 2v2 and competitive tables. */
 #uiTeamScore[hidden]{display:none!important}
-#onl #sixTeamScore{display:none!important}
 #onl.uiTeamHUD #topbar{padding:calc(8px + var(--ui-safe-top)) 12px 0!important;min-height:calc(50px + var(--ui-safe-top));height:auto!important;align-items:center!important;box-sizing:border-box;z-index:35}
 #onl.uiTeamHUD #oHeaderTtl{gap:7px!important;flex-wrap:wrap;align-content:center}
 #onl.uiTeamHUD .uiMatchWords{gap:2px;text-align:center}
@@ -18,21 +17,21 @@
 #uiTeamScore #oDeckStack .cnt{position:static!important;inset:auto!important;transform:none!important;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;font:800 15px/17px var(--fb)!important;color:#ffdfa1!important}
 #uiTeamScore #oDeckStack .card{display:none!important}
 /* Keep the four-seat layout, moving its top identity below the new score row. */
-#onl.uiTeamHUD:not(.uiSixTable) #oSeat{top:calc(var(--ui-score-bottom,102px) + 10px)!important}
-#onl.uiTeamHUD:not(.uiSixTable) #oSeatR,#onl.uiTeamHUD:not(.uiSixTable) #oSeatL{top:calc(var(--ui-score-bottom,102px) + 116px)!important;transform:none!important}
-#onl.uiFourCentered:not(.uiSixTable) #oFieldWrap{--ui-four-field-scale:1;top:var(--ui-four-center-y)!important;left:var(--ui-four-center-x)!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) scale(var(--ui-four-field-scale))!important;transform-origin:50% 50%!important}
-#onl.uiFourCentered:not(.uiSixTable) #oWaqfStack,#onl.uiFourCentered:not(.uiSixTable) #oWaqfCntL{top:50%!important}
+#onl.uiTeamHUD[id="onl"] #oSeat{top:calc(var(--ui-score-bottom,102px) + 10px)!important}
+#onl.uiTeamHUD[id="onl"] #oSeatR,#onl.uiTeamHUD[id="onl"] #oSeatL{top:calc(var(--ui-score-bottom,102px) + 116px)!important;transform:none!important}
+#onl.uiFourCentered[id="onl"] #oFieldWrap{--ui-four-field-scale:1;top:var(--ui-four-center-y)!important;left:var(--ui-four-center-x)!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) scale(var(--ui-four-field-scale))!important;transform-origin:50% 50%!important}
+#onl.uiFourCentered[id="onl"] #oWaqfStack,#onl.uiFourCentered[id="onl"] #oWaqfCntL{top:50%!important}
 /* Preserve the existing field/card scale; only its anchor changes. */
 @media(max-height:740px){
- #onl.uiFourCentered:not(.uiSixTable) #oFieldWrap{--ui-four-field-scale:.81}
- #onl.uiFourCentered:not(.uiSixTable) #oWaqfBannerTxt{padding:3px 8px!important;font-size:10px!important;line-height:16px!important}
- #onl.uiFourCentered:not(.uiSixTable) #oWaqfBannerTxt b{font-size:12px!important;line-height:16px!important}
+ #onl.uiFourCentered[id="onl"] #oFieldWrap{--ui-four-field-scale:.81}
+ #onl.uiFourCentered[id="onl"] #oWaqfBannerTxt{padding:3px 8px!important;font-size:10px!important;line-height:16px!important}
+ #onl.uiFourCentered[id="onl"] #oWaqfBannerTxt b{font-size:12px!important;line-height:16px!important}
 }
-@media(max-width:380px) and (min-height:741px){#onl.uiFourCentered:not(.uiSixTable) #oFieldWrap{--ui-four-field-scale:.86}}
-#onl.uiTeamHUD:not(.uiSixTable) #oWaqfBanner,#onl.uiTeamHUD:not(.uiSixTable) #oSettleBanner{top:calc(var(--ui-score-bottom,102px) + 114px)!important}
+@media(max-width:380px) and (min-height:741px){#onl.uiFourCentered[id="onl"] #oFieldWrap{--ui-four-field-scale:.86}}
+#onl.uiTeamHUD[id="onl"] #oWaqfBanner,#onl.uiTeamHUD[id="onl"] #oSettleBanner{top:calc(var(--ui-score-bottom,102px) + 114px)!important}
 /* Cards cannot paint or receive taps over the chat button, including a new Joker. */
 #onl #oHand{isolation:isolate;z-index:0!important}
-#onl #oActions,#onl.uiSixTable #oActions{position:relative!important;z-index:2}
+#onl #oActions{position:relative!important;z-index:2}
 #onl #oChatWrap{z-index:3;isolation:isolate}
 /* Chat has its own stacking context above all seats, auction labels and speech. */
 #onl.uiChatOpen #me2{z-index:80!important}
@@ -47,8 +46,8 @@
 @media(max-width:350px){#onl.uiTeamHUD #uiTeamScore{gap:6px;left:8px;right:8px;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr)}#uiTeamScore .uiTeamChip{padding-inline:7px;font-size:10px}#uiTeamScore .uiTeamChip bdi{font-size:15px}#uiTeamScore #oDeckStack.uiHudStock{width:64px!important}}
 #onl.uiChatOpen #oHand{z-index:0!important}
 body.uiOnlineChatOpen .uiCardFlightLayer{visibility:hidden!important}
-#onl.uiTeamHUD:not(.uiSixTable) #oSeatR .pts b,#onl.uiTeamHUD:not(.uiSixTable) #oSeatL .pts b{flex-direction:column!important;line-height:14px!important;gap:0!important}
-#onl.uiTeamHUD:not(.uiSixTable) #oSeatR .pts small,#onl.uiTeamHUD:not(.uiSixTable) #oSeatL .pts small{font-size:8px!important;line-height:11px!important}
+#onl.uiTeamHUD[id="onl"] #oSeatR .pts b,#onl.uiTeamHUD[id="onl"] #oSeatL .pts b{flex-direction:column!important;line-height:14px!important;gap:0!important}
+#onl.uiTeamHUD[id="onl"] #oSeatR .pts small,#onl.uiTeamHUD[id="onl"] #oSeatL .pts small{font-size:8px!important;line-height:11px!important}
 
 #uiTeamScore #oDeckStack.uiHudStock.empty{opacity:1!important}
 /* A miniature card accompanies the stock number, including local and event tables. */

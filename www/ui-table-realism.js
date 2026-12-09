@@ -21,7 +21,7 @@ window.MajabeedTableRealism=(()=>{
   for(const [name,value]of Object.entries({'--ui-hand-card-w':m.cardW,'--ui-hand-card-h':m.cardH,'--ui-hand-block':m.block}))host?.style.setProperty(name,value+'px');
   host?.style.setProperty('--ui-hand-zoom',String(m.zoom));
   const handRect=el.getBoundingClientRect(),scale=handRect.width/(el.clientWidth||1)||1;
-  const avoidRails=innerHeight<=740&&!host?.classList.contains('uiSixTable');
+  const avoidRails=innerHeight<=740;
   const piles=avoidRails?[...host.querySelectorAll(host.id==='onl'?'#oSeatL .pileBox,#oSeatR .pileBox':'#seatL .pileBox,#seatR .pileBox')].filter(p=>p.querySelector('.card')).map(p=>p.getBoundingClientRect()):[];
   const bounds=rows.map((n,row)=>{
    let left=12,right=width-12;const top=handRect.top+(m.top+row*m.stepY)*scale,bottom=top+m.cardH*scale;

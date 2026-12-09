@@ -66,7 +66,7 @@ window.MajabeedFinale=(()=>{
     const cards=value=>Array.isArray(value)&&value.every(card);
     const settle=value=>!!value&&typeof value==='object'&&Number.isFinite(value.seq)&&seats.includes(value.holder)&&cards(value.cards);
     if(event?.version!==1||typeof event.id!=='string'||!event.id||!Number.isFinite(event.at)||
-      !Array.isArray(seats)||![4,6].includes(seats.length)||new Set(seats).size!==seats.length||!seats.includes(event.actor)||
+      !Array.isArray(seats)||![2,4].includes(seats.length)||new Set(seats).size!==seats.length||!seats.includes(event.actor)||
       !msg.view||JSON.stringify(seats)!==JSON.stringify(msg.view.seats)||
       !['bid','throw','settle','pass'].includes(event.kind)||
       !event.beforeView.handCounts||!event.beforeView.piles||!cards(event.fieldBeforeCleanup)||!cards(event.sweptField)||
@@ -80,6 +80,16 @@ window.MajabeedFinale=(()=>{
   function receiveState(msg){
     if(msg?.type!=='state')return;
     const s=state(),event=msg.finalAction,key=identity(s)+'|'+(event?.id||'');
+    if(s?.active&&s.stateReady&&s.status==='playing'&&visible()&&
+       (!msg.sessionMatch||msg.sessionMatch===s.sessionMatch)&&msg.status==='playing'){
+      const previous=s.view?.field,next=msg.view?.field,seats=msg.view?.seats;
+      const card=next?.at(-1);
+      if(seats?.length===2&&seats.every((pid,i)=>s.view?.seats?.[i]===pid)&&
+         Array.isArray(previous)&&next?.length===previous.length+1&&card?.id!=null&&
+         seats.includes(card.by)&&previous.every((c,i)=>c.id===next[i].id&&c.id!==card.id)){
+        window.GameSoundManager?.playActionSound();
+      }
+    }
     if(current&&(!s?.active||s.stateReady===false||s.status!=='over'||identity(s)!==current.identity||!visible()))cleanup();
     if(current&&msg.status==='over'&&event?.id===current.event.id&&identity(s)===current.identity)return;
     if(current)cleanup();
@@ -88,7 +98,7 @@ window.MajabeedFinale=(()=>{
     // First snapshot after reconnect, stale finals, and background arrivals go straight to the result.
     const age=(msg.now||msg.view?.now||0)-event.at;
     if(!s?.active||s.status!=='playing'||s.stateReady===false||!s.view||!visible()||
-      !Number.isFinite(age)||age< -1000||age>SPEED.maxEventAgeMs||!validEvent(event,msg))return;
+      (msg.sessionMatch&&msg.sessionMatch!==s.sessionMatch)||!Number.isFinite(age)||age< -1000||age>SPEED.maxEventAgeMs||!validEvent(event,msg))return;
     const before=clone(event.beforeView);
     // A viewer's remaining hand is never derived from public metadata.
     before.myHand=clone(msg.view.myHand||[]);before.me=msg.view.me;
@@ -100,6 +110,7 @@ window.MajabeedFinale=(()=>{
     const stage=event.card?'last-card':'collect';
     current={identity:identity(s),event:clone(event),stage,
       view:event.card?before:collectionView(event,msg.view),timer:null,serial:++serial};
+    if(event.kind==='throw'&&before.seats.length===2)window.GameSoundManager?.playActionSound();
     const token=serial;
     current.timer=setTimeout(()=>{if(current?.serial!==token)return;if(event.card)collect();else finish();},event.card?SPEED.lastCardMs:SPEED.collectMs);
   }

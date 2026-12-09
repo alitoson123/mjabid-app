@@ -56,8 +56,8 @@ test('logout or account switch clears visible trophies and a late token cannot s
  const f=fixture(),token=defer();f.c.FB.user.getIdToken=()=>token.promise;const pending=f.render();await flush();f.c.FB.user={uid:'bob',getIdToken:async()=> 'b'};f.api.accountChanged('bob');assert.equal(f.hidden(),true);assert.equal(f.html(),'');token.resolve('late');await pending;assert.equal(f.requests.length,0);
  await f.render();assert.equal(f.hidden(),false);f.c.FB.user=null;f.api.accountChanged(null);assert.equal(f.html(),'');await f.render();assert.match(f.html(),/سجّل الدخول/);assert.equal(f.requests.length,1);
 });
-test('Sakka switch synchronously clears the gallery and rejects a late Majabeed response',async()=>{
- const f=fixture(),body=defer();f.c.fetch=async()=>({ok:true,json:()=>body.promise});const pending=f.render();await flush();f.c.MajabeedBaloot.state.selected='baloot';f.api.contextChanged();assert.equal(f.hidden(),true);body.resolve(reply('alice',{cup:4}));await pending;assert.equal(f.html(),'');assert.equal(await f.render(),false);assert.equal(f.hidden(),true);
+test('an old Sakka selection cannot hide the Majabeed gallery after upgrade',async()=>{
+ const f=fixture();f.c.MajabeedBaloot.state.selected='baloot';await f.render();assert.equal(f.hidden(),false);assert.equal(f.requests.length,1);
 });
 test('another Sakka player never requests Majabeed awards, while an explicitly Majabeed profile can be viewed from Sakka',async()=>{
  const f=fixture();await f.render({uid:'bob',game:'baloot'});assert.equal(f.requests.length,0);assert.equal(f.hidden(),true);
@@ -85,7 +85,6 @@ test('integration replaces milestone awards with championships and preserves pro
  assert.match(coreSource(),/function uiCostReset\(uid\)\{\s*window\.MajabeedTrophies\?\.accountChanged/);
  assert.match(webSource('ui-community.js'),/window\.MajabeedTrophies\?\.route\(id\)/);
  assert.match(webSource('ui-cup.js'),/async function profile\(uid\)\{\s*\$\('mcProfileTitles'\)\?\.remove\(\);\s*if\(window\.MajabeedTrophies\)return/);
- assert.match(webSource('ui-baloot.js'),/B.selected=game;window\.MajabeedTrophies\?\.contextChanged\(\)/);
  assert.match(webSource('index.html'),/id="pfTabAchievements"[^>]*>البطولات</);
  for(const name of ['game-core.js','index.html','ui-navigation.js','ui-polish.css'])assert.doesNotMatch(webSource(name),/\b(?:AWARDS|openAwards|awardsScr|awardsBack|awardsGrid|awardsBar|awardsProg)\b/,name);
  assert.doesNotMatch(coreSource(),/FOUNDING_CUTOFF|first-game|ten-games|ثري المجلس|ضربة معلم/);

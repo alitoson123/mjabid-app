@@ -16,7 +16,7 @@
  const viewed=()=>typeof viewedProfile!=='undefined'?viewedProfile:null;
  const $=id=>document.getElementById(id);
  const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function selected(){try{return window.MajabeedBaloot?.state?.selected||$('frame')?.dataset.majabeedGame||localStorage.getItem('mj-game')||'majabeed';}catch(_){return 'majabeed';}}
+ function selected(){return 'majabeed';}
  function identity(player=viewed()){
   const selection=selected(),other=!!player;
   return {account:user()?.uid||null,target:other?(typeof player.uid==='string'&&player.uid?player.uid:null):user()?.uid||null,other,selection,game:other?(player.game==='baloot'?'baloot':'majabeed'):selection};

@@ -24,6 +24,16 @@ function fixture({bootHome=false,initialStorage=[]}={}){
  const h=context.window.__ranked;h.R.open=true;h.R.data=data();
  return {context,h,elements,timers,storage,bootCalls,legacyCalls:()=>legacyCalls,entered:()=>entered,fire:async ms=>{for(const [id,t]of [...timers])if(t.ms===ms){timers.delete(id);t.fn();}await flush();}};
 }
+
+test('opening deal intent is sent only for this page new search and never by resume',async()=>{
+ for(const mode of ['ranked','cup']){
+  const assignment={room:'cm-new-match',playerId:'cp-alice',requestId:'new-search',mode,status:'waiting',players:[]};
+  const make=()=>{const f=fixture(),calls=[];f.h.R.mode=mode;f.context.enterOnline=options=>{calls.push(options);return true;};f.context.fetch=async url=>({ok:true,json:async()=>url.includes('/cup/state')?cupData():data({mode,assignment})});return {f,calls};};
+  const fresh=make();fresh.f.h.R.autoEnterRequest='new-search';await fresh.f.context.window.MajabeedRanked.refresh();assert.equal(fresh.calls.length,1);assert.equal(fresh.calls[0].freshMatch,true);
+  const restored=make();await restored.f.context.window.MajabeedRanked.refresh();assert.equal(restored.calls.length,0);await restored.f.h.action('resume');assert.equal(restored.calls.length,1);assert.equal(restored.calls[0].freshMatch,false);
+  const stale=make();stale.f.h.R.autoEnterRequest='another-search';await stale.f.context.window.MajabeedRanked.refresh();assert.equal(stale.calls.length,0);
+ }
+});
 test('ranked uses real rank assets and the approved copy; cup has attempt-wide remaining chances',()=>{
  const f=fixture(),rank=f.h.rankedLobby(data()),cup=f.h.cupLobby(data({mode:'cup',progress:{status:'active',stage:2,wins:1,losses:2}}));
  assert.match(rank,/صافي ربح الفوز/);assert.match(rank,/rank-2.svg/);assert.match(cup,/الفرص المتبقية/);assert.match(cup,/1 من 3 فرص متبقية/);assert.doesNotMatch(source,/قلوب المحاولة|منافسة واحدة للجميع|أربعة لاعبين · قوانين واحدة/);
@@ -259,9 +269,9 @@ test('temporary disconnect, spectators and completed matches never create an exp
 });
 test('core explicit leave clears room, return lease and matchmaking flags before returning home',async()=>{
  const f=fixture();activeRanked(f);let reset=0,home=0,departures=0,closed=0;Object.assign(f.context.ONL,{sessionMatch:'old-match',sessionToken:'old-token',queue:[{type:'action'}],ws:{readyState:1,send(){departures++;},close(){closed++;}}});
- f.context.window.UISessionReturn={reset(){reset++;}};f.context.$=()=>({textContent:'',style:{},classList:{add(){},remove(){}}});
+ f.context.window.UISessionReturn={reset(){reset++;}};const loader={dataset:{scene:'diwaniya'},style:{},classList:{add(){},remove(){}}};f.context.$=()=>loader;
  for(const name of ['uiRememberRoom','uiFriendlyEntryCancel','uiHomeWalletTrackLeave','uiSessionStartReset','quickClose'])f.context[name]=()=>{};
  f.context.uiOnlineLeaveMessage=()=>({type:'leave'});f.context.uiOnlineLeaveFallback=()=>{throw Error('ranked exit owns its durable HTTP departure');};f.context.oDisconnectTransport=()=>{f.context.ONL.ws=null;};f.context.goHome=()=>home++;f.context.MATCH={on:true};f.context.QUICK_SEARCH={wanted:true,assigned:true};f.context.FB.ready=false;f.context.location.pathname='/';
  f.context.fetch=async url=>({ok:true,json:async()=>url.includes('/ws/')?{ok:true}:data()});const core=coreSource(),start=core.indexOf('function leaveOnline(){'),end=core.indexOf('function uiSessionReturnIdentity()',start);vm.runInContext(core.slice(start,end),f.context);f.context.leaveOnline();
- assert.equal(reset,1);assert.equal(home,1);assert.equal(departures,1);assert.equal(closed,1);assert.equal(f.context.ONL.active,false);assert.equal(f.context.ONL.room,null);assert.equal(f.context.ONL.sessionMatch,null);assert.equal(f.context.ONL.sessionToken,null);assert.equal(f.context.MATCH.on,false);assert.equal(f.context.QUICK_SEARCH.wanted,false);assert.equal(f.context.QUICK_SEARCH.assigned,false);assert.equal(f.h.R.autoEnterRequest,null);await flush();assert.equal(f.h.R.exit,null);
+ assert.equal(loader.dataset.scene,'signature');assert.equal(reset,1);assert.equal(home,1);assert.equal(departures,1);assert.equal(closed,1);assert.equal(f.context.ONL.active,false);assert.equal(f.context.ONL.room,null);assert.equal(f.context.ONL.sessionMatch,null);assert.equal(f.context.ONL.sessionToken,null);assert.equal(f.context.MATCH.on,false);assert.equal(f.context.QUICK_SEARCH.wanted,false);assert.equal(f.context.QUICK_SEARCH.assigned,false);assert.equal(f.h.R.autoEnterRequest,null);await flush();assert.equal(f.h.R.exit,null);
 });

@@ -91,3 +91,106 @@
  #blGame .blLobbyCompact .uiSessionThemeDetails[open] .uiSessionThemeGrid{position:absolute;top:100%;left:-1px;right:-1px;z-index:3;max-height:24vh;margin-top:3px;padding:8px;background:#10372b;border:1px solid #d9bd7e66;border-radius:12px;box-shadow:0 4px 9px #0006}
  #blGame .blLobbyCompact .uiSessionThemePicker[aria-busy=true] .uiSessionThemeStatus,#blGame .blLobbyCompact .uiSessionThemeStatus[role=alert]{position:absolute;top:100%;left:-1px;right:-1px;z-index:4;display:block;padding:6px 8px;border:1px solid #d9bd7e66;border-radius:9px;background:#123b2f;box-shadow:0 3px 7px #0004}
 }
+
+/* V453: walnut rails and a stitched inner lip. Decorative layers only:
+ * the table/field bounds, card anchors and room artwork remain unchanged.
+ * Najd is a woven floor rug, not a table; every rule excludes it.
+ * Reuse the real wood from Sakka's table art; no new image downloads. */
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) {
+ --mj-rail-art:url('ui-art/rooms-v362/diwaniya-table.webp');
+ --mj-wood-base:#493123;--mj-wood-wash:#70462222;
+ --mj-edge-light:#cead745c;--mj-edge-depth:#20170fcc;
+ --mj-inner-lip:#1d3441;--mj-inner-piping:#ad9768;
+ --mj-stitch:#c8be9b99;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"])[data-majabeed-table="theme-persian"] {
+ --mj-wood-base:#573625;--mj-wood-wash:#92502730;
+ --mj-inner-lip:#283b4c;--mj-inner-piping:#b69b6b;--mj-stitch:#d2bd939e;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"])[data-majabeed-table="theme-midnight"] {
+ --mj-rail-art:url('ui-art/rooms-v362/cafe-table.webp');
+ --mj-wood-base:#765237;--mj-wood-wash:#9f6e3220;
+ --mj-inner-lip:#243c4a;--mj-inner-piping:#c5ae83;--mj-stitch:#d5c7aaa1;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"])[data-majabeed-table="theme-emerald"] {
+ --mj-wood-base:#38281e;--mj-wood-wash:#34251e18;
+ --mj-inner-lip:#182e27;--mj-inner-piping:#a78a53;--mj-stitch:#b9b89a99;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"])[data-majabeed-table="theme-royal"] {
+ --mj-wood-base:#543628;--mj-wood-wash:#85472e38;
+ --mj-inner-lip:#593b30;--mj-inner-piping:#af8063;--mj-stitch:#c69a7caa;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"])[data-majabeed-table="theme-popular"] {
+ --mj-wood-base:#523021;--mj-wood-wash:#8f462934;
+ --mj-inner-lip:#4c2529;--mj-inner-piping:#b69861;--mj-stitch:#d2bb87a3;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"])[data-majabeed-table="theme-hijaz"] {
+ --mj-wood-base:#4d2b1d;--mj-wood-wash:#99502542;
+ --mj-inner-lip:#493322;--mj-inner-piping:#bb895c;--mj-stitch:#d6b48a9e;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"])[data-majabeed-table="theme-oasis"] {
+ --mj-rail-art:url('ui-art/rooms-v362/cafe-table.webp');
+ --mj-wood-base:#685039;--mj-wood-wash:#75613548;
+ --mj-inner-lip:#35402d;--mj-inner-piping:#969365;--mj-stitch:#d0c89c9e;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"])[data-majabeed-table="theme-flight"] {
+ --mj-rail-art:url('ui-art/rooms-v362/cafe-table.webp');
+ --mj-wood-base:#a88c64;--mj-wood-wash:#e2cea477;
+ --mj-edge-light:#e9dbb883;--mj-edge-depth:#44382aaa;
+ --mj-inner-lip:#716851;--mj-inner-piping:#d3c49e;--mj-stitch:#e2dac4b0;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood {
+ /* V454: one outer contour clips all four mitered rails. Only this
+  * decorative element is clipped; cards and drop targets are siblings. */
+ border-radius:22px!important;overflow:hidden;isolation:isolate;
+ background-color:var(--mj-wood-base)!important;
+ background-image:linear-gradient(100deg,#ffffff08,#00000018)!important;
+ box-shadow:0 4px 0 var(--mj-edge-depth),0 8px 14px #0006,inset 0 1px 1px var(--mj-edge-light)!important;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood>.rg1 {
+ inset:0;border:0;border-radius:inherit;
+ box-shadow:none;pointer-events:none;z-index:-1;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood::before,
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood>.rg1::before,
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood>.rg1::after,
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood>.rg2::before {
+ content:"";position:absolute;pointer-events:none;
+ background-color:var(--mj-wood-base);
+ background-image:linear-gradient(var(--mj-wood-wash),var(--mj-wood-wash)),var(--mj-rail-art);
+ background-repeat:no-repeat;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood::before {
+ top:0;left:0;right:0;height:22px;z-index:-1;
+ clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,22px 100%);
+ background-size:100% 100%,800% 280px;background-position:center,50% 4%;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood>.rg1::before,
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood>.rg1::after {
+ top:0;bottom:0;width:22px;
+ background-size:100% 100%,224px 800%;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood>.rg1::before {
+ left:0;background-position:center,2.5% 50%;
+ clip-path:polygon(0 0,100% 22px,100% calc(100% - 22px),0 100%);
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood>.rg1::after {
+ right:0;background-position:center,97.5% 50%;
+ clip-path:polygon(0 22px,100% 0,100% 100%,0 calc(100% - 22px));
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood>.rg2 {
+ border-color:var(--mj-inner-lip);border-radius:11px;pointer-events:none;z-index:auto;
+ box-shadow:0 0 0 1px var(--mj-inner-piping),0 0 0 3px #1b160e88,inset 0 2px 8px #0008!important;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood>.rg2::before {
+ /* Negative stacking keeps the wider corner timber behind the felt.
+  * The 12px inset and 2px border place this origin 14px inside the table. */
+ left:-14px;right:-14px;bottom:-14px;height:22px;z-index:-1;
+ clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 100%,0 100%);
+ background-size:100% 100%,800% 280px;background-position:center,50% 96%;
+}
+:is(#game,#onl)[data-majabeed-table]:not([data-majabeed-table="theme-najd"]) .tableWood>.rg2::after {
+ content:"";position:absolute;inset:3px;pointer-events:none;
+ border:1px dashed var(--mj-stitch);border-radius:7px;
+ box-shadow:0 1px 1px #0002;
+}

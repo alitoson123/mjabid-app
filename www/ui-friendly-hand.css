@@ -15,7 +15,7 @@
 .uiSessionScoreItem bdi{font-weight:800;font-size:14px;flex:none;color:#254d34}
 .uiSessionScorePending{font:500 11px/1.5 var(--fb);margin:0;color:#617461}
 /* Keep the visible card corners inside the hand, even with the dealer's sixteenth card. */
-#onl #oHand.uiFlexibleHand>.card,#onl.uiSixTable #oHand.uiFlexibleHand>.card{width:var(--ui-hand-width)!important;min-width:var(--ui-hand-width)!important;height:var(--ui-hand-height)!important;margin-inline:var(--ui-hand-overlap)!important;flex:none!important}
+#onl #oHand.uiFlexibleHand>.card{width:var(--ui-hand-width)!important;min-width:var(--ui-hand-width)!important;height:var(--ui-hand-height)!important;margin-inline:var(--ui-hand-overlap)!important;flex:none!important}
 
 .uiHandStepper{display:flex;align-items:center;gap:7px;direction:ltr;flex:none}
 .uiHandStepper button{width:36px;height:38px;border:1px solid #d6bd7966;background:#183f32;color:#f4dfaa;border-radius:10px;font:800 21px var(--fb)}

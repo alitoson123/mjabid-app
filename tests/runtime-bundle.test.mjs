@@ -16,8 +16,8 @@ test('all removed archive/obsolete module paths stay out of the application bund
   for (const name of policy.excluded) assert.equal(fs.existsSync(path.join(webRoot, name)), false, name);
 });
 
-test('the 117 uncertain-use assets remain byte-identical until separately reviewed', () => {
-  assert.equal(policy.protected.length, 117);
+test('the retained uncertain-use assets remain byte-identical until separately reviewed', () => {
+  assert.equal(policy.protected.length, 56);
   for (const asset of policy.protected) {
     const bytes = fs.readFileSync(path.join(webRoot, asset.path));
     assert.equal(bytes.length, asset.bytes, asset.path);
@@ -44,9 +44,9 @@ test('core extraction preserves synchronous global-script placement and styleshe
   const script = html.match(/<script\b[^>]*\bsrc=["']game-core\.js(?:\?[^"']*)?["'][^>]*>/i)?.[0];
   assert.ok(script, 'game-core.js is linked');
   assert.doesNotMatch(script, /\b(?:async|defer)\b|type=["']module/i);
-  assert.ok(html.indexOf('game-core.js') < html.indexOf('ui-six-v388.js'));
+  assert.doesNotMatch(html,/ui-six-v/);
   assert.ok(html.indexOf('game-core.css') < html.indexOf('ui-polish.css'));
-  assert.ok(html.indexOf('ui-six-v388.js') < html.indexOf('ui-render-pipeline.js'));
+  assert.ok(html.indexOf('game-core.js') < html.indexOf('ui-render-pipeline.js'));
   assert.ok(html.indexOf('ui-render-pipeline.js') < html.indexOf('ui-table-hud-v389.js'));
   assert.equal((coreSource().match(/const APP_VERSION=/g) || []).length, 1);
   new vm.Script(coreSource(), {filename: 'game-core.js'});
@@ -67,4 +67,22 @@ test('service worker precache contains only existing files and no excluded paths
     assert.ok(isInside(file) && fs.existsSync(file), url);
   }
   for (const name of ['game-core.js', 'game-core.css', 'ui-render-pipeline.js']) assert.ok(shell.some(url => url.split('?')[0] === name), name);
+});
+
+test('the Majabeed home title remains accessible and its artwork is available offline', () => {
+  const html = webSource('index.html');
+  const homeLogo = html.match(/<div class="hLogo">([\s\S]*?)<div class="hMenu">/)?.[1];
+  assert.ok(homeLogo, 'Majabeed home logo region');
+  const heading = homeLogo.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1];
+  const image = heading?.match(/<img\b[^>]+>/)?.[0];
+  assert.ok(image, 'the home heading contains the signature image');
+  assert.match(image, /\balt="مجابيد"/);
+  // Selecting either game updates textContent inside the legacy wordmark slot.
+  assert.doesNotMatch(homeLogo, /class="[^"]*\buiHomeWordmark\b[^"]*"/);
+
+  const src = image.match(/\bsrc="([^"]+)"/)?.[1];
+  assert.ok(local(src) && isInside(target(src)), 'the signature is a bundled asset');
+  assert.ok(fs.statSync(target(src)).size > 0);
+  const shell = JSON.parse(webSource('sw.js').match(/\bconst\s+SHELL\s*=\s*(\[[\s\S]*?\]);/)[1]);
+  assert.ok(shell.includes(src), 'offline precache includes the same URL as the home heading');
 });

@@ -10,28 +10,35 @@ window.UICardFlow=(()=>{
   const heldBy=w=>new Map(claims(w).flatMap(p=>p.ids.map(id=>[id,p])));
   const tableCards=w=>{const held=heldBy(w);return (w?.cards||[]).filter(c=>!held.has(key(c)));};
   const visible=el=>!!(el&&el.isConnected&&!el.closest('.hidden')&&el.getClientRects().length);
-  let layer=null;
+  let layer=null, freshEntry=null, waitingEntry=null;
+  const dealOnRender={online:false,local:false}, seenDeals=new Set();
+  const connection=()=>({room:ONL.room,generation:ONL.generation,socket:ONL.ws,uid:typeof FB!=='undefined'?FB.user?.uid:null});
+  const sameConnection=(a,b)=>!!a&&!!b&&a.room===b.room&&a.generation===b.generation&&a.socket===b.socket&&a.uid===b.uid;
+  function rememberDeal(id){seenDeals.add(id);if(seenDeals.size>128)seenDeals.delete(seenDeals.values().next().value);}
+
 
   function rect(el){
     if(!visible(el))return null;
     const r=el.getBoundingClientRect();if(r.width<1||r.height<1)return null;
     let angle=0;
-    try{const m=new DOMMatrixReadOnly(getComputedStyle(el).transform);angle=Math.atan2(m.b,m.a)*180/Math.PI;}catch(_){}
+    try{const style=getComputedStyle(el);if(style.visibility==='hidden')return null;const m=new DOMMatrixReadOnly(style.transform);angle=Math.atan2(m.b,m.a)*180/Math.PI;}catch(_){}
     const rad=angle*Math.PI/180,w=el.offsetWidth||r.width,h=el.offsetHeight||r.height;
     const scale=r.width/(Math.abs(Math.cos(rad))*w+Math.abs(Math.sin(rad))*h||1);
     return {x:r.left+r.width/2,y:r.top+r.height/2,w:w*scale,h:h*scale,angle};
   }
   function at(el,w=44,h=62){const r=rect(el);return r?{x:r.x,y:r.y,w,h,angle:0}:null;}
-  function nodes(selector){const out=new Map();document.querySelectorAll(selector).forEach(el=>{const r=rect(el);if(r)out.set(el.dataset.id,{...r,el});});return out;}
+  function nodes(selector){const out=new Map();document.querySelectorAll(selector).forEach(el=>{const r=rect(el);if(r){const hand=['hand','oHand'].includes(el.parentElement?.id),box=hand?el.getBoundingClientRect():null;out.set(el.dataset.id,{...r,el,paint:Number(getComputedStyle(el).zIndex)||0,...(box?{handPose:{x:box.left+box.width/2,y:box.top+box.height/2,w:box.width,h:box.height}}:{})});}});return out;}
   function context(id){if(!contexts.has(id))contexts.set(id,{id,previous:null,geometry:null,capture:null,flights:new Map(),frame:0,paint:0});return contexts.get(id);}
-  function clear(ctx){for(const flight of [...ctx.flights.values()])flight.stop();ctx.previous=null;ctx.geometry=null;ctx.capture=null;ctx.frame=0;ctx.paint=0;}
+  function clear(ctx){clearDrawFaceCovers(ctx);clearHandGesture(ctx);cancelHandFlow(ctx);cancelDeckAudio(ctx);for(const flight of [...ctx.flights.values()])flight.stop();ctx.previous=null;ctx.geometry=null;ctx.capture=null;ctx.frame=0;ctx.paint=0;}
   function online(){
     const finale=window.MajabeedFinale?.presentation();
     if(typeof ONL==='undefined'||!ONL.active||(!finale&&ONL.status!=='playing')||!ONL.view)return null;
-    const v=finale?.view||ONL.view, seats=v.seats||[];const six=v.tableFormat==='3v3'&&seats.length===6;if(seats.length!==4&&!six)return null;
+    const v=finale?.view||ONL.view, seats=v.seats||[];if(seats.length!==4&&seats.length!==2)return null;
     const bottom=seats.includes(ONL.you)?ONL.you:seats[0], index=seats.indexOf(bottom);
-    return {id:'online',identity:ONL.room+'|'+ONL.you+'|'+bottom,root:'onl',bottom,six,
-      seats:(six?[0,1,2,3,4,5]:[0,1,2,3]).map(k=>seats[(index+k)%seats.length]),field:list(v.field),hand:list(v.myHand),
+    const owner=v.me===ONL.you&&seats.includes(ONL.you)&&!ONL.spectateOnly&&(!v.viewerStatus||v.viewerStatus==='seated')?ONL.you:null;
+    return {id:'online',identity:ONL.room+'|'+ONL.you+'|'+bottom+'|'+(ONL.sessionMatch||'')+'|'+ONL.generation+'|'+(typeof FB!=='undefined'?FB.user?.uid||'':''),root:'onl',bottom,
+      owner,deckCount:v.deckCount,
+      seats:seats.map((_,k)=>seats[(index+k)%seats.length]),field:list(v.field),hand:list(owner==null?[]:v.myHand),
       piles:Object.fromEntries(seats.map(pid=>[pid,{count:v.piles[pid]?.count||0,top:copy(v.piles[pid]?.top)}])),
       handCounts:{...v.handCounts},waqf:v.waqf?{cards:list(v.waqf.contested),holder:v.waqf.holder,from:[...(v.waqf.fromPids||[])],grabs:v.waqf.grabs||0,capturePiles:claims(v.waqf)}:null,
       settle:v.lastSettle?{seq:v.lastSettle.seq,finalPresentation:v.lastSettle.finalPresentation===true,holder:v.lastSettle.holder,cards:list(v.lastSettle.cards),from:[...(v.lastSettle.fromPids||[])],capturePiles:claims(v.lastSettle)}:null,lastEater:v.lastEater};
@@ -39,7 +46,7 @@ window.UICardFlow=(()=>{
   function local(){
     if(typeof G==='undefined'||!G.players||(!visible(document.getElementById('game'))&&!visible(document.getElementById('waqf'))))return null;
     const w=G.waqf;
-    return {id:'local',identity:G,root:'game',bottom:0,seats:[0,1,2,3],field:list(G.field),hand:list(G.players[0].hand),
+    return {id:'local',identity:G,root:'game',bottom:0,owner:0,deckCount:G.deck.length,seats:[0,1,2,3],field:list(G.field),hand:list(G.players[0].hand),
       piles:Object.fromEntries(G.players.map(p=>[p.i,{count:p.pile.length,top:copy(p.pile[p.pile.length-1])}])),
       handCounts:Object.fromEntries(G.players.map(p=>[p.i,p.hand.length])),
       waqf:w?{cards:list(w.contested),holder:w.holder,from:[],grabs:0,capturePiles:claims(w)}:null,settle:null,lastEater:G.lastEater};
@@ -49,10 +56,12 @@ window.UICardFlow=(()=>{
       hand:nodes(on?'#oHand > .card[data-id]':'#hand > .card[data-id]'),stack:nodes(on?'#oWaqfStack > .card[data-id]':'#contested > .card[data-id]'),
       hands:new Map(),piles:new Map(),pileCards:new Map(),directions:new Map()};
     g.center=at(document.getElementById(on?'oWaqfStack':'contested'),54,77)||at(document.getElementById(on?'oField':'field'),54,77)||fallback?.center;
-    g.deck=at(document.getElementById(on?'oDeckStack':'deckStack'))||fallback?.deck;
-    model.seats.forEach((pid,k)=>{
-      g.directions.set(pid,model.six?MajabeedSix.dirs[k]:[{x:0,y:1},{x:1,y:0},{x:0,y:-1},{x:-1,y:0}][k]);
-      const seat=document.getElementById(on?(model.six?MajabeedSix.ids:['oIdent','oSeatR','oSeat','oSeatL'])[k]:['meIdent','seatR','seatT','seatL'][k]);
+    const deckElement=document.getElementById(on?'oDeckStack':'deckStack');
+    g.deck=deckElement?rect(deckElement):fallback?.deck;
+    model.seats.forEach((pid,index)=>{
+      const k=model.seats.length===2?index*2:index;
+      g.directions.set(pid,[{x:0,y:1},{x:1,y:0},{x:0,y:-1},{x:-1,y:0}][k]);
+      const seat=document.getElementById(on?['oIdent','oSeatR','oSeat','oSeatL'][k]:['meIdent','seatR','seatT','seatL'][k]);
       const pile=k===0?document.getElementById(on?'oMyPile':'myPile'):seat?.querySelector('.pileBox');
       const top=pile?.querySelector('.card[data-id]'), pr=rect(top)||at(pile)||fallback?.piles.get(pid);
       if(pr)g.piles.set(pid,{...pr,el:top||null});
@@ -104,7 +113,7 @@ window.UICardFlow=(()=>{
   function mask(flight,target){
     if(flight.target!==target)unmask(flight);
     flight.target=target||null;
-    if(target){masks.set(target,flight);target.classList.add('uiCardFlightTarget');}
+    if(target){masks.set(target,flight);target.classList.add('uiCardFlightTarget');coverDrawFace(flight.context,target,flight.card,flight.faceResource);}
   }
   // v361: the played card turns in the air and stops at contact; receiving faces absorb the impact.
   function actionFrames(from,to,options,w,h){
@@ -169,8 +178,76 @@ window.UICardFlow=(()=>{
         paintOrder:flight.paint-underneath.length+i,impact:true,_landed:true});
     });
   }
+  // The owner alone reveals a drawn face; the two sides share a bottom-edge hinge.
+  const drawFaceCache=new Map();
+  function drawFaceResource(face){
+    const match=String(face.style.backgroundImage||'').match(/^url\((['"]?)(.*?)\1\)$/),url=match?.[2];
+    if(!url||typeof Image!=='function')return {status:'ready',promise:Promise.resolve(true)};
+    const cached=drawFaceCache.get(url);if(cached&&!(cached.status==='error'&&Date.now()-cached.at>2000))return cached;
+    const resource={status:'pending',at:Date.now(),promise:null};drawFaceCache.set(url,resource);
+    if(drawFaceCache.size>16)drawFaceCache.delete(drawFaceCache.keys().next().value);
+    resource.promise=new Promise(resolve=>{
+      const image=new Image();let settled=false,decoding=false;
+      const timer=setTimeout(()=>finish(false),4000);
+      function finish(ok){if(settled)return;settled=true;clearTimeout(timer);image.onload=null;image.onerror=null;resource.status=ok?'ready':'error';resource.at=Date.now();resolve(ok);}
+      const decoded=()=>{if(decoding)return;decoding=true;try{if(typeof image.decode==='function')image.decode().then(()=>finish(image.naturalWidth>0),()=>finish(image.complete&&image.naturalWidth>0));else finish(image.naturalWidth>0);}catch(_){finish(image.complete&&image.naturalWidth>0);}};
+      image.onload=decoded;image.onerror=()=>finish(false);image.decoding='async';image.src=url;
+      if(image.complete&&image.naturalWidth>0)decoded();
+    });
+    return resource;
+  }
+  function coverDrawFace(ctx,target,card,resource){
+    if(!ctx||!target||resource?.status!=='pending')return;
+    const covers=ctx.drawFaceCovers||(ctx.drawFaceCovers=new Map());if(covers.has(target))return;
+    const cover=cardEl(null,'uiDrawCardBack uiHandFaceCover');cover.setAttribute('aria-hidden','true');target.appendChild(cover);
+    const entry={cover,id:key(card),card,resource};covers.set(target,entry);
+    resource.promise.then(()=>{if(covers.get(target)===entry){cover.remove();covers.delete(target);}});
+  }
+  function clearDrawFaceCovers(ctx){
+    for(const entry of ctx.drawFaceCovers?.values()||[])entry.cover.remove();ctx.drawFaceCovers?.clear();
+  }
+  function pruneDrawFaceCovers(ctx,model,geometry){
+    if(!ctx.drawFaceCovers)return;
+    const ids=new Set(model.owner==null?[]:model.hand.map(key));
+    for(const [target,entry]of [...ctx.drawFaceCovers]){
+      if(!ids.has(entry.id)||!target.isConnected){
+        entry.cover.remove();ctx.drawFaceCovers.delete(target);
+        const next=ids.has(entry.id)&&geometry?.hand.get(entry.id)?.el;
+        if(next&&next!==target)coverDrawFace(ctx,next,entry.card,entry.resource);
+      }
+    }
+  }
+  function drawFlipPose(progress){
+    const phase=Math.max(0,Math.min(1,(progress-.36)/.38)),angle=180*(1-phase);
+    // A bottom-origin 180deg turn shifts a full card down; compensate its back half.
+    const y=Math.min(0,Math.cos(angle*Math.PI/180))*100;
+    return `translateY(${Math.abs(y)<.00001?0:y}%) rotateX(${angle}deg)`;
+  }
+  function drawFlipFrames(start=0){
+    start=Math.max(0,Math.min(1,start));
+    if(start===1)return [{transform:drawFlipPose(1),offset:0},{transform:drawFlipPose(1),offset:1}];
+    return [start,...[.36,.4075,.455,.5025,.55,.5975,.645,.6925,.74,1].filter(p=>p>start)].map(p=>({transform:drawFlipPose(p),offset:(p-start)/(1-start)}));
+  }
+  function drawFlipProgress(flight){
+    if(flight.faceRevealed)return 1;
+    const clock=Number.isFinite(flight.flipAnimation?.currentTime)?flight.flipAnimation.currentTime:Date.now()-flight.startedAt;
+    const part=Math.max(0,Math.min(1,(clock-flight.delay)/flight.duration));
+    return flight.flipStart+(1-flight.flipStart)*part;
+  }
+  function drawCardVisual(card,start){
+    const el=document.createElement('div'),rotor=document.createElement('div');
+    el.className='uiDrawCardFlight';rotor.className='uiDrawCardRotor';
+    const front=cardEl(card,'sm'),back=cardEl(null,'sm');
+    front.classList.add('uiDrawCardFront');back.classList.add('uiDrawCardBack');
+    for(const face of [front,back]){face.removeAttribute('data-id');face.removeAttribute('data-rank');face.removeAttribute('aria-label');face.setAttribute('aria-hidden','true');}
+    rotor.style.transform=drawFlipPose(start);rotor.appendChild(front);rotor.appendChild(back);el.appendChild(rotor);
+    const resource=drawFaceResource(front);if(resource.status!=='ready')el.classList.add('uiDrawFacePending');
+    return {el,rotor,resource};
+  }
   function fly(ctx,card,from,to,options={}){
     if(!from||!to||reduced.matches||document.hidden||typeof Element.prototype.animate!=='function')return;
+    const ownerDraw=options.kind==='draw'&&options.area==='hand'&&!options.back,previous=ctx.flights.get(key(card));
+    if(ownerDraw&&previous?.flipAnimation)options={...options,flipProgress:drawFlipProgress(previous)};
     from=source(ctx,key(card),from);
     // Only the actual played card turns. Captured table faces and held pile packets keep their plane.
     const dir=options.throwDir,sign=dir?(dir.x?Math.sign(dir.x):dir.y<0?-1:1):1;
@@ -181,7 +258,8 @@ window.UICardFlow=(()=>{
     options={...options,spinSign:options.spinSign??sign,rotateTo:to.angle,...(via?{via:{...via,angle:unwrapAngle(via.angle,rotateVia)},rotateVia}:{})};
     const target=options.target||null, distance=Math.hypot(to.x-from.x,to.y-from.y);
     if(distance<2&&Math.abs(to.w-from.w)<2&&Math.abs(to.angle-from.angle)<2&&!options.impact&&!options.settling&&!options.hold&&!options.holdFor)return;
-    const el=cardEl(card,'sm');el.classList.add('uiCardFlight');el.removeAttribute('data-id');el.removeAttribute('data-rank');el.removeAttribute('aria-label');el.setAttribute('aria-hidden','true');
+    const flipStart=Math.max(0,Math.min(1,options.flipProgress||0)),visual=ownerDraw?drawCardVisual(card,flipStart):null;
+    const el=visual?.el||cardEl(options.back?null:card,'sm');el.classList.add('uiCardFlight');el.removeAttribute('data-id');el.removeAttribute('data-rank');el.removeAttribute('aria-label');el.setAttribute('aria-hidden','true');
     el.dataset.motionKind=options.kind||'play';el.dataset.motionPlayer=String(options.pid??'');
     const action=options.area==='stack'||options.kind==='collect'||options.focus;
     if(action)el.classList.add('uiCardFlightAction');
@@ -197,14 +275,14 @@ window.UICardFlow=(()=>{
     const duration=options.duration||(action?(options.kind==='collect'?380:options.kind==='capture'?300:400):Math.round(Math.min(470,Math.max(330,280+distance*.3)))), delay=options.delay||0;
     const arrival=landingContact(to,options);
     const mid={x:from.x+(arrival.x-from.x)*.62,y:from.y+(arrival.y-from.y)*.62-Math.min(20,distance*.06),w:from.w+(w-from.w)*.62,h:from.h+(h-from.h)*.62,angle:from.angle+(arrival.angle-from.angle)*.62};
-    let stopped=false,animation=null,timeout=null;
-    const flight={el,card,to,target:null,area:options.area,options,paint,duration,delay,startedAt:Date.now(),animation:null,
+    let stopped=false,animation=null,flipAnimation=null,timeout=null;
+    const flight={el,card,to,context:ctx,faceResource:visual?.resource,target:null,area:options.area,options,paint,duration,delay,startedAt:Date.now(),animation:null,flipAnimation:null,flipStart,
       reserveContact(actor,target,until){
         options={...options,holdFor:actor,receiverTo:target,holdUntil:until};flight.options=options;
         // Extend the existing flight cleanup, without introducing another timer.
         arm(Math.max(160,until-Date.now()+160));
       },stop(){
-      if(stopped)return;stopped=true;clearTimeout(timeout);animation?.cancel();unmask(flight);el.remove();
+      if(stopped)return;stopped=true;clearTimeout(timeout);animation?.cancel();flipAnimation?.cancel();unmask(flight);el.remove();
       if(ctx.flights.get(key(card))===flight)ctx.flights.delete(key(card));
     }};
     ctx.flights.set(key(card),flight);mask(flight,target);
@@ -247,8 +325,18 @@ window.UICardFlow=(()=>{
         [{transform:transform(from,w,h),opacity:1},{transform:transform(mid,w,h),opacity:1,offset:.62},{transform:transform(arrival,w,h),opacity:options.merge?0:1}];
       recordAngles(flight,frames);
       animation=el.animate(frames,
-        {duration,delay,easing:options.impact||options.settling?'linear':'cubic-bezier(.22,.6,.3,1)',fill:'both'});
+        {duration,delay,easing:options.impact||options.settling?'linear':options.easing||'cubic-bezier(.22,.6,.3,1)',fill:'both'});
       flight.animation=animation;
+      if(visual){
+        flipAnimation=visual.rotor.animate(drawFlipFrames(flipStart),{duration,delay,easing:'linear',fill:'both'});
+        flight.flipAnimation=flipAnimation;flipAnimation.oncancel=flight.stop;
+        if(visual.resource.status!=='ready')visual.resource.promise.then(ok=>{
+          if(!ok||stopped||ctx.flights.get(key(card))!==flight)return;
+          // A late bitmap is shown complete, never wiped in after the paper has landed.
+          if(drawFlipProgress(flight)>.36){flight.faceRevealed=true;flipAnimation.oncancel=null;flipAnimation.cancel();visual.rotor.style.transform=drawFlipPose(1);}
+          el.classList.remove('uiDrawFacePending');
+        });
+      }
       animation.onfinish=()=>options.land&&!options._landed?land():options.holdFor?waitForContact():flight.stop();animation.oncancel=flight.stop;
       arm(Math.max(duration+delay,(options.holdUntil||0)-Date.now())+160);
     }catch(_){flight.stop();}
@@ -296,7 +384,7 @@ window.UICardFlow=(()=>{
   }
   function rebind(ctx,geo){
     for(const f of [...ctx.flights.values()]){
-      const target=f.area==='field'?geo.field.get(key(f.card)):f.area==='stack'?geo.stack.get(key(f.card)):f.area==='pile'?geo.piles.get(f.options.pid):null;
+      const target=f.area==='field'?geo.field.get(key(f.card)):f.area==='stack'?geo.stack.get(key(f.card)):f.area==='pile'?geo.piles.get(f.options.pid):f.area==='hand'?geo.hand.get(key(f.card)):null;
       // A seat may already own a different top card. An older flight must never hide/reveal that new face.
       if(f.area==='pile'&&(!target?.el||String(target.el.dataset.id)!==key(f.card))){f.stop();continue;}
       if(!target?.el){if(f.target)f.stop();continue;}
@@ -307,12 +395,86 @@ window.UICardFlow=(()=>{
         const elapsed=Math.max(0,Math.min(f.duration,clock-f.delay)),remaining=Math.max(f.options.impact?60:f.options.settling?80:120,f.duration-elapsed);
         // WAAPI progress already includes effect easing; elapsed time alone can replay a passed waypoint.
         const progress=flightProgress(f);
+        const flipProgress=f.flipAnimation?drawFlipProgress(f):null,flipDelay=f.flipAnimation?Math.max(0,f.delay-clock):0;
         const viaPoint=f.options.viaAt??.46,via=f.options.via&&progress<viaPoint?f.options.via:null;
         const viaAt=via?Math.max(.05,Math.min(.8,(viaPoint-progress)/(1-progress))):undefined;
         const impactAt=f.options.impact?Math.min(.999,(f.options.impactAt||0)+(1-(f.options.impactAt||0))*progress):undefined;
-        f.stop();fly(ctx,f.card,from,target,{...f.options,target:target.el,delay:0,duration:remaining,via,viaAt,impactAt,paintOrder:f.paint});
+        f.stop();fly(ctx,f.card,from,target,{...f.options,target:target.el,delay:flipDelay,duration:remaining,via,viaAt,impactAt,paintOrder:f.paint,...(flipProgress==null?{}:{flipProgress})});
       }else mask(f,target.el);
     }
+  }
+  // Deck motion planning: public counts and the owner's known cards only.
+  function initialDealView(v){
+    if(!v||v.phase!=='turn'||v.waqf||v.lastSettle||v.lastEater!=null||!Number.isInteger(v.handCards)||
+      v.seats?.length!==4||!v.seats.includes(v.turn)||v.field?.length!==13)return false;
+    return new Set(v.field.map(c=>c.rank)).size===13&&v.field.every(c=>c.rank!==99&&c.by==null)&&
+      v.seats.every(pid=>(v.piles?.[pid]?.count||0)===0&&v.handCounts?.[pid]===v.handCards+(pid===v.turn?1:0));
+  }
+  function deckMotionPlan(before,model,initial){
+    const result=[], addHand=(pid,cards,count)=>{
+      if(pid===model.owner){
+        for(const c of cards.slice(0,16))result.push({card:c,pid,area:'hand',back:false});
+      }else{
+        const packets=Math.min(initial?2:16,count);
+        for(let i=0;i<packets;i++)result.push({card:{id:'deck-'+pid+'-'+i},pid,area:null,back:true,
+          ...(initial?{packetCount:Math.ceil(count/packets)}:{})});
+      }
+    };
+    if(initial){
+      for(const pid of model.seats)addHand(pid,pid===model.owner?model.hand:[],Number(model.handCounts[pid])||0);
+      // Initial field positions remain the renderer's positions. A few leading faces convey the deal.
+      for(const c of model.field.slice(0,Math.max(0,32-result.length)))result.push({card:c,area:'field',back:false});
+      return result;
+    }
+    if(!before||before.identity!==model.identity||!Number.isFinite(before.deckCount)||!Number.isFinite(model.deckCount))return result;
+    const dropped=before.deckCount-model.deckCount;if(dropped<=0)return result;
+    const oldOwn=new Set(before.hand.map(key)),own=model.owner==null?[]:model.hand.filter(c=>!oldOwn.has(key(c)));
+    if(own.length>dropped)return result;
+    let remaining=dropped-own.length;
+    if(own.length)addHand(model.owner,own,own.length);
+    // A play and refill can be atomic: count the single public card leaving that player's hand.
+    const known=new Set([...before.field,...(before.waqf?.cards||[]),...(before.settle?.cards||[]),...before.hand].map(key));
+    const played=new Map(),notice=c=>{if(c?.by!=null&&!known.has(key(c))&&model.seats.includes(c.by))played.set(key(c),c.by);};
+    model.field.forEach(notice);
+    if(model.waqf)notice(model.waqf.cards.at(-1));
+    if(model.settle&&model.settle.seq!==before.settle?.seq)notice(model.settle.cards.at(-1));
+    for(const pid of model.seats){
+      if(pid===model.owner)continue;
+      const used=[...played.values()].filter(p=>p===pid).length;
+      const drew=Math.max(0,(Number(model.handCounts[pid])||0)-(Number(before.handCounts[pid])||0)+used);
+      if(drew>0&&drew<=remaining){addHand(pid,[],drew);remaining-=drew;}
+    }
+    return result;
+  }
+  // End deck motion planning.
+  // Replace only the old hand-entry effect on cards that this deck flight will own.
+  // Measuring its temporary translate/scale would aim at the air, then snap at landing.
+  function settleDeckTargets(plan,model){
+    const ids=new Set(plan.filter(item=>item.area==='hand').map(item=>key(item.card)));
+    if(!ids.size)return;
+    const hand=document.getElementById(model.id==='online'?'oHand':'hand');
+    for(const el of hand?.querySelectorAll(':scope > .card[data-id]')||[]){
+      if(!ids.has(String(el.dataset.id)))continue;
+      for(const animation of el.getAnimations?.()||[]){
+        const first=animation.effect?.getKeyframes?.()[0]?.transform;
+        if(typeof first==='string'&&first.replace(/\s/g,'').replace('scale(0.78)','scale(.78)')==='translate(36px,-90px)rotate(12deg)scale(.78)')animation.cancel();
+      }
+    }
+  }
+  function presentDeck(ctx,before,model,geo,now,initial){
+    const plan=deckMotionPlan(before,model,initial),from=geo?.deck||now.deck;if(!from)return;
+    const batch=ctx.deckBatch=(ctx.deckBatch||0)+1,backOrder=new Map();
+    const captureDelay=initial?0:typeof GameSoundManager!=='undefined'?Math.min(650,GameSoundManager.captureSoundDelay?.()||0):0;
+    plan.forEach((item,i)=>{
+      // Separate draw bursts always leave the stock, even if a previous back is still in flight.
+      if(item.back)item={...item,card:{...item.card,id:item.card.id+'-'+batch}};
+      const to=item.area?now[item.area].get(key(item.card)):now.hands.get(item.pid);
+      if(!to)return;
+      const order=backOrder.get(item.pid)||0;if(item.back)backOrder.set(item.pid,order+1);
+      fly(ctx,item.card,from,to,{...item,kind:initial?'deal':'draw',target:item.area?to.el:null,
+        duration:initial?280:item.area==='hand'?620:360,delay:initial?Math.min(i*9,210):captureDelay+Math.min((item.back?order:i)*110,550),
+        ...(!initial&&item.area==='hand'?{easing:'cubic-bezier(.25,.1,.25,1)'}:{}),keepAngle:false});
+    });
   }
   function present(ctx,before,geo,model,now){
     if(!before||before.identity!==model.identity){for(const f of [...ctx.flights.values()])f.stop();ctx.capture=null;return;}
@@ -393,19 +555,164 @@ window.UICardFlow=(()=>{
         const start=geo.field.get(key(c));if(Math.hypot(dest.x-start.x,dest.y-start.y)>3)fly(ctx,c,start,dest,{kind:'shift',area:'field',target:dest.el,duration:210});
       }
     }
+    presentDeck(ctx,before,model,geo,now,false);
     rebind(ctx,now);
+  }
+  function cancelDeckAudio(ctx){
+    const event=ctx.deckAudio;ctx.deckAudio=null;if(event?.timer)clearTimeout(event.timer);
+    if(event)for(const source of event.sources){try{source.stop();}catch(_){}try{source.disconnect();}catch(_){}}
+  }
+  function presentDeckAudio(ctx,model,plan,initial){
+    // Even a silent state replaces the validity snapshot for a pending sound.
+    ctx.deckModel=model;
+    if(ctx.deckAudio&&ctx.deckAudio.identity!==model.identity)cancelDeckAudio(ctx);
+    const count=plan.filter(item=>item.area==='hand'||item.back).length;
+    if(!count||document.hidden||!visible(document.getElementById(model.root))||typeof window.GameSoundManager?.playDeckSound!=='function')return;
+    cancelDeckAudio(ctx);
+    const event={identity:model.identity,sources:new Set(),connection:model.id==='online'?connection():null,match:model.id==='online'?ONL.sessionMatch:null,
+      born:Date.now(),audioEpoch:typeof UI_AUDIO!=='undefined'?UI_AUDIO.generation:null,managerEpoch:window.GameSoundManager._generation,ids:plan.filter(item=>item.area==='hand').map(item=>key(item.card)),pids:[...new Set(plan.filter(item=>item.back&&item.pid!=null).map(item=>item.pid))]};
+    ctx.deckAudio=event;
+    const isCurrent=()=>{
+      if(event.managerEpoch!==window.GameSoundManager._generation||(typeof UI_AUDIO!=='undefined'&&event.audioEpoch!==UI_AUDIO.generation))return false;
+      if(ctx.deckAudio!==event||document.hidden||!visible(document.getElementById(model.root))||Date.now()-event.born>850)return false;
+      if(model.id==='online'?!ONL.active||ONL.status!=='playing'||!sameConnection(event.connection,connection())||event.match!==ONL.sessionMatch:typeof G==='undefined'||G!==event.identity)return false;
+      const current=ctx.deckModel;if(current?.identity!==event.identity)return false;
+      if(event.ids.length){
+        const hand=model.id==='online'?ONL.view?.myHand:G.players?.[model.owner]?.hand;
+        if(!Array.isArray(hand)||!event.ids.every(id=>hand.some(card=>key(card)===id)))return false;
+      }
+      return event.pids.every(pid=>{
+        const observed=model.id==='online'?ONL.view?.handCounts?.[pid]:G.players?.[pid]?.hand?.length;
+        return current.handCounts?.[pid]===model.handCounts?.[pid]&&(observed==null||observed===model.handCounts?.[pid]);
+      });
+    };
+    const play=()=>{
+      event.timer=null;if(!isCurrent()){if(ctx.deckAudio===event)cancelDeckAudio(ctx);return;}
+      const wait=initial?0:window.GameSoundManager.captureSoundDelay?.()||0;
+      if(wait>0){event.timer=setTimeout(play,Math.min(wait,850));return;}
+      // Intentional capture sequencing is separate from the manager's 200ms decode freshness limit.
+      window.GameSoundManager.playDeckSound(initial?'deal':count>1?'refill':'draw',{count,isCurrent,onStart:source=>event.sources.add(source)});
+    };
+    // Catch a capture cue emitted later in the same synchronous render; no fixed delay for plain draws.
+    if(initial)play();else Promise.resolve().then(play);
+  }
+  function handFlowFrames(from,to,style,el,hold,duration){
+    let matrix;try{matrix=new DOMMatrixReadOnly(style.transform);}catch(_){matrix={a:1,d:1,e:0,f:0};}
+    const a=Math.abs(matrix.a)||1,d=Math.abs(matrix.d)||1,ow=parseFloat(style.width)||el.offsetWidth||to.w,oh=parseFloat(style.height)||el.offsetHeight||to.h;
+    const scaleX=to.w/(ow*a)||1,scaleY=to.h/(oh*d)||1,sx=from.w/to.w,sy=from.h/to.h;
+    const origin=String(style.transformOrigin||'50% 50%').split(' '),ox=Number.isFinite(parseFloat(origin[0]))?parseFloat(origin[0]):ow/2,oy=Number.isFinite(parseFloat(origin[1]))?parseFloat(origin[1]):oh/2;
+    const dx=(from.x-to.x)/scaleX+(1-sx)*(a*(ow/2-ox)+(matrix.e||0));
+    const dy=(from.y-to.y)/scaleY+(1-sy)*(d*(oh/2-oy)+(matrix.f||0));
+    const end=style.transform==='none'?'':style.transform||'',start=`translate(${dx}px,${dy}px) scale(${sx},${sy}) ${end}`.trim();
+    return [{transform:start,offset:0},{transform:start,offset:Math.max(0,Math.min(.99,hold/duration)),easing:'cubic-bezier(.22,.6,.3,1)'},{transform:end||'none',offset:1}];
+  }
+  function releaseHandRecord(record){
+    record.animation.onfinish=null;record.animation.oncancel=null;record.animation.cancel();
+    record.el.classList.remove('uiHandDrawStable');
+    if(record.zIndex)record.el.style.setProperty('z-index',record.zIndex,record.zPriority);else record.el.style.removeProperty('z-index');
+    record.el.removeEventListener('pointerdown',record.interrupt);
+  }
+  function suspendHandFlow(ctx){
+    const flow=ctx.handFlow;if(!flow)return;
+    for(const record of flow.records.values())releaseHandRecord(record);flow.records.clear();
+  }
+  function cancelHandFlow(ctx){
+    const flow=ctx.handFlow;if(!flow)return;ctx.handFlow=null;clearTimeout(flow.timer);
+    for(const record of flow.records.values())releaseHandRecord(record);flow.records.clear();
+  }
+  function clearHandGesture(ctx){
+    const gesture=ctx.handGesture;if(!gesture)return;ctx.handGesture=null;clearTimeout(gesture.timer);
+    document.removeEventListener('pointerup',gesture.finish,true);document.removeEventListener('pointercancel',gesture.finish,true);
+    gesture.el.removeEventListener('lostpointercapture',gesture.finish);window.removeEventListener('blur',gesture.finish);
+    gesture.el.style.translate=gesture.translate;gesture.el.style.scale=gesture.scale;gesture.el.classList.remove('uiHandDrawGesture');
+    if(gesture.zIndex)gesture.el.style.setProperty('z-index',gesture.zIndex,gesture.zPriority);else gesture.el.style.removeProperty('z-index');
+  }
+  function interruptHandFlow(ctx,flow,el,event){
+    if(ctx.handFlow!==flow||event.button>0)return;
+    const from=rect(el);cancelHandFlow(ctx);clearHandGesture(ctx);
+    const to=rect(el);if(!from||!to)return;
+    const start=handFlowFrames(from,to,getComputedStyle(el),el,0,1)[0].transform;
+    const translate=start.match(/^translate\(([^)]+)\)/)?.[1],scale=start.match(/scale\(([^)]+)\)/)?.[1];
+    if(!translate||!scale)return;
+    const gesture={el,identity:flow.identity,translate:el.style.translate||'',scale:el.style.scale||'',zIndex:el.style.getPropertyValue('z-index'),zPriority:el.style.getPropertyPriority('z-index'),timer:null,finish:null};ctx.handGesture=gesture;
+    el.classList.add('uiHandDrawGesture');el.style.translate=translate.replace(',',' ');el.style.scale=scale.replace(',',' ');el.style.setProperty('z-index','9999','important');
+    try{el.setPointerCapture(event.pointerId);}catch(_){}
+    gesture.finish=e=>{if(e.type!=='blur'&&e.pointerId!==event.pointerId)return;gesture.timer=setTimeout(()=>{if(ctx.handGesture===gesture)clearHandGesture(ctx);},0);};
+    document.addEventListener('pointerup',gesture.finish,true);document.addEventListener('pointercancel',gesture.finish,true);
+    el.addEventListener('lostpointercapture',gesture.finish);window.addEventListener('blur',gesture.finish);
+  }
+  function presentHandFlow(ctx,before,model,geo,now,plan,initial){
+    const stamp=Date.now(),arrivals=plan.filter(item=>item.area==='hand'&&!item.back);
+    if(ctx.handGesture&&(!ctx.handGesture.el.isConnected||ctx.handGesture.identity!==model.identity))clearHandGesture(ctx);
+    if(initial||reduced.matches||document.hidden||!before||before.identity!==model.identity||model.owner==null||
+      typeof Element.prototype.animate!=='function'||(typeof CardDrag!=='undefined'&&CardDrag.started))return cancelHandFlow(ctx);
+    let flow=ctx.handFlow;
+    if(flow&&(flow.identity!==model.identity||stamp>=flow.endAt)){cancelHandFlow(ctx);flow=null;}
+    const flights=[...ctx.flights.values()].filter(flight=>flight.area==='hand'&&flight.options?.kind==='draw');
+    if(arrivals.length&&!flights.some(flight=>arrivals.some(item=>key(item.card)===key(flight.card))))return cancelHandFlow(ctx);
+    const actualEnd=flights.length?Math.max(...flights.map(flight=>flight.startedAt+flight.delay+flight.duration)):0;
+    if(arrivals.length||flow&&actualEnd>flow.endAt+1){
+      const endAt=Math.max(stamp+1,actualEnd);
+      if(!flow){
+        flow={identity:model.identity,from:new Map(geo?.hand||[]),segmentAt:stamp,openAt:endAt-220,endAt,records:new Map(),timer:null};ctx.handFlow=flow;
+      }else{
+        // A refill snapshot joins this arrival batch. Never jump already-moving cards back.
+        if(stamp>=flow.openAt){flow.from=new Map(geo?.hand||[]);flow.segmentAt=stamp;flow.openAt=stamp;}
+        flow.endAt=Math.max(flow.endAt,endAt);if(stamp<flow.openAt)flow.openAt=flow.endAt-220;
+        for(const [id,pose]of geo?.hand||[])if(!flow.from.has(id))flow.from.set(id,pose);
+      }
+    }
+    if(!flow)return;
+    const incoming=new Set(arrivals.map(item=>key(item.card)));
+    for(const flight of ctx.flights.values())if(flight.area==='hand')incoming.add(key(flight.card));
+    const alive=new Set(model.hand.map(key));
+    for(const [id,from]of flow.from){
+      const target=now.hand.get(id),el=target?.el;
+      if(!alive.has(id)||incoming.has(id)||!el)continue;
+      const old=from.handPose||from,landing=target.handPose||target;
+      if(Math.hypot(old.x-landing.x,old.y-landing.y)<.25&&Math.abs(old.w-landing.w)<.25&&Math.abs(old.h-landing.h)<.25)continue;
+      const duration=Math.max(1,flow.endAt-flow.segmentAt),frames=handFlowFrames(old,landing,getComputedStyle(el),el,Math.max(0,flow.openAt-flow.segmentAt),duration);
+      const zIndex=el.style.getPropertyValue('z-index'),zPriority=el.style.getPropertyPriority('z-index');
+      el.classList.add('uiHandDrawStable');if(Number.isFinite(from.paint))el.style.setProperty('z-index',String(from.paint),'important');
+      const interrupt=event=>interruptHandFlow(ctx,flow,el,event);
+      try{
+        const animation=el.animate(frames,{duration,easing:'linear',fill:'both'});
+        animation.currentTime=Math.max(0,stamp-flow.segmentAt);
+        const record={el,animation,interrupt,zIndex,zPriority};flow.records.set(id,record);el.addEventListener('pointerdown',interrupt,{once:true});
+        animation.onfinish=()=>{if(ctx.handFlow===flow&&Date.now()>=flow.endAt-2)cancelHandFlow(ctx);};
+      }catch(_){el.classList.remove('uiHandDrawStable');if(zIndex)el.style.setProperty('z-index',zIndex,zPriority);else el.style.removeProperty('z-index');}
+    }
+    clearTimeout(flow.timer);flow.timer=setTimeout(()=>{if(ctx.handFlow===flow)cancelHandFlow(ctx);},Math.max(1,flow.endAt-stamp+50));
   }
   function around(id,read,renderFn,self,args){
     const ctx=context(id), model=read();
     if(!model){clear(ctx);return renderFn.apply(self,args);}
     const before=ctx.previous, geo=before?geometry(before,ctx.geometry):null;
     if(geo&&before?.waqf&&geo.stack.size===0&&ctx.geometry?.stack.size)geo.stack=ctx.geometry.stack;
+    // Capture the visible pose first, then release only our own layout effect for final measurement.
+    suspendHandFlow(ctx);
     let result;
     try{result=renderFn.apply(self,args);}catch(e){clear(ctx);throw e;}
     const current=read();if(!current){clear(ctx);return result;}
+    if(before&&before.identity!==current.identity)clearDrawFaceCovers(ctx);
+    // Local realism wraps this renderer externally; finish the same hand layout before measurement.
+    if(id==='local'&&window.MajabeedTableRealism?.handLayout){const hand=document.getElementById('hand');if(hand)window.MajabeedTableRealism.handLayout(hand,hand.querySelectorAll(':scope > .card').length);}
+    const initial=dealOnRender[id];dealOnRender[id]=false;
+    const deckPlan=deckMotionPlan(before,current,initial);
+    // Measure the same stock placement used by the renderer, including the compact mobile stock.
+    if(typeof uiPlaceDrawStock==='function')uiPlaceDrawStock(id==='online');
+    if(!reduced.matches&&!document.hidden&&typeof Element.prototype.animate==='function')settleDeckTargets(deckPlan,current);
     const now=geometry(current,geo);
-    if(reduced.matches||document.hidden){for(const f of [...ctx.flights.values()])f.stop();ctx.capture=null;}
+    if(reduced.matches||document.hidden){for(const f of [...ctx.flights.values()])f.stop();ctx.capture=null;
+      if(!document.hidden&&before?.identity===current.identity&&current.id==='online'&&current.settle&&current.settle.seq!==before.settle?.seq)GameSoundManager.playCardArrive();
+    }
+    else if(initial){for(const f of [...ctx.flights.values()])f.stop();ctx.capture=null;presentDeck(ctx,null,current,null,now,true);}
     else present(ctx,before,geo,current,now);
+    // Actual owner-flight deadlines include the settlement cue and any retained retarget delay.
+    presentHandFlow(ctx,before,current,geo,now,deckPlan,initial);
+    // Settlement sound is reserved by present before the new deck sound is queued.
+    presentDeckAudio(ctx,current,deckPlan,initial);
+    pruneDrawFaceCovers(ctx,current,now);
     delete current.previous;delete current.captureSources;ctx.previous=current;ctx.geometry=now;ctx.frame=Date.now();
     window.UITablePresentation?.refresh();
     return result;
@@ -417,7 +724,41 @@ window.UICardFlow=(()=>{
   const originalLocal=render, originalWaqf=renderWaqf;
   render=function(){return around('local',local,originalLocal,this,arguments);};
   renderWaqf=function(){return around('local',local,originalWaqf,this,arguments);};
-  const reset=()=>{for(const ctx of contexts.values())clear(ctx);};
+  // Explicit fresh search intent is presentation-only; reconnect/resume never infers a new deal.
+  if(typeof enterOnline==='function'){
+    const originalEntry=enterOnline;
+    enterOnline=function(options={}){
+      const before=connection(),result=originalEntry.apply(this,arguments),after=connection();
+      if(result===true&&!sameConnection(before,after)){
+        cancelDeckAudio(context('online'));
+        freshEntry=options.freshMatch===true&&!options.restore&&!ONL.spectateOnly?after:null;
+        waitingEntry=null;
+      }
+      return result;
+    };
+  }
+  if(typeof oHandle==='function'){
+    const originalState=oHandle;
+    oHandle=function(msg){
+      if(msg?.type!=='state')return originalState.apply(this,arguments);
+      const current=connection(),first=!ONL.stateReady;
+      if(first){clear(context('online'));waitingEntry=null;}
+      const id=current.uid+'|'+current.room+'|'+(msg.sessionMatch||ONL.sessionMatch||'legacy-'+current.generation);
+      const authorized=sameConnection(waitingEntry,current)||sameConnection(freshEntry,current);
+      dealOnRender.online=msg.status==='playing'&&authorized&&!seenDeals.has(id)&&initialDealView(msg.view);
+      if(msg.status==='playing'){rememberDeal(id);freshEntry=null;}
+      try{return originalState.apply(this,arguments);}
+      finally{
+        dealOnRender.online=false;
+        waitingEntry=['lobby','waiting'].includes(msg.status)&&ONL.active?current:null;
+      }
+    };
+  }
+  if(typeof newGame==='function'){
+    const originalGame=newGame;
+    newGame=function(){dealOnRender.local=true;try{return originalGame.apply(this,arguments);}finally{dealOnRender.local=false;}};
+  }
+  const reset=()=>{for(const ctx of contexts.values())clear(ctx);freshEntry=null;waitingEntry=null;dealOnRender.online=false;dealOnRender.local=false;};
   document.addEventListener('visibilitychange',reset);
   window.addEventListener('pagehide',reset);
   window.addEventListener('resize',reset);
@@ -429,7 +770,7 @@ window.UICardFlow=(()=>{
     });
     for(const id of ['onl','game','waqf']){const el=document.getElementById(id);if(el)observer.observe(el,{attributes:true,attributeFilter:['class']});}
   }
-  return {reset};
+  return {reset,ownsDeckAudio:typeof window.GameSoundManager?.playDeckSound==='function'};
 })();
 
 /* v344 — field depth, capture caption and seat-anchored speech. DOM only. */
@@ -443,7 +784,6 @@ window.UITablePresentation=(()=>{
     ['oChatBubbleR','oSeatR','onl','right'],
     ['oChatBubbleT','oSeat','onl','top'],
     ['oChatBubbleL','oSeatL','onl','left'],
-    ['oSixBubble2','oSixSeat2','onl','right'],['oSixBubble4','oSixSeat4','onl','left']
   ].map(([id,seat,root,side])=>({bubble:byId(id),seat:byId(seat),root:byId(root),side}))
     .filter(e=>e.bubble&&e.seat&&e.root);
   let frame=0;

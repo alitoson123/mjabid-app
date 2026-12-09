@@ -98,20 +98,20 @@ async function joinRuntime(b,game){
  if(game==='majabeed')b.sync();else {b.status.participants[0].playerId='account-A';b.root.MajabeedFriendlyVoice.syncSakka({room:'friendly-room',mode:'friendly',me:0,seats:[{uid:'account-A'}]},true);}
  await flush();const c=b.controller();c.acceptRules();assert.equal(await c.join(),true);return c;
 }
-for(const game of ['majabeed','sakka'])for(const granted of [true,false])test(`${game} real JS pause/hidden handlers preserve the room on first permission ${granted?'grant':'denial'}`,async()=>{
+for(const game of ['majabeed'])for(const granted of [true,false])test(`${game} real JS pause/hidden handlers preserve the room on first permission ${granted?'grant':'denial'}`,async()=>{
  const b=browser({config:enabled}),backgrounds=installGameLifecycle(b,game),c=await joinRuntime(b,game),pending=deferred();b.bridge.getMicrophonePermission=async()=>({granted:false});b.bridge.setMicrophone=()=>pending.promise;
  const enabling=c.microphone(true);await flush();b.emit('document:pause');b.root.document.hidden=true;b.emit('document:visibilitychange');assert.deepEqual(backgrounds,[]);assert.equal(c.snapshot().phase,'joined');
  if(granted)pending.resolve({});else pending.reject(Object.assign(Error('denied'),{code:'E_MIC_PERMISSION'}));await enabling;assert.deepEqual(backgrounds,[]);b.emit('document:resume');b.root.document.hidden=false;b.emit('document:visibilitychange');assert.equal(c.deferLifecycle('pause'),false);assert.equal(c.snapshot().phase,'joined');assert.equal(c.snapshot().microphone,granted);
  // Once permission is over, normal background behavior immediately applies.
  b.emit('document:pause');await flush();assert.equal(backgrounds.length,1);assert.equal(c.snapshot().phase,'idle');assert.equal(c.snapshot().microphone,false);
 });
-for(const game of ['majabeed','sakka'])for(const trigger of ['native-background','rtc-failure','pagehide'])test(`${game} ${trigger} forces real game cleanup during the permission prompt`,async()=>{
+for(const game of ['majabeed'])for(const trigger of ['native-background','rtc-failure','pagehide'])test(`${game} ${trigger} forces real game cleanup during the permission prompt`,async()=>{
  const b=browser({config:enabled}),backgrounds=installGameLifecycle(b,game),c=await joinRuntime(b,game),pending=deferred();b.bridge.getMicrophonePermission=async()=>({granted:false});b.bridge.setMicrophone=()=>pending.promise;
  const enabling=c.microphone(true);await flush();b.emit('document:pause');assert.deepEqual(backgrounds,[]);const nativeSession=b.calls.findLast(x=>x[0]==='join')[1].sessionId;
  if(trigger==='pagehide')b.emit('window:pagehide');else b.bridge.event({type:trigger==='rtc-failure'?'error':'interrupted',reason:'background',sessionId:nativeSession});
  assert.ok(backgrounds.length>0);assert.equal(c.snapshot().phase,'idle');assert.ok(b.calls.some(x=>x[0]==='cancel'));pending.resolve({});assert.equal(await enabling,false);await flush();assert.equal(c.deferLifecycle('pause'),false);
 });
-for(const game of ['majabeed','sakka'])test(`${game} forced cleanup ignores identities from a previous room or account`,async()=>{
+for(const game of ['majabeed'])test(`${game} forced cleanup ignores identities from a previous room or account`,async()=>{
  const b=browser({config:enabled}),backgrounds=installGameLifecycle(b,game);await joinRuntime(b,game);
  for(const detail of [{game,roomId:'old-room',accountId:'account-A'},{game,roomId:'friendly-room',accountId:'old-account'},{game:game==='sakka'?'majabeed':'sakka',roomId:'friendly-room',accountId:'account-A'}])b.root.dispatchEvent(new b.root.CustomEvent('mj-voice-background',{detail}));
  assert.deepEqual(backgrounds,[]);assert.equal(b.controller().snapshot().phase,'joined');
@@ -138,18 +138,13 @@ test('central game transport disconnect cancels voice immediately and invalidate
  assert.equal(s.ONL.joinTimer,null);assert.equal(s.ONL.reconnectTimer,null);assert.equal(s.ONL.reconnectUntil,0);assert.equal(b.nodes.has('uiOnlineReconnect'),false);
  assert.equal(c.snapshot().context,null);assert.equal(c.snapshot().microphone,false);assert.ok(b.calls.some(x=>x[0]==='cancel'));await flush();assert.equal(b.shown(),false);
 });
-test('home navigation disconnects voice before the animated navigation callback runs',async()=>{
- const b=browser({config:enabled}),c=await joinRuntime(b,'majabeed'),s=b.sandbox;await c.microphone(true);let transition;
- Object.assign(s,{goHome:()=>{},transitionTo:(_,fn)=>{transition=fn;}});
- const src=fs.readFileSync(path.join(__dirname,'../www/ui-baloot.js'),'utf8'),start=src.indexOf('  const oldHome=goHome;');vm.runInContext(src.slice(start,src.indexOf('\n',start)),s);s.goHome();assert.equal(typeof transition,'function');assert.equal(c.snapshot().context,null);assert.ok(b.calls.some(x=>x[0]==='cancel'));await flush();assert.equal(b.shown(),false);
+test('home navigation disconnects voice before refreshing the home screen',async()=>{
+ const b=browser({config:enabled}),c=await joinRuntime(b,'majabeed'),s=b.sandbox;await c.microphone(true);
+ const core=fs.readFileSync(path.join(__dirname,'../www/game-core.js'),'utf8'),line=core.split('\n').find(l=>l.startsWith('function goHome()'));
+ Object.assign(s,{LB_COUNTDOWN_TIMER:null,clearInterval:()=>{},refreshHome:()=>assert.equal(c.snapshot().context,null),show:()=>{},mountNav:()=>{}});
+ vm.runInContext(line,s);s.goHome();await flush();assert.equal(b.shown(),false);
 });
-test('Sakka leave request immediately removes audio before server acknowledgement and subsequent state cannot resync it',async()=>{
- const b=browser({config:enabled}),c=await joinRuntime(b,'sakka'),s=b.sandbox,noop=()=>{};await c.microphone(true);
- Object.assign(s,{B:{room:{ready:true,closed:false,ws:{readyState:1}}},closeModal:noop,beginLoad:noop,sendRoom:()=>true});
- const src=fs.readFileSync(path.join(__dirname,'../www/ui-baloot.js'),'utf8'),start=src.indexOf(' function requestLeave(){');vm.runInContext(src.slice(start,src.indexOf(' function connection()',start)),s);s.requestLeave();assert.equal(s.B.leaving,true);assert.equal(c.snapshot().context,null);
- s.m=s.d={room:'friendly-room',mode:'friendly',me:0,seats:[{uid:'account-A'}]};const calls=src.match(/window\.MajabeedFriendlyVoice\?\.syncSakka\([md],[^;]+\)/g);assert.equal(calls.length,3);for(const call of calls)vm.runInContext(call,s);
- await flush();assert.equal(c.snapshot().context,null);assert.equal(b.shown(),false);assert.ok(b.calls.some(x=>x[0]==='cancel'));
-});
+
 for(const game of ['majabeed','sakka'])test(`${game} voice survives an obsolete render of the other hidden game`,async()=>{
  const b=browser({config:enabled}),c=await joinRuntime(b,game);await c.microphone(true);const cancelled=b.calls.filter(x=>x[0]==='cancel').length;
  if(game==='sakka'){b.nodes.get('onl').classList.add('hidden');b.sync();}else {b.nodes.get('blGame').hidden=true;b.root.MajabeedFriendlyVoice.syncSakka({room:'old-room',mode:'friendly',me:0,seats:[{uid:'account-A'}]},true);}

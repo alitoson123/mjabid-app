@@ -70,6 +70,22 @@
   }
   paint(r);
  }
+ function resetMajabeed(){
+  const history=document.getElementById('oChatHistory');
+  if(history){
+   const empty=document.createElement('div');
+   empty.id='oChatEmpty';empty.textContent='لا رسائل بعد';
+   history.replaceChildren(empty);
+  }
+  const input=document.getElementById('oChatInput');
+  if(input)input.value='';
+  document.getElementById('oChatPanel')?.classList.add('hidden');
+  for(const id of ['oChatBubble','oChatBubbleR','oChatBubbleT','oChatBubbleL']){
+   const bubble=document.getElementById(id);if(!bubble)continue;
+   clearTimeout(bubble._t);bubble._t=null;
+   bubble.replaceChildren();bubble.classList.remove('reactBubble');bubble.classList.add('hidden');
+  }
+ }
  function paintMajabeed(state){
   const closed=!allows('majabeed',state),panel=document.getElementById('oChatPanel');
   const cup=competitive(state),reactions=allowsReactions('majabeed',state),table=document.getElementById('onl');
@@ -92,7 +108,5 @@
   const closed=!allows('baloot',state);
   document.querySelectorAll('#blGame [data-bl="chat"]').forEach(el=>{el.dataset.chatClosed=String(closed);el.setAttribute('aria-label',closed?'الشات مغلق؛ عرض سجل المحادثة':'شات الجلسة');});
  }
- root.MajabeedSessionChat=Object.freeze({MESSAGE,allows,allowsReactions,describe,maySendMajabeed,mayReactMajabeed,syncMajabeed,syncSakka});
- // Six-player lobby has its own renderer and participates in the same policy.
- if(typeof renderLobbySix==='function'){const old=renderLobbySix;renderLobbySix=function(){const result=old.apply(this,arguments);syncMajabeed(ONL);return result;};}
+ root.MajabeedSessionChat=Object.freeze({MESSAGE,allows,allowsReactions,describe,maySendMajabeed,mayReactMajabeed,resetMajabeed,syncMajabeed,syncSakka});
 })(window);

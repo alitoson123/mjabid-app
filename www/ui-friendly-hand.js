@@ -47,7 +47,7 @@ window.MajabeedFriendlyHands=(()=>{
    if(score.mode==='team'&&Array.isArray(score.teams)&&score.teams.length===2){
     body='<div class="uiSessionScoreGrid">'+score.teams.map((t,i)=>'<span class="uiSessionScoreItem"><span>الفريق '+number(Number.isInteger(t.index)?t.index+1:i+1)+'</span><bdi>'+number(sane(t.points))+'</bdi></span>').join('')+'</div>';
    }else if(score.mode==='solo'&&score.players.length){
-    body='<div class="uiSessionScoreGrid">'+score.players.slice(0,6).map(p=>'<span class="uiSessionScoreItem"><span>'+esc(String(p.name||'لاعب'))+'</span><bdi>'+number(sane(p.points))+'</bdi></span>').join('')+'</div>';
+    body='<div class="uiSessionScoreGrid">'+score.players.slice(0,4).map(p=>'<span class="uiSessionScoreItem"><span>'+esc(String(p.name||'لاعب'))+'</span><bdi>'+number(sane(p.points))+'</bdi></span>').join('')+'</div>';
    }
   }
   return summary+'<section class="uiSessionCurrentScore" aria-label="النتيجة الحالية بالنقاط"><span class="uiSessionScoreLabel">النتيجة الحالية</span>'+body+'</section>';
@@ -66,13 +66,12 @@ window.MajabeedFriendlyHands=(()=>{
  }
  applyHandSpacing=applySpacing;
  const lobbyFour=renderLobby;renderLobby=function(){const result=lobbyFour.apply(this,arguments);renderLobbySetting();return result;};
- const lobbySix=renderLobbySix;renderLobbySix=function(){const result=lobbySix.apply(this,arguments);renderLobbySetting();return result;};
  // Render pipeline hook: friendly-hand.
  window.MajabeedRenderPipeline.registerOnline('friendly-hand',40,next=>function(){
   const result=next.apply(this,arguments);
   if(friendlyPlay()){
    const mode=document.getElementById('uiOnlineMode'),n=count(ONL.view.handCards);
-   if(mode){const label=ONL.view.mode==='team'?(ONL.view.seats?.length===6?'3 ضد 3':'2 ضد 2'):'فردي';mode.textContent=label+' · عدد الورق '+number(n+1);mode.title='عدد الورق '+number(n+1);}
+   if(mode){const label=ONL.view.mode==='team'?'2 ضد 2':'فردي';mode.textContent=label+' · عدد الورق '+number(n+1);mode.title='عدد الورق '+number(n+1);}
   }else if(!ONL.active||ONL.status!=='playing'){hand.classList.remove('uiFlexibleHand');}
   renderLobbySetting();return result;
  });

@@ -17,6 +17,7 @@ window.VipClient=(()=>{
  }
  function paintState(){
   document.body.classList.toggle('vipNoAds',active());
+  const member=el('pfMembership');if(member&&!member.hidden&&current&&FB.user?.uid===userId)el('pfMemberStatus').textContent=summary();
   const note=el('uiPlusStoreStatus');if(note)note.textContent=active()?summary():'يومي، شهري أو سنوي من رصيد الذهب';
   clearTimeout(expiryTimer);
   if(active())expiryTimer=setTimeout(()=>{paintState();if(dialog)draw();},Math.min(2147483647,Math.max(1,current.expiresAt-now())));
@@ -26,7 +27,7 @@ window.VipClient=(()=>{
   current=data;userId=uid;if(Number.isFinite(data.serverTime))offset=data.serverTime-Date.now();until=Date.now()+45000;paintState();return true;
  }
  function close(){if(dialog){const {wrap,prior}=dialog;dialog=null;wrap.remove();prior?.focus?.();}selected=null;}
- function reset(){epoch++;statusSerial++;profileEpoch++;current=null;userId=null;until=0;flight=null;busy=false;offset=0;clearTimeout(expiryTimer);close();el('pfAva')?.classList.remove('vipAvatar');for(const b of document.querySelectorAll('[data-vip-badge]'))b.remove();el('vipProfile')?.remove();document.body.classList.remove('vipNoAds');}
+ function reset(){epoch++;statusSerial++;profileEpoch++;current=null;userId=null;until=0;flight=null;busy=false;offset=0;clearTimeout(expiryTimer);close();el('pfAva')?.classList.remove('vipAvatar');for(const b of document.querySelectorAll('[data-vip-badge]'))b.remove();el('vipProfile')?.remove();const row=el('pfMembership');if(row)row.hidden=true;document.body.classList.remove('vipNoAds');}
  async function api(path,body,user){
   const controller=new AbortController();let timer;
   const operation=(async()=>{const token=await user.getIdToken();if(controller.signal.aborted||FB.user?.uid!==user.uid)throw Error('تغيّر الحساب');
@@ -46,11 +47,29 @@ window.VipClient=(()=>{
  async function checkActive(){await refresh();return active();}
  function badge(value){const avatar=el('pfAva');if(!avatar)return;avatar.classList.toggle('vipAvatar',value);avatar.querySelector('[data-vip-badge]')?.remove();if(value){const b=document.createElement('span');b.dataset.vipBadge='';b.className='vipBadge';b.textContent='PLUS';avatar.append(b);}}
  async function profile(uid){
-  const gen=++profileEpoch;el('vipProfile')?.remove();badge(false);if(!uid||!FB.user)return;
-  const user=FB.user,own=uid===user.uid,box=document.createElement('section');box.id='vipProfile';box.className='vipProfile';box.innerHTML='<strong>مجابيد بلس</strong><p role="status">جارٍ التحقق من الاشتراك…</p>';el('pfName')?.after(box);
-  try{const data=own?await refresh():await api('/vip-status',{uid},user);if(gen!==profileEpoch||FB.user?.uid!==user.uid||!data)return;if(!data.ok)throw Error('unavailable');badge(data.active);if(!own){box.hidden=!data.active;box.querySelector('p').textContent='عضو بلس';return;}
-   box.querySelector('p').textContent=summary(data);const b=document.createElement('button');b.className='vipProfileButton';b.textContent='عرض اشتراك البلس';b.onclick=open;box.append(b);
-  }catch(_){if(gen===profileEpoch)box.querySelector('p').textContent='تعذّر التحقق من الاشتراك الآن';}
+  el('vipProfile')?.remove();badge(false);
+  const row=el('pfMembership'),user=FB.user,own=!!uid&&uid===user?.uid;
+  row.hidden=!own;
+  if(!user||!uid){profileEpoch++;return;}
+  const lookup=own?refresh():api('/vip-status',{uid},user);
+  const gen=++profileEpoch;
+  let status=el('pfMemberStatus'),box=null;
+  if(own){
+   row.hidden=false;row.onclick=open;
+  }else{
+   box=document.createElement('section');box.id='vipProfile';box.className='vipProfile';
+   box.innerHTML='<strong>مجابيد بلس</strong><p role="status"></p>';
+   el('pfPanelOverview').append(box);status=box.querySelector('p');
+  }
+  status.textContent='جارٍ التحقق من الاشتراك…';
+  try{
+   const data=await lookup;
+   if(gen!==profileEpoch||FB.user?.uid!==user.uid)return;
+   if(!data?.ok)throw Error('unavailable');
+   badge(data.active);
+   if(own)status.textContent=summary(data);
+   else{box.hidden=!data.active;status.textContent='عضو بلس';}
+  }catch(_){if(gen===profileEpoch&&FB.user?.uid===user.uid)status.textContent='تعذّر التحقق من الاشتراك الآن';}
  }
  function draw(message){
   if(!dialog)return;const w=dialog.wrap,p=pending(FB.user?.uid),retry=validPending(p);

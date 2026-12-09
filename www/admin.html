@@ -104,7 +104,7 @@
   </div>
 
   <div class="panel" id="panel-overview">
-    <div class="adHeading"><div><span class="adEyebrow">متابعة وإدارة</span><h2>نبض مجابيد وصكة</h2><p>اللعب الآن، نشاط الأيام الماضية، ومؤشرات النمو.</p></div><button id="adMetricsRefresh" class="miniBtn adPrimary">تحديث المؤشرات</button></div>
+    <div class="adHeading"><div><span class="adEyebrow">متابعة وإدارة</span><h2>نبض مجابيد</h2><p>اللعب الآن، نشاط الأيام الماضية، ومؤشرات النمو.</p></div><button id="adMetricsRefresh" class="miniBtn adPrimary">تحديث المؤشرات</button></div>
     <p id="adMetricsStatus" class="adStatus" role="status"></p>
     <div class="cards adMetrics">
       <div class="statCard adStatLive"><span class="adMetricIcon" aria-hidden="true">◉</span><div class="lbl">مجابيد · نشطون في الطاولات والبحث</div><div class="num" id="statActive">—</div><small>اتصال مؤكد ضمن العينة</small></div>
@@ -115,20 +115,14 @@
     <div class="adCoverage" id="adLiveCoverage">جارٍ التحقق من تغطية المؤشرات…</div>
     <div class="adSecondaryStats"><div><span>في البحث</span><b id="adSearching">—</b></div><div><span>طاولات جارية ضمن العينة</span><b id="adRoomsPlaying">—</b></div><div><span>حسابات محظورة</span><b id="statBanned">—</b></div><button class="miniBtn" id="adOpenReports">مراجعة البلاغات ←</button></div>
     <section class="adInsightsSection" aria-labelledby="adInsightsTitle">
-      <div class="adSectionHeading"><div><span class="adEyebrow">الاشتراكات والمباريات</span><h3 id="adInsightsTitle">بلس · كأس مجابيد · صكة</h3></div><span class="adTag">قراءة عند الطلب</span></div>
+      <div class="adSectionHeading"><div><span class="adEyebrow">الاشتراكات والمباريات</span><h3 id="adInsightsTitle">بلس · كأس مجابيد</h3></div><span class="adTag">قراءة عند الطلب</span></div>
       <div class="adInsightsGrid">
         <article class="card adInsightCard adPlusCard"><header><span class="adInsightSymbol" aria-hidden="true">✦</span><div><span class="adEyebrow">مجابيد بلس</span><h3>المشتركون النشطون</h3></div></header><div class="adInsightNumber" id="adPlusActive">—</div><span class="adInsightUnit">حساب باشتراك سارٍ الآن</span><p id="adPlusNote" class="adNote">جارٍ التحقق من الاشتراكات…</p></article>
         <article class="card adInsightCard"><header><span class="adInsightSymbol" aria-hidden="true">♜</span><div><span class="adEyebrow">بطولة مجابيد</span><h3>مباريات الكأس المكتملة</h3></div></header><div class="adInsightNumbers"><div><b id="adCupToday">—</b><span>اليوم · توقيت السعودية</span></div><div><b id="adCupTotal">—</b><span>إجمالي المباريات المرصودة</span></div></div><p id="adCupNote" class="adNote">جارٍ تحميل إحصاءات الكأس…</p></article>
-        <article class="card adInsightCard"><header><span class="adInsightSymbol" aria-hidden="true">♠</span><div><span class="adEyebrow">صكة</span><h3>المباريات المكتملة</h3></div></header><div class="adInsightNumbers"><div><b id="adSakkaMatchesToday">—</b><span>اليوم · توقيت السعودية</span></div><div><b id="adSakkaMatchesTotal">—</b><span>إجمالي المباريات المرصودة</span></div></div><p id="adSakkaMatchesNote" class="adNote">جارٍ تحميل إحصاءات صكة…</p></article>
       </div>
       <p class="adInsightsFootnote">مباريات الكأس قد تكون ضمن إجمالي مجابيد أعلاه؛ لا تُجمع البطاقات للحصول على إجمالي واحد. تُحسب المباراة مرة واحدة، وليس بعدد اللاعبين.</p>
     </section>
-        <section class="card adSakkaMetrics" aria-labelledby="adSakkaTitle">
-      <div class="adCardHeading"><div><span class="adEyebrow">صكة · نشاط اللاعبين</span><h3 id="adSakkaTitle">اليوم والآن</h3></div><span class="adTag">أندرويد وآيفون</span></div>
-      <div class="adGrowthStats"><div><b id="adSakkaToday">—</b><span>لاعبو صكة اليوم</span></div><div><b id="adSakkaCurrent">—</b><span>متصلون الآن</span></div><div><b id="adSakkaPlaying">—</b><span>داخل الصكة الآن</span></div></div>
-      <div class="adSecondaryStats"><div><span>يبحثون عن مباراة</span><b id="adSakkaSearching">—</b></div><div><span>طاولات جارية</span><b id="adSakkaRooms">—</b></div></div>
-      <p id="adSakkaNote" class="adNote">جارٍ تحميل نشاط صكة…</p>
-    </section>
+        
     <div class="adChartGrid">
       <section class="card"><div class="adCardHeading"><div><span class="adEyebrow">حركة مجابيد</span><h3>المباريات المكتملة</h3></div><span class="adTag">آخر 14 يومًا</span></div><div id="adMatchesChart" class="adChart"></div><div id="adMatchBreakdown" class="adBreakdown"></div><p id="adTrackingNote" class="adNote"></p></section>
       <section class="card"><div class="adCardHeading"><div><span class="adEyebrow">نشاط اللاعبين</span><h3>الحسابات المرصودة يوميًا</h3></div><span class="adTag">آخر 14 يومًا</span></div><div id="adGrowthChart" class="adChart"></div><p class="adNote">رصد الزيارات المتاح؛ لا يمثل عدد المتصلين الآن، وقد يختلف عن إجمالي النشاط الفعلي.</p></section>
@@ -170,7 +164,7 @@
 
   <div class="panel hidden" id="panel-commerce">
     <div class="card"><h3>رسوم الجلسات وعروض الكوينز</h3><p>تسري رسوم الإنشاء الجديدة على الجلسات الجديدة فقط. يحتفظ كل طلب شراء بالعرض الذي تأكد عند بدء الدفع.</p><button class="miniBtn" id="cmReload" type="button">إعادة تحميل</button><p id="cmStatus" role="status"></p></div>
-    <form id="cmForm"><div class="card"><h3>إنشاء جلسة الأصدقاء</h3><label class="cmFee">رسوم إنشاء جلسة مجابيد — تشمل مقعد المنشئ<input id="cmCreatorFee" type="number" min="0" max="100000" step="1" required></label><p>المجموعة الصوتية خيار مجاني؛ رسوم إنشاء الطاولة واحدة سواء فعّلت الصوت أم لا. 0 يجعل إنشاء الطاولة مجانيًا. تسري الرسوم على الجلسات الجديدة، والجلسات القائمة تحتفظ برسومها السابقة. دخول بقية اللاعبين 100 ذهب للجميع، ومكافأة الفوز 250 ذهب. رسوم صكة لا تتغير.</p></div><div class="card"><h3>عرض خاص للكوينز</h3><p>أضف ذهبًا مجانيًا إلى الباقة بالسعر نفسه، وحدد اسم العرض ومدته. شراء التطبيقات ينتظر اكتمال ربط Apple وGoogle.</p><div class="cmOffers" id="cmOffers"></div></div><div class="saveBar"><button type="submit">حفظ الرسوم والعروض</button></div></form>
+    <form id="cmForm"><div class="card"><h3>إنشاء جلسة الأصدقاء</h3><label class="cmFee">رسوم إنشاء جلسة مجابيد — تشمل مقعد المنشئ<input id="cmCreatorFee" type="number" min="0" max="100000" step="1" required></label><p>المجموعة الصوتية خيار مجاني؛ رسوم إنشاء الطاولة واحدة سواء فعّلت الصوت أم لا. 0 يجعل إنشاء الطاولة مجانيًا. تسري الرسوم على الجلسات الجديدة، والجلسات القائمة تحتفظ برسومها السابقة. دخول بقية اللاعبين 100 ذهب للجميع، ومكافأة الفوز 250 ذهب.</p></div><div class="card"><h3>عرض خاص للكوينز</h3><p>أضف ذهبًا مجانيًا إلى الباقة بالسعر نفسه، وحدد اسم العرض ومدته. شراء التطبيقات ينتظر اكتمال ربط Apple وGoogle.</p><div class="cmOffers" id="cmOffers"></div></div><div class="saveBar"><button type="submit">حفظ الرسوم والعروض</button></div></form>
     <div class="card"><h3>سجل الذهب وVIP — أحدث 100 عملية</h3><button type="button" class="miniBtn" id="cmPurchasesReload">تحديث السجل</button><div style="overflow:auto"><table><thead><tr><th>الوقت</th><th>اللاعب</th><th>المنصة</th><th>الذهب / الاشتراك</th><th>المبلغ وعملته</th><th>العرض / المنتج</th><th>الحالة</th><th>الطلب</th></tr></thead><tbody id="cmPurchases"></tbody></table></div></div>
   </div>
   <div class="panel hidden" id="panel-economy">
@@ -267,7 +261,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="admin-dashboard.js?v=426-insights-1"></script>
+<script src="admin-dashboard.js?v=475-chat-moderation"></script>
 <script src="admin-player-search.js?v=426-insights-1"></script>
 <script>
 const FIREBASE_CONFIG = {

@@ -1,6 +1,6 @@
 {
-  "name": "مجابيد وصكة",
-  "short_name": "مجابيد وصكة",
+  "name": "مجابيد",
+  "short_name": "مجابيد",
   "dir": "rtl",
   "lang": "ar",
   "start_url": "./",
@@ -10,19 +10,19 @@
   "theme_color": "#073b32",
   "icons": [
     {
-      "src": "icon192.png",
+      "src": "icon192.png?v=458-signature-launch-1",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon512.png",
+      "src": "icon512.png?v=458-signature-launch-1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-maskable512.png",
+      "src": "icon-maskable512.png?v=458-signature-launch-1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

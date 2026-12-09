@@ -1,6 +1,6 @@
 {
   "appId": "com.mjabid.play",
-  "appName": "مجابيد وصكة",
+  "appName": "مجابيد",
   "webDir": "www",
   "plugins": {
     "StatusBar": {

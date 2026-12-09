@@ -136,7 +136,7 @@
    if(seq!==C.seq||uid!==user()?.uid||!C.open)return;
    if(!keepError)C.error='';accept(d);
    if(C.tab==='leaders')await leaders(controller.signal,seq,uid);
-   if(C.autoEnter&&C.open&&!document.hidden&&d.assignment&&d.assignment.status!=='settling')enter(d.assignment);
+   if(C.autoEnter&&C.open&&!document.hidden&&d.assignment&&d.assignment.status!=='settling')enter(d.assignment,{freshMatch:true});
   }catch(e){if(seq===C.seq&&!controller.signal.aborted)C.error=explain(e);}
   finally{if(seq===C.seq){C.loading=false;C.controller=null;render();schedule();}}
  }
@@ -239,7 +239,7 @@
   catch(e){if(seq===C.seq&&uid===user()?.uid)C.error=explain(e);return false;}
   finally{if(seq===C.seq&&uid===user()?.uid){C.busy=false;render();if(C.open)await refresh(!!C.error);}}
  }
- function enter(assignment){
+ function enter(assignment,{freshMatch=false}={}){
   if(C.entering||document.hidden||!assignment||!/^cm-[a-zA-Z0-9-]+$/.test(assignment.room)||!/^cp-[a-zA-Z0-9-]{1,60}$/.test(assignment.playerId))return;
   const on=online();if(!on)return;
   if(on.active&&on.room!==assignment.room&&!['over','closed'].includes(on.status)){C.autoEnter=false;C.error='أنت في طاولة أخرى. اخرج منها ثم عد إلى مباراة الكأس.';render();return;}
@@ -249,7 +249,7 @@
    if(on.active&&on.room!==assignment.room)leaveOnline();
    on.pendingTier=null;on.pendingMode='team';on.assignmentPid={room:assignment.room,pid:assignment.playerId};
    const url=new URL(location.href);url.searchParams.set('room',assignment.room);url.searchParams.delete('spectate');url.searchParams.delete('league');history.replaceState(null,'',url.pathname+url.search+url.hash);
-   if(enterOnline()===false)throw Error('cup connection rejected');
+   if(enterOnline({freshMatch:freshMatch===true})===false)throw Error('cup connection rejected');
    if(C.navigation===navigation&&on.active&&on.room===assignment.room&&on.cup?.room===assignment.room&&['lobby','waiting','playing','over'].includes(on.status))navigationReady(on.status);
   }catch(_){if(C.navigation===navigation){clearTimeout(navigation.timer);C.navigation=null;C.entering=false;C.error='تعذّر فتح طاولة الكأس. تحقّق من الحالة وأعد المحاولة.';render();}}
  }

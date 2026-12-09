@@ -45,5 +45,5 @@ test('old response cannot repaint another admin account after reset',async()=>{
  const pending=deferred(),b=fixture({response:()=>pending.promise});await b.load();b.change('admin-other');pending.resolve({ok:true,json:async()=>({ok:true,revision:'old',value:{creatorFee:777,voiceCreatorFee:888,offers:[]}})});await flush();assert.notEqual(b.get('cmVoiceCreatorFee').value,888);assert.equal(b.get('cmStatus').textContent,'');assert.equal(b.get('cmStatus').textContent,'');
 });
 test('admin explains the single table price and free voice without a separate field',()=>{
- const html=fs.readFileSync(path.join(__dirname,'../www/admin.html'),'utf8');for(const text of ['cmCreatorFee','المجموعة الصوتية خيار مجاني','رسوم صكة لا تتغير'])assert.ok(html.includes(text),text);assert.ok(!html.includes('cmVoiceCreatorFee'));
+ const html=fs.readFileSync(path.join(__dirname,'../www/admin.html'),'utf8');for(const text of ['cmCreatorFee','المجموعة الصوتية خيار مجاني'])assert.ok(html.includes(text),text);assert.ok(!html.includes('cmVoiceCreatorFee'));
 });

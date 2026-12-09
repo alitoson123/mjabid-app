@@ -4,7 +4,7 @@ const {createController,allowed,readRuntimeConfig,visible}=require('../www/ui-fr
 const tick=async()=>{for(let i=0;i<35;i++)await Promise.resolve();};
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 const context=(id='A',roomId='friendly-1',game='majabeed')=>({game,roomId,accountId:'account-'+id,playerId:'p-'+id,eligible:true,connected:true});
-const people=['A','B','C','D','E','F'].map((id,i)=>({uid:i+1,playerId:'p-'+id,name:'لاعب '+id,joined:true,blocked:false}));
+const people=['A','B','C','D'].map((id,i)=>({uid:i+1,playerId:'p-'+id,name:'لاعب '+id,joined:true,blocked:false}));
 function fixture(overrides={}){
  let sequence=0,enabled=true,now=100000;const log=[],requests=[],timers=new Map(),changes=[],backgrounds=[];
  const status=()=>({ok:true,enabled,available:true,sessionId:'session-one',ownerPlayerId:'p-A',canManage:true,participants:people});
@@ -24,8 +24,8 @@ test('joining requires explicit consent and server enablement',async()=>{
 test('four accounts join the same channel under individual UIDs, without capturing audio',async()=>{
  const fs=['A','B','C','D'].map(()=>fixture()),joins=[];for(const [i,f] of fs.entries())joins.push(await f.joined(['A','B','C','D'][i]));assert.equal(new Set(joins.map(x=>x.channel)).size,1);assert.equal(new Set(joins.map(x=>x.uid)).size,4);for(const f of fs){assert.equal(f.log.filter(x=>x[0]==='setMicrophone').length,0);assert.equal(f.c.snapshot().microphone,false);await f.c.destroy();}
 });
-test('six-seat roster includes seated people who have not joined voice',async()=>{
- const f=fixture({request:(a)=>a==='status'?{ok:true,enabled:true,available:true,sessionId:'session-one',participants:people.map(p=>({...p,uid:null,joined:false})),canManage:true}:undefined});await f.ready();assert.equal(f.c.snapshot().participants.length,6);assert.ok(f.c.snapshot().participants.every(p=>p.uid===null));assert.equal(await f.c.mute('p-B',true),false);
+test('four-seat roster includes seated people who have not joined voice',async()=>{
+ const f=fixture({request:(a)=>a==='status'?{ok:true,enabled:true,available:true,sessionId:'session-one',participants:people.map(p=>({...p,uid:null,joined:false})),canManage:true}:undefined});await f.ready();assert.equal(f.c.snapshot().participants.length,4);assert.ok(f.c.snapshot().participants.every(p=>p.uid===null));assert.equal(await f.c.mute('p-B',true),false);
 });
 test('microphone denial preserves listening and playable session',async()=>{
  const f=fixture({native:(a,b)=>{if(a==='setMicrophone'&&b.enabled)throw Object.assign(Error('denied'),{code:'E_MIC_PERMISSION'});}});await f.joined();assert.equal(await f.c.microphone(true),false);assert.equal(f.c.snapshot().phase,'joined');assert.equal(f.c.snapshot().microphone,false);assert.match(f.c.snapshot().error,/إذن المايك/);assert.equal(f.log.filter(x=>x[0]==='leave').length,1); // initial context cleanup only
@@ -144,9 +144,9 @@ test('own revoked voice lease stops immediately on status even while game seat r
 test('replacement device UID cancels old native channel instead of renewing its old access',async()=>{
  let replaced=false;const f=fixture({request:a=>a==='status'&&replaced?{...f.status(),participants:people.map(p=>p.playerId==='p-A'?{...p,uid:99}:p)}:undefined}),joined=await f.joined();replaced=true;await f.c.refresh();assert.equal(f.c.snapshot().phase,'idle');assert.equal(f.log.findLast(x=>x[0]==='cancel')[1].sessionId,joined.sessionId);assert.equal(f.requests.some(r=>r.action==='renew'),false);
 });
-test('real game entry/leave and native isolation hooks exist on both engines',()=>{
- const base=path.resolve(__dirname,'../www'),game=fs.readFileSync(path.join(base,'game-core.js'),'utf8'),sakka=fs.readFileSync(path.join(base,'ui-baloot.js'),'utf8'),voice=fs.readFileSync(path.join(base,'ui-friendly-voice.js'),'utf8');
- assert.match(game,/MajabeedFriendlyVoice\?\.syncMajabeed\(ONL\)/);assert.match(game,/MajabeedFriendlyVoice\?\.disconnect\('majabeed'\)/);assert.match(sakka,/MajabeedFriendlyVoice\?\.syncSakka\(m,/);assert.match(sakka,/MajabeedFriendlyVoice\?\.disconnect\('sakka'\)/);assert.match(voice,/MJ_FRIENDLY_VOICE_CONFIG/);assert.doesNotMatch(voice,/MJ_FRIENDLY_VOICE_TEST|MJ_FRIENDLY_VOICE_ENDPOINT|waggif-baloot\./);
+test('real game entry/leave and native isolation hooks exist on Majabeed',()=>{
+ const base=path.resolve(__dirname,'../www'),game=fs.readFileSync(path.join(base,'game-core.js'),'utf8'),voice=fs.readFileSync(path.join(base,'ui-friendly-voice.js'),'utf8');
+ assert.match(game,/MajabeedFriendlyVoice\?\.syncMajabeed\(ONL\)/);assert.match(game,/MajabeedFriendlyVoice\?\.disconnect\('majabeed'\)/);assert.match(voice,/MJ_FRIENDLY_VOICE_CONFIG/);assert.doesNotMatch(voice,/MJ_FRIENDLY_VOICE_TEST|MJ_FRIENDLY_VOICE_ENDPOINT|waggif-baloot\./);
 });
 test('release runtime is off unless an explicit enabled configuration supplies a valid origin',()=>{
  for(const config of [undefined,null,{},false,{enabled:false,endpoint:'https://voice.example.test'},{enabled:true},{enabled:true,endpoint:''}])assert.equal(readRuntimeConfig(config),null);

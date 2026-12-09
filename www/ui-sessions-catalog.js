@@ -25,7 +25,7 @@
  const layout={fixed:'رص معتمد',custom:'رص مخصص',random:'خلط عشوائي'};
  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
  function model(row,game,uid){
-  const sakka=game==='baloot',six=!sakka&&row.tableFormat==='3v3',count=six?6:4;
+  const sakka=game==='baloot',count=4;
   const input=sakka?row.players:row.seats,seats=Array.from({length:count},(_,i)=>input?.[i]||null);
   const humans=seats.filter(p=>p&&!p.bot&&!p.isBot).length,playing=row.status==='playing';
   const joinable=sakka?Array.isArray(row.openSeats)?row.openSeats.length>0:!playing&&humans<count:humans<count;
@@ -74,7 +74,7 @@
   const badge=t?'<span class="scThemeSeal"><img src="'+t.image+'" alt=""><span>'+t.name+'</span></span>':'<span class="scThemeSeal scThemeFallback">'+icon('cards')+'<span>مجلس الربع</span></span>';
   const score=m.hidden?'<span class="scScoreHidden" aria-label="النتيجة مخفية">'+icon('hidden')+'</span>':m.scores?split.map(i=>'<bdi>'+ (m.scores[i]===null?'—':N(m.scores[i]))+'</bdi>').join('<span>:</span>'):'<span class="scScoreWaiting">'+(m.playing?'—':'لم تبدأ')+'</span>';
   const teams=m.team?split.map((side,index)=>'<section class="scTeam"><b class="scTeamName">'+(index===0?'لنا':'لهم')+'</b><div class="scSeats">'+m.seats.map((p,i)=>i%2===side?seatHTML(p,i,m):'').join('')+'</div></section>').join(''):'<div class="scSoloSeats">'+m.seats.map((p,i)=>seatHTML(p,i,m)).join('')+'</div>';
-  let fee='';if(m.economy&&Number.isFinite(m.economy.entryFee)&&m.economy.entryFee>=0)fee='<small class="scFee">'+(m.economy.entryFee===0||root.VipClient?.active?.()===true?'الانضمام مجاني':'المشاركة '+N(m.economy.entryFee)+' ذهب مرة للجلسة')+'</small>';
+  let fee='';if(m.economy&&Number.isFinite(m.economy.entryFee)&&m.economy.entryFee>=0)fee='<small class="scFee">'+(m.economy.supportsFreeParticipation===true?'المشاركة الجديدة مجانية · بدون جائزة ذهب':m.economy.entryFee===0||root.VipClient?.active?.()===true?'الانضمام مجاني':'المشاركة '+N(m.economy.entryFee)+' ذهب مرة للجلسة')+'</small>';
   return '<article class="scCard" data-tone="'+(t?.tone||'classic')+'" data-session-id="'+E(m.id)+'"><header class="scCardHead"><div class="scRoomIdentity"><h3>'+E(m.name)+'</h3><span>'+icon(m.private?'lock':'open')+(m.private?'خاصة':'عامة')+' · '+N(m.count)+' لاعبين</span></div>'+badge+'</header><div class="scCardBody"><div class="scMatch">'+teams+(m.team?'<div class="scScore" aria-label="'+(m.hidden?'النتيجة مخفية':'النتيجة الحالية')+'">'+score+'</div>':'')+'</div><div class="scChips">'+chips(m)+'</div><div class="scRoomMeta"><span class="scStatus '+(m.playing?'isPlaying':'')+'"><i></i>'+(m.playing?'يلعبون الآن':'بانتظار الربع')+'</span>'+(!m.sakka?'<span>'+icon('order')+E(m.order)+'</span>':'<span>صكة · ودية</span>')+'<span class="scChatStatus">'+icon('chat')+(m.chatEnabled?'الشات مفتوح':'الشات مغلق')+'</span>'+voiceStatus(m)+'</div><footer>'+fee+'<div class="scActions">'+(m.joinable?'<button type="button" class="scJoin" data-sc-action="join" data-room="'+E(m.id)+'">انضم للجلسة <span>←</span></button>':'')+'<button type="button" class="scWatch" data-sc-action="watch" data-room="'+E(m.id)+'" '+(!m.playing?'disabled':'')+'>'+icon('eye')+'<span>شاهد</span></button><button type="button" class="scDetails" data-sc-action="details" data-room="'+E(m.id)+'" aria-label="تفاصيل '+E(m.name)+'">ⓘ</button></div></footer></div></article>';
  }
  const filters={majabeed:{status:'all'},baloot:{status:'all'}};

@@ -65,3 +65,17 @@
   .uiEatLayer .uiEatCaption{animation:none!important;opacity:1;transform:translateX(-50%)}
   #game .uiTableSpeech,#onl .uiTableSpeech,#onl #oChatBubble.uiTableSpeech:not(.hidden){animation:none!important}
 }
+
+/* Owner draw only: back at the stock, front revealed near the hand, around the bottom edge. */
+.uiCardFlightLayer .uiCardFlight.uiDrawCardFlight{background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;perspective:600px;-webkit-perspective:600px}
+.uiDrawCardRotor{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 100%;transform:translateY(-100%) rotateX(180deg);transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}
+.uiDrawCardRotor>.card.uiDrawCardFront,.uiDrawCardRotor>.card.uiDrawCardBack{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;pointer-events:none!important;transform-origin:50% 50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:none!important;animation:none!important}
+.uiDrawCardFront{transform:rotateX(0deg)}
+.uiDrawCardBack{transform:rotateX(180deg)}
+
+/* The existing interactive cards hold their old poses, then make room once for the arriving batch. */
+#hand>.card.uiHandDrawStable,#oHand>.card.uiHandDrawStable,#hand>.card.uiHandDrawGesture,#oHand>.card.uiHandDrawGesture{transition:none!important;will-change:transform}
+
+/* Wait for the selected face bitmap, keeping an opaque paper back instead of a blank face. */
+.uiDrawCardFlight.uiDrawFacePending>.uiDrawCardRotor{transform:translateY(-100%) rotateX(180deg)!important}
+.card>.uiHandFaceCover{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;transform:none!important;pointer-events:none!important;z-index:9999!important}

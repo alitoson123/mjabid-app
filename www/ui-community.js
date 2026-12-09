@@ -11,14 +11,11 @@ function uiProfileSelect(key,focus=false){
 }
 function uiProfileOpen(){
  const other=!!viewedProfile;
- const membership=document.getElementById('vipProfile');if(membership){if(other)document.getElementById('pfPanelOverview').append(membership);else document.querySelector('#pfPanelAccount .pfPageTitle').after(membership);}
- document.getElementById('pfTabHistory').hidden=other;
  document.getElementById('pfTabAccount').hidden=other;
  const cup=document.getElementById('mcProfileTitles');
  if(cup){if(window.MajabeedTrophies)cup.remove();else document.getElementById('pfPanelAchievements').prepend(cup);}
  const actions=document.getElementById('pfProfileActions');actions.hidden=!other;
  for(const id of ['pfAddFriend','pfReport']){const button=document.getElementById(id);if(button)actions.appendChild(button);}
- document.getElementById('pfHistoryEmpty').hidden=document.getElementById('pfHistory').style.display!=='none';
  uiProfileSelect('overview');
 }
 document.querySelectorAll('#pfTabs [data-pf-tab]').forEach(tab=>{

@@ -17,8 +17,8 @@
   stopSound();const generation=audioGeneration;
   if(typeof uiAudioBlocked==='function'&&uiAudioBlocked())return;
   const id=m.watching?'match_end':m.draw?'draw':m.won?'win':'lose';
-  const paths=['sfx/baloot/status/'+id+'.wav'];
-  if(!m.watching&&!m.draw)paths.push('sfx/baloot/sfx/round_'+(m.won?'win':'lose')+'.mp3');
+  const paths=['sfx/results/'+id+'.wav'];
+  if(!m.watching&&!m.draw&&!(m.friendlyDuel&&m.won))paths.push('sfx/results/round_'+(m.won?'win':'lose')+'.mp3');
   try{
    const ctx=ac();if(!ctx)return;
    for(const path of paths){
@@ -51,17 +51,23 @@
   const players=initialPlayers?initialPlayers.map(p=>({...p,mine:p.uid===user()?.uid,bot:false,original:true})):online?Object.entries(r.scores||{}).map(([pid,p])=>({pid,uid:ONL.view?.uids?.[pid],name:p.name||'لاعب',avatar:pid===ONL.you?myAvatar():ONL.view?.avatars?.[pid],points:p.points,cards:p.cards,mine:pid===ONL.you,bot:pid.startsWith('bot-')})):
    G.players.map(p=>({pid:String(p.i),name:p.name,avatar:p.ava,points:pilePts(p),cards:p.pile.length,mine:p.i===0,bot:p.i!==0}));
   const m={scope,key,host,card,uid:user()?.uid||null,room:online?ONL.room:null,matchKey:online?ONL.reward?.key:null,players,seated,watching:!seated,draw,won,tab:'result',page:0,groups:[],votes:{},eligible:[],feedback:'loading',busy:null,controller:new AbortController(),counted:null,rankValue:null};
+  m.friendlyDuel=online&&r?.duel===true&&!ONL.cup&&r.noRewards!==false;
   m.protocol=online?protocols.get((m.uid||'')+'|'+ONL.cup?.match):null;
   m.mode=online?(m.protocol?.mode||((ONL.cup||ONL.tournament)?'cup':UI_RESULT.online?.competitive?'ranked':'friendly')):'practice';
   m.title=m.watching?'انتهت المباراة':draw?'تعادل مستحق':won?'مبروك الفوز!':'هاردلك';
   m.subtitle=m.watching?'النتيجة النهائية للمشاركين':draw?'مواجهة متكافئة حتى النهاية':won?'لعبتوا صح… والفوز لكم':'الجولة القادمة فرصة جديدة';
+  if(r?.duel){
+   m.subtitle=r.draw?'تعادل اللاعبان':'فاز '+(r.scores[r.winner]?.name||'الخصم')+(r.forfeit?' بالانسحاب':'');
+   if(ONL.cup?.face)m.mode=ONL.cup.face.mode;
+  }
   slots[scope]=m;
   const panel=document.createElement('section');panel.className='mtTicket mtEnter';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','نتيجة المباراة');
-  panel.innerHTML='<header class="mtHeader"><div class="mtBrand"><b>مجابيد</b><span data-mode></span><button class="mtClose" data-close aria-label="إغلاق النتيجة">×</button></div><h2>'+m.title+'</h2><p>'+m.subtitle+'</p></header><div class="mtTabs" role="tablist" aria-label="تفاصيل المباراة"><button role="tab" data-tab="result">النتيجة</button><button role="tab" data-tab="players">اللاعبون والتقييم</button></div><div class="mtViewport"><div class="mtPages" role="tabpanel"></div></div><nav class="mtPaging" aria-label="صفحات النتيجة"><button data-prev>السابق</button><span data-page aria-live="polite"></span><button data-next>التالي</button></nav><footer class="mtFooter"><button class="mtMain" data-close data-footer></button></footer>';
+  panel.innerHTML='<header class="mtHeader"><div class="mtBrand"><b>مجابيد</b><span data-mode></span><button class="mtClose" data-close aria-label="إغلاق النتيجة">×</button></div><h2>'+m.title+'</h2><p>'+escape(m.subtitle)+'</p></header><div class="mtTabs" role="tablist" aria-label="تفاصيل المباراة"><button role="tab" data-tab="result">النتيجة</button><button role="tab" data-tab="players">اللاعبون والتقييم</button></div><div class="mtViewport"><div class="mtPages" role="tabpanel"></div></div><nav class="mtPaging" aria-label="صفحات النتيجة"><button data-prev>السابق</button><span data-page aria-live="polite"></span><button data-next>التالي</button></nav><footer class="mtFooter"><button class="mtMain" data-close data-footer></button></footer>';
+  if(m.friendlyDuel)panel.querySelector('.mtTabs').remove();
   card.appendChild(panel);host.classList.add('mtActive');m.el=panel;
   panel.addEventListener('click',e=>click(m,e));
   render(m);requestAnimationFrame(()=>{if(current(m)){paginate(m);animate(m);sound(m);}});
-  if(online&&seated&&m.matchKey&&m.uid)loadFeedback(m);else m.feedback='unavailable';
+  if(online&&!m.friendlyDuel&&seated&&m.matchKey&&m.uid)loadFeedback(m);else m.feedback='unavailable';
   return m;
  }
  function reward(m){
@@ -73,6 +79,11 @@
  }
  function score(m){
   const r=m.scope==='online'?ONL.result:null;
+  if(r?.duel){
+   const ids=Object.keys(r.scores),own=ids.includes(ONL.you)?ONL.you:ids[0],other=ids.find(p=>p!==own);
+   const side=pid=>'<div><small>'+escape(r.scores[pid].name)+'</small><strong>'+n(r.scores[pid].points)+'</strong></div>';
+   return '<div class="mtScore">'+side(own)+'<span>النتيجة النهائية</span>'+side(other)+'</div>';
+  }
   if(r?.mode==='team'){const my=r.teams.findIndex(t=>t.includes(ONL.you)),a=my<0?0:my,b=1-a;return '<div class="mtScore"><div><small>'+(m.watching?'الفريق الأول':'فريقك')+'</small><strong>'+n(r.teamPoints[a])+'</strong></div><span>النتيجة النهائية</span><div><small>'+(m.watching?'الفريق الثاني':'المنافس')+'</small><strong>'+n(r.teamPoints[b])+'</strong></div></div>';}
   if(m.scope==='local'&&G.opts.mode==='team'){const sum=t=>G.players.filter(p=>p.team===t).reduce((s,p)=>s+pilePts(p),0);return '<div class="mtScore"><div><small>فريقك</small><strong>'+n(sum(G.players[0].team))+'</strong></div><span>النتيجة النهائية</span><div><small>المنافس</small><strong>'+n(sum(1-G.players[0].team))+'</strong></div></div>';}
   const order=[...m.players].sort((a,b)=>b.points-a.points||b.cards-a.cards);return '<p class="mtNote">'+(m.draw?'تعادل في النتيجة':'الفائز: '+escape(order[0]?.name))+' · '+n(order[0]?.points)+' نقطة</p>';
@@ -95,7 +106,10 @@
   const rw=reward(m),r=m.protocol;
   if(m.mode==='friendly')result.push('<p class="mtNote">جلسة ودية · لا تغيّر الرتبة أو سجل الفوز والخسارة.</p>');
   if(m.mode==='cup')result.push('<p class="mtNote">'+(r?(r.champion?'بطل كأس مجابيد':r.status==='lost'?'انتهت المحاولة':'الفرص المتبقية: '+n(Math.max(0,3-(r.losses||0)))+' / 3'):'بانتظار تأكيد نتيجة الكأس')+'<br>نقاط عند اجتياز المراحل · الفرص لا تتجدد بين المراحل</p>');
-  if(rw&&(m.mode!=='cup'||r))result.push('<div class="mtMetrics">'+signedBlock('صافي الذهب',rw.gold,'gold')+(rw.showRank?signedBlock('نقاط الرتبة',rw.rankDelta,'rank'):'<div class="mtMetric"><small>نوع المباراة</small><strong style="font:700 14px var(--fb)">'+(m.mode==='friendly'?'ودية':m.mode==='cup'?'كأس مجابيد':'تدريب')+'</strong></div>')+'</div>');
+  if(m.scope==='online'&&ONL.cup?.face){
+   result.push(MajabeedFace.prize(r));return result;
+  }
+  if(rw&&!(m.scope==='online'&&ONL.result?.noRewards)&&(m.mode!=='cup'||r))result.push('<div class="mtMetrics">'+signedBlock('صافي الذهب',rw.gold,'gold')+(rw.showRank?signedBlock('نقاط الرتبة',rw.rankDelta,'rank'):'<div class="mtMetric"><small>نوع المباراة</small><strong style="font:700 14px var(--fb)">'+(m.mode==='friendly'?'ودية':m.mode==='cup'?'كأس مجابيد':ONL.cup?.face?'وجه لوجه':'تدريب')+'</strong></div>')+'</div>');
   if(rw?.showRank)result.push('<div class="mtRank" data-rank>'+rankMarkup(m.rankValue??rw.rank,rw.before)+'</div>');
   if(m.scope==='online'&&!r&&!rw?.confirmed&&UI_RESULT.online?.financial)result.push('<p class="mtStatus">المكافأة بانتظار التأكيد من السيرفر</p><button class="mtRetry" data-wallet>تحديث الرصيد</button>');
   if(r?.forfeited)result.push('<p class="mtNote">احتُسبت المباراة انسحابًا على حسابك.</p>');
@@ -103,7 +117,7 @@
  }
  function render(m){
   if(!current(m)||!m.el)return;
-  m.el.querySelector('[data-mode]').textContent=({ranked:'لعب تصنيف',cup:'كأس مجابيد',friendly:'جلسة ودية',practice:'تدريب'})[m.mode];
+  m.el.querySelector('[data-mode]').textContent=({ranked:'لعب تصنيف',cup:'كأس مجابيد',friendly:'جلسة ودية',practice:'تدريب'})[m.mode]||(ONL.cup?.face?'وجه لوجه':'مجابيد');
   m.el.querySelector('[data-footer]').textContent=m.mode==='ranked'?'العودة للرئيسية':$(m.scope==='online'?'oMenu':'menuBtn')?.textContent||'الرئيسية';
   for(const b of m.el.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',String(b.dataset.tab===m.tab));
   const pages=m.el.querySelector('.mtPages');pages.innerHTML=blocks(m).map(html=>'<div class="mtBlock">'+html+'</div>').join('');paginate(m);
@@ -156,7 +170,7 @@
  function click(m,e){const b=e.target.closest('button');if(!b||!current(m))return;
   if(b.hasAttribute('data-close')){stopSound();if(m.scope==='online'&&m.mode==='ranked'){leaveOnline();return;}$(m.scope==='online'?'oMenu':'menuBtn')?.click();return;}
   if(b.dataset.tab){m.tab=b.dataset.tab;m.page=0;render(m);return;}
-  if(b.hasAttribute('data-prev')||b.hasAttribute('data-next')){m.page+=b.hasAttribute('data-next')?1:-1;pageView(m);return;}
+  if(b.hasAttribute('data-prev')||b.hasAttribute('data-next')){if(b.disabled)return;if(m.scope==='online'&&ONL.cup?.face)SFX.tick();m.page+=b.hasAttribute('data-next')?1:-1;pageView(m);return;}
   if(b.dataset.profile){openPlayer(m,b.dataset.profile);return;}
   if(b.hasAttribute('data-retry')){loadFeedback(m);return;}
   if(b.hasAttribute('data-wallet')){$('oRewardRefresh')?.click();return;}
@@ -166,7 +180,7 @@
  }
  async function profile(uid){
   const serial=++profileSerial,owner=user()?.uid;let box=$('mtProfileFeedback');
-  if(!box){const anchor=$('pfAchievementsList')?.parentElement||$('pfHistory');if(!anchor)return;box=document.createElement('section');box.id='mtProfileFeedback';box.className='mtProfileFeedback';anchor.insertAdjacentElement('beforebegin',box);}
+  if(!box){const anchor=$('pfAchievementsList')?.parentElement;if(!anchor)return;box=document.createElement('section');box.id='mtProfileFeedback';box.className='mtProfileFeedback';anchor.insertAdjacentElement('beforebegin',box);}
   box.innerHTML='<h3>تقييم اللاعبين</h3><p role="status">جارٍ التحميل…</p>';
   if(!uid||!owner){box.innerHTML='<h3>تقييم اللاعبين</h3><p>التقييم متاح للحسابات المسجّلة.</p>';return;}
   try{const d=await api('/profile/feedback?uid='+encodeURIComponent(uid));if(serial!==profileSerial||owner!==user()?.uid)return;

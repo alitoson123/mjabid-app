@@ -83,7 +83,7 @@ function uiBeginOnlineResult(r,seated,key){
   const base=uiRewardSnapshot();
   const draw=!!r.draw||r.winnerTeam==='draw',won=r.mode==='team'?r.teams?.[r.winnerTeam]?.includes(ONL.you):r.winner===ONL.you;
   const competitive=!ONL.cup&&!ONL.league&&!ONL.tournament&&!!r.tier?.fee;
-  const friendlyPaid=!ONL.cup&&!ONL.league&&!ONL.tournament&&!competitive&&!!uiFriendlyEconomy(ONL.friendlyEconomy);
+  const friendlyPaid=!ONL.cup&&!ONL.league&&!ONL.tournament&&!competitive&&!!uiFriendlyEconomy(ONL.friendlyEconomy)&&ONL.friendlyEconomy.freeParticipation!==true;
   UI_RESULT.online={key,seated,uid:FB.user?.uid,rewardKey:ONL.reward?.key||null,base,current:{...base},synced:false,competitive,friendlyPaid,financial:competitive||friendlyPaid,won:!!won&&!draw,
     receiptStatus:ONL.reward?.status||null,received:{entry:null,gold:!friendlyPaid&&(draw||!won||r.tier?.win===0)?0:null,rank:!friendlyPaid&&draw?0:null},entry:null,payout:null,delta:{gold:null,rank:null},applied:{},revision:0,lastReadRevision:-1,fetching:false,exhausted:false};
   for(const label of ['Gold','Xp','Rank'])for(const suffix of ['Num','Delta']){const el=document.getElementById('oMy'+label+suffix);if(el){if(el._uiFrame)cancelAnimationFrame(el._uiFrame);el._uiFrame=0;el._uiValue=suffix==='Num'?base[label.toLowerCase()]:0;}}

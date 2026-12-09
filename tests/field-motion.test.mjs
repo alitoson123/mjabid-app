@@ -29,7 +29,7 @@ function fixture(){
   impactVector:(from,to)=>({x:to.x-from.x,y:to.y-from.y,angle:0})});
  vm.runInContext("const key=c=>String(c.id);\n"+cut(motion,'  const claims=w=>','  const visible=')+
   cut(motion,'  function origin(','  // The bidder')+cut(motion,'  function bidOrigin(','  function bidLanding(')+
-  cut(motion,'  function present(','  function around('),c);
+  cut(motion,'  function initialDealView(','  function around('),c);
  return {calls,arrivals:()=>arrivals,run:(before,geo,current,now)=>c.present({capture:null,paint:0,flights:new Map()},before,geo,current,now)};
 }
 function auction(cards,holder='p0'){return {cards,holder,from:[],grabs:Math.max(0,cards.length-2),capturePiles:[]};}

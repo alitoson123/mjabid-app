@@ -1,107 +1,205 @@
-/* Majabeed home identity. */
-#home:not(.blHome) .hHead{gap:10px;align-items:center}
-#home:not(.blHome) .hLogo{padding-top:10px;height:auto;min-height:0}
-#home:not(.blHome) .hSide{top:calc(100px + var(--ui-safe-top))}
-#home:not(.blHome) #hProfBtn{position:relative;min-height:64px;max-width:none;padding:7px 9px 7px 24px;gap:10px;border:1px solid #b7ccbd30;border-radius:20px;background:linear-gradient(110deg,var(--home-rank-wash,#ffffff08),transparent 75%),#102c23;box-shadow:inset 0 1px #ffffff08,0 5px 16px #061c1830;overflow:visible}
-#home:not(.blHome) #hProfBtn:after{content:'';position:absolute;left:12px;top:calc(50% - 3px);width:6px;height:6px;border-left:1.5px solid #aac1b1;border-bottom:1.5px solid #aac1b1;transform:rotate(45deg)}
-#home:not(.blHome) #hAvaWrap{width:46px;height:46px;min-width:46px;border-radius:50%;border:2px solid #102c23;box-shadow:0 0 0 1.5px var(--home-rank-light,#c4cec6);background:#e6d3aa;overflow:hidden}
-#home:not(.blHome) #hAvaContent{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;overflow:hidden}
-#home:not(.blHome) #hAvaContent img{width:100%!important;height:100%!important;object-fit:cover;border-radius:50%}
-#home:not(.blHome) .hIdentity{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
-#home:not(.blHome) #hName{max-width:100%;font-size:17px;line-height:1.35;font-weight:800;color:#fff5e0;text-align:start}
-#home:not(.blHome) #hRankBadge{display:block;max-width:100%;line-height:1}
-#home:not(.blHome) #hRankBadge .uiRankBadge{display:inline-flex;gap:4px;max-width:100%;padding:2px 7px 2px 5px;border:1px solid #ffffff12;border-radius:7px;background:var(--home-rank-wash,#ffffff08);color:var(--home-rank-light,#c4cec6)!important;font-size:11px!important;line-height:1.4;box-shadow:none}
-#home:not(.blHome) #hRankBadge .uiRankBadge img{width:17px;height:19px}
-#home:not(.blHome) #hGoldBtn{flex:none;min-width:83px;min-height:43px;justify-content:center;border-radius:15px;font-size:16px;padding:7px 9px;border-color:#dbbf7a30}
-#home:not(.blHome) .hMenu .row2{gap:10px}
-#home:not(.blHome) .hMenu .row2 .hBig{align-items:stretch;justify-content:center;text-align:right;padding:11px 12px!important;gap:5px!important;border-radius:20px;box-shadow:inset 0 1px #ffffff09,0 4px 14px #071e1830;overflow:hidden}
-#home:not(.blHome) #rankCard{background:radial-gradient(ellipse at 100% 0,var(--home-rank-wash,#ffffff0a),transparent 85%),#112e25!important;border:1px solid #b7ccbd30}
-#home:not(.blHome) #hGroup{background:linear-gradient(135deg,#2c5140,#17392d);border:1px solid #d5bb7e59}
-#home:not(.blHome) .hMenu .row2 .hTileHead{display:flex!important;align-items:center;gap:9px;opacity:1;min-width:0;text-shadow:none}
-#home:not(.blHome) .hTileIcon{display:flex;align-items:center;justify-content:center;flex:0 0 39px;width:39px;height:40px;background:#ffffff06;border:1px solid #ffffff0b;border-radius:12px}
-#home:not(.blHome) .hTileIcon img{width:39px;height:40px;object-fit:contain}
-#home:not(.blHome) .hTileIcon svg{width:37px;height:37px;overflow:visible}
-#home:not(.blHome) .hCreateEmblem{background:#e8d19c0c;border-color:#f0d6a119}
-#home:not(.blHome) .hTileCopy{min-width:0;display:flex;flex-direction:column;gap:2px}
-#home:not(.blHome) .hTileCopy small{font:500 10px/1.4 var(--fb);color:#c3d2c7;white-space:nowrap}
-#home:not(.blHome) .hTileCopy b{font:800 16px/1.5 var(--fb);color:#fff0cc;white-space:nowrap}
-#home:not(.blHome) #rcBadge{display:block;line-height:1.4}
-#home:not(.blHome) #rcBadge .uiRankBadge{display:inline;color:var(--home-rank-light,#c4cec6)!important;background:none!important;border:0;box-shadow:none;padding:0!important;font:800 16px/1.5 var(--fb)!important;white-space:nowrap}
-#home:not(.blHome) #rcBadge .uiRankBadge img{display:none}
-#home:not(.blHome) #rankCard .rcRemain{font-size:11px!important;font-weight:600;color:#e2e9df;text-shadow:none;line-height:1.5;margin-top:2px}
-#home:not(.blHome) #rankCard .rcNext{font-size:10px!important;line-height:1.4;color:#b9cbbf;gap:4px;text-shadow:none}
-#home:not(.blHome) #rankCard .rcNextLabel{color:#a7beae;font-weight:500}
-#home:not(.blHome) #rankCard .rcNext[hidden]{display:none!important}
-#home:not(.blHome) #rankCard .rcBar{height:4px;margin-top:3px;background:#061e17;box-shadow:none;border:0}
-#home:not(.blHome) #rcFill{background:var(--home-rank-light,#c4cec6)!important;box-shadow:none}
-#home:not(.blHome) #hGroup .hCreateCaption{font-size:10px!important;line-height:1.5;color:#c4d5c7;opacity:1;white-space:nowrap;margin-top:3px}
-#home:not(.blHome) #hGroup .hSessionCost{display:flex!important;align-items:center;gap:5px;font-size:11px!important;line-height:1.6;color:#f2d89c;opacity:1;margin-top:2px}
-#home:not(.blHome) .hSessionCost>span{font-size:10px;color:#c2d2c4}
-#home:not(.blHome) .hSessionCost bdi{font-weight:800}
-#home:not(.blHome) .hSessionCost .uiGoldCoin{width:17px!important;height:17px!important}
-#home:not(.blHome) #hProfBtn:focus-visible,#home:not(.blHome) #rankCard:focus-visible,#home:not(.blHome) #hGroup:focus-visible{outline:2px solid #ffe1a1;outline-offset:3px}
-/* Reserve space for all home actions. The paired tiles set their own row height. */
-#home:not(.blHome) .hMenu{
- --home-action-rows:minmax(84px,1.2fr) minmax(52px,.72fr) max-content minmax(auto,.8fr) max-content;
- grid-template-rows:var(--home-action-rows);
- align-content:start;
+/* Majabeed home lobby. The existing navigation is mounted beside this surface. */
+#home .homeWrap.mjPlayerLobby {
+  --lobby-nav: calc(78px + var(--ui-safe-bottom));
+  position:absolute; inset:0 0 var(--lobby-nav); display:grid;
+  padding:var(--ui-safe-top) 0 0; min-height:0;
+  grid-template-rows:auto minmax(0,1.18fr) minmax(0,1fr);
+  background:#152f28; color:#fff2d3; font-family:var(--fb);
+  overflow:hidden; overscroll-behavior:none; touch-action:manipulation;
 }
-#home:not(.blHome) .hMenu.uiHasNotice{grid-template-rows:auto var(--home-action-rows)}
-#home:not(.blHome) #hTournament,#home:not(.blHome) .hMenu>.row2,#home:not(.blHome) .hMenu>.row2>.hBig{height:auto}
-#home:not(.blHome) #rankCard>*{flex-shrink:0}
-#home:not(.blHome) #rankCard .hTileCopy{flex:1}
-#home:not(.blHome) #rankCard #rcBadge .uiRankBadge{white-space:normal}
-#home:not(.blHome) #rankCard .rcRemain{white-space:normal;overflow:visible}
-@media(max-width:350px){
- #home:not(.blHome) .hHead{gap:8px;padding-inline:14px}
- #home:not(.blHome) #hProfBtn{padding-inline-end:20px;gap:8px}
- #home:not(.blHome) #hGoldBtn{min-width:75px;font-size:14px;gap:5px}
- #home:not(.blHome) #hAvaWrap{width:40px;height:40px;min-width:40px}
- #home:not(.blHome) #hName{font-size:15px}
- #home:not(.blHome) .hMenu .row2 .hBig{padding:9px!important;gap:4px!important}
- #home:not(.blHome) .hMenu .row2 .hTileHead{gap:6px}
- #home:not(.blHome) .hTileIcon{width:32px;height:35px;flex-basis:32px;border-radius:10px}
- #home:not(.blHome) .hTileIcon img,#home:not(.blHome) .hTileIcon svg{width:32px;height:35px}
- #home:not(.blHome) .hTileCopy b,#home:not(.blHome) #rcBadge .uiRankBadge{font-size:14px!important}
- #home:not(.blHome) .hTileCopy small{font-size:9px}
- #home:not(.blHome) #hGroup .hCreateCaption{font-size:9px!important;white-space:normal}
+#home .mjPlayerLobby button {appearance:none; position:relative; margin:0; border:0; padding:0; background:none; color:inherit; font:inherit; text-align:center; border-radius:0; box-shadow:none; cursor:pointer}
+#home .mjPlayerLobby button:focus-visible{outline:2px solid #f9ce81;outline-offset:-3px}
+#home .mjPlayerLobby .srLobby,#home .mjPlayerLobby .mcHomeMeta{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+#home .mjPlayerLobby [hidden] {display:none!important}
+#home .mjPlayerLobby .lobby-head{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:5px 14px;height:76px;background:linear-gradient(180deg,#122d27,#19372e);border-bottom:1px solid #f2d39d34}
+#home .mjPlayerLobby .logotype{width:98px;height:67px;filter:drop-shadow(0 2px 2px #08171080)}
+#home .mjPlayerLobby .lobby-tools{display:flex;gap:3px}
+#home .mjPlayerLobby .lobby-tools button{display:grid;place-items:center;align-content:center;gap:4px;font-size:11px;color:#ebdabe;min-width:43px;min-height:47px}
+#home .mjPlayerLobby .lobby-tools i{color:#e3ca95;width:20px;height:20px}
+#home .mjPlayerLobby .member-stage{position:relative;isolation:isolate;text-align:center;padding:10px 14px 14px;color:#fff1d3;background:radial-gradient(ellipse at 50% 34%,#3c5948 0%,#244437 46%,#16382e 80%);overflow:hidden}
+#home .mjPlayerLobby .member-tapestry{position:absolute;z-index:-1;inset:0;opacity:.12;background:repeating-linear-gradient(130deg,#e5d7b41a 0 1px,transparent 1px 5px);pointer-events:none}
+#home .mjPlayerLobby .member-tapestry:before,#home .mjPlayerLobby .member-tapestry:after{content:"";position:absolute;width:58%;height:60%;top:38%;border-top:3px double #d7bf88;border-radius:50%;transform:rotate(-23deg);left:-14%}
+#home .mjPlayerLobby .member-tapestry:after{right:-14%;left:auto;transform:rotate(23deg)}
+#home .mjPlayerLobby .member-top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+#home .mjPlayerLobby .member-top button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;position:relative;isolation:isolate;padding:0 10px}
+#home .mjPlayerLobby .member-top button:before{content:"";position:absolute;z-index:-1;inset:7px 0;border-radius:18px;background:#102c2482;border:1px solid #d6ca964a}
+#home .mjPlayerLobby .membership-stamp{color:#decba5;font-size:12px}
+#home .mjPlayerLobby .membership-stamp>span{font-size:19px}
+#home .mjPlayerLobby .membership-stamp[data-subscribed=true]{color:#ffe3a0}
+#home .mjPlayerLobby .membership-stamp[data-subscribed=true]:before{background:#5c4926;border-color:#ceaa60}
+#home .mjPlayerLobby .vault{color:#fff1ce;direction:ltr;font-weight:700}
+#home .mjPlayerLobby .vault i{width:19px;height:19px}
+#home .mjPlayerLobby .vault span{color:#dbc191}
+#home .mjPlayerLobby .player-presentation{display:grid;grid-template-columns:minmax(0,1fr) minmax(108px,1.22fr) minmax(0,1fr);align-items:center;gap:6px;margin:1px 0 0}
+#home .mjPlayerLobby .player-stat{display:grid;place-items:center;gap:1px;position:relative}
+#home .mjPlayerLobby .player-stat .stat-emblem{font:25px/1.15 Georgia,serif;color:#efd59b;text-shadow:0 2px 1px #091a13}
+#home .mjPlayerLobby .player-stat.reactions .stat-emblem{color:#f8988c}
+#home .mjPlayerLobby .player-stat bdi{font:bold 23px/1.3 var(--fb);color:#fff1d5;font-variant-numeric:tabular-nums}
+#home .mjPlayerLobby .player-stat small{font-size:12px;color:#ddd9bd}
+#home .mjPlayerLobby .player-focus{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#home .mjPlayerLobby .portrait-medal{width:clamp(98px,30cqw,119px);aspect-ratio:1;position:relative;isolation:isolate;border-radius:50%;padding:5px;border:1px solid #fae2a6;background:conic-gradient(from -10deg,#e2bf7a,#8a6738,#f9dfa8,#856136,#e2bf7a);box-shadow:0 0 0 4px #264d3e,0 0 0 5px #bfab7266,0 9px 15px #061d1596}
+#home .mjPlayerLobby .portrait-medal img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
+#home .mjPlayerLobby .player-focus strong{font:25px/1.15 var(--fh);color:#ffefcf;margin-top:3px}
+#home .mjPlayerLobby .rank-pin{display:inline-flex;align-items:center;gap:5px;justify-content:center;min-height:40px;color:#e9dbbd;font-size:12px}
+#home .mjPlayerLobby .rank-pin i{width:23px;height:25px}
+#home .mjPlayerLobby .rank-pin b{color:#ffedc3;font-size:13px}
+#home .mjPlayerLobby .rank-pin span:last-child{margin-inline-start:3px;font-size:18px}
+#home .mjPlayerLobby .playground{position:relative;isolation:isolate;display:grid;gap:7px;padding:18px 14px 11px;background:linear-gradient(135deg,#eedfc0,#e0cda7 62%,#ead8b7);color:#463823;border-block:2px solid #a98b60}
+#home .mjPlayerLobby .playground:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(8deg,transparent 0 5px,#a28b6a0e 5px 6px)}
+#home .mjPlayerLobby .play-crown{position:absolute;top:-18px;left:15%;width:65px;height:32px;z-index:-1}
+#home .mjPlayerLobby .play-crown i{position:absolute;left:6px;top:0;width:26px;height:37px;border:1px solid #e2c797;border-radius:4px;background:url(ui-art/majlis-card-back-v460.webp) center/cover;transform:rotate(-25deg)}
+#home .mjPlayerLobby .play-crown i:nth-child(2){left:20px;top:-2px;transform:rotate(-6deg)}
+#home .mjPlayerLobby .play-crown i:last-child{left:35px;top:0;transform:rotate(18deg)}
+#home .mjPlayerLobby .play-majabeed{display:flex;align-items:center;justify-content:center;position:relative;gap:9px;width:100%;height:91px;border-radius:11px 33px 11px 33px;border:4px double #d7b77d;background:radial-gradient(ellipse at 64% -20%,#a75f52,transparent 73%),linear-gradient(172deg,#853f41,#63343d 83%);box-shadow:0 4px 0 #4b2930,0 7px 11px #72583855,inset 0 2px 0 #e3b58463;color:#fff2cd}
+#home .mjPlayerLobby .play-majabeed:active{translate:0 2px;box-shadow:0 2px 0 #4b2930}
+#home .mjPlayerLobby .play-words{display:grid;justify-items:center;gap:2px}
+#home .mjPlayerLobby .play-words strong{font:clamp(29px,9cqw,38px)/1.1 var(--fh);text-shadow:0 2px #492b28}
+#home .mjPlayerLobby .play-words small{font-size:12px;color:#f2dac1}
+#home .mjPlayerLobby .play-sign,#home .mjPlayerLobby .play-arrow{position:absolute;top:50%;transform:translateY(-50%);color:#f4d9a4}
+#home .mjPlayerLobby .play-sign{right:7%;display:grid;place-items:center;width:38px;height:38px;border:1px solid #e7c19289;border-radius:50%}
+#home .mjPlayerLobby .play-arrow{left:8%;font:29px/1 Georgia,serif}
+#home .mjPlayerLobby .social-keys,#home .mjPlayerLobby .event-plaque{display:flex;align-items:center;justify-content:space-around}
+#home .mjPlayerLobby .social-keys{padding:7px 0 2px}
+#home .mjPlayerLobby .social-keys button,#home .mjPlayerLobby .event-plaque button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;flex:1;font-weight:bold}
+#home .mjPlayerLobby .social-keys button+button{border-inline-start:1px solid #a3906b66}
+#home .mjPlayerLobby .social-keys i{width:25px;height:25px}
+#home .mjPlayerLobby .event-plaque{background:linear-gradient(125deg,#543b2d,#3b2c23);color:#f5e1bc;border-radius:18px 7px;border:1px solid #8f7250;box-shadow:inset 0 0 0 2px #cfaf7c1f}
+#home .mjPlayerLobby .diamond{width:6px;height:6px;transform:rotate(45deg);background:#c6a16c}
+#home .mjPlayerLobby .event-plaque button{font-size:14px;min-height:49px}
+/* Fit the approved design to the available area after the OS insets and dock. */
+#home .mjPlayerLobby .lobby-head {height:clamp(52px,9dvh,76px);z-index:2;position:relative}
+#home .mjPlayerLobby .logotype {margin:0;width:clamp(66px,23vw,98px);height:94%;line-height:0}
+#home .mjPlayerLobby .logotype img {display:block;width:100%;height:100%;object-fit:contain}
+#home .mjPlayerLobby .lobby-tools .mjTool {width:auto;height:auto;border-radius:8px;min-width:44px;min-height:44px;box-shadow:none}
+#home .mjPlayerLobby .mjTool>svg {width:20px;height:20px;color:#e3ca95}
+#home .mjPlayerLobby .mjTool .badge {position:absolute;top:0;right:0;left:auto;font-size:9px;min-width:12px;height:12px;line-height:12px;padding:0 2px}
+#home .mjPlayerLobby #hDaily:has(.uiHomeAdClock:not([hidden]))>span:last-child {visibility:hidden}
+#home .mjPlayerLobby #hDaily .uiHomeAdClock {top:auto;bottom:0;left:50%;padding:0 2px;gap:0;line-height:1.05;border:0;background:#19372e;box-shadow:none;font-size:10px;z-index:1}
+#home .mjPlayerLobby .member-stage {min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:space-evenly;gap:2px;padding-block:clamp(3px,1.7dvh,15px)}
+#home .mjPlayerLobby .membership-stamp {font-size:12px}
+#home .mjPlayerLobby #hWalletPending {position:absolute;top:90%;left:0;max-width:150px;font-size:10px;color:#f4dbab;line-height:1.2;z-index:1}
+#home .mjPlayerLobby .player-focus {min-width:0}
+#home .mjPlayerLobby .player-focus strong {display:block;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#home .mjPlayerLobby .portrait-medal {width:clamp(74px,14dvh,119px);display:grid;place-items:stretch;flex:none}
+#home .mjPlayerLobby #hAvaContent {border-radius:50%;width:100%;height:100%;min-width:0;min-height:0;display:grid;place-items:center;background:#244437;overflow:hidden;font-size:38px}
+#home .mjPlayerLobby #hAvaContent img,#home .mjPlayerLobby #hAvaContent svg {width:100%!important;height:100%!important;display:block;object-fit:cover;border-radius:50%;max-width:none}
+#home .mjPlayerLobby .rank-pin {align-self:center;min-height:36px}
+#home .mjPlayerLobby #rcEmblem {width:23px;height:25px;object-fit:contain}
+#home .mjPlayerLobby #rcBadge .uiRankBadge {background:none!important;color:#ffeabf!important;padding:0!important;border:0;box-shadow:none;white-space:nowrap}
+#home .mjPlayerLobby #rcBadge img {display:none}
+#home .mjPlayerLobby .playground {min-height:0;grid-template-rows:minmax(60px,1.5fr) minmax(44px,.85fr) minmax(44px,.85fr);align-content:stretch;padding:clamp(8px,2dvh,18px) 14px clamp(7px,1.4dvh,12px);gap:7px}
+#home .mjPlayerLobby .playground.uiHasNotice {grid-template-rows:auto minmax(56px,1.5fr) minmax(42px,.85fr) minmax(42px,.85fr)}
+#home .mjPlayerLobby #uiHomeNotice {margin:0;min-height:0;max-height:clamp(37px,6.6dvh,65px);padding:4px 8px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#home .mjPlayerLobby #uiHomeNotice small {display:none}
+#home .mjPlayerLobby #uiHomeNotice h3,#home .mjPlayerLobby #uiHomeNotice p {margin:0;font-size:12px;line-height:1.3}
+#home .mjPlayerLobby #hOnl {height:100%;min-height:0;margin:0;padding:0}
+#home .mjPlayerLobby .play-sign svg {width:23px;height:23px}
+#home .mjPlayerLobby #hOnl.mjHasEntryAd>.mjEntryAdBadge {right:4px;top:2px;color:#fff1d5;max-width:24%;font-size:8px}
+#home .mjPlayerLobby .social-keys {padding:0;min-height:0}
+#home .mjPlayerLobby .social-keys button {margin:0;padding:0;gap:5px;min-height:42px}
+#home .mjPlayerLobby .social-keys svg {width:25px;height:25px;flex:none}
+#home .mjPlayerLobby .mjSessionCount {display:inline-flex;align-items:center;justify-content:center;font-size:10px;min-width:16px;border-radius:20px;background:#62472c1b;color:#493822}
+#home .mjPlayerLobby .event-plaque {min-height:0;gap:4px;overflow:visible}
+#home .mjPlayerLobby .event-plaque #hFace,#home .mjPlayerLobby .event-plaque #hTournament {width:auto;flex:1 1 0;min-width:0;height:auto;min-height:42px;margin:0;padding:0 3px;gap:5px;border:0;background:transparent;box-shadow:none;align-self:stretch;border-radius:8px;color:inherit;justify-content:center;overflow:visible}
+#home .mjPlayerLobby #hFace::after {display:none}
+#home .mjPlayerLobby #hFace .faceEmblem {width:52px;height:43px;zoom:.57}
+#home .mjPlayerLobby #hTournament .cupButtonText {flex:0 1 auto}
+#home .mjPlayerLobby #hTournament .cupButtonText>b {font:bold 15px/1.4 var(--fb);white-space:nowrap}
+#home .mjPlayerLobby #hTournament .cupButtonIcon {display:flex;position:relative;flex:0 0 23px;width:23px}
+#home .mjPlayerLobby #hTournament .cupButtonIcon img {width:23px;height:26px}
+#home .mjPlayerLobby #hTournament .mcHomeHearts {position:absolute;top:100%;font-size:7px}
+#home .mjPlayerLobby #hTournament>.mjEntryAdBadge {right:4px;left:auto;bottom:1px;font-size:7px;min-height:0;max-width:30%;padding:0 1px}
+/* Each destination mounts the same dock inside its own screen. */
+#frame .navBar {background:#142f29;border:0;box-shadow:none;backdrop-filter:none}
+#frame .navBar .navBtn {padding:0;min-height:0;gap:1px;box-shadow:none;color:#bdcec3}
+#frame .navBar .navBtn .uiNavIcon {height:24px;width:27px;min-height:0;margin:0;border:0;background:none;box-shadow:none;color:#d7ceae;transform:none}
+#frame .navBar .navBtn .uiNavIcon svg {width:21px;height:21px}
+#frame .navBar .navBtn.on,
+#frame .navBar .navBtn[aria-expanded="true"] {color:#fff0c3;background:transparent}
+#frame .navBar .navBtn.on::after {display:none}
+#frame .navBar .navBtn.on .uiNavIcon,
+#frame .navBar .navBtn[aria-expanded="true"] .uiNavIcon {color:#f9da9b}
+#frame .navBar .navBtn:focus-visible {outline:2px solid #fff0b9;outline-offset:-2px}
+@media(max-height:700px) {
+  #home .mjPlayerLobby .member-top button{min-height:34px}
+  #home .mjPlayerLobby .player-focus strong{font-size:21px}
+  #home .mjPlayerLobby .playground{gap:4px}
+  #home .mjPlayerLobby .member-stage{padding-block:4px}
+  #home .mjPlayerLobby .rank-pin{min-height:29px}
 }
-@media(max-height:740px){
- #home:not(.blHome) .hMenu{--home-action-rows:minmax(72px,1.1fr) minmax(48px,.7fr) max-content minmax(auto,.7fr) max-content}
- #home:not(.blHome) .hMenu .row2 .hBig{padding-block:7px!important;gap:3px!important}
- #home:not(.blHome) .hTileIcon{height:32px}
- #home:not(.blHome) .hTileIcon img,#home:not(.blHome) .hTileIcon svg{height:32px}
+@media(max-width:350px) {
+  #home .mjPlayerLobby .lobby-head{padding-inline:7px}
+  #home .mjPlayerLobby .player-presentation{grid-template-columns:1fr minmax(91px,1fr) 1fr}
+  #home .mjPlayerLobby .social-keys button{font-size:13px}
 }
-@media(prefers-reduced-motion:reduce){#home:not(.blHome) #rcFill{transition:none}}
+@media(orientation:landscape) and (max-height:550px) {
+  #home .homeWrap.mjPlayerLobby{grid-template-columns:minmax(0,.87fr) minmax(0,1.13fr);grid-template-rows:53px minmax(0,1fr);padding-inline:env(safe-area-inset-right,0px) env(safe-area-inset-left,0px)}
+  #home .mjPlayerLobby .lobby-head{grid-area:1/1/2/3;height:53px}
+  #home .mjPlayerLobby .member-stage{grid-area:2/1;min-height:0;padding:1px 10px;justify-content:center}
+  #home .mjPlayerLobby .member-top{min-height:27px}
+  #home .mjPlayerLobby .member-top button{gap:2px;padding-inline:4px;font-size:10px}
+  #home .mjPlayerLobby .player-stat bdi{font-size:15px}
+  #home .mjPlayerLobby .player-stat small{font-size:9px}
+  #home .mjPlayerLobby .player-focus strong{font-size:17px}
+  #home .mjPlayerLobby .play-sign{right:3%;width:25px;height:25px}
+  #home .mjPlayerLobby .play-sign svg{width:17px;height:17px}
+  #home .mjPlayerLobby .social-keys button,#home .mjPlayerLobby .event-plaque #hTournament .cupButtonText>b,#home .mjPlayerLobby .event-plaque #hFace{font-size:11px}
+  #home .mjPlayerLobby .social-keys svg{width:16px;height:16px}
+  #home .mjPlayerLobby .member-stage .portrait-medal{width:clamp(44px,14dvh,61px)}
+  #home .mjPlayerLobby .member-top button{min-height:27px}
+  #home .mjPlayerLobby .portrait-medal{width:clamp(45px,17dvh,76px)}
+  #home .mjPlayerLobby .player-presentation{grid-template-columns:1fr 1fr 1fr}
+  #home .mjPlayerLobby .playground{grid-area:2/2;gap:3px;padding:5px 7px}
+  #home .mjPlayerLobby .play-crown{display:none}
+  #home .mjPlayerLobby .play-words strong{font-size:25px}
+}
 
-/* The signature occupies the same space as the former cards and title. */
-#home:not(.blHome) .mjHomeSignature {
-  --card-space: clamp(52px, calc(var(--ui-home-height) - 600px), 82px);
-  display: grid;
-  place-items: center;
-  margin: 0 auto;
-  width: min(218px, calc(100% - 124px));
-  height: calc(var(--card-space) + 1.2em);
-  font-size: clamp(36px, calc(var(--ui-home-height) / 14), 48px);
-  line-height: 1.2;
+/* Keep the branded heading and menu landmarks in the responsive grid. */
+#home .mjPlayerLobby .lobby-head>.hLogo,
+#home .mjPlayerLobby .playground>.hMenu {display:contents;touch-action:manipulation}
+
+/* Keep the optional entry badge inside the session action's grid track. */
+#home .mjPlayerLobby .social-keys {align-items:stretch}
+#home .mjPlayerLobby .social-keys #hSessions {
+  min-width:0; min-height:0; height:100%; max-height:100%; align-self:stretch;
+  padding:0; margin:0; line-height:1.15; box-sizing:border-box;
 }
-#home:not(.blHome) .mjHomeSignature img {
-  display: block;
-  width: 100%;
-  height: calc(100% - 6px);
-  min-height: 0;
-  object-fit: contain;
+#home .mjPlayerLobby .social-keys #hSessions.mjHasEntryAd {
+  display:grid; grid-template-columns:24px minmax(0,max-content);
+  grid-template-rows:minmax(0,1fr) 13px;
+  justify-content:center; align-items:center; align-content:stretch;
+  column-gap:4px; row-gap:0; padding:0;
 }
-@media (max-height: 740px) {
-  #home:not(.blHome) .mjHomeSignature {
-    --card-space: 64px;
-    font-size: 36px;
-  }
+#home .mjPlayerLobby #hSessions.mjHasEntryAd > svg {
+  grid-column:1; grid-row:1; width:21px; height:21px;
 }
-@media (max-height: 720px) {
-  #home:not(.blHome) .mjHomeSignature { --card-space: 54px; }
+#home .mjPlayerLobby #hSessions.mjHasEntryAd > span:not(.mjEntryAdBadge) {
+  grid-column:2; grid-row:1; min-width:0; font-size:clamp(11px,3.4vw,14px);
+}
+#home .mjPlayerLobby #hSessions.mjHasEntryAd > .mjEntryAdBadge {
+  grid-column:1 / -1; grid-row:2; align-self:end; justify-self:center;
+  min-height:0; height:13px; line-height:11px; padding:0 3px; margin:0;
 }
 
-/* Small adjustments within the existing menu grid. */
-#home:not(.blHome) #hSessions { height: calc(100% + 6px); align-self: center; }
-#home:not(.blHome) #hFace { top: 6px; }
+@media(max-width:365px){
+  #home .mjPlayerLobby .lobby-head{padding-inline:6px;gap:3px}
+  #home .mjPlayerLobby .lobby-tools{gap:1px}
+  #home .mjPlayerLobby .logotype{width:clamp(60px,20vw,73px)}
+}
+
+/* Friend invitation on the lobby: an ivory note and the majlis seal. */
+#homeInviteSeal{border:0;padding:26px 3px 5px;margin:auto;width:min(340px,calc(100% - 36px));max-width:none;max-height:calc(100% - var(--ui-safe-top,0px) - var(--ui-safe-bottom,0px) - 12px);overflow-y:auto;background:transparent;color:#413522;font-family:var(--fb)}
+#homeInviteSeal:not([open]){display:none}
+#homeInviteSeal::backdrop{background:rgba(7,24,16,.52)}
+#frame:has(#homeInviteSeal[open]) #inviteBar{visibility:hidden}
+#homeInviteSeal .sealCard{position:relative;text-align:center;padding:31px 17px 16px;border:4px double #b19461;border-radius:22px 8px;background:#f2e6ce;box-shadow:0 3px 6px #15271955}
+#homeInviteSeal .sealMark{position:absolute;top:-27px;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:51px;height:51px;border:1px solid #b49762;outline:3px solid #d8c49a;border-radius:50%;background:#793e40;color:#ffdf9e;font:28px/1 Georgia,serif}
+#homeInviteSeal .sealCaption,#homeInviteSeal .sealTime{display:block;color:#68583e;font-size:13px}
+#homeInviteSeal .sealTime[hidden]{display:none}
+#homeInviteSeal h2{font:normal 27px/1.25 var(--fh);margin:4px 0;color:#443725;overflow-wrap:anywhere}
+#homeInviteSeal p{font:600 15px/1.5 var(--fb);margin:2px 0 4px;color:#403a30;overflow-wrap:anywhere}
+#homeInviteSeal .sealActions{display:flex;gap:8px;margin-top:12px}
+#homeInviteSeal .sealActions button{border-radius:9px;min-height:44px;font:700 15px var(--fb);cursor:pointer;min-width:76px}
+#sealAccept{flex:1;background:#733b3a;color:#fff1cf;border:1px solid #733b3a}
+#sealDecline{background:transparent;color:#4d4332;border:1px solid #a08b65}
+#homeInviteSeal button:focus-visible{outline:2px solid #917537;outline-offset:2px}

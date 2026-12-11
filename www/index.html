@@ -1,899 +1,897 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<!-- AdSense — كود تحقق الملكية فقط (client=ca-pub-9959043037119536)، لا يعرض إعلانات فعلية بذاته -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9959043037119536" crossorigin="anonymous"></script>
-<link rel="manifest" href="manifest.json?v=458-signature-launch-1">
-<meta name="theme-color" content="#102e25">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><!-- FIX (من نسخة آيفون) — viewport-fit=cover إلزامي وإلا env(safe-area-inset-*) = 0 على iOS -->
-<title>مجابيد</title>
-<meta name="apple-mobile-web-app-title" content="مجابيد">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=458-signature-launch-1">
-<link rel="icon" type="image/png" href="icon192.png?v=458-signature-launch-1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&family=Lalezar&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="game-core.css?v=434-friends-1">
-<!-- Firebase SDK (compat — يعمل مع السكربتات الكلاسيكية) -->
-<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-<script src="image-cache.js?v=401-firebase-chat-1"></script>
-<link rel="stylesheet" href="ui-polish.css?v=472-rank-profile">
-<link rel="stylesheet" href="ui-friendly-v369.css?v=370">
-<script defer src="ui-theme-rentals.js?v=416-table-1"></script>
-<script defer src="ui-results-store.js?v=474-free-friendly"></script>
-<link rel="stylesheet" href="ui-joker-store.css?v=442-joker-fix-1">
-<script defer src="ui-joker-store.js?v=441-joker-store-1"></script>
-<link rel="stylesheet" href="ui-match-ticket.css?v=435-ticket-2">
-<script src="ui-face-sadu.js?v=477-face-match"></script>
-<script defer src="ui-match-ticket.js?v=472-rank-profile"></script>
-<script defer src="ui-polish.js?v=440-voice-profile-1"></script>
-<script defer src="ui-navigation.js?v=420-championships-1"></script>
-<script defer src="ui-player-panels.js?v=439-joker-reserve-1"></script>
-<script defer src="ui-table-view.js?v=465-friendly-duel-1"></script>
-<link rel="stylesheet" href="ui-cup.css?v=430-ads-return-1">
-<link rel="stylesheet" href="ui-card-motion.css?v=451-hand-capture-cues-1">
-<link rel="stylesheet" href="ui-community.css?v=472-rank-profile">
-<link rel="stylesheet" href="ui-profile-trophies.css?v=420-championships-1">
-<link rel="stylesheet" href="ui-field-cards-v348.css">
-<link rel="stylesheet" href="ui-match-tiers-v349.css">
-<link rel="stylesheet" href="ui-table-cards-v350.css">
-<link rel="stylesheet" href="ui-lobby-chat-v351.css?v=476-sadu-invite">
-<link rel="stylesheet" href="ui-pile-joker-v352.css">
-<link rel="stylesheet" href="ui-session-polish-v353.css">
-<link rel="stylesheet" href="ui-bid-stack-v355.css">
-<link rel="stylesheet" href="ui-real-cards-v357.css?v=360">
-<link rel="stylesheet" href="ui-navigation.css?v=364">
-<link rel="stylesheet" href="ui-player-panels.css?v=365">
-<link rel="stylesheet" href="ui-table-view.css?v=365">
-<link rel="stylesheet" href="ui-auth-v369.css?v=369">
-<link rel="stylesheet" href="ui-entry-v380.css?v=479-loading-heritage">
-<script src="ui-entry-v380.js?v=456-majabeed-only-1"></script>
-<script src="ui-session-ads-v380.js?v=430-ads-return-1"></script>
-<script src="ui-entry-ads.js?v=429-voice-fees-1"></script>
-<link rel="stylesheet" href="ui-entry-ads.css?v=430-ads-return-1">
-<link rel="stylesheet" href="ui-friendly-hand.css?v=465-friendly-duel-1">
-<link rel="stylesheet" href="ui-deck-order.css?v=407-sessions-2">
-<link rel="stylesheet" href="ui-friendly-session.css?v=403-friendly-session-1">
-<script src="ui-deck-order-core.js?v=465-friendly-duel-1"></script>
-<link rel="stylesheet" href="ui-fixes-v381.css?v=477-face-match">
-<script defer src="ui-vip.js?v=473-majlis-account"></script>
-<link rel="stylesheet" href="ui-vip.css?v=383">
-<link rel="stylesheet" href="ui-table-hud-v389.css?v=465-friendly-duel-1">
-<link rel="stylesheet" href="ui-game-help.css?v=399-project-1">
-<link rel="stylesheet" href="ui-rules-tutorial.css?v=431-rules-1">
-<link rel="stylesheet" href="ui-player-experience-v398.css?v=475-chat-moderation">
-<link rel="stylesheet" href="ui-home-v399.css?v=479-loading-heritage">
-<link rel="stylesheet" href="ui-sessions-catalog.css?v=424-voice-status-1">
-<link rel="stylesheet" href="ui-session-theme.css?v=454-wood-corners-1">
-<link rel="stylesheet" href="ui-session-chat.css?v=409-themes-chat-1">
-<link rel="stylesheet" href="ui-player-levels.css?v=421-levels-1">
-<link rel="stylesheet" href="ui-friendly-lobby.css?v=436-lobby-1">
-<script defer src="ui-friendly-lobby.js?v=436-lobby-1"></script>
-<link rel="stylesheet" href="ui-friend-presence.css?v=459-friends-directory-1">
-<link rel="stylesheet" href="ui-friendly-duel.css?v=477-face-match"></head>
-<body>
-<div data-majabeed-game="majabeed" id="frame">
-  <div id="toastG"><span id="toastGTxt"></span></div>
-  <div id="specNotice" class="hidden uiSpectatorNotice" role="status" aria-live="polite" aria-atomic="true">
-    <span class="uiNoticeEmblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
-    <div class="uiNoticeCopy"><strong id="uiSpecTitle">مقعدك في المدرّج</strong><p id="specNoticeTxt">أنت تشاهد الجولة الحالية.</p></div>
-    <div class="uiNoticeActions">
-      <button id="specDismissBtn" type="button">متابعة المشاهدة</button>
-      <button id="specLeaveBtn" type="button">مغادرة الطاولة</button>
-    </div>
-  </div>
-  <!-- NEW CODE — توست تغيّر نقاط الرتبة (فوز/خسارة/انسحاب من جلسة تنافسية) -->
-  <div id="rankToast" class="hidden" style="position:fixed;top:70px;left:16px;right:16px;z-index:400;background:#fff;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:360px;margin:0 auto">
-    <span id="rankToastBadge"></span>
-    <div style="flex:1;min-width:0">
-      <div style="display:flex;align-items:baseline;gap:6px">
-        <span id="rankToastNum" style="font-family:var(--fh);font-size:20px;color:var(--ink)">0</span>
-        <span id="rankToastDelta" style="font-size:12px;font-weight:800"></span>
-      </div>
-      <div id="rankToastMsg" style="font-size:11px;color:var(--mut);font-weight:700"></div>
-    </div>
-  </div>
-  <div id="inviteBar" class="hidden" style="position:fixed;top:14px;left:12px;right:12px;z-index:500;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.35)">
-    <div style="width:34px;height:34px;border-radius:50%;background:var(--sageL);display:flex;align-items:center;justify-content:center;font-size:17px">🎭</div>
-    <div style="flex:1;min-width:0">
-      <div style="font-size:12px;font-weight:700;color:#3d472b" id="invFrom">صديق</div>
-      <div style="font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">يدعوك لطاولة مجابيد الآن</div>
-    </div>
-    <button id="invYes" style="background:var(--clay);color:#fff;border:none;border-radius:99px;padding:7px 13px;font-family:var(--fb);font-weight:800;font-size:12px;cursor:pointer">قبول</button>
-    <button id="invNo" style="background:none;border:1.5px solid var(--line);color:var(--mut);border-radius:99px;padding:7px 11px;font-family:var(--fb);font-weight:800;font-size:12px;cursor:pointer">رفض</button>
-  </div>
-  <section id="ranksModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ranksTitle" dir="rtl">
-    <header class="plHeader"><div><span class="plEyebrow">مجابيد · لعب التصنيف</span><h2 id="ranksTitle">رتب اللاعبين</h2></div><button id="ranksClose" type="button" aria-label="إغلاق رتب اللاعبين"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></header>
-    <div id="ranksList" tabindex="0" aria-label="الرتبة الحالية وجميع رتب اللاعبين"></div>
-  </section>
-  <div id="forceUpdate" class="hidden" style="position:fixed;inset:0;z-index:200;background:rgba(15,10,5,.75);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:24px">
-    <div style="width:100%;max-width:340px;background:#fdf9f0;border-radius:24px;padding:26px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)">
-      <div style="font-size:16px;font-weight:800;color:#5e2f0e;margin-bottom:18px">هناك نسخة جديدة من مجابيد</div>
-      <div style="width:96px;height:96px;border-radius:22px;overflow:hidden;margin:0 auto 16px;box-shadow:0 6px 16px rgba(0,0,0,.25)"><img src="icon192.png?v=458-signature-launch-1" style="width:100%;height:100%;object-fit:cover" alt=""></div>
-      <div id="fuMsg" style="font-size:13.5px;color:#5e4530;font-weight:600;line-height:1.6;margin-bottom:10px">فضلاً قم بتحميل أحدث نسخة واستمتع بالخصائص الجديدة.</div>
-      <div style="font-size:11.5px;color:#a89880;font-weight:700;margin-bottom:18px">النسخة الحالية: <span id="fuCurrent">-</span> — النسخة الجديدة: <span id="fuNew">-</span></div>
-      <button id="fuBtn" style="width:100%;padding:15px;border:none;border-radius:16px;background:linear-gradient(#e2925c,#d67f48);color:#fff7ef;font-family:var(--fh);font-size:19px;cursor:pointer">تحميل</button>
-    </div>
-  </div>
-  <div id="helpModal" class="hidden" style="position:fixed;inset:0;z-index:70;background:rgba(20,15,10,.6);display:flex;align-items:flex-end;justify-content:center">
-    <div style="width:100%;max-width:420px;background:#fdf9f0;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-        <span style="font-family:var(--fh);font-size:23px;color:#5e2f0e">مساعدة واقتراحات</span>
-        <button id="helpClose" style="width:32px;height:32px;border-radius:50%;border:0;background:#f0e3cc;color:#5e2f0e;font-size:15px;cursor:pointer">✕</button>
-      </div>
-      <div id="helpKindTabs" style="display:flex;gap:8px;margin-bottom:14px">
-        <button data-hk="bug" class="lmBtn helpTab on" style="background:#f0e3cc;color:#8a6a4a">🐞 مشكلة</button>
-        <button data-hk="suggestion" class="lmBtn helpTab" style="background:#f0e3cc;color:#8a6a4a">💡 اقتراح</button>
-      </div>
-      <textarea id="helpText" rows="5" placeholder="اكتب المشكلة أو اقتراحك بالتفصيل..." style="width:100%;padding:13px;border:1.5px solid var(--line);border-radius:14px;font-family:var(--fb);font-size:14px;resize:none;background:#fff"></textarea>
-      <button id="helpSubmit" style="width:100%;margin-top:14px;padding:14px;border:none;border-radius:16px;background:linear-gradient(#e2925c,#d67f48);color:#fff7ef;font-family:var(--fh);font-size:18px;cursor:pointer">إرسال</button>
-    </div>
-  </div>
-  <div id="sessionsModal" class="hidden scCatalog" role="dialog" aria-modal="true" aria-labelledby="sessionsTitle">
-    <div class="scShell"><header class="scHeader"><div><small>مجلسك مع الربع</small><h2 id="sessionsTitle">جلسات مجابيد</h2></div><button id="sessionsClose" type="button" aria-label="إغلاق الجلسات">×</button></header>
-      <div id="sessionsTools"></div><div id="sessionsList"></div><div id="sessionsEmpty" class="hidden"></div>
-    </div>
-  </div>
-  <!-- NEW CODE — نافذة صندوق الوارد -->
-  <div id="inboxModal" class="hidden" style="position:fixed;inset:0;z-index:72;background:rgba(20,15,10,.6);display:flex;align-items:flex-end;justify-content:center">
-    <div style="width:100%;max-width:420px;background:#fdf9f0;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-        <span style="font-family:var(--fh);font-size:23px;color:#5e2f0e">صندوق الوارد</span>
-        <button id="inboxClose" type="button" aria-label="إغلاق صندوق الوارد" style="width:32px;height:32px;border-radius:50%;border:0;background:#f0e3cc;color:#5e2f0e;font-size:15px;cursor:pointer">✕</button>
-      </div>
-      <div id="inboxList"></div>
-      <div id="inboxEmpty" class="hidden" style="text-align:center;padding:34px 10px;color:var(--mut);font-family:var(--fb);font-size:14px">لا يوجد رسائل 📭</div>
-    </div>
-  </div>
-  <div id="pageLoader" class="hidden">
-    <img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد">
-    <div class="mjLoadStatus"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version></bdi></small></p><div id="pageLoaderTxt" role="status" aria-live="polite">نجهّز جلستك…</div><span class="mjLoadDiamonds" aria-hidden="true"><i></i><i></i><i></i></span></div>
-  </div>
-
-  <!-- الإعداد -->
-  <div class="screen hidden" id="setup">
-    <button id="setupBack" style="position:absolute;top:14px;left:14px;z-index:5;background:#fff;border:1.5px solid var(--line);border-radius:99px;padding:8px 16px;font-family:var(--fb);font-weight:800;font-size:13px;color:var(--ink2);cursor:pointer">← الرئيسية</button>
-    <div class="logo">مجابيد<small>مجابيد من تراثنا وهويتنا</small></div>
-    <div class="cardsHero" id="hero"></div>
-    <input id="nameIn" type="hidden" value="">
-    <div class="setupSec"><h3>وضع اللعب</h3>
-      <div class="segs" id="modeSeg">
-        <button class="seg on" data-v="solo">فردي<span class="sub">كل لاعب لنفسه</span></button>
-        <button class="seg" data-v="team">جماعي 2×2<span class="sub">شريكك يقابلك</span></button>
-      </div></div>
-    <button id="startBtn">ابدأ الجولة</button>
-    <button id="onlBtn">أونلاين مع أصدقائك<small>طاولة رباعية — فردي أو جماعي والبوتات تكمّل</small></button>
-    <div class="setupNote">النسخة 1.0 — تنافسي</div>
-  </div>
-
-  <!-- الطاولة -->
-  <div class="screen hidden" id="game">
-    <svg id="gameSadu" width="100%" height="12" viewBox="0 0 390 12" preserveAspectRatio="none"><defs><pattern id="sdTable" width="22" height="12" patternUnits="userSpaceOnUse"><rect width="22" height="12" fill="#1c130b"></rect><path d="M11 1.5l7.5 4.5-7.5 4.5L3.5 6z" fill="#d67f48"></path></pattern></defs><rect width="390" height="12" fill="url(#sdTable)"></rect></svg>
-    <span id="gameBumpR"></span><span id="gameBumpL"></span>
-    <div id="topbar">
-      <button id="exitBtn">خروج ✕</button>
-      <div class="meta uiMatchHeader"><div class="uiMatchWords"><div class="ttl" id="modeTtl">تدريب</div><span id="uiLocalMode" class="uiMatchDetail">فردي</span></div><span id="uiLocalGoal" class="uiMatchGoal hidden"></span></div>
-      <button id="sndBtn" title="الصوت">🔊</button>
-      <button id="boardBtn" title="الصدارة"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0z"></path></svg></button>
-    </div>
-    <div id="board" class="hidden"></div>
-    <div id="deckStack"></div>
-    <div class="seat" id="seatT"></div>
-    <div class="seat" id="seatR"></div>
-    <div class="seat" id="seatL"></div>
-    <div class="tableWood"><span class="rg1"></span><span class="rg2"></span></div>
-    <div id="fieldWrap"><div id="fieldRing"></div><div id="fieldLbl"></div><div id="field"></div></div>
-    <div id="toast"><span id="toastTxt"></span></div>
-    <div id="me">
-      <div id="meTop">
-        <div id="meIdent"></div>
-        <div id="chatBubble" class="hidden"></div>
-        <div id="myPile"></div>
-        <button id="meWaqfBtn" disabled>وقّف!</button>
-      </div>
-      <div id="hint"></div>
-      <div id="turnTimer"><div class="fill"></div></div>
-      <div id="thumb">
-        <div id="hand"></div>
-        <div id="actions">
-          <span id="chatWrap">
-            <button id="chatBtn">💬</button>
-            <div id="chatPanel" class="hidden"></div>
-          </span>
-          <button class="abtn" id="throwBtn">رمي</button>
-          <button class="abtn" id="cancelBtn">إلغاء</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- وقّف -->
-  <div class="screen hidden" id="waqf">
-    <div class="big">وقّف!</div>
-    <div class="who" id="waqfWho"></div>
-    <div id="contested"></div>
-    <div id="waqfValRow"><div class="val" id="waqfVal"></div></div>
-    <div id="cdWrap"><div id="cdBar"></div></div>
-    <div id="cdNum">5</div>
-    <div id="waqfBtn" class="waqfBidBox">
-      <span id="waqfBidCnt" class="waqfBidCnt"></span>
-      <div id="waqfCardJok" class="waqfSlot hidden"></div>
-      <div class="waqfBidLbl"><b>وقّف</b><span id="waqfWith">اخطف الأكلة</span></div>
-      <div id="waqfCardNat" class="waqfSlot hidden"></div>
-    </div>
-    <div id="waqfNo" class="hidden">ما عندك الرقم — تقدر تتفرج بس</div>
-  </div>
-
-
-  <!-- الأونلاين -->
-  <div class="screen hidden uiSpectating" id="onl">
-    <div id="quitConfirm" class="hidden" style="position:absolute;inset:0;z-index:80;background:rgba(10,18,12,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center">
-      <div style="font-size:38px;margin-bottom:6px">🚪</div>
-      <div style="font-family:var(--fh);font-size:20px;color:#fff;margin-bottom:6px">تبي تخرج من الجولة؟</div>
-      <div id="quitWarnTxt" style="font-size:13px;color:#cfd8bf;font-weight:700;margin-bottom:16px">لو خرجت الحين، البوت يكمّل مكانك، وتُحتسب مثل الخسارة — <b style="color:#ff8a70">−30 نقطة تنافسية</b></div>
-      <div id="quitRankCard" style="background:#fff;border-radius:16px;padding:12px 16px;width:100%;max-width:300px;margin-bottom:20px;box-shadow:0 4px 0 rgba(0,0,0,.25)">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <span id="quitRankBadgeInner"></span>
-          <span id="quitRankRemain" style="font-size:12px;font-weight:800;color:var(--mut)"></span>
-        </div>
-        <div style="height:7px;border-radius:99px;background:var(--sageL);margin-top:9px;overflow:hidden">
-          <div id="quitRankFill" style="height:100%;border-radius:99px;width:4%;background:var(--red)"></div>
-        </div>
-      </div>
-      <div style="display:flex;gap:10px;width:100%;max-width:320px">
-        <button id="quitCancelBtn" style="flex:1;padding:14px;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font-family:var(--fb);font-weight:800;font-size:15px;border:none;cursor:pointer">أكمل اللعب</button>
-        <button id="quitConfirmBtn" style="flex:1;padding:14px;border-radius:16px;background:var(--red);color:#fff;font-family:var(--fb);font-weight:800;font-size:15px;border:none;cursor:pointer">خروج</button>
-      </div>
-    </div>
-    <div id="topbar" style="position:relative;z-index:35">
-      <button class="exitLike" id="oExit" style="background:none;color:var(--sageL);font-size:12px;font-weight:700;text-decoration:underline;border:none;cursor:pointer">خروج</button>
-      <div class="ttl uiMatchHeader" id="oHeaderTtl">
-        <div class="uiMatchWords"><div class="uiMatchTitleLine"><span id="uiOnlineTitle">لعب تنافسي</span><span id="connDot"></span><span id="oSpecCount" class="hidden" aria-label="عدد المشاهدين"><svg class="uiWatchIcon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span id="oSpecN">0</span></span></div><span id="uiOnlineMode" class="uiMatchDetail">جماعي ٢×٢</span></div>
-        <span id="oHeaderGoal" class="hidden uiMatchGoal"></span>
-      </div>
-      <button id="oSnd" style="background:rgba(240,250,225,.12);color:var(--mint);border-radius:99px;padding:4px 10px;font-size:13px;border:none;cursor:pointer">🔊</button>
-    </div>
-    <div id="oTimerTop"><div class="fill"></div></div>
-    <div id="oGoalBanner" class="hidden" style="margin:8px 14px 0;padding:9px 16px;border-radius:999px;background:linear-gradient(180deg,#4d3319,#2a1a0a);display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:800;color:#ffe9b8;position:relative;z-index:30;box-shadow:0 0 0 2px var(--clay3),0 3px 8px rgba(0,0,0,.4)"></div>
-    <div class="seat" id="oSeat"></div><div id="oChatBubbleT" class="hidden oppBubble"></div>
-    <div class="seat" id="oSeatR" style="top:168px;right:10px;width:auto;align-items:center"></div><div id="oChatBubbleR" class="hidden oppBubble"></div>
-    <div class="seat" id="oSeatL" style="top:168px;left:10px;width:auto;align-items:center"></div><div id="oChatBubbleL" class="hidden oppBubble"></div>
-    <div id="oDeckStack"></div>
-    <div class="tableWood"><span class="rg1"></span><span class="rg2"></span></div>
-    <div id="oFieldWrap">
-      <div id="fieldRing" style="position:absolute;inset:-6px;border:2px dashed rgba(204,219,178,.28);border-radius:26px"></div>
-      <div id="oField"></div>
-      <div id="oWaqfStack" class="hidden" style="position:absolute;top:47%;left:50%;transform:translate(-50%,-52%);width:107px;height:151px;z-index:15"></div>
-      <div id="oWaqfValR" class="hidden" style="position:absolute;top:47%;left:50%;transform:translate(-50%,80px);text-align:center;z-index:16">
-        <div style="font-family:var(--fh);font-weight:400;font-size:24px;color:#1c1a19;background:#fff7ef;text-shadow:none;white-space:nowrap;border-radius:999px;padding:2px 14px;box-shadow:0 3px 8px rgba(0,0,0,.4)" id="oWaqfValNum"></div>
-        <div style="font-size:9.5px;font-weight:800;color:#ffd98f;background:rgba(0,0,0,.5);border-radius:999px;padding:1px 8px;white-space:nowrap;margin-top:4px">قيمة الكومة</div>
-      </div>
-      <div id="oWaqfCntL" class="hidden" style="position:absolute;top:47%;right:calc(50% + 88px);transform:translateY(-50%);font-family:var(--fh);font-weight:400;font-size:41px;color:#ffe9b8;text-shadow:0 2px 5px rgba(0,0,0,.6);z-index:16"></div>
-    </div>
-    <div id="oSettleBanner" class="hidden" style="position:absolute;top:204px;left:0;right:0;display:flex;justify-content:center;z-index:27"><span id="oSettleBannerTxt" style="background:#33200f;color:#ffe9b8;font-size:13px;font-weight:800;border-radius:999px;padding:8px 18px;white-space:nowrap;box-shadow:0 0 0 2px #f6c14d;animation:floatIn .3s both"></span></div>
-    <div id="oWaqfBanner" class="hidden" style="position:absolute;top:204px;left:0;right:0;display:flex;justify-content:center;z-index:26"><span id="oWaqfBannerTxt" dir="rtl" style="background:#7a4c07;color:#ffe9b8;font-size:12px;font-weight:800;border-radius:999px;padding:7px 16px;white-space:nowrap;box-shadow:0 0 0 2px #f6c14d,0 0 18px rgba(246,193,77,.6)"></span></div>
-    <div id="oWaqfActionWrap" class="hidden" style="position:absolute;bottom:118px;left:0;right:0;display:flex;justify-content:center;z-index:26">
-      <div id="oBidBtn" class="waqfBidBox">
-        <span id="oBidWithCnt" class="waqfBidCnt"></span>
-        <div id="oBidCardJok" class="waqfSlot hidden"></div>
-        <div class="waqfBidLbl"><b>وقّف</b><span>حط ورقتك</span></div>
-        <div id="oBidCardNat" class="waqfSlot hidden"></div>
-      </div>
-      <span id="oNoBid" class="hidden" style="border-radius:999px;padding:8px 20px;background:rgba(0,0,0,.55);border:1.5px dashed rgba(249,244,237,.35);font-size:12px;font-weight:800;color:#ccdbb2;white-space:nowrap"></span>
-    </div>
-    <div id="oToast"><span id="oToastTxt" style="display:inline-block;background:rgba(32,30,29,.82);color:var(--mint);font-size:13px;font-weight:700;border-radius:99px;padding:6px 16px;opacity:0;transition:.25s"></span></div>
-    <div id="me2">
-      <div id="oMeTop">
-        <div id="oIdent"></div>
-        <div id="oChatBubble" class="hidden"></div>
-        <div id="oMyPile"></div>
-      </div>
-      <div id="oHint"></div>
-      <div id="oTimer"><div class="fill"></div></div>
-      <div id="oThumb">
-        <div id="oHand"></div>
-        <div id="oActions">
-          <span id="oChatWrap">
-            <button id="oChatBtn">💬</button>
-            <div id="oChatPanel" class="hidden">
-              <div id="oChatTabs">
-                <button type="button" class="oChatTab on" data-oct="free">محادثة حرة</button>
-                <button type="button" class="oChatTab" data-oct="quick">اختصارات</button>
-              </div>
-              <div id="oChatFreeTab">
-                <div id="oChatHistory"><div id="oChatEmpty">لا رسائل بعد</div></div>
-                <div id="oChatInputRow">
-                  <input id="oChatInput" type="text" placeholder="اكتب رسالتك..." maxlength="200">
-                  <button id="oChatSendBtn">➤</button>
-                </div>
-              </div>
-              <div id="oChatQuickTab" class="hidden"></div>
-            </div>
-          </span>
-          <button class="abtn" id="oThrow">رمي</button>
-          <button class="abtn" id="lgSeatJoin" type="button" hidden>انضم مكان الكمبيوتر</button>
-          <button class="abtn" id="oPass" style="display:none">تجاوز</button>
-          <button id="oReactBtn">التعبيرات</button>
-        </div>
-      </div>
-    </div>
-    <div id="uiSpectatorBar" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>مشاهدة مباشرة</span><button id="uiSpectatorJoin" type="button" hidden style="pointer-events:auto;min-height:36px;padding:7px 12px;border:1px solid #ead496;border-radius:999px;background:#ead496;color:#16382c;font:800 12px/1.3 var(--fb);cursor:pointer">انضم للعب</button></div>
-    <div id="onlWait" class="hidden uiLobbyCompact">
-      <div class="uiLobbyShell">
-        <header class="uiLobbyHeader">
-          <div><span class="uiLobbyEyebrow">لوبي الجلسة</span><h2>طاولة الأصدقاء</h2><div class="sub">جماعي أو فردي · حتى 4 لاعبين</div></div>
-          <span id="uiLobbyCount" aria-label="اللاعبون في الطاولة"><bdi>0 / 4</bdi><small>لاعبون</small></span>
-        </header>
-        <input id="lobbyName" type="hidden" value="">
-        <div id="uiLobbyTabs" role="tablist" aria-label="لوبي الجلسة">
-          <button id="uiLobbySeatsTab" type="button" role="tab" aria-selected="true" aria-controls="uiLobbySeatsPanel" data-lobby-tab="seats">الطاولة</button>
-          <button id="uiLobbySettingsTab" type="button" role="tab" aria-selected="false" aria-controls="uiLobbySettingsPanel" data-lobby-tab="settings" tabindex="-1">الإعدادات</button>
-        </div>
-        <section id="uiLobbySeatsPanel" class="uiLobbyPanel" role="tabpanel" aria-labelledby="uiLobbySeatsTab">
-          <div id="lobbyPlayers"></div>
-          <p id="uiLobbySeatHelp"></p>
-          <div class="uiLobbyInvites">
-            <button id="onlineFriendsBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M19 7v6m-3-3h6"/></svg>دعوة الأصدقاء</button>
-            <button id="pubInviteBtn" type="button">دعوة في العام</button>
-          </div>
-        </section>
-        <section id="uiLobbySettingsPanel" class="uiLobbyPanel" role="tabpanel" aria-labelledby="uiLobbySettingsTab" hidden>
-          <p class="uiLobbySettingsNote">إعدادات الجلسة يحددها المنشئ</p>
-          <div id="lobbyMode">
-            <button data-m="solo" class="lmBtn on" type="button">فردي</button>
-            <button data-m="team" class="lmBtn" type="button">جماعي 2×2</button>
-          </div>
-          <div id="lobbyGoal">
-            <button data-g="deck" class="lmBtn on" type="button">الرزمة كاملة</button>
-            <button data-g="points" class="lmBtn" type="button">هدف نقاط</button>
-          </div>
-          <div id="lobbyPublic">
-            <button data-p="0" class="lmBtn on" type="button">خاصة بالرابط</button>
-            <button data-p="1" class="lmBtn" type="button">جلسة عامة</button>
-          </div>
-        </section>
-        <footer class="uiLobbyFooter">
-          <button id="lobbyStart" class="hidden" type="button">بدء المباراة</button>
-          <div id="lobbyHint" class="pulse" role="status">بانتظار اللاعبين…</div>
-        </footer>
-      </div>
-    </div>
-    <div id="oWaqf" class="hidden"></div>
-    <div id="oOver" class="hidden">
-      <div id="oResultLoading" class="uiResultLoading" role="status" hidden><span class="uiResultLoadingMark" aria-hidden="true"></span><p>جارٍ تجهيز النتيجة…</p><button id="oResultLoadingBack" type="button">العودة للرئيسية</button></div>
-      <div id="resCard" class="uiResultCard" style="width:100%;max-width:340px;background:var(--sand);border-radius:24px;padding:22px 20px;text-align:center">
-        <span id="oResultKind" class="uiResultKind"></span><div id="oResultArt" class="uiResultArt"></div>
-        <h2 id="oResTtl" style="font-family:var(--fh);font-size:30px;color:var(--clay)"></h2>
-        <div id="oResSub" style="font-size:14px;font-weight:700;color:var(--mut);margin-bottom:14px"></div>
-        <div id="oForfeitBanner" class="hidden" style="margin:0 0 14px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#f6c14d,#e3a93c);color:#5c3a0a;font-family:var(--fh);font-size:15px;font-weight:800;box-shadow:0 3px 0 #a97a1f">🏆 انسحب الخصم! فوز مستحق لفريقك</div>
-        <div id="oMyStats" class="uiRewardGrid hidden">
-          <div id="oGoldReward" class="uiRewardTile uiRewardGold"><span class="uiRewardIcon" aria-hidden="true">◈</span><span>رصيد الذهب</span><strong id="oMyGoldNum">0</strong><div class="uiRewardChange"><small>صافي الجولة</small><b id="oMyGoldDelta" class="uiRewardDelta"></b></div><i class="uiRewardSpark" aria-hidden="true">✦</i></div>
-          <div class="uiRewardTile uiRewardXp"><span class="uiRewardIcon" aria-hidden="true">✧</span><span>الخبرة</span><strong id="oMyXpNum">0</strong><b id="oMyXpDelta" class="uiRewardDelta"></b></div>
-          <div class="uiXpProgress"><div><span id="oXpLevel"></span><span>خبرتك للمستوى التالي</span></div><div class="uiXpTrack"><i id="oXpFill"></i></div></div>
-          <div id="oRankReward" class="uiRankReward uiRewardTile uiRewardRank"><span class="uiRewardIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6Z"/><path d="m12 7 4 5-4 5-4-5Z"/></svg></span><span>النقاط التنافسية</span><strong id="oMyRankNum">0</strong><b id="oMyRankDelta" class="uiRewardDelta"></b><i class="uiRewardSpark" aria-hidden="true">✦</i></div><p id="oRewardNote" class="uiRewardNote" role="status"></p><button id="oRewardRefresh" type="button" hidden>تحديث الرصيد</button>
-        </div>
-        <!-- FIX — سطر واضح: رسوم الدخول والجائزة منفصلين، لا الفارق الصافي فقط -->
-        <div id="oFeeWinLine" class="hidden" style="font-size:12.5px;font-weight:700;color:var(--mut);margin-bottom:14px;display:flex;justify-content:center;gap:14px"></div>
-        <div class="uiResultSectionLabel">حصيلة الطاولة</div><div id="oResRows"></div>
-        <div style="display:flex;gap:10px;margin-top:8px">
-          <!-- FIX — حُذف زر "العب مرة أخرى" بالكامل بطلبك (إلغاء إعادة اللعبة) -->
-          <button id="oMenu" style="flex:1;padding:14px;border-radius:16px;font-family:var(--fh);font-size:19px;background:var(--sand2);color:var(--ink2);border:2px solid var(--line);cursor:pointer">العودة للرئيسية</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- الترحيب -->
-  <div class="screen" id="welcome" data-boot-stage="prepare">
-    <div id="wWrap">
-      <div id="wMid"><div id="wTitle"><img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد"></div><div class="mjDealFan" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""></div></div>
-      <div id="wBtns"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version></bdi></small></p>
-        <div id="wLoading" role="status" aria-live="polite" aria-atomic="true">
-          <div class="entryStatusRow"><span id="entryStatus">نجهّز لك المجلس</span></div>
-          <div id="entryDetail">لحظات وتبدأ الحكاية</div>
-          <span class="mjLoadThread" aria-hidden="true"></span>
-        </div>
-        <button id="entryRetry" type="button" hidden>إعادة المحاولة</button>
-        <button id="wLogin" type="button" style="display:none">تسجيل الدخول</button>
-      </div>
-
-      <div id="buildTag" hidden></div>
-    </div>
-  </div>
-  <script>window.MajabeedBoot.init();</script>
-  <!-- تسجيل الدخول -->
-  <div class="screen hidden" id="login">
-    <div id="lgWrap">
-      <svg class="saduSvg" width="100%" height="40" viewBox="0 0 390 40" preserveAspectRatio="none" style="opacity:.55"><defs><pattern id="sdLogin" width="30" height="40" patternUnits="userSpaceOnUse"><path d="M15 5l10 15-10 15L5 20z" fill="none" stroke="#d67f48" stroke-width="2.5"></path><path d="M15 14l5 6-5 6-5-6z" fill="#8fa073"></path></pattern></defs><rect width="390" height="40" fill="url(#sdLogin)"></rect></svg>
-      <div id="lgTopRow"><button id="lgBack" class="qBtn" type="button" aria-label="العودة للبداية"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
-      <div id="lgAva"><img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد"><div class="mjDealFan" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""></div></div>
-      <div id="lgHead"><span class="t">حيّاك في مجابيد</span><span class="sub">سجّل دخولك وارجع للميدان.</span></div>
-      <div class="uiAuthPanel">
-      <div id="lgFields">
-        <div>
-          <label class="lgLbl" for="lgEmail">البريد الإلكتروني</label>
-          <div class="lgField"><input id="lgEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span></div>
-        </div>
-        <div>
-          <label class="lgLbl" for="lgPass">كلمة المرور</label>
-          <div class="lgField"><input id="lgPass" type="password" autocomplete="current-password" placeholder="••••••••"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></span></div>
-        </div>
-        <button id="lgForgot" type="button">نسيت كلمة المرور؟</button>
-        <button id="lgGo" type="button">تسجيل الدخول</button>
-        <div class="lgOr">أو تابع باستخدام</div>
-        <div class="lgSoc">
-          <button id="lgGoogle"><svg width="19" height="19" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.2 6 29.4 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"></path><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.2 6 29.4 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"></path><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"></path><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.7l6.2 5.2C36.9 40.4 44 35 44 24c0-1.3-.1-2.6-.4-3.9z"></path></svg>المتابعة بحساب Google</button>
-          <!-- NEW CODE — زر Apple: يظهر على iOS فقط (يُفعَّل بجافاسكربت وقت الجاهزية — راجع isIOS/doApple)، بتصميم أبل الرسمي (خلفية سوداء + الشعار الحرفي) -->
-          <button id="lgApple" style="display:none;background:#000;color:#fff;border:none"><svg width="17" height="17" viewBox="0 0 384 512" fill="#fff"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg><span>المتابعة بحساب Apple</span></button>
-        </div>
-        <button id="lgNew">إنشاء حساب جديد</button>
-      </div>
-      <div id="lgBottom">
-        <button id="lgSignupLink" type="button">ما عندك حساب؟ <b>أنشئ حسابًا</b></button>
-        <div id="lgTerms">بالمتابعة، توافق على <a href="https://mjabid.com/terms.html" target="_blank" style="color:inherit;text-decoration:underline">شروط الاستخدام</a> و<a href="https://mjabid.com/privacy.html" target="_blank" style="color:inherit;text-decoration:underline">سياسة الخصوصية</a></div>
-      </div>
-      </div>
-    </div>
-  </div>
-  <!-- إنشاء حساب جديد (هوية اللاعب) -->
-  <div class="screen hidden" id="signup">
-    <div id="suWrap">
-      <div class="suTopHead"><button class="qBtn" id="suBack" type="button" aria-label="العودة لتسجيل الدخول"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button><span class="t">حساب جديد<small>حيّاك في المجلس، خلّنا نتعرّف عليك</small></span></div>
-      <label class="lgLbl" for="suName">الاسم المعروض</label>
-      <div class="lgField"><input id="suName" autocomplete="nickname" type="text" maxlength="14" placeholder="اسمك في اللعبة"><span aria-hidden="true" class="fic">👤</span></div>
-      <label class="lgLbl" for="suUser">اسم المستخدم</label>
-      <div class="lgField"><input id="suUser" autocapitalize="none" spellcheck="false" inputmode="text" autocomplete="username" type="text" maxlength="16" placeholder="username" style="direction:ltr;text-align:left;padding-left:40px"><span aria-hidden="true" class="fic" style="right:14px;left:auto">@</span></div>
-      <div id="suUserHint">من 3 إلى 16 حرفًا إنجليزيًا أو رقمًا أو _، ليجدك أصدقاؤك</div>
-      <label class="lgLbl" for="suEmail">البريد الإلكتروني</label>
-      <div class="lgField"><input id="suEmail" autocapitalize="none" spellcheck="false" inputmode="email" autocomplete="email" type="email" placeholder="you@example.com" style="direction:ltr;text-align:left;padding-left:40px"><span aria-hidden="true" class="fic">✉</span></div>
-      <label class="lgLbl" for="suPass">كلمة المرور</label>
-      <div class="lgField"><input id="suPass" autocomplete="new-password" type="password" placeholder="6 أحرف على الأقل" style="direction:ltr;text-align:left;padding-left:40px"><span aria-hidden="true" class="fic">🔒</span></div>
-      <label class="lgLbl" for="suPass2">تأكيد كلمة المرور</label>
-      <div class="lgField"><input id="suPass2" autocomplete="new-password" type="password" placeholder="أعد كتابة كلمة المرور" style="direction:ltr;text-align:left;padding-left:40px"><span aria-hidden="true" class="fic">🔒</span></div>
-      <details class="uiEntryAvatarPicker">
-        <summary>صورتك في المجلس <span>اختياري</span></summary>
-      <div class="suLbl2">اختر من الصور، أو ارفع صورتك من جهازك</div>
-      <button id="suUploadBtn" type="button" style="width:100%;padding:11px;border-radius:14px;border:1.5px dashed var(--clay);background:#fff;color:var(--clay);font-family:var(--fb);font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px">📷 أو ارفع صورتك من جهازك</button>
-      <input type="file" id="suUploadInput" accept="image/*" style="display:none">
-      <div id="suAvGrid"></div>
-      </details>
-      <button id="suGo">أنشئ حسابي</button>
-      <button id="suToLogin" type="button">عندك حساب؟ <b>سجّل الدخول</b></button>
-    </div>
-  </div>
-  <!-- إكمال حساب Google (اسم مستخدم + أفاتار) -->
-  <div class="screen hidden" id="gcomplete">
-    <div id="suWrap">
-      <div class="suTopHead" style="align-items:flex-start"><span style="width:40px"></span><span class="t" style="display:block;line-height:1.15">كمّل هويتك<small style="display:block;font-family:var(--fb);font-size:12.5px;font-weight:700;color:#8a6a4a">اختر اسمك في المجلس، وابدأ أول جولة</small></span></div>
-      <label class="lgLbl" for="gcName">الاسم المعروض</label>
-      <div class="lgField"><input id="gcName" autocomplete="nickname" type="text" maxlength="14" placeholder="اسمك في اللعبة"><span aria-hidden="true" class="fic">👤</span></div>
-      <label class="lgLbl" for="gcUser">اسم المستخدم</label>
-      <div class="lgField"><input id="gcUser" autocapitalize="none" spellcheck="false" inputmode="text" autocomplete="username" type="text" maxlength="16" placeholder="username" style="direction:ltr;text-align:left;padding-left:40px"><span aria-hidden="true" class="fic" style="right:14px;left:auto">@</span></div>
-      <div id="suUserHint">من 3 إلى 16 حرفًا إنجليزيًا أو رقمًا أو _</div>
-      <details class="uiEntryAvatarPicker">
-        <summary>صورتك في المجلس <span>اختياري</span></summary>
-      <div class="suLbl2">اختر من الصور، أو ارفع صورتك من جهازك</div>
-      <button id="gcUploadBtn" type="button" style="width:100%;padding:11px;border-radius:14px;border:1.5px dashed var(--clay);background:#fff;color:var(--clay);font-family:var(--fb);font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px">📷 أو ارفع صورتك من جهازك</button>
-      <input type="file" id="gcUploadInput" accept="image/*" style="display:none">
-      <div id="gcAvGrid"></div>
-      </details>
-      <button id="gcGo">يلا نلعب</button>
-    </div>
-  </div>
-  <!-- الملف الشخصي -->
-  <div class="screen hidden" id="profile">
-    <div id="pfShell" style="position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch">
-      <div id="pfHead">
-        <div class="pfToolbar"><button class="qBtn" id="pfBack" aria-label="الرجوع">→</button><h1>الملف الشخصي</h1><button id="pfEdit">تعديل</button></div>
-        <div class="pfIdentity"><div id="pfAva">😎</div><div class="pfIdentityCopy"><span id="pfGameLabel">مجابيد</span><div id="pfName">ضيف</div><div id="pfMeta"><span id="pfRankBadge"></span><span id="pfCode">@--------</span></div></div><span class="pfHeroSuit" aria-hidden="true">♠</span></div>
-      </div>
-      <nav id="pfTabs" role="tablist" aria-label="أقسام الملف الشخصي">
-        <button id="pfTabOverview" role="tab" aria-controls="pfPanelOverview" aria-selected="true" data-pf-tab="overview">نظرة عامة</button>
-        <button id="pfTabAchievements" role="tab" aria-controls="pfPanelAchievements" aria-selected="false" data-pf-tab="achievements" tabindex="-1">البطولات</button>
-        <button id="pfTabAccount" role="tab" aria-controls="pfPanelAccount" aria-selected="false" data-pf-tab="account" tabindex="-1">الحساب</button>
-      </nav>
-      <div id="pfPages">
-      <section id="pfPanelOverview" role="tabpanel" aria-labelledby="pfTabOverview" tabindex="0">
-      <div class="pfSectionHeading"><span>أرقامك على الطاولة</span><i></i></div>
-      <div id="pfStats">
-        <div class="pfStat"><span class="pfStatIc">🎴</span><b id="stGames">0</b><span>مباراة</span></div>
-        <div class="pfStat"><span class="pfStatIc">🏆</span><b id="stWins">0</b><span>فوز</span></div>
-        <div class="pfStat"><span class="pfStatIc">⭐</span><b id="stBest">0</b><span>أعلى نتيجة</span></div>
-      </div>
-      <div id="pfWin"><div class="row"><span id="stRate">0%</span><span>نسبة الفوز</span></div><div id="pfBar"><i style="width:0%"></i></div></div>
-      <!-- NEW CODE — تفاصيل تقدم الرتبة -->
-      <p id="uiThemeStatus" class="uiThemeAccountStatus"></p>
-      <div id="pfRankProgress" style="margin:14px 16px 0;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px">
-        <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:8px">
-          <span id="pfRankPtsNum" style="font-family:var(--fh);font-size:22px;color:var(--ink)">0</span>
-          <span style="font-size:11.5px;font-weight:800;color:var(--mut)">نقطة تنافسية</span>
-        </div>
-        <div style="height:9px;border-radius:99px;background:#eee2cb;overflow:hidden;margin-bottom:8px">
-          <div id="pfRankFill" style="height:100%;border-radius:99px;width:4%;transition:width .4s"></div>
-        </div>
-        <div id="pfRankRemain" style="font-size:12px;font-weight:700;color:var(--mut)"></div>
-        <div id="pfRankDemote" style="font-size:12px;font-weight:800;color:#c0392b;margin-top:4px;display:none"></div>
-      </div>
-      <div id="pfProfileActions" hidden></div>
-      </section>
-      <section id="pfPanelAchievements" role="tabpanel" aria-labelledby="pfTabAchievements" tabindex="0" hidden>
-      <div id="pfAchievements" style="margin:14px 16px 0">
-        <div class="t">البطولات</div>
-        <div id="pfAchievementsList"></div>
-      </div>
-      </section>
-      <section id="pfPanelAccount" role="tabpanel" aria-labelledby="pfTabAccount" tabindex="0" hidden>
-      <h2 class="pfPageTitle">الحساب</h2>
-      <div class="pfAccountList">
-      <button type="button" class="pfAccountRow" id="pfMembership" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="m3 6 5 4 4-6 4 6 5-4-2 12H5zM6 21h12"/></svg><span class="pfMemberCopy"><b>مجابيد بلس</b><small id="pfMemberStatus" role="status"></small></span><span class="pfAccountArrow" aria-hidden="true">‹</span></button>
-      <section id="pfRecovery" hidden><button class="pfAccountRow" id="pfPasswordToggle" type="button" aria-expanded="false" aria-controls="pfPasswordForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span>إعادة تعيين كلمة المرور</span><span aria-hidden="true" class="pfAccountArrow pfPasswordChevron">‹</span></button><form id="pfPasswordForm" hidden>
-        <h3>إعادة تعيين كلمة المرور</h3>
-        <label for="pfNewPassword">كلمة المرور الجديدة</label><input id="pfNewPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
-        <label for="pfConfirmPassword">تأكيد كلمة المرور الجديدة</label><input id="pfConfirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
-        <button id="pfResetPassword" type="submit">حفظ كلمة المرور</button><p id="pfResetStatus" role="status" aria-live="polite"></p>
-      </form></section>
-      <button type="button" id="pfOut" class="pfAccountRow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M14 4h5v16h-5M13 12H3m4-4-4 4 4 4"/></svg><span>تسجيل الخروج</span><span class="pfAccountArrow" aria-hidden="true">‹</span></button>
-      <button type="button" id="pfDeleteAcc" class="pfAccountRow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/></svg><span id="pfDeleteLabel">حذف الحساب نهائيًا</span><span class="pfAccountArrow" aria-hidden="true">‹</span></button>
-      </div>
-      <div class="pfAccountLegal"><a href="https://mjabid.com/terms.html" target="_blank" rel="noopener">شروط الاستخدام</a><a href="https://mjabid.com/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></div>
-      </section>
-      </div>
-    </div>
-  </div>
-  <!-- المحادثة -->
-  <div class="screen hidden" id="chat">
-    <div id="chWrap" data-navholder>
-      <div id="chHead"><button class="qBtn" id="chBack" style="width:40px;height:40px;border-radius:999px;border:0;background:rgba(0,0,0,.32);color:#ffc6a5;display:flex;align-items:center;justify-content:center;flex:none;font-size:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button><span class="t" id="chTitle">الدردشة</span><button id="chClearBtn" class="hidden" title="مسح المحادثة" style="width:36px;height:36px;border-radius:999px;border:0;background:rgba(0,0,0,.32);color:#ffc6a5;display:flex;align-items:center;justify-content:center;flex:none;font-size:16px;cursor:pointer;margin-right:auto">🗑️</button></div>
-      <div id="chTabs" role="group" aria-label="قنوات الدردشة" style="display:flex;background:rgba(0,0,0,.32);border-radius:999px;padding:4px;margin:14px 0 0;box-shadow:inset 0 0 0 1.5px rgba(249,244,237,.12)">
-        <button class="chTab on" data-ct="public" aria-pressed="true" style="flex:1;height:38px;border:0;border-radius:999px;font-family:var(--fb);font-weight:800;font-size:14px;cursor:pointer">العام</button>
-        <button class="chTab" data-ct="friends" aria-pressed="false" style="flex:1;height:38px;border:0;border-radius:999px;font-family:var(--fb);font-weight:800;font-size:14px;cursor:pointer">الخاص</button>
-      </div>
-      <aside id="uiChatNotice" class="uiNotice uiChatNotice" aria-label="رسالة الإدارة المثبتة" hidden><span class="uiNoticeMark" aria-hidden="true">◆</span><div><small>رسالة مثبتة من الإدارة</small><h3 id="uiChatNoticeTitle"></h3><p id="uiChatNoticeBody"></p><a id="uiChatNoticeLink" target="_blank" rel="noopener noreferrer" hidden></a></div></aside>
-      <div id="chList"></div><button id="uiNewMessages" type="button" class="hidden" aria-live="polite"></button>
-      <div id="chInput"><button id="chSend">➤</button><input id="chMsg" placeholder="اكتب رسالتك..." maxlength="300"></div>
-    </div>
-  </div>
-
-  <!-- إضافة صديق -->
-  <div class="screen hidden" id="addfr">
-    <div class="afWrap">
-      <header class="afHead"><button class="qBtn" id="afBack" type="button" aria-label="رجوع إلى الأصدقاء">→</button><h2>إضافة صديق</h2></header>
-      <div class="frTools"><input type="search" id="afSearch" dir="auto" aria-label="بحث بالاسم أو اسم المستخدم" placeholder="بحث بالاسم أو اسم المستخدم" autocomplete="off" enterkeyhint="search"></div>
-      <div class="afScroll">
-        <p id="afStatus" role="status" aria-live="polite"></p>
-        <div id="afResults"></div>
-        <section id="afRecentWrap" aria-labelledby="afRecentTitle" hidden>
-          <h3 id="afRecentTitle">عمليات البحث السابقة</h3>
-          <div id="afRecent"></div>
-        </section>
-      </div>
-      <div class="afOwn">اسم مستخدمك <bdi id="afMyCode"></bdi></div>
-    </div>
-  </div>
-
-
-  <!-- اختيار طبقة اللعب التنافسي -->
-
-  <!-- المتجر -->
-  <div class="screen hidden" id="shop">
-    <div data-navholder style="position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(130% 90% at 50% 22%,#2f5138 0%,#16281c 85%)">
-      <div style="display:flex;align-items:center;gap:10px;padding:calc(18px + env(safe-area-inset-top, 47px)) 16px 0">
-        <button class="qBtn" id="shopBack" type="button" aria-label="العودة للرئيسية" style="width:40px;height:40px;border-radius:999px;border:0;background:rgba(0,0,0,.32);color:#ffc6a5;display:flex;align-items:center;justify-content:center;flex:none;font-size:0;box-shadow:inset 0 0 0 1.5px rgba(249,244,237,.14)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
-        <span style="font-family:var(--fh);font-size:25px;color:#ffc6a5;text-shadow:0 2px 0 rgba(0,0,0,.35)">المتجر</span>
-        <span style="margin-right:auto;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:#33302c;color:#f6c14d;font-weight:800;font-size:13.5px;flex:none"><i style="width:15px;height:15px;border-radius:999px;background:url('icons/gold-coin.png') center/contain no-repeat;display:inline-block"></i><span id="shopGold">0</span></span>
-      </div>
-      <div class="uiStoreTabs" role="tablist" aria-label="أقسام المتجر">
-        <button id="uiJokersTab" type="button" role="tab" aria-controls="uiJokersPanel" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="m8 10 4 3 4-3-1 7H9l-1-7ZM9 6h1m4 0h1"/></svg>الجواكر</button>
-        <button id="uiThemesTab" type="button" role="tab" aria-controls="uiThemesPanel" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="m12 7 3 5-3 5-3-5 3-5Z"/></svg>الخلفيات</button>
-        <button id="uiGoldTab" type="button" role="tab" aria-controls="uiGoldPanel" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="7" rx="8" ry="4"/><path d="M4 7v5c0 2 4 4 8 4s8-2 8-4V7M4 12v5c0 2 4 4 8 4s8-2 8-4v-5"/></svg>بلس</button>
-      </div>
-      <div class="uiStoreScroll">
-        <section id="uiJokersPanel" role="tabpanel" aria-labelledby="uiJokersTab">
-          <div class="uiStoreIntro"><div class="mjStoreEyebrow"><span>جواكر مجابيد</span><small id="uiJokerEquipped"></small></div><h2>جوكر يعبّر عنك</h2><p>اختر شكلك، وخلّ لورقتك حضورها.</p></div>
-          <div id="uiJokerShowcase" class="mjJokerShowcase"><img id="uiJokerHero" class="mjJokerHero" alt="" decoding="async"><div class="mjJokerCopy"><h3 id="uiJokerName"></h3><p id="uiJokerCaption"></p><div id="uiJokerDuration" class="mjJokerDuration"></div><button id="uiJokerActivate" class="mjJokerPrimary" type="button"></button><small id="uiJokerTerms">7 أيام من الاستئجار<br>دون تجديد تلقائي</small></div></div>
-          <p id="uiJokerServiceNote" class="mjJokerService" role="status" hidden></p><button id="uiJokerRetry" class="mjJokerRetry" type="button" hidden>تحديث الحالة</button>
-          <div class="uiCatalogHeading"><h3>مجموعة الجواكر</h3><span>اختر للمعاينة</span></div><div id="uiJokerList" class="mjJokerGrid"></div>
-          <p class="mjJokerFootnote">المظهر فقط يتغيّر؛ قيمة الجوكر وقواعده ثابتة. عند انتهاء المدة يعود الجوكر الأصلي.</p>
-        </section>
-        <section id="uiThemesPanel" class="hidden" role="tabpanel" aria-labelledby="uiThemesTab">
-          <div class="uiStoreIntro"><span>على ذوقك</span><h2>كل طاولة… لها جوّها</h2><p>خلفياتك المجانية والمميزة، في مكان واحد.</p></div>
-          <div id="uiShopShowcase"><div id="uiShopScene"></div><div class="uiSceneDetails"><div><h3 id="uiShopSceneName"></h3><p id="uiShopSceneNote"></p></div><p id="uiThemeServiceNote" class="uiThemeServiceNote" role="status" hidden></p>
-          <button id="uiShopActivate" type="button"></button><p class="uiRentalTerms">الإيجار لا يتجدد تلقائيًا.</p></div></div>
-          <div class="uiCatalogHeading"><h3>اختر خلفيتك</h3><span>عاينها قبل التفعيل</span></div>
-          <div id="shopList"></div>
-        </section>
-        <section id="uiGoldPanel" class="hidden" role="tabpanel" aria-labelledby="uiGoldTab">
-          <div class="uiStoreIntro"><span>مزايا مجلسك</span><h2>مجابيد بلس</h2><p>فعّل البلس من رصيد الذهب، أو اكسب ذهبًا بمشاهدة إعلان.</p></div>
-          <button type="button" class="vipProfileButton uiPlusStoreCard" onclick="VipClient.open()"><span aria-hidden="true">♛</span><span><strong>مجابيد بلس</strong><small id="uiPlusStoreStatus">يومي، شهري أو سنوي من رصيد الذهب</small></span><span aria-hidden="true">←</span></button>
-          <h3 class="mjStoreSectionLabel">مكافأتك المجانية</h3>
-          <button id="adRewardBtn" class="uiStoreAd" type="button"><span class="uiAdPlay" aria-hidden="true">▷</span><span class="uiAdCopy"><span id="adRewardBtnTxt">إعلان المكافأة</span><span class="uiAdAvailability"><small id="adRewardStatus"></small><span id="adRewardCountdown" class="uiAdCountdown" dir="ltr" hidden></span></span></span><span aria-hidden="true">←</span></button>
-          <div id="goldPkgList" hidden></div>
-        </section>
-      </div>
-    </div>
-  </div>
-  <dialog id="uiJokerConfirm" aria-labelledby="uiJokerConfirmTitle"><img id="uiJokerConfirmImage" alt=""><h3 id="uiJokerConfirmTitle">تأكيد الاستئجار</h3><p>جوكر <strong id="uiJokerConfirmName"></strong><br><strong>600 ذهب لمدة 7 أيام</strong><br>يُفعّل بعد التأكيد، ولا يتجدد تلقائيًا.</p><button id="uiJokerConfirmSubmit" class="mjJokerPrimary" type="button">تأكيد · 600 ذهب</button><button id="uiJokerConfirmCancel" type="button">رجوع</button></dialog>
-  <!-- الصدارة -->
-  <div class="screen hidden" id="lboard">
-    <div data-navholder style="position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(130% 90% at 50% 22%,#2f5138 0%,#16281c 85%)">
-      <div style="display:flex;align-items:center;gap:10px;padding:calc(18px + env(safe-area-inset-top, 47px)) 16px 0">
-        <button class="qBtn" id="lboardBack" type="button" aria-label="العودة للرئيسية" style="width:40px;height:40px;border-radius:999px;border:0;background:rgba(0,0,0,.32);color:#ffc6a5;display:flex;align-items:center;justify-content:center;flex:none;font-size:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
-        <span style="font-family:var(--fh);font-size:25px;color:#ffc6a5;text-shadow:0 2px 0 rgba(0,0,0,.35)">الصدارة</span>
-      </div>
-      <div id="lbTabs" style="display:flex;background:rgba(0,0,0,.28);border-radius:999px;padding:3px;margin:14px 16px 0;flex-shrink:0">
-        <button type="button" class="lbTab" data-lbp="week" style="flex:1;text-align:center;padding:8px 0;border-radius:999px;border:0;background:none;font-family:var(--fb);font-size:12.5px;font-weight:800;color:rgba(255,255,255,.55);cursor:pointer">الأسبوعي</button>
-        <button type="button" class="lbTab" data-lbp="month" style="flex:1;text-align:center;padding:8px 0;border-radius:999px;border:0;background:none;font-family:var(--fb);font-size:12.5px;font-weight:800;color:rgba(255,255,255,.55);cursor:pointer">الشهري</button>
-      </div>
-      <div id="uiLeaderboardScroll">
-      <div id="lbPrizeBanner" style="margin:14px 16px 0;padding:11px 14px;border-radius:16px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;gap:8px;flex-shrink:0">
-        <span style="font-size:16px">🏆</span>
-        <span id="lbPeriodLabel" style="font-size:12px;font-weight:800;color:#ffe3cc">جوائز الشهر خلال</span>
-        <span id="lbCountdown" style="font-family:var(--fh);font-size:15px;color:#f6c14d">--</span>
-      </div>
-      <p id="lbPrizeSummary" style="margin:10px 16px 4px;text-align:center;color:#f6c14d;font-size:13px;font-weight:800"></p>
-      <p id="lbResetNote" style="margin:4px 16px;text-align:center;color:#c0ccb2;font-size:11px"></p>
-      <div id="lbPodium" style="display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:24px 20px 4px;flex-shrink:0;position:relative;z-index:2"></div>
-      <div id="lbList" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px 78px;display:flex;flex-direction:column;gap:9px;position:relative;z-index:1"></div>
-      </div>
-    </div>
-  </div>
-  <div class="screen hidden" id="tiers">
-    <div class="uiTiersSurface" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fdf9f0">
-      <div style="display:flex;align-items:center;gap:10px;padding:calc(18px + env(safe-area-inset-top, 47px)) 16px 0">
-        <button class="qBtn" id="tiersBack" style="width:40px;height:40px;border-radius:999px;border:0;background:#f0e3cc;color:#5e2f0e;display:flex;align-items:center;justify-content:center;flex:none;font-size:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
-        <span class="uiTiersTitle" style="font-family:var(--fh);font-size:25px;color:#5e2f0e">اختر المستوى</span>
-        <span style="margin-right:auto;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:#33302c;color:#f6c14d;font-weight:800;font-size:13.5px;flex:none"><i style="width:15px;height:15px;border-radius:999px;background:url('icons/gold-coin.png') center/contain no-repeat;display:inline-block"></i><span id="tiersGold">0</span></span>
-      </div>
-      <div id="tiersSubRow" style="padding:2px 18px 0;font-size:12.5px;font-weight:700;color:#8a6a4a" ><span id="tiersSub">اختر المستوى المناسب لطاولتك</span></div>
-      <!-- REMOVED — مبدّل فردي/جماعي (#tiersModeToggle): ما بقي إلا وضع أونلاين واحد (جماعي ٢×٢) -->
-      <div id="tiersList" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px 30px;display:flex;flex-direction:column;gap:12px"></div>
-    </div>
-  </div>
-  <!-- الرئيسية -->
-  <div class="screen hidden" id="home">
-    <div class="homeWrap" data-navholder>
-      <svg width="100%" height="14" style="flex:none;opacity:.9" viewBox="0 0 390 14" preserveAspectRatio="none"><defs><pattern id="sdHome" width="24" height="14" patternUnits="userSpaceOnUse"><rect width="24" height="14" fill="#1c130b"></rect><path d="M12 2l8 5-8 5-8-5z" fill="#d67f48"></path></pattern></defs><rect width="390" height="14" fill="url(#sdHome)"></rect></svg>
-      <div class="hHead">
-        <button class="hProf" id="hProfBtn">
-          <span class="hAva" id="hAvaWrap"><span id="hAvaContent">😎</span></span>
-          <span class="hIdentity"><span class="hNm" id="hName">ضيف</span> <span id="hRankBadge"></span></span>
-        </button>
-        <button class="hGold" id="hGoldBtn" style="position:relative"><i></i><span id="hGold">0</span><b>+</b><small id="hWalletPending" role="status" aria-live="polite" hidden style="position:absolute;top:calc(100% + 3px);left:0;right:auto;text-align:left;width:max-content;max-width:170px;font-family:var(--fb);font-size:10px;line-height:1.4;color:#f6e7c6;text-shadow:0 1px 3px #071c17;pointer-events:none"></small></button>
-      </div>
-      <div class="hSide">
-        <button class="hSideBtn" id="hRules" title="قوانين اللعبة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c-1.5-1.5-4-2-7-2v13c3 0 5.5.5 7 2 1.5-1.5 4-2 7-2V5c-3 0-5.5.5-7 2z"></path><path d="M12 7v13"></path></svg></button>
-        <button class="hSideBtn" id="hHelp" title="مساعدة ومشاكل"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c-5.5 0-10-4.5-10-10S6.5 2 12 2s10 4.5 10 10-4.5 10-10 10z"></path><path d="M12 16v.01M9.5 9.2a2.5 2.5 0 014.9.8c0 1.6-2.4 2-2.4 3.5"></path></svg></button>
-      </div>
-      <!-- NEW CODE — صندوق الوارد + الهدايا: يسار الشعار، توازن بصري مع أيقونات اليمين -->
-      <div class="hSide hSideLeft">
-        <button class="hSideBtn" id="hInbox" title="صندوق الوارد">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12l-6.5 4.5a2 2 0 01-2.3 0L6.7 12"></path><rect x="3" y="6" width="18" height="14" rx="2"></rect></svg>
-          <span class="badge hidden" id="hInboxBadge">0</span>
-        </button>
-        <button class="hSideBtn daily" id="hDaily" title="المكافأة اليومية"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4"></rect><path d="M5 12v8h14v-8M12 8v12M12 8s-4 0-4-3a2 2 0 014 0M12 8s4 0 4-3a2 2 0 00-4 0"></path></svg><span class="badge hidden" id="hDailyBadge">1</span><span class="uiHomeAdClock" hidden aria-hidden="true"><small>إعلان</small><span id="hAdCountdown" dir="ltr"></span></span></button>
-      </div>
-      <div class="hLogo">
-        <h1 class="mjHomeSignature">
-          <img src="ui-art/majlis-signature-v455.webp" width="860" height="520" alt="مجابيد">
-        </h1>
-      </div>
-      <div class="hMenu">
-        <aside id="uiHomeNotice" class="uiNotice uiHomeNotice" aria-label="إعلان مجابيد" hidden><span class="uiNoticeMark" aria-hidden="true">✦</span><div><small>إعلانات مجابيد</small><h3 id="uiHomeNoticeTitle"></h3><p id="uiHomeNoticeBody"></p><a id="uiHomeNoticeLink" target="_blank" rel="noopener noreferrer" hidden></a></div></aside>
-        <button class="hBig onl" id="hOnl">
-          <span style="display:flex;align-items:center;gap:14px">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9c-2.8-2.6-4-5.6-4-9s1.2-6.4 4-9z"></path></svg>
-            <span><b style="font-size:24px">لعب تنافسي</b><span>بحث عن لاعبين — جماعي 2×2</span></span><!-- FIX — الطور الفردي الأونلاين حُذف بطلب صريح؛ بقي الجماعي فقط -->
-          </span>
-        </button>
-        <!-- NEW CODE — زر الجلسات النشطة -->
-        <button class="hBig sess" id="hSessions">
-          <span class="sessIcoWrap">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg>
-            <b style="font-family:var(--fh);font-weight:400;font-size:17px">الجلسات النشطة</b>
-          </span>
-          <span class="sessCount"><i></i><span id="sessCountNum">0</span> <span id="sessCountLbl">جلسات مباشرة</span></span>
-        </button>
-        <div class="row2">
-          <!-- REMOVED — زر "جلسة كاملة" (#hSession) حُذف بطلب صريح مع كامل عائلة session بالعميل -->
-          <!-- NEW CODE — بطاقة الرتبة انتقلت هنا مضغوطة (كانت شريطاً كامل العرض أسفل الشبكة). نفس المعرّفات
-               rcBadge/rcRemain/rcNextName/rcFill محفوظة حرفياً → refreshRankCard() تشتغل بلا أي تعديل (DRY) -->
-          <button class="hBig rank" id="rankCard" aria-label="رتبتي وتقدمي">
-            <span class="hTileHead"><span class="hTileIcon hRankEmblem" aria-hidden="true"><img id="rcEmblem" src="ui-art/rank-0.svg" alt=""></span><span class="hTileCopy"><small>رتبتك الحالية</small><span id="rcBadge"></span></span></span>
-            <span class="rcRemain" id="rcRemain"></span>
-            <span class="rcNext"><span class="rcNextLabel">التالي</span><span id="rcNextName"></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></span>
-            <span class="rcBar" role="progressbar" aria-label="التقدم إلى الرتبة التالية" aria-valuemin="0" aria-valuemax="100"><i id="rcFill"></i></span>
-          </button>
-          <button class="hBig grp" id="hGroup" aria-label="أنشئ جلسة مع أصدقائك">
-            <span class="hTileHead"><span class="hTileIcon hCreateEmblem" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="7" y="8" width="22" height="30" rx="4" transform="rotate(-12 7 8)" fill="#234c3d" stroke="#dfc385" stroke-width="1.5"/><rect x="16" y="7" width="22" height="30" rx="4" fill="#f5e5bb" stroke="#fff2d0" stroke-width="1.5"/><path d="m27 13 5 7-5 7-5-7 5-7Z" fill="#244d3d"/><circle cx="36" cy="35" r="10" fill="#cfa96a" stroke="#163b2e" stroke-width="3"/><path d="M36 30v10m-5-5h10" stroke="#143c2b" stroke-width="2.5" stroke-linecap="round"/></svg></span><span class="hTileCopy"><small>مجلسك الخاص</small><b>أنشئ جلسة</b></span></span>
-            <span class="hCreateCaption">اجمع أصدقاءك على طاولتك</span>
-          </button>
-
-        </div>
-        <button class="hBig" id="hTournament"><span class="cupButtonIcon"><img src="ui-art/majabeed-cup.svg" width="42" height="42" alt=""></span><span class="cupButtonText"><b>كأس مجابيد</b><small>3 مراحل · جائزة البطل 3000 ذهب</small></span><span class="cupButtonTime">🏆</span></button>
-        <button type="button" id="hFace"><span class="faceEmblem" aria-hidden="true"><i></i><i></i></span><span class="faceHomeCopy"><b>وجه لوجه</b><small>1 ضد 1 · تحديات الذهب</small></span><span class="faceArrow" aria-hidden="true">←</span></button>
-      </div>
-    </div>
-  </div>
-  <div id="cupBackdrop" class="hidden"><section id="cupSheet" role="dialog" aria-modal="true" aria-labelledby="cupTitle"><header><h2 id="cupTitle">بطولة التاسعة</h2><button id="cupRefresh">تحديث</button><button id="cupClose" aria-label="إغلاق">×</button></header><div id="cupBody">جارٍ تحميل البطولة…</div></section></div>
-  <!-- الأصدقاء -->
-  <div class="screen hidden" id="friends">
-    <div id="frWrap" data-navholder>
-      <div id="frHead"><button class="qBtn" id="frX" style="width:40px;height:40px;border-radius:999px;border:0;background:rgba(0,0,0,.32);color:#ffc6a5;display:flex;align-items:center;justify-content:center;flex:none;font-size:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button><span class="t">الأصدقاء</span><button id="frAdd">＋ إضافة صديق</button></div>
-      <div class="frTools"><input type="search" id="frSearch" aria-label="بحث باسم الصديق أو اسم المستخدم" placeholder="بحث باسم الصديق أو اسم المستخدم" autocomplete="off"><button type="button" id="frRefresh">تحديث</button></div>
-      <div class="frFilters" role="group" aria-label="عرض الأصدقاء"><button type="button" data-friend-tab="all" aria-pressed="true">الكل</button><button type="button" data-friend-tab="online" aria-pressed="false">المتصلون</button><button type="button" data-friend-tab="requests" aria-pressed="false">الطلبات<span id="frRequestCount"></span></button></div>
-      <p id="frEmpty" role="status" hidden></p>
-      <p id="frRefreshStatus" role="status" aria-live="polite"></p>
-      <div id="frBody"></div>
-    </div>
-  </div>
-  <!-- Illustrated rules retain the existing menu/modal contract. -->
-  <div class="hidden" id="rules">
-    <div id="rulesCard">
-      <div id="rulesHead"><span class="t">تعليمات مجابيد</span><button class="qBtn" id="rulesX" type="button" aria-label="إغلاق التعليمات">×</button></div>
-      <div id="rulesList"><p>تعلّم مجابيد خطوة بخطوة: الورق، النقاط، الأكل والمزايدة.</p></div>
-      <button id="rulesOk" type="button">إغلاق</button>
-    </div>
-  </div>
-  <!-- البحث عن لاعبين -->
-  <div class="screen hidden" id="match">
-    <div id="matchWrap">
-      <div id="matchHead"><button class="qBtn" id="mBack">←</button><span class="tag">جماعي 2×2</span><span class="t">البحث عن لاعبين</span></div>
-      <div id="mCircle" aria-hidden="true"><span class="uiMatchCard">♠</span><span class="uiMatchCard">♦</span><span class="uiMatchCard">♣</span></div>
-      <div id="mTitle" role="status">نجهّز طاولتك…</div>
-      <div id="mSub">تبدأ المباراة عند اكتمال 4 لاعبين</div>
-      <div id="mTierBadge" class="hidden" style="background:var(--clay);color:#fff;border-radius:99px;padding:7px 18px;font-family:var(--fh);font-size:16px;margin-bottom:16px;display:flex;align-items:center;gap:8px"></div>
-      <div id="uiMatchProgress"><span id="uiMatchCount" role="status">جاري تجهيز المقاعد</span><div id="uiMatchSteps" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
-      <div id="mGrid"></div>
-      <section id="uiQuickBotOption" aria-label="خيارات البحث">
-        <label class="uiQuickBotLabel" for="uiQuickAllowBots"><input id="uiQuickAllowBots" type="checkbox" aria-describedby="uiQuickBotNote"><span><b>إكمال المقاعد بالكمبيوتر</b><small>اختياري بعد دقيقتين من البحث</small></span><span class="uiQuickBotSwitch" aria-hidden="true"></span></label>
-        <div id="uiQuickBotCountdown" class="hidden" aria-live="off"><span id="uiQuickBotTimeLabel">الكمبيوتر متاح خلال</span><strong id="uiQuickBotTime" dir="ltr">02:00</strong></div>
-        <p id="uiQuickBotNote" role="status">نجمع المفعّلين عند انتهاء مهلة أحدهم، ويكمل الكمبيوتر المقاعد. نفس الرسوم والمكافآت.</p>
-      </section>
-      <div class="uiQuickActions"><button id="uiQuickChangeTier" type="button">تغيير المستوى</button><button id="uiQuickRetry" type="button" class="hidden">إعادة المحاولة</button></div>
-      <button id="mCancel">إلغاء البحث</button>
-    </div>
-  </div>
-
-  <!-- النتائج -->
-  <div class="screen hidden" id="results">
-    <div id="resCard" class="uiResultCard">
-      <span id="lResultKind" class="uiResultKind"></span><div id="lResultArt" class="uiResultArt"></div>
-      <h2 id="resTtl">نهاية الجولة</h2>
-      <div class="sub" id="resSub"></div>
-      <div id="teamLine" class="hidden"></div>
-<div id="lMyStats" class="uiRewardGrid hidden">
-          <div id="lGoldReward" class="uiRewardTile uiRewardGold"><span class="uiRewardIcon" aria-hidden="true">◈</span><span>رصيد الذهب</span><strong id="lMyGoldNum">0</strong><b id="lMyGoldDelta" class="uiRewardDelta"></b><i class="uiRewardSpark" aria-hidden="true">✦</i></div>
-          <div class="uiRewardTile uiRewardXp"><span class="uiRewardIcon" aria-hidden="true">✧</span><span>الخبرة</span><strong id="lMyXpNum">0</strong><b id="lMyXpDelta" class="uiRewardDelta"></b></div>
-          <div class="uiXpProgress"><div><span id="lXpLevel"></span><span>خبرتك للمستوى التالي</span></div><div class="uiXpTrack"><i id="lXpFill"></i></div></div>
-          <p id="lRewardNote" class="uiRewardNote" role="status"></p>
-        </div>
-      <div class="uiResultSectionLabel">حصيلة الطاولة</div><div id="resRows"></div>
-      <div id="resBtns">
-        <button id="againBtn">جولة جديدة</button>
-        <button id="menuBtn">القائمة</button>
-      </div>
-    </div>
-  </div>
-
-</div>
-<script src="ui-content-filter.js?v=425-play-safety-1"></script>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<!-- AdSense — كود تحقق الملكية فقط (client=ca-pub-9959043037119536)، لا يعرض إعلانات فعلية بذاته -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9959043037119536" crossorigin="anonymous"></script>
+<link rel="manifest" href="manifest.json?v=458-signature-launch-1">
+<meta name="theme-color" content="#102e25">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><!-- FIX (من نسخة آيفون) — viewport-fit=cover إلزامي وإلا env(safe-area-inset-*) = 0 على iOS -->
+<title>مجابيد</title>
+<meta name="apple-mobile-web-app-title" content="مجابيد">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=458-signature-launch-1">
+<link rel="icon" type="image/png" href="icon192.png?v=458-signature-launch-1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;600;700;800&family=Lalezar&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="game-core.css?v=434-friends-1">
+<!-- Firebase SDK (compat — يعمل مع السكربتات الكلاسيكية) -->
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script src="image-cache.js?v=401-firebase-chat-1"></script>
+<link rel="stylesheet" href="ui-polish.css?v=481-majlis-motion">
+<link rel="stylesheet" href="ui-friendly-v369.css?v=370">
+<script defer src="ui-theme-rentals.js?v=416-table-1"></script>
+<script defer src="ui-results-store.js?v=474-free-friendly"></script>
+<link rel="stylesheet" href="ui-joker-store.css?v=442-joker-fix-1">
+<script defer src="ui-joker-store.js?v=441-joker-store-1"></script>
+<link rel="stylesheet" href="ui-match-ticket.css?v=435-ticket-2">
+<script src="ui-face-sadu.js?v=477-face-match"></script>
+<script defer src="ui-match-ticket.js?v=480-player-lobby"></script>
+<script defer src="ui-polish.js?v=440-voice-profile-1"></script>
+<script defer src="ui-navigation.js?v=484-social-dock"></script>
+<script defer src="ui-player-panels.js?v=439-joker-reserve-1"></script>
+<script defer src="ui-table-view.js?v=465-friendly-duel-1"></script>
+<link rel="stylesheet" href="ui-cup.css?v=430-ads-return-1">
+<link rel="stylesheet" href="ui-card-motion.css?v=451-hand-capture-cues-1">
+<link rel="stylesheet" href="ui-community.css?v=472-rank-profile">
+<link rel="stylesheet" href="ui-profile-trophies.css?v=420-championships-1">
+<link rel="stylesheet" href="ui-field-cards-v348.css">
+<link rel="stylesheet" href="ui-match-tiers-v349.css">
+<link rel="stylesheet" href="ui-table-cards-v350.css">
+<link rel="stylesheet" href="ui-lobby-chat-v351.css?v=482-private-inbox">
+<link rel="stylesheet" href="ui-pile-joker-v352.css">
+<link rel="stylesheet" href="ui-session-polish-v353.css">
+<link rel="stylesheet" href="ui-bid-stack-v355.css">
+<link rel="stylesheet" href="ui-real-cards-v357.css?v=360">
+<link rel="stylesheet" href="ui-navigation.css?v=364">
+<link rel="stylesheet" href="ui-player-panels.css?v=365">
+<link rel="stylesheet" href="ui-table-view.css?v=365">
+<link rel="stylesheet" href="ui-auth-v369.css?v=369">
+<link rel="stylesheet" href="ui-entry-v380.css?v=479-loading-heritage">
+<script src="ui-entry-v380.js?v=456-majabeed-only-1"></script>
+<script src="ui-session-ads-v380.js?v=430-ads-return-1"></script>
+<script src="ui-entry-ads.js?v=429-voice-fees-1"></script>
+<link rel="stylesheet" href="ui-entry-ads.css?v=430-ads-return-1">
+<link rel="stylesheet" href="ui-friendly-hand.css?v=465-friendly-duel-1">
+<link rel="stylesheet" href="ui-deck-order.css?v=407-sessions-2">
+<link rel="stylesheet" href="ui-friendly-session.css?v=403-friendly-session-1">
+<script src="ui-deck-order-core.js?v=465-friendly-duel-1"></script>
+<link rel="stylesheet" href="ui-fixes-v381.css?v=477-face-match">
+<script defer src="ui-vip.js?v=480-player-lobby"></script>
+<link rel="stylesheet" href="ui-vip.css?v=383">
+<link rel="stylesheet" href="ui-table-hud-v389.css?v=465-friendly-duel-1">
+<link rel="stylesheet" href="ui-game-help.css?v=399-project-1">
+<link rel="stylesheet" href="ui-rules-tutorial.css?v=431-rules-1">
+<link rel="stylesheet" href="ui-player-experience-v398.css?v=484-social-dock">
+<link rel="stylesheet" href="ui-home-v399.css?v=485-invite-seal">
+<link rel="stylesheet" href="ui-section-motion.css?v=481-majlis-motion">
+<link rel="stylesheet" href="ui-sessions-catalog.css?v=424-voice-status-1">
+<link rel="stylesheet" href="ui-session-theme.css?v=454-wood-corners-1">
+<link rel="stylesheet" href="ui-session-chat.css?v=409-themes-chat-1">
+<link rel="stylesheet" href="ui-player-levels.css?v=421-levels-1">
+<link rel="stylesheet" href="ui-friendly-lobby.css?v=436-lobby-1">
+<script defer src="ui-friendly-lobby.js?v=436-lobby-1"></script>
+<link rel="stylesheet" href="ui-friend-presence.css?v=459-friends-directory-1">
+<link rel="stylesheet" href="ui-friendly-duel.css?v=477-face-match"></head>
+<body>
+<div data-majabeed-game="majabeed" id="frame">
+  <div id="toastG"><span id="toastGTxt"></span></div>
+  <div id="specNotice" class="hidden uiSpectatorNotice" role="status" aria-live="polite" aria-atomic="true">
+    <span class="uiNoticeEmblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+    <div class="uiNoticeCopy"><strong id="uiSpecTitle">مقعدك في المدرّج</strong><p id="specNoticeTxt">أنت تشاهد الجولة الحالية.</p></div>
+    <div class="uiNoticeActions">
+      <button id="specDismissBtn" type="button">متابعة المشاهدة</button>
+      <button id="specLeaveBtn" type="button">مغادرة الطاولة</button>
+    </div>
+  </div>
+  <!-- NEW CODE — توست تغيّر نقاط الرتبة (فوز/خسارة/انسحاب من جلسة تنافسية) -->
+  <div id="rankToast" class="hidden" style="position:fixed;top:70px;left:16px;right:16px;z-index:400;background:#fff;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:360px;margin:0 auto">
+    <span id="rankToastBadge"></span>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:baseline;gap:6px">
+        <span id="rankToastNum" style="font-family:var(--fh);font-size:20px;color:var(--ink)">0</span>
+        <span id="rankToastDelta" style="font-size:12px;font-weight:800"></span>
+      </div>
+      <div id="rankToastMsg" style="font-size:11px;color:var(--mut);font-weight:700"></div>
+    </div>
+  </div>
+  <dialog id="homeInviteSeal" dir="rtl" aria-labelledby="sealGreeting" aria-describedby="sealSender">
+    <div class="sealCard">
+      <span class="sealMark" aria-hidden="true">♠</span>
+      <small class="sealCaption">دعوة إلى المجلس</small>
+      <h2 id="sealGreeting">حيّاك في المجلس</h2>
+      <p id="sealSender"></p>
+      <small id="sealCountdown" class="sealTime"></small>
+      <div class="sealActions"><button type="button" id="sealAccept">دخول الجلسة</button><button type="button" id="sealDecline">رفض</button></div>
+    </div>
+  </dialog>
+  <div id="inviteBar" class="hidden" style="position:fixed;top:14px;left:12px;right:12px;z-index:500;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.35)">
+    <div style="width:34px;height:34px;border-radius:50%;background:var(--sageL);display:flex;align-items:center;justify-content:center;font-size:17px">🎭</div>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:12px;font-weight:700;color:#3d472b" id="invFrom">صديق</div>
+      <div style="font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">يدعوك لطاولة مجابيد الآن</div>
+    </div>
+    <button id="invYes" style="background:var(--clay);color:#fff;border:none;border-radius:99px;padding:7px 13px;font-family:var(--fb);font-weight:800;font-size:12px;cursor:pointer">قبول</button>
+    <button id="invNo" style="background:none;border:1.5px solid var(--line);color:var(--mut);border-radius:99px;padding:7px 11px;font-family:var(--fb);font-weight:800;font-size:12px;cursor:pointer">رفض</button>
+  </div>
+  <section id="ranksModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ranksTitle" dir="rtl">
+    <header class="plHeader"><div><span class="plEyebrow">مجابيد · لعب التصنيف</span><h2 id="ranksTitle">رتب اللاعبين</h2></div><button id="ranksClose" type="button" aria-label="إغلاق رتب اللاعبين"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></header>
+    <div id="ranksList" tabindex="0" aria-label="الرتبة الحالية وجميع رتب اللاعبين"></div>
+  </section>
+  <div id="forceUpdate" class="hidden" style="position:fixed;inset:0;z-index:200;background:rgba(15,10,5,.75);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:24px">
+    <div style="width:100%;max-width:340px;background:#fdf9f0;border-radius:24px;padding:26px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)">
+      <div style="font-size:16px;font-weight:800;color:#5e2f0e;margin-bottom:18px">هناك نسخة جديدة من مجابيد</div>
+      <div style="width:96px;height:96px;border-radius:22px;overflow:hidden;margin:0 auto 16px;box-shadow:0 6px 16px rgba(0,0,0,.25)"><img src="icon192.png?v=458-signature-launch-1" style="width:100%;height:100%;object-fit:cover" alt=""></div>
+      <div id="fuMsg" style="font-size:13.5px;color:#5e4530;font-weight:600;line-height:1.6;margin-bottom:10px">فضلاً قم بتحميل أحدث نسخة واستمتع بالخصائص الجديدة.</div>
+      <div style="font-size:11.5px;color:#a89880;font-weight:700;margin-bottom:18px">النسخة الحالية: <span id="fuCurrent">-</span> — النسخة الجديدة: <span id="fuNew">-</span></div>
+      <button id="fuBtn" style="width:100%;padding:15px;border:none;border-radius:16px;background:linear-gradient(#e2925c,#d67f48);color:#fff7ef;font-family:var(--fh);font-size:19px;cursor:pointer">تحميل</button>
+    </div>
+  </div>
+  <div id="helpModal" class="hidden" style="position:fixed;inset:0;z-index:70;background:rgba(20,15,10,.6);display:flex;align-items:flex-end;justify-content:center">
+    <div style="width:100%;max-width:420px;background:#fdf9f0;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <span style="font-family:var(--fh);font-size:23px;color:#5e2f0e">مساعدة واقتراحات</span>
+        <button id="helpClose" style="width:32px;height:32px;border-radius:50%;border:0;background:#f0e3cc;color:#5e2f0e;font-size:15px;cursor:pointer">✕</button>
+      </div>
+      <div id="helpKindTabs" style="display:flex;gap:8px;margin-bottom:14px">
+        <button data-hk="bug" class="lmBtn helpTab on" style="background:#f0e3cc;color:#8a6a4a">🐞 مشكلة</button>
+        <button data-hk="suggestion" class="lmBtn helpTab" style="background:#f0e3cc;color:#8a6a4a">💡 اقتراح</button>
+      </div>
+      <textarea id="helpText" rows="5" placeholder="اكتب المشكلة أو اقتراحك بالتفصيل..." style="width:100%;padding:13px;border:1.5px solid var(--line);border-radius:14px;font-family:var(--fb);font-size:14px;resize:none;background:#fff"></textarea>
+      <button id="helpSubmit" style="width:100%;margin-top:14px;padding:14px;border:none;border-radius:16px;background:linear-gradient(#e2925c,#d67f48);color:#fff7ef;font-family:var(--fh);font-size:18px;cursor:pointer">إرسال</button>
+    </div>
+  </div>
+  <div id="sessionsModal" class="hidden scCatalog" role="dialog" aria-modal="true" aria-labelledby="sessionsTitle">
+    <div class="scShell"><header class="scHeader"><div><small>مجلسك مع الربع</small><h2 id="sessionsTitle">جلسات مجابيد</h2></div><button id="sessionsClose" type="button" aria-label="إغلاق الجلسات">×</button></header>
+      <div id="sessionsTools"></div><div id="sessionsList"></div><div id="sessionsEmpty" class="hidden"></div>
+    </div>
+  </div>
+  <!-- NEW CODE — نافذة صندوق الوارد -->
+  <div id="inboxModal" class="hidden" style="position:fixed;inset:0;z-index:72;background:rgba(20,15,10,.6);display:flex;align-items:flex-end;justify-content:center">
+    <div style="width:100%;max-width:420px;background:#fdf9f0;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow-y:auto;-webkit-overflow-scrolling:touch">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <span style="font-family:var(--fh);font-size:23px;color:#5e2f0e">صندوق الوارد</span>
+        <button id="inboxClose" type="button" aria-label="إغلاق صندوق الوارد" style="width:32px;height:32px;border-radius:50%;border:0;background:#f0e3cc;color:#5e2f0e;font-size:15px;cursor:pointer">✕</button>
+      </div>
+      <div id="inboxList"></div>
+      <div id="inboxEmpty" class="hidden" style="text-align:center;padding:34px 10px;color:var(--mut);font-family:var(--fb);font-size:14px">لا يوجد رسائل 📭</div>
+    </div>
+  </div>
+  <div id="pageLoader" class="hidden">
+    <img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد">
+    <div class="mjLoadStatus"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version></bdi></small></p><div id="pageLoaderTxt" role="status" aria-live="polite">نجهّز جلستك…</div><span class="mjLoadDiamonds" aria-hidden="true"><i></i><i></i><i></i></span></div>
+  </div>
+
+  <!-- الإعداد -->
+  <div class="screen hidden" id="setup">
+    <button id="setupBack" style="position:absolute;top:14px;left:14px;z-index:5;background:#fff;border:1.5px solid var(--line);border-radius:99px;padding:8px 16px;font-family:var(--fb);font-weight:800;font-size:13px;color:var(--ink2);cursor:pointer">← الرئيسية</button>
+    <div class="logo">مجابيد<small>مجابيد من تراثنا وهويتنا</small></div>
+    <div class="cardsHero" id="hero"></div>
+    <input id="nameIn" type="hidden" value="">
+    <div class="setupSec"><h3>وضع اللعب</h3>
+      <div class="segs" id="modeSeg">
+        <button class="seg on" data-v="solo">فردي<span class="sub">كل لاعب لنفسه</span></button>
+        <button class="seg" data-v="team">جماعي 2×2<span class="sub">شريكك يقابلك</span></button>
+      </div></div>
+    <button id="startBtn">ابدأ الجولة</button>
+    <button id="onlBtn">أونلاين مع أصدقائك<small>طاولة رباعية — فردي أو جماعي والبوتات تكمّل</small></button>
+    <div class="setupNote">النسخة 1.0 — تنافسي</div>
+  </div>
+
+  <!-- الطاولة -->
+  <div class="screen hidden" id="game">
+    <svg id="gameSadu" width="100%" height="12" viewBox="0 0 390 12" preserveAspectRatio="none"><defs><pattern id="sdTable" width="22" height="12" patternUnits="userSpaceOnUse"><rect width="22" height="12" fill="#1c130b"></rect><path d="M11 1.5l7.5 4.5-7.5 4.5L3.5 6z" fill="#d67f48"></path></pattern></defs><rect width="390" height="12" fill="url(#sdTable)"></rect></svg>
+    <span id="gameBumpR"></span><span id="gameBumpL"></span>
+    <div id="topbar">
+      <button id="exitBtn">خروج ✕</button>
+      <div class="meta uiMatchHeader"><div class="uiMatchWords"><div class="ttl" id="modeTtl">تدريب</div><span id="uiLocalMode" class="uiMatchDetail">فردي</span></div><span id="uiLocalGoal" class="uiMatchGoal hidden"></span></div>
+      <button id="sndBtn" title="الصوت">🔊</button>
+      <button id="boardBtn" title="الصدارة"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0z"></path></svg></button>
+    </div>
+    <div id="board" class="hidden"></div>
+    <div id="deckStack"></div>
+    <div class="seat" id="seatT"></div>
+    <div class="seat" id="seatR"></div>
+    <div class="seat" id="seatL"></div>
+    <div class="tableWood"><span class="rg1"></span><span class="rg2"></span></div>
+    <div id="fieldWrap"><div id="fieldRing"></div><div id="fieldLbl"></div><div id="field"></div></div>
+    <div id="toast"><span id="toastTxt"></span></div>
+    <div id="me">
+      <div id="meTop">
+        <div id="meIdent"></div>
+        <div id="chatBubble" class="hidden"></div>
+        <div id="myPile"></div>
+        <button id="meWaqfBtn" disabled>وقّف!</button>
+      </div>
+      <div id="hint"></div>
+      <div id="turnTimer"><div class="fill"></div></div>
+      <div id="thumb">
+        <div id="hand"></div>
+        <div id="actions">
+          <span id="chatWrap">
+            <button id="chatBtn">💬</button>
+            <div id="chatPanel" class="hidden"></div>
+          </span>
+          <button class="abtn" id="throwBtn">رمي</button>
+          <button class="abtn" id="cancelBtn">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- وقّف -->
+  <div class="screen hidden" id="waqf">
+    <div class="big">وقّف!</div>
+    <div class="who" id="waqfWho"></div>
+    <div id="contested"></div>
+    <div id="waqfValRow"><div class="val" id="waqfVal"></div></div>
+    <div id="cdWrap"><div id="cdBar"></div></div>
+    <div id="cdNum">5</div>
+    <div id="waqfBtn" class="waqfBidBox">
+      <span id="waqfBidCnt" class="waqfBidCnt"></span>
+      <div id="waqfCardJok" class="waqfSlot hidden"></div>
+      <div class="waqfBidLbl"><b>وقّف</b><span id="waqfWith">اخطف الأكلة</span></div>
+      <div id="waqfCardNat" class="waqfSlot hidden"></div>
+    </div>
+    <div id="waqfNo" class="hidden">ما عندك الرقم — تقدر تتفرج بس</div>
+  </div>
+
+
+  <!-- الأونلاين -->
+  <div class="screen hidden uiSpectating" id="onl">
+    <div id="quitConfirm" class="hidden" style="position:absolute;inset:0;z-index:80;background:rgba(10,18,12,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center">
+      <div style="font-size:38px;margin-bottom:6px">🚪</div>
+      <div style="font-family:var(--fh);font-size:20px;color:#fff;margin-bottom:6px">تبي تخرج من الجولة؟</div>
+      <div id="quitWarnTxt" style="font-size:13px;color:#cfd8bf;font-weight:700;margin-bottom:16px">لو خرجت الحين، البوت يكمّل مكانك، وتُحتسب مثل الخسارة — <b style="color:#ff8a70">−30 نقطة تنافسية</b></div>
+      <div id="quitRankCard" style="background:#fff;border-radius:16px;padding:12px 16px;width:100%;max-width:300px;margin-bottom:20px;box-shadow:0 4px 0 rgba(0,0,0,.25)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span id="quitRankBadgeInner"></span>
+          <span id="quitRankRemain" style="font-size:12px;font-weight:800;color:var(--mut)"></span>
+        </div>
+        <div style="height:7px;border-radius:99px;background:var(--sageL);margin-top:9px;overflow:hidden">
+          <div id="quitRankFill" style="height:100%;border-radius:99px;width:4%;background:var(--red)"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;width:100%;max-width:320px">
+        <button id="quitCancelBtn" style="flex:1;padding:14px;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font-family:var(--fb);font-weight:800;font-size:15px;border:none;cursor:pointer">أكمل اللعب</button>
+        <button id="quitConfirmBtn" style="flex:1;padding:14px;border-radius:16px;background:var(--red);color:#fff;font-family:var(--fb);font-weight:800;font-size:15px;border:none;cursor:pointer">خروج</button>
+      </div>
+    </div>
+    <div id="topbar" style="position:relative;z-index:35">
+      <button class="exitLike" id="oExit" style="background:none;color:var(--sageL);font-size:12px;font-weight:700;text-decoration:underline;border:none;cursor:pointer">خروج</button>
+      <div class="ttl uiMatchHeader" id="oHeaderTtl">
+        <div class="uiMatchWords"><div class="uiMatchTitleLine"><span id="uiOnlineTitle">لعب تنافسي</span><span id="connDot"></span><span id="oSpecCount" class="hidden" aria-label="عدد المشاهدين"><svg class="uiWatchIcon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span id="oSpecN">0</span></span></div><span id="uiOnlineMode" class="uiMatchDetail">جماعي ٢×٢</span></div>
+        <span id="oHeaderGoal" class="hidden uiMatchGoal"></span>
+      </div>
+      <button id="oSnd" style="background:rgba(240,250,225,.12);color:var(--mint);border-radius:99px;padding:4px 10px;font-size:13px;border:none;cursor:pointer">🔊</button>
+    </div>
+    <div id="oTimerTop"><div class="fill"></div></div>
+    <div id="oGoalBanner" class="hidden" style="margin:8px 14px 0;padding:9px 16px;border-radius:999px;background:linear-gradient(180deg,#4d3319,#2a1a0a);display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:800;color:#ffe9b8;position:relative;z-index:30;box-shadow:0 0 0 2px var(--clay3),0 3px 8px rgba(0,0,0,.4)"></div>
+    <div class="seat" id="oSeat"></div><div id="oChatBubbleT" class="hidden oppBubble"></div>
+    <div class="seat" id="oSeatR" style="top:168px;right:10px;width:auto;align-items:center"></div><div id="oChatBubbleR" class="hidden oppBubble"></div>
+    <div class="seat" id="oSeatL" style="top:168px;left:10px;width:auto;align-items:center"></div><div id="oChatBubbleL" class="hidden oppBubble"></div>
+    <div id="oDeckStack"></div>
+    <div class="tableWood"><span class="rg1"></span><span class="rg2"></span></div>
+    <div id="oFieldWrap">
+      <div id="fieldRing" style="position:absolute;inset:-6px;border:2px dashed rgba(204,219,178,.28);border-radius:26px"></div>
+      <div id="oField"></div>
+      <div id="oWaqfStack" class="hidden" style="position:absolute;top:47%;left:50%;transform:translate(-50%,-52%);width:107px;height:151px;z-index:15"></div>
+      <div id="oWaqfValR" class="hidden" style="position:absolute;top:47%;left:50%;transform:translate(-50%,80px);text-align:center;z-index:16">
+        <div style="font-family:var(--fh);font-weight:400;font-size:24px;color:#1c1a19;background:#fff7ef;text-shadow:none;white-space:nowrap;border-radius:999px;padding:2px 14px;box-shadow:0 3px 8px rgba(0,0,0,.4)" id="oWaqfValNum"></div>
+        <div style="font-size:9.5px;font-weight:800;color:#ffd98f;background:rgba(0,0,0,.5);border-radius:999px;padding:1px 8px;white-space:nowrap;margin-top:4px">قيمة الكومة</div>
+      </div>
+      <div id="oWaqfCntL" class="hidden" style="position:absolute;top:47%;right:calc(50% + 88px);transform:translateY(-50%);font-family:var(--fh);font-weight:400;font-size:41px;color:#ffe9b8;text-shadow:0 2px 5px rgba(0,0,0,.6);z-index:16"></div>
+    </div>
+    <div id="oSettleBanner" class="hidden" style="position:absolute;top:204px;left:0;right:0;display:flex;justify-content:center;z-index:27"><span id="oSettleBannerTxt" style="background:#33200f;color:#ffe9b8;font-size:13px;font-weight:800;border-radius:999px;padding:8px 18px;white-space:nowrap;box-shadow:0 0 0 2px #f6c14d;animation:floatIn .3s both"></span></div>
+    <div id="oWaqfBanner" class="hidden" style="position:absolute;top:204px;left:0;right:0;display:flex;justify-content:center;z-index:26"><span id="oWaqfBannerTxt" dir="rtl" style="background:#7a4c07;color:#ffe9b8;font-size:12px;font-weight:800;border-radius:999px;padding:7px 16px;white-space:nowrap;box-shadow:0 0 0 2px #f6c14d,0 0 18px rgba(246,193,77,.6)"></span></div>
+    <div id="oWaqfActionWrap" class="hidden" style="position:absolute;bottom:118px;left:0;right:0;display:flex;justify-content:center;z-index:26">
+      <div id="oBidBtn" class="waqfBidBox">
+        <span id="oBidWithCnt" class="waqfBidCnt"></span>
+        <div id="oBidCardJok" class="waqfSlot hidden"></div>
+        <div class="waqfBidLbl"><b>وقّف</b><span>حط ورقتك</span></div>
+        <div id="oBidCardNat" class="waqfSlot hidden"></div>
+      </div>
+      <span id="oNoBid" class="hidden" style="border-radius:999px;padding:8px 20px;background:rgba(0,0,0,.55);border:1.5px dashed rgba(249,244,237,.35);font-size:12px;font-weight:800;color:#ccdbb2;white-space:nowrap"></span>
+    </div>
+    <div id="oToast"><span id="oToastTxt" style="display:inline-block;background:rgba(32,30,29,.82);color:var(--mint);font-size:13px;font-weight:700;border-radius:99px;padding:6px 16px;opacity:0;transition:.25s"></span></div>
+    <div id="me2">
+      <div id="oMeTop">
+        <div id="oIdent"></div>
+        <div id="oChatBubble" class="hidden"></div>
+        <div id="oMyPile"></div>
+      </div>
+      <div id="oHint"></div>
+      <div id="oTimer"><div class="fill"></div></div>
+      <div id="oThumb">
+        <div id="oHand"></div>
+        <div id="oActions">
+          <span id="oChatWrap">
+            <button id="oChatBtn">💬</button>
+            <div id="oChatPanel" class="hidden">
+              <div id="oChatTabs">
+                <button type="button" class="oChatTab on" data-oct="free">محادثة حرة</button>
+                <button type="button" class="oChatTab" data-oct="quick">اختصارات</button>
+              </div>
+              <div id="oChatFreeTab">
+                <div id="oChatHistory"><div id="oChatEmpty">لا رسائل بعد</div></div>
+                <div id="oChatInputRow">
+                  <input id="oChatInput" type="text" placeholder="اكتب رسالتك..." maxlength="200">
+                  <button id="oChatSendBtn">➤</button>
+                </div>
+              </div>
+              <div id="oChatQuickTab" class="hidden"></div>
+            </div>
+          </span>
+          <button class="abtn" id="oThrow">رمي</button>
+          <button class="abtn" id="lgSeatJoin" type="button" hidden>انضم مكان الكمبيوتر</button>
+          <button class="abtn" id="oPass" style="display:none">تجاوز</button>
+          <button id="oReactBtn">التعبيرات</button>
+        </div>
+      </div>
+    </div>
+    <div id="uiSpectatorBar" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>مشاهدة مباشرة</span><button id="uiSpectatorJoin" type="button" hidden style="pointer-events:auto;min-height:36px;padding:7px 12px;border:1px solid #ead496;border-radius:999px;background:#ead496;color:#16382c;font:800 12px/1.3 var(--fb);cursor:pointer">انضم للعب</button></div>
+    <div id="onlWait" class="hidden uiLobbyCompact">
+      <div class="uiLobbyShell">
+        <header class="uiLobbyHeader">
+          <div><span class="uiLobbyEyebrow">لوبي الجلسة</span><h2>طاولة الأصدقاء</h2><div class="sub">جماعي أو فردي · حتى 4 لاعبين</div></div>
+          <span id="uiLobbyCount" aria-label="اللاعبون في الطاولة"><bdi>0 / 4</bdi><small>لاعبون</small></span>
+        </header>
+        <input id="lobbyName" type="hidden" value="">
+        <div id="uiLobbyTabs" role="tablist" aria-label="لوبي الجلسة">
+          <button id="uiLobbySeatsTab" type="button" role="tab" aria-selected="true" aria-controls="uiLobbySeatsPanel" data-lobby-tab="seats">الطاولة</button>
+          <button id="uiLobbySettingsTab" type="button" role="tab" aria-selected="false" aria-controls="uiLobbySettingsPanel" data-lobby-tab="settings" tabindex="-1">الإعدادات</button>
+        </div>
+        <section id="uiLobbySeatsPanel" class="uiLobbyPanel" role="tabpanel" aria-labelledby="uiLobbySeatsTab">
+          <div id="lobbyPlayers"></div>
+          <p id="uiLobbySeatHelp"></p>
+          <div class="uiLobbyInvites">
+            <button id="onlineFriendsBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M19 7v6m-3-3h6"/></svg>دعوة الأصدقاء</button>
+            <button id="pubInviteBtn" type="button">دعوة في العام</button>
+          </div>
+        </section>
+        <section id="uiLobbySettingsPanel" class="uiLobbyPanel" role="tabpanel" aria-labelledby="uiLobbySettingsTab" hidden>
+          <p class="uiLobbySettingsNote">إعدادات الجلسة يحددها المنشئ</p>
+          <div id="lobbyMode">
+            <button data-m="solo" class="lmBtn on" type="button">فردي</button>
+            <button data-m="team" class="lmBtn" type="button">جماعي 2×2</button>
+          </div>
+          <div id="lobbyGoal">
+            <button data-g="deck" class="lmBtn on" type="button">الرزمة كاملة</button>
+            <button data-g="points" class="lmBtn" type="button">هدف نقاط</button>
+          </div>
+          <div id="lobbyPublic">
+            <button data-p="0" class="lmBtn on" type="button">خاصة بالرابط</button>
+            <button data-p="1" class="lmBtn" type="button">جلسة عامة</button>
+          </div>
+        </section>
+        <footer class="uiLobbyFooter">
+          <button id="lobbyStart" class="hidden" type="button">بدء المباراة</button>
+          <div id="lobbyHint" class="pulse" role="status">بانتظار اللاعبين…</div>
+        </footer>
+      </div>
+    </div>
+    <div id="oWaqf" class="hidden"></div>
+    <div id="oOver" class="hidden">
+      <div id="oResultLoading" class="uiResultLoading" role="status" hidden><span class="uiResultLoadingMark" aria-hidden="true"></span><p>جارٍ تجهيز النتيجة…</p><button id="oResultLoadingBack" type="button">العودة للرئيسية</button></div>
+      <div id="resCard" class="uiResultCard" style="width:100%;max-width:340px;background:var(--sand);border-radius:24px;padding:22px 20px;text-align:center">
+        <span id="oResultKind" class="uiResultKind"></span><div id="oResultArt" class="uiResultArt"></div>
+        <h2 id="oResTtl" style="font-family:var(--fh);font-size:30px;color:var(--clay)"></h2>
+        <div id="oResSub" style="font-size:14px;font-weight:700;color:var(--mut);margin-bottom:14px"></div>
+        <div id="oForfeitBanner" class="hidden" style="margin:0 0 14px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#f6c14d,#e3a93c);color:#5c3a0a;font-family:var(--fh);font-size:15px;font-weight:800;box-shadow:0 3px 0 #a97a1f">🏆 انسحب الخصم! فوز مستحق لفريقك</div>
+        <div id="oMyStats" class="uiRewardGrid hidden">
+          <div id="oGoldReward" class="uiRewardTile uiRewardGold"><span class="uiRewardIcon" aria-hidden="true">◈</span><span>رصيد الذهب</span><strong id="oMyGoldNum">0</strong><div class="uiRewardChange"><small>صافي الجولة</small><b id="oMyGoldDelta" class="uiRewardDelta"></b></div><i class="uiRewardSpark" aria-hidden="true">✦</i></div>
+          <div class="uiRewardTile uiRewardXp"><span class="uiRewardIcon" aria-hidden="true">✧</span><span>الخبرة</span><strong id="oMyXpNum">0</strong><b id="oMyXpDelta" class="uiRewardDelta"></b></div>
+          <div class="uiXpProgress"><div><span id="oXpLevel"></span><span>خبرتك للمستوى التالي</span></div><div class="uiXpTrack"><i id="oXpFill"></i></div></div>
+          <div id="oRankReward" class="uiRankReward uiRewardTile uiRewardRank"><span class="uiRewardIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6Z"/><path d="m12 7 4 5-4 5-4-5Z"/></svg></span><span>النقاط التنافسية</span><strong id="oMyRankNum">0</strong><b id="oMyRankDelta" class="uiRewardDelta"></b><i class="uiRewardSpark" aria-hidden="true">✦</i></div><p id="oRewardNote" class="uiRewardNote" role="status"></p><button id="oRewardRefresh" type="button" hidden>تحديث الرصيد</button>
+        </div>
+        <!-- FIX — سطر واضح: رسوم الدخول والجائزة منفصلين، لا الفارق الصافي فقط -->
+        <div id="oFeeWinLine" class="hidden" style="font-size:12.5px;font-weight:700;color:var(--mut);margin-bottom:14px;display:flex;justify-content:center;gap:14px"></div>
+        <div class="uiResultSectionLabel">حصيلة الطاولة</div><div id="oResRows"></div>
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <!-- FIX — حُذف زر "العب مرة أخرى" بالكامل بطلبك (إلغاء إعادة اللعبة) -->
+          <button id="oMenu" style="flex:1;padding:14px;border-radius:16px;font-family:var(--fh);font-size:19px;background:var(--sand2);color:var(--ink2);border:2px solid var(--line);cursor:pointer">العودة للرئيسية</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- الترحيب -->
+  <div class="screen" id="welcome" data-mj-launch data-boot-stage="prepare">
+    <div id="wWrap">
+      <div id="wMid"><div id="wTitle"><img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد"></div><div class="mjDealFan" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""></div></div>
+      <div id="wBtns"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version></bdi></small></p>
+        <div id="wLoading" role="status" aria-live="polite" aria-atomic="true">
+          <div class="entryStatusRow"><span id="entryStatus">نجهّز لك المجلس</span></div>
+          <div id="entryDetail">لحظات وتبدأ الحكاية</div>
+          <span class="mjLoadThread" aria-hidden="true"></span>
+        </div>
+        <button id="entryRetry" type="button" hidden>إعادة المحاولة</button>
+        <button id="wLogin" type="button" style="display:none">تسجيل الدخول</button>
+      </div>
+
+      <div id="buildTag" hidden></div>
+    </div>
+  </div>
+  <script>window.MajabeedBoot.init();</script>
+  <!-- تسجيل الدخول -->
+  <div class="screen hidden" id="login">
+    <div id="lgWrap">
+      <svg class="saduSvg" width="100%" height="40" viewBox="0 0 390 40" preserveAspectRatio="none" style="opacity:.55"><defs><pattern id="sdLogin" width="30" height="40" patternUnits="userSpaceOnUse"><path d="M15 5l10 15-10 15L5 20z" fill="none" stroke="#d67f48" stroke-width="2.5"></path><path d="M15 14l5 6-5 6-5-6z" fill="#8fa073"></path></pattern></defs><rect width="390" height="40" fill="url(#sdLogin)"></rect></svg>
+      <div id="lgTopRow"><button id="lgBack" class="qBtn" type="button" aria-label="العودة للبداية"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></div>
+      <div id="lgAva"><img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد"><div class="mjDealFan" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""></div></div>
+      <div id="lgHead"><span class="t">حيّاك في مجابيد</span><span class="sub">سجّل دخولك وارجع للميدان.</span></div>
+      <div class="uiAuthPanel">
+      <div id="lgFields">
+        <div>
+          <label class="lgLbl" for="lgEmail">البريد الإلكتروني</label>
+          <div class="lgField"><input id="lgEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span></div>
+        </div>
+        <div>
+          <label class="lgLbl" for="lgPass">كلمة المرور</label>
+          <div class="lgField"><input id="lgPass" type="password" autocomplete="current-password" placeholder="••••••••"><span class="fic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg></span></div>
+        </div>
+        <button id="lgForgot" type="button">نسيت كلمة المرور؟</button>
+        <button id="lgGo" type="button">تسجيل الدخول</button>
+        <div class="lgOr">أو تابع باستخدام</div>
+        <div class="lgSoc">
+          <button id="lgGoogle"><svg width="19" height="19" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.2 6 29.4 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"></path><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3l5.7-5.7C34.2 6 29.4 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"></path><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"></path><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.7l6.2 5.2C36.9 40.4 44 35 44 24c0-1.3-.1-2.6-.4-3.9z"></path></svg>المتابعة بحساب Google</button>
+          <!-- NEW CODE — زر Apple: يظهر على iOS فقط (يُفعَّل بجافاسكربت وقت الجاهزية — راجع isIOS/doApple)، بتصميم أبل الرسمي (خلفية سوداء + الشعار الحرفي) -->
+          <button id="lgApple" style="display:none;background:#000;color:#fff;border:none"><svg width="17" height="17" viewBox="0 0 384 512" fill="#fff"><path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg><span>المتابعة بحساب Apple</span></button>
+        </div>
+        <button id="lgNew">إنشاء حساب جديد</button>
+      </div>
+      <div id="lgBottom">
+        <button id="lgSignupLink" type="button">ما عندك حساب؟ <b>أنشئ حسابًا</b></button>
+        <div id="lgTerms">بالمتابعة، توافق على <a href="https://mjabid.com/terms.html" target="_blank" style="color:inherit;text-decoration:underline">شروط الاستخدام</a> و<a href="https://mjabid.com/privacy.html" target="_blank" style="color:inherit;text-decoration:underline">سياسة الخصوصية</a></div>
+      </div>
+      </div>
+    </div>
+  </div>
+  <!-- إنشاء حساب جديد (هوية اللاعب) -->
+  <div class="screen hidden" id="signup">
+    <div id="suWrap">
+      <div class="suTopHead"><button class="qBtn" id="suBack" type="button" aria-label="العودة لتسجيل الدخول"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button><span class="t">حساب جديد<small>حيّاك في المجلس، خلّنا نتعرّف عليك</small></span></div>
+      <label class="lgLbl" for="suName">الاسم المعروض</label>
+      <div class="lgField"><input id="suName" autocomplete="nickname" type="text" maxlength="14" placeholder="اسمك في اللعبة"><span aria-hidden="true" class="fic">👤</span></div>
+      <label class="lgLbl" for="suUser">اسم المستخدم</label>
+      <div class="lgField"><input id="suUser" autocapitalize="none" spellcheck="false" inputmode="text" autocomplete="username" type="text" maxlength="16" placeholder="username" style="direction:ltr;text-align:left;padding-left:40px"><span aria-hidden="true" class="fic" style="right:14px;left:auto">@</span></div>
+      <div id="suUserHint">من 3 إلى 16 حرفًا إنجليزيًا أو رقمًا أو _، ليجدك أصدقاؤك</div>
+      <label class="lgLbl" for="suEmail">البريد الإلكتروني</label>
+      <div class="lgField"><input id="suEmail" autocapitalize="none" spellcheck="false" inputmode="email" autocomplete="email" type="email" placeholder="you@example.com" style="direction:ltr;text-align:left;padding-left:40px"><span aria-hidden="true" class="fic">✉</span></div>
+      <label class="lgLbl" for="suPass">كلمة المرور</label>
+      <div class="lgField"><input id="suPass" autocomplete="new-password" type="password" placeholder="6 أحرف على الأقل" style="direction:ltr;text-align:left;padding-left:40px"><span aria-hidden="true" class="fic">🔒</span></div>
+      <label class="lgLbl" for="suPass2">تأكيد كلمة المرور</label>
+      <div class="lgField"><input id="suPass2" autocomplete="new-password" type="password" placeholder="أعد كتابة كلمة المرور" style="direction:ltr;text-align:left;padding-left:40px"><span aria-hidden="true" class="fic">🔒</span></div>
+      <details class="uiEntryAvatarPicker">
+        <summary>صورتك في المجلس <span>اختياري</span></summary>
+      <div class="suLbl2">اختر من الصور، أو ارفع صورتك من جهازك</div>
+      <button id="suUploadBtn" type="button" style="width:100%;padding:11px;border-radius:14px;border:1.5px dashed var(--clay);background:#fff;color:var(--clay);font-family:var(--fb);font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px">📷 أو ارفع صورتك من جهازك</button>
+      <input type="file" id="suUploadInput" accept="image/*" style="display:none">
+      <div id="suAvGrid"></div>
+      </details>
+      <button id="suGo">أنشئ حسابي</button>
+      <button id="suToLogin" type="button">عندك حساب؟ <b>سجّل الدخول</b></button>
+    </div>
+  </div>
+  <!-- إكمال حساب Google (اسم مستخدم + أفاتار) -->
+  <div class="screen hidden" id="gcomplete">
+    <div id="suWrap">
+      <div class="suTopHead" style="align-items:flex-start"><span style="width:40px"></span><span class="t" style="display:block;line-height:1.15">كمّل هويتك<small style="display:block;font-family:var(--fb);font-size:12.5px;font-weight:700;color:#8a6a4a">اختر اسمك في المجلس، وابدأ أول جولة</small></span></div>
+      <label class="lgLbl" for="gcName">الاسم المعروض</label>
+      <div class="lgField"><input id="gcName" autocomplete="nickname" type="text" maxlength="14" placeholder="اسمك في اللعبة"><span aria-hidden="true" class="fic">👤</span></div>
+      <label class="lgLbl" for="gcUser">اسم المستخدم</label>
+      <div class="lgField"><input id="gcUser" autocapitalize="none" spellcheck="false" inputmode="text" autocomplete="username" type="text" maxlength="16" placeholder="username" style="direction:ltr;text-align:left;padding-left:40px"><span aria-hidden="true" class="fic" style="right:14px;left:auto">@</span></div>
+      <div id="suUserHint">من 3 إلى 16 حرفًا إنجليزيًا أو رقمًا أو _</div>
+      <details class="uiEntryAvatarPicker">
+        <summary>صورتك في المجلس <span>اختياري</span></summary>
+      <div class="suLbl2">اختر من الصور، أو ارفع صورتك من جهازك</div>
+      <button id="gcUploadBtn" type="button" style="width:100%;padding:11px;border-radius:14px;border:1.5px dashed var(--clay);background:#fff;color:var(--clay);font-family:var(--fb);font-weight:800;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px">📷 أو ارفع صورتك من جهازك</button>
+      <input type="file" id="gcUploadInput" accept="image/*" style="display:none">
+      <div id="gcAvGrid"></div>
+      </details>
+      <button id="gcGo">يلا نلعب</button>
+    </div>
+  </div>
+  <!-- الملف الشخصي -->
+  <div class="screen hidden" id="profile">
+    <div id="pfShell" style="position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch">
+      <div id="pfHead">
+        <div class="pfToolbar"><button class="qBtn" id="pfBack" aria-label="الرجوع">→</button><h1>الملف الشخصي</h1><div class="pfToolbarActions"><button id="pfEdit">تعديل</button><button id="pfMore" type="button" aria-haspopup="dialog" aria-controls="uiMoreMenu" aria-expanded="false" aria-label="المزيد" title="المزيد">•••</button></div></div>
+        <div class="pfIdentity"><div id="pfAva">😎</div><div class="pfIdentityCopy"><span id="pfGameLabel">مجابيد</span><div id="pfName">ضيف</div><div id="pfMeta"><span id="pfRankBadge"></span><span id="pfCode">@--------</span></div></div><span class="pfHeroSuit" aria-hidden="true">♠</span></div>
+      </div>
+      <nav id="pfTabs" role="tablist" aria-label="أقسام الملف الشخصي">
+        <button id="pfTabOverview" role="tab" aria-controls="pfPanelOverview" aria-selected="true" data-pf-tab="overview">نظرة عامة</button>
+        <button id="pfTabAchievements" role="tab" aria-controls="pfPanelAchievements" aria-selected="false" data-pf-tab="achievements" tabindex="-1">البطولات</button>
+        <button id="pfTabAccount" role="tab" aria-controls="pfPanelAccount" aria-selected="false" data-pf-tab="account" tabindex="-1">الحساب</button>
+      </nav>
+      <div id="pfPages">
+      <section id="pfPanelOverview" role="tabpanel" aria-labelledby="pfTabOverview" tabindex="0">
+      <div class="pfSectionHeading"><span>أرقامك على الطاولة</span><i></i></div>
+      <div id="pfStats">
+        <div class="pfStat"><span class="pfStatIc">🎴</span><b id="stGames">0</b><span>مباراة</span></div>
+        <div class="pfStat"><span class="pfStatIc">🏆</span><b id="stWins">0</b><span>فوز</span></div>
+        <div class="pfStat"><span class="pfStatIc">⭐</span><b id="stBest">0</b><span>أعلى نتيجة</span></div>
+      </div>
+      <div id="pfWin"><div class="row"><span id="stRate">0%</span><span>نسبة الفوز</span></div><div id="pfBar"><i style="width:0%"></i></div></div>
+      <!-- NEW CODE — تفاصيل تقدم الرتبة -->
+      <p id="uiThemeStatus" class="uiThemeAccountStatus"></p>
+      <div id="pfRankProgress" style="margin:14px 16px 0;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px">
+        <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:8px">
+          <span id="pfRankPtsNum" style="font-family:var(--fh);font-size:22px;color:var(--ink)">0</span>
+          <span style="font-size:11.5px;font-weight:800;color:var(--mut)">نقطة تنافسية</span>
+        </div>
+        <div style="height:9px;border-radius:99px;background:#eee2cb;overflow:hidden;margin-bottom:8px">
+          <div id="pfRankFill" style="height:100%;border-radius:99px;width:4%;transition:width .4s"></div>
+        </div>
+        <div id="pfRankRemain" style="font-size:12px;font-weight:700;color:var(--mut)"></div>
+        <div id="pfRankDemote" style="font-size:12px;font-weight:800;color:#c0392b;margin-top:4px;display:none"></div>
+      </div>
+      <div id="pfProfileActions" hidden></div>
+      </section>
+      <section id="pfPanelAchievements" role="tabpanel" aria-labelledby="pfTabAchievements" tabindex="0" hidden>
+      <div id="pfAchievements" style="margin:14px 16px 0">
+        <div class="t">البطولات</div>
+        <div id="pfAchievementsList"></div>
+      </div>
+      </section>
+      <section id="pfPanelAccount" role="tabpanel" aria-labelledby="pfTabAccount" tabindex="0" hidden>
+      <h2 class="pfPageTitle">الحساب</h2>
+      <div class="pfAccountList">
+      <button type="button" class="pfAccountRow" id="pfMembership" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="m3 6 5 4 4-6 4 6 5-4-2 12H5zM6 21h12"/></svg><span class="pfMemberCopy"><b>مجابيد بلس</b><small id="pfMemberStatus" role="status"></small></span><span class="pfAccountArrow" aria-hidden="true">‹</span></button>
+      <section id="pfRecovery" hidden><button class="pfAccountRow" id="pfPasswordToggle" type="button" aria-expanded="false" aria-controls="pfPasswordForm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span>إعادة تعيين كلمة المرور</span><span aria-hidden="true" class="pfAccountArrow pfPasswordChevron">‹</span></button><form id="pfPasswordForm" hidden>
+        <h3>إعادة تعيين كلمة المرور</h3>
+        <label for="pfNewPassword">كلمة المرور الجديدة</label><input id="pfNewPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
+        <label for="pfConfirmPassword">تأكيد كلمة المرور الجديدة</label><input id="pfConfirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
+        <button id="pfResetPassword" type="submit">حفظ كلمة المرور</button><p id="pfResetStatus" role="status" aria-live="polite"></p>
+      </form></section>
+      <button type="button" id="pfOut" class="pfAccountRow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M14 4h5v16h-5M13 12H3m4-4-4 4 4 4"/></svg><span>تسجيل الخروج</span><span class="pfAccountArrow" aria-hidden="true">‹</span></button>
+      <button type="button" id="pfDeleteAcc" class="pfAccountRow"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6m4-6v6"/></svg><span id="pfDeleteLabel">حذف الحساب نهائيًا</span><span class="pfAccountArrow" aria-hidden="true">‹</span></button>
+      </div>
+      <div class="pfAccountLegal"><a href="https://mjabid.com/terms.html" target="_blank" rel="noopener">شروط الاستخدام</a><a href="https://mjabid.com/privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></div>
+      </section>
+      </div>
+    </div>
+  </div>
+  <!-- المحادثة -->
+  <div class="screen hidden" id="chat">
+    <div id="chWrap" data-navholder>
+      <div id="chHead"><button class="qBtn" id="chBack" style="width:40px;height:40px;border-radius:999px;border:0;background:rgba(0,0,0,.32);color:#ffc6a5;display:flex;align-items:center;justify-content:center;flex:none;font-size:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button><span class="t" id="chTitle">الدردشة</span><button type="button" id="chClearBtn" class="hidden dmClear" aria-label="مسح رسائل المحادثة" title="مسح رسائل المحادثة"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 10v7m4-7v7"/></svg></button></div>
+      <div id="chTabs" role="group" aria-label="قنوات الدردشة" style="display:flex;background:rgba(0,0,0,.32);border-radius:999px;padding:4px;margin:14px 0 0;box-shadow:inset 0 0 0 1.5px rgba(249,244,237,.12)">
+        <button class="chTab on" data-ct="public" aria-pressed="true" style="flex:1;height:38px;border:0;border-radius:999px;font-family:var(--fb);font-weight:800;font-size:14px;cursor:pointer">العام</button>
+        <button class="chTab" data-ct="friends" aria-pressed="false" style="flex:1;height:38px;border:0;border-radius:999px;font-family:var(--fb);font-weight:800;font-size:14px;cursor:pointer">الخاص</button>
+      </div>
+      <aside id="uiChatNotice" class="uiNotice uiChatNotice" aria-label="رسالة الإدارة المثبتة" hidden><span class="uiNoticeMark" aria-hidden="true">◆</span><div><small>رسالة مثبتة من الإدارة</small><h3 id="uiChatNoticeTitle"></h3><p id="uiChatNoticeBody"></p><a id="uiChatNoticeLink" target="_blank" rel="noopener noreferrer" hidden></a></div></aside>
+      <div id="chList"></div><button id="uiNewMessages" type="button" class="hidden" aria-live="polite"></button>
+      <div id="chInput"><button id="chSend">➤</button><input id="chMsg" placeholder="اكتب رسالتك..." maxlength="300"></div>
+    </div>
+  </div>
+
+  <!-- إضافة صديق -->
+  <div class="screen hidden" id="addfr">
+    <div class="afWrap">
+      <header class="afHead"><button class="qBtn" id="afBack" type="button" aria-label="رجوع إلى الأصدقاء">→</button><h2>إضافة صديق</h2></header>
+      <div class="frTools"><input type="search" id="afSearch" dir="auto" aria-label="بحث بالاسم أو اسم المستخدم" placeholder="بحث بالاسم أو اسم المستخدم" autocomplete="off" enterkeyhint="search"></div>
+      <div class="afScroll">
+        <p id="afStatus" role="status" aria-live="polite"></p>
+        <div id="afResults"></div>
+        <section id="afRecentWrap" aria-labelledby="afRecentTitle" hidden>
+          <h3 id="afRecentTitle">عمليات البحث السابقة</h3>
+          <div id="afRecent"></div>
+        </section>
+      </div>
+      <div class="afOwn">اسم مستخدمك <bdi id="afMyCode"></bdi></div>
+    </div>
+  </div>
+
+
+  <!-- اختيار طبقة اللعب التنافسي -->
+
+  <!-- المتجر -->
+  <div class="screen hidden" id="shop">
+    <div data-navholder style="position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(130% 90% at 50% 22%,#2f5138 0%,#16281c 85%)">
+      <div style="display:flex;align-items:center;gap:10px;padding:calc(18px + env(safe-area-inset-top, 47px)) 16px 0">
+        <button class="qBtn" id="shopBack" type="button" aria-label="العودة للرئيسية" style="width:40px;height:40px;border-radius:999px;border:0;background:rgba(0,0,0,.32);color:#ffc6a5;display:flex;align-items:center;justify-content:center;flex:none;font-size:0;box-shadow:inset 0 0 0 1.5px rgba(249,244,237,.14)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+        <span style="font-family:var(--fh);font-size:25px;color:#ffc6a5;text-shadow:0 2px 0 rgba(0,0,0,.35)">المتجر</span>
+        <span style="margin-right:auto;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:#33302c;color:#f6c14d;font-weight:800;font-size:13.5px;flex:none"><i style="width:15px;height:15px;border-radius:999px;background:url('icons/gold-coin.png') center/contain no-repeat;display:inline-block"></i><span id="shopGold">0</span></span>
+      </div>
+      <div class="uiStoreTabs" role="tablist" aria-label="أقسام المتجر">
+        <button id="uiJokersTab" type="button" role="tab" aria-controls="uiJokersPanel" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="m8 10 4 3 4-3-1 7H9l-1-7ZM9 6h1m4 0h1"/></svg>الجواكر</button>
+        <button id="uiThemesTab" type="button" role="tab" aria-controls="uiThemesPanel" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="m12 7 3 5-3 5-3-5 3-5Z"/></svg>الخلفيات</button>
+        <button id="uiGoldTab" type="button" role="tab" aria-controls="uiGoldPanel" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><ellipse cx="12" cy="7" rx="8" ry="4"/><path d="M4 7v5c0 2 4 4 8 4s8-2 8-4V7M4 12v5c0 2 4 4 8 4s8-2 8-4v-5"/></svg>بلس</button>
+      </div>
+      <div class="uiStoreScroll">
+        <section id="uiJokersPanel" role="tabpanel" aria-labelledby="uiJokersTab">
+          <div class="uiStoreIntro"><div class="mjStoreEyebrow"><span>جواكر مجابيد</span><small id="uiJokerEquipped"></small></div><h2>جوكر يعبّر عنك</h2><p>اختر شكلك، وخلّ لورقتك حضورها.</p></div>
+          <div id="uiJokerShowcase" class="mjJokerShowcase"><img id="uiJokerHero" class="mjJokerHero" alt="" decoding="async"><div class="mjJokerCopy"><h3 id="uiJokerName"></h3><p id="uiJokerCaption"></p><div id="uiJokerDuration" class="mjJokerDuration"></div><button id="uiJokerActivate" class="mjJokerPrimary" type="button"></button><small id="uiJokerTerms">7 أيام من الاستئجار<br>دون تجديد تلقائي</small></div></div>
+          <p id="uiJokerServiceNote" class="mjJokerService" role="status" hidden></p><button id="uiJokerRetry" class="mjJokerRetry" type="button" hidden>تحديث الحالة</button>
+          <div class="uiCatalogHeading"><h3>مجموعة الجواكر</h3><span>اختر للمعاينة</span></div><div id="uiJokerList" class="mjJokerGrid"></div>
+          <p class="mjJokerFootnote">المظهر فقط يتغيّر؛ قيمة الجوكر وقواعده ثابتة. عند انتهاء المدة يعود الجوكر الأصلي.</p>
+        </section>
+        <section id="uiThemesPanel" class="hidden" role="tabpanel" aria-labelledby="uiThemesTab">
+          <div class="uiStoreIntro"><span>على ذوقك</span><h2>كل طاولة… لها جوّها</h2><p>خلفياتك المجانية والمميزة، في مكان واحد.</p></div>
+          <div id="uiShopShowcase"><div id="uiShopScene"></div><div class="uiSceneDetails"><div><h3 id="uiShopSceneName"></h3><p id="uiShopSceneNote"></p></div><p id="uiThemeServiceNote" class="uiThemeServiceNote" role="status" hidden></p>
+          <button id="uiShopActivate" type="button"></button><p class="uiRentalTerms">الإيجار لا يتجدد تلقائيًا.</p></div></div>
+          <div class="uiCatalogHeading"><h3>اختر خلفيتك</h3><span>عاينها قبل التفعيل</span></div>
+          <div id="shopList"></div>
+        </section>
+        <section id="uiGoldPanel" class="hidden" role="tabpanel" aria-labelledby="uiGoldTab">
+          <div class="uiStoreIntro"><span>مزايا مجلسك</span><h2>مجابيد بلس</h2><p>فعّل البلس من رصيد الذهب، أو اكسب ذهبًا بمشاهدة إعلان.</p></div>
+          <button type="button" class="vipProfileButton uiPlusStoreCard" onclick="VipClient.open()"><span aria-hidden="true">♛</span><span><strong>مجابيد بلس</strong><small id="uiPlusStoreStatus">يومي، شهري أو سنوي من رصيد الذهب</small></span><span aria-hidden="true">←</span></button>
+          <h3 class="mjStoreSectionLabel">مكافأتك المجانية</h3>
+          <button id="adRewardBtn" class="uiStoreAd" type="button"><span class="uiAdPlay" aria-hidden="true">▷</span><span class="uiAdCopy"><span id="adRewardBtnTxt">إعلان المكافأة</span><span class="uiAdAvailability"><small id="adRewardStatus"></small><span id="adRewardCountdown" class="uiAdCountdown" dir="ltr" hidden></span></span></span><span aria-hidden="true">←</span></button>
+          <div id="goldPkgList" hidden></div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <dialog id="uiJokerConfirm" aria-labelledby="uiJokerConfirmTitle"><img id="uiJokerConfirmImage" alt=""><h3 id="uiJokerConfirmTitle">تأكيد الاستئجار</h3><p>جوكر <strong id="uiJokerConfirmName"></strong><br><strong>600 ذهب لمدة 7 أيام</strong><br>يُفعّل بعد التأكيد، ولا يتجدد تلقائيًا.</p><button id="uiJokerConfirmSubmit" class="mjJokerPrimary" type="button">تأكيد · 600 ذهب</button><button id="uiJokerConfirmCancel" type="button">رجوع</button></dialog>
+  <!-- الصدارة -->
+  <div class="screen hidden" id="lboard">
+    <div data-navholder style="position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(130% 90% at 50% 22%,#2f5138 0%,#16281c 85%)">
+      <div style="display:flex;align-items:center;gap:10px;padding:calc(18px + env(safe-area-inset-top, 47px)) 16px 0">
+        <button class="qBtn" id="lboardBack" type="button" aria-label="العودة للرئيسية" style="width:40px;height:40px;border-radius:999px;border:0;background:rgba(0,0,0,.32);color:#ffc6a5;display:flex;align-items:center;justify-content:center;flex:none;font-size:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+        <span style="font-family:var(--fh);font-size:25px;color:#ffc6a5;text-shadow:0 2px 0 rgba(0,0,0,.35)">الصدارة</span>
+      </div>
+      <div id="lbTabs" style="display:flex;background:rgba(0,0,0,.28);border-radius:999px;padding:3px;margin:14px 16px 0;flex-shrink:0">
+        <button type="button" class="lbTab" data-lbp="week" style="flex:1;text-align:center;padding:8px 0;border-radius:999px;border:0;background:none;font-family:var(--fb);font-size:12.5px;font-weight:800;color:rgba(255,255,255,.55);cursor:pointer">الأسبوعي</button>
+        <button type="button" class="lbTab" data-lbp="month" style="flex:1;text-align:center;padding:8px 0;border-radius:999px;border:0;background:none;font-family:var(--fb);font-size:12.5px;font-weight:800;color:rgba(255,255,255,.55);cursor:pointer">الشهري</button>
+      </div>
+      <div id="uiLeaderboardScroll">
+      <div id="lbPrizeBanner" style="margin:14px 16px 0;padding:11px 14px;border-radius:16px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;gap:8px;flex-shrink:0">
+        <span style="font-size:16px">🏆</span>
+        <span id="lbPeriodLabel" style="font-size:12px;font-weight:800;color:#ffe3cc">جوائز الشهر خلال</span>
+        <span id="lbCountdown" style="font-family:var(--fh);font-size:15px;color:#f6c14d">--</span>
+      </div>
+      <p id="lbPrizeSummary" style="margin:10px 16px 4px;text-align:center;color:#f6c14d;font-size:13px;font-weight:800"></p>
+      <p id="lbResetNote" style="margin:4px 16px;text-align:center;color:#c0ccb2;font-size:11px"></p>
+      <div id="lbPodium" style="display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:24px 20px 4px;flex-shrink:0;position:relative;z-index:2"></div>
+      <div id="lbList" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px 78px;display:flex;flex-direction:column;gap:9px;position:relative;z-index:1"></div>
+      </div>
+    </div>
+  </div>
+  <div class="screen hidden" id="tiers">
+    <div class="uiTiersSurface" style="position:absolute;inset:0;display:flex;flex-direction:column;background:#fdf9f0">
+      <div style="display:flex;align-items:center;gap:10px;padding:calc(18px + env(safe-area-inset-top, 47px)) 16px 0">
+        <button class="qBtn" id="tiersBack" style="width:40px;height:40px;border-radius:999px;border:0;background:#f0e3cc;color:#5e2f0e;display:flex;align-items:center;justify-content:center;flex:none;font-size:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+        <span class="uiTiersTitle" style="font-family:var(--fh);font-size:25px;color:#5e2f0e">اختر المستوى</span>
+        <span style="margin-right:auto;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:#33302c;color:#f6c14d;font-weight:800;font-size:13.5px;flex:none"><i style="width:15px;height:15px;border-radius:999px;background:url('icons/gold-coin.png') center/contain no-repeat;display:inline-block"></i><span id="tiersGold">0</span></span>
+      </div>
+      <div id="tiersSubRow" style="padding:2px 18px 0;font-size:12.5px;font-weight:700;color:#8a6a4a" ><span id="tiersSub">اختر المستوى المناسب لطاولتك</span></div>
+      <!-- REMOVED — مبدّل فردي/جماعي (#tiersModeToggle): ما بقي إلا وضع أونلاين واحد (جماعي ٢×٢) -->
+      <div id="tiersList" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px 30px;display:flex;flex-direction:column;gap:12px"></div>
+    </div>
+  </div>
+  <!-- الرئيسية -->
+  <div class="screen hidden" id="home">
+    <div class="homeWrap mjPlayerLobby" data-navholder>
+      <header class="lobby-head">
+        <div class="hLogo"><h1 class="logotype"><img src="ui-art/majlis-signature-v455.webp" alt="مجابيد" width="98" height="67"></h1></div>
+        <div class="lobby-tools">
+          <button type="button" class="mjTool hSideBtn" id="hBoard" title="الصدارة الأسبوعية والشهرية"><svg viewBox="0 0 28 24" aria-hidden="true" fill="none" stroke-linejoin="round"><path d="M2 13h7v8H2z" fill="#afbfbc"/><path d="M10.5 8h7v13h-7z" fill="#edc57c"/><path d="M19 15h7v6h-7z" fill="#c18f69"/><path d="m14 1 1 2 2.1.3-1.5 1.4.4 2-2-1-1.9 1 .3-2-1.5-1.4L13 3z" fill="#edc57c"/></svg><span>الصدارة</span></button>
+          <button class="mjTool hSideBtn" id="hInbox" title="صندوق الوارد">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12l-6.5 4.5a2 2 0 01-2.3 0L6.7 12"></path><rect x="3" y="6" width="18" height="14" rx="2"></rect></svg>
+          <span class="badge hidden" id="hInboxBadge">0</span>
+        <span>الوارد</span></button>
+          <button class="mjTool hSideBtn daily" id="hDaily" title="المكافأة اليومية"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4"></rect><path d="M5 12v8h14v-8M12 8v12M12 8s-4 0-4-3a2 2 0 014 0M12 8s4 0 4-3a2 2 0 00-4 0"></path></svg><span class="badge hidden" id="hDailyBadge">1</span><span class="uiHomeAdClock" hidden aria-hidden="true"><small>إعلان</small><span id="hAdCountdown" dir="ltr"></span></span><span>الهدايا</span></button>
+          <button class="mjTool hSideBtn" id="hRules" title="قوانين اللعبة"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c-1.5-1.5-4-2-7-2v13c3 0 5.5.5 7 2 1.5-1.5 4-2 7-2V5c-3 0-5.5.5-7 2z"></path><path d="M12 7v13"></path></svg><span>القوانين</span></button>
+          <button class="mjTool hSideBtn" id="hHelp" title="مساعدة ومشاكل"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c-5.5 0-10-4.5-10-10S6.5 2 12 2s10 4.5 10 10-4.5 10-10 10z"></path><path d="M12 16v.01M9.5 9.2a2.5 2.5 0 014.9.8c0 1.6-2.4 2-2.4 3.5"></path></svg><span>المساعدة</span></button>
+        </div>
+      </header>
+      <section class="member-stage" aria-label="بطاقة اللاعب">
+        <div class="member-tapestry" aria-hidden="true"></div>
+        <div class="member-top">
+          <button type="button" id="hSubscriptionBtn" class="membership-stamp"><span aria-hidden="true">♛</span><b id="hSubscriptionStatus">—</b></button>
+          <button type="button" id="hGoldBtn" class="vault"><img src="ui-art/gold-coin.svg" width="19" height="19" alt="ذهب"><span id="hGold" dir="ltr">0</span><b>+</b><small id="hWalletPending" role="status" aria-live="polite" hidden></small></button>
+        </div>
+        <div class="player-presentation">
+          <div class="player-stat competitive"><span class="stat-emblem" aria-hidden="true">♠</span><bdi id="hCompetitivePoints">—</bdi><small>نقاط تنافسية</small></div>
+          <button type="button" id="hProfBtn" class="player-focus"><span id="hAvaWrap" class="portrait-medal"><span id="hAvaContent">😎</span></span><strong id="hName">ضيف</strong><span id="hRankBadge" hidden></span></button>
+          <div class="player-stat reactions"><span class="stat-emblem" aria-hidden="true">♥</span><bdi id="hPlayerLikes">—</bdi><small>إعجاب</small></div>
+        </div>
+        <button type="button" class="rank-pin" id="rankCard"><img id="rcEmblem" src="ui-art/rank-0.svg" alt=""><span>رتبتي</span><b id="rcBadge"></b><span aria-hidden="true">‹</span><span class="rank-progress-detail" hidden><span class="rcRemain" id="rcRemain"></span>
+            <span class="rcNext"><span class="rcNextLabel">التالي</span><span id="rcNextName"></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></span>
+            <span class="rcBar" role="progressbar" aria-label="التقدم إلى الرتبة التالية" aria-valuemin="0" aria-valuemax="100"><i id="rcFill"></i></span>
+          </span></button>
+      </section>
+      <main class="playground">
+        <aside id="uiHomeNotice" class="uiNotice uiHomeNotice" aria-label="إعلان مجابيد" hidden><span class="uiNoticeMark" aria-hidden="true">✦</span><div><small>إعلانات مجابيد</small><h3 id="uiHomeNoticeTitle"></h3><p id="uiHomeNoticeBody"></p><a id="uiHomeNoticeLink" target="_blank" rel="noopener noreferrer" hidden></a></div></aside>
+        <div class="play-crown" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="hMenu">
+        <button type="button" id="hOnl" class="play-majabeed"><span class="play-sign" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9c-2.8-2.6-4-5.6-4-9s1.2-6.4 4-9z"></path></svg></span><span class="play-words"><strong>العب مجابيد</strong><small>تنافسي · 2 ضد 2</small></span><span class="play-arrow" aria-hidden="true">‹</span></button>
+        <div class="social-keys">
+          <button type="button" id="hSessions"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg><span>الجلسات النشطة <span class="mjSessionCount"><bdi id="sessCountNum">—</bdi><span id="sessCountLbl" class="srLobby">جلسات مباشرة</span></span></span></button>
+          <button type="button" id="hGroup"><svg viewBox="0 0 48 48" fill="none"><rect x="7" y="8" width="22" height="30" rx="4" transform="rotate(-12 7 8)" fill="#234c3d" stroke="#dfc385" stroke-width="1.5"/><rect x="16" y="7" width="22" height="30" rx="4" fill="#f5e5bb" stroke="#fff2d0" stroke-width="1.5"/><path d="m27 13 5 7-5 7-5-7 5-7Z" fill="#244d3d"/><circle cx="36" cy="35" r="10" fill="#cfa96a" stroke="#163b2e" stroke-width="3"/><path d="M36 30v10m-5-5h10" stroke="#143c2b" stroke-width="2.5" stroke-linecap="round"/></svg><span>أنشئ جلسة</span></button>
+        </div>
+        <div class="event-plaque">
+          <button type="button" id="hTournament"><span class="cupButtonIcon"><img src="ui-art/majabeed-cup.svg" width="26" height="26" alt=""></span><span class="cupButtonText"><b>كأس مجابيد</b></span><span class="cupButtonTime srLobby">🏆</span></button>
+          <span aria-hidden="true" class="diamond"></span>
+          <button type="button" id="hFace"><span class="faceEmblem" aria-hidden="true"><i></i><i></i></span><span>وجه لوجه</span></button>
+        </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="cupBackdrop" class="hidden"><section id="cupSheet" role="dialog" aria-modal="true" aria-labelledby="cupTitle"><header><h2 id="cupTitle">بطولة التاسعة</h2><button id="cupRefresh">تحديث</button><button id="cupClose" aria-label="إغلاق">×</button></header><div id="cupBody">جارٍ تحميل البطولة…</div></section></div>
+  <!-- الأصدقاء -->
+  <div class="screen hidden" id="friends">
+    <div id="frWrap" data-navholder>
+      <div id="frHead"><button class="qBtn" id="frX" style="width:40px;height:40px;border-radius:999px;border:0;background:rgba(0,0,0,.32);color:#ffc6a5;display:flex;align-items:center;justify-content:center;flex:none;font-size:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button><span class="t">الأصدقاء</span><button id="frAdd">＋ إضافة صديق</button></div>
+      <div class="frTools"><input type="search" id="frSearch" aria-label="بحث باسم الصديق أو اسم المستخدم" placeholder="بحث باسم الصديق أو اسم المستخدم" autocomplete="off"><button type="button" id="frRefresh">تحديث</button></div>
+      <div class="frFilters" role="group" aria-label="عرض الأصدقاء"><button type="button" data-friend-tab="all" aria-pressed="true">الكل</button><button type="button" data-friend-tab="online" aria-pressed="false">المتصلون</button><button type="button" data-friend-tab="requests" aria-pressed="false">الطلبات<span id="frRequestCount"></span></button></div>
+      <p id="frEmpty" role="status" hidden></p>
+      <p id="frRefreshStatus" role="status" aria-live="polite"></p>
+      <div id="frBody"></div>
+    </div>
+  </div>
+  <!-- Illustrated rules retain the existing menu/modal contract. -->
+  <div class="hidden" id="rules">
+    <div id="rulesCard">
+      <div id="rulesHead"><span class="t">تعليمات مجابيد</span><button class="qBtn" id="rulesX" type="button" aria-label="إغلاق التعليمات">×</button></div>
+      <div id="rulesList"><p>تعلّم مجابيد خطوة بخطوة: الورق، النقاط، الأكل والمزايدة.</p></div>
+      <button id="rulesOk" type="button">إغلاق</button>
+    </div>
+  </div>
+  <!-- البحث عن لاعبين -->
+  <div class="screen hidden" id="match">
+    <div id="matchWrap">
+      <div id="matchHead"><button class="qBtn" id="mBack">←</button><span class="tag">جماعي 2×2</span><span class="t">البحث عن لاعبين</span></div>
+      <div id="mCircle" aria-hidden="true"><span class="uiMatchCard">♠</span><span class="uiMatchCard">♦</span><span class="uiMatchCard">♣</span></div>
+      <div id="mTitle" role="status">نجهّز طاولتك…</div>
+      <div id="mSub">تبدأ المباراة عند اكتمال 4 لاعبين</div>
+      <div id="mTierBadge" class="hidden" style="background:var(--clay);color:#fff;border-radius:99px;padding:7px 18px;font-family:var(--fh);font-size:16px;margin-bottom:16px;display:flex;align-items:center;gap:8px"></div>
+      <div id="uiMatchProgress"><span id="uiMatchCount" role="status">جاري تجهيز المقاعد</span><div id="uiMatchSteps" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+      <div id="mGrid"></div>
+      <section id="uiQuickBotOption" aria-label="خيارات البحث">
+        <label class="uiQuickBotLabel" for="uiQuickAllowBots"><input id="uiQuickAllowBots" type="checkbox" aria-describedby="uiQuickBotNote"><span><b>إكمال المقاعد بالكمبيوتر</b><small>اختياري بعد دقيقتين من البحث</small></span><span class="uiQuickBotSwitch" aria-hidden="true"></span></label>
+        <div id="uiQuickBotCountdown" class="hidden" aria-live="off"><span id="uiQuickBotTimeLabel">الكمبيوتر متاح خلال</span><strong id="uiQuickBotTime" dir="ltr">02:00</strong></div>
+        <p id="uiQuickBotNote" role="status">نجمع المفعّلين عند انتهاء مهلة أحدهم، ويكمل الكمبيوتر المقاعد. نفس الرسوم والمكافآت.</p>
+      </section>
+      <div class="uiQuickActions"><button id="uiQuickChangeTier" type="button">تغيير المستوى</button><button id="uiQuickRetry" type="button" class="hidden">إعادة المحاولة</button></div>
+      <button id="mCancel">إلغاء البحث</button>
+    </div>
+  </div>
+
+  <!-- النتائج -->
+  <div class="screen hidden" id="results">
+    <div id="resCard" class="uiResultCard">
+      <span id="lResultKind" class="uiResultKind"></span><div id="lResultArt" class="uiResultArt"></div>
+      <h2 id="resTtl">نهاية الجولة</h2>
+      <div class="sub" id="resSub"></div>
+      <div id="teamLine" class="hidden"></div>
+<div id="lMyStats" class="uiRewardGrid hidden">
+          <div id="lGoldReward" class="uiRewardTile uiRewardGold"><span class="uiRewardIcon" aria-hidden="true">◈</span><span>رصيد الذهب</span><strong id="lMyGoldNum">0</strong><b id="lMyGoldDelta" class="uiRewardDelta"></b><i class="uiRewardSpark" aria-hidden="true">✦</i></div>
+          <div class="uiRewardTile uiRewardXp"><span class="uiRewardIcon" aria-hidden="true">✧</span><span>الخبرة</span><strong id="lMyXpNum">0</strong><b id="lMyXpDelta" class="uiRewardDelta"></b></div>
+          <div class="uiXpProgress"><div><span id="lXpLevel"></span><span>خبرتك للمستوى التالي</span></div><div class="uiXpTrack"><i id="lXpFill"></i></div></div>
+          <p id="lRewardNote" class="uiRewardNote" role="status"></p>
+        </div>
+      <div class="uiResultSectionLabel">حصيلة الطاولة</div><div id="resRows"></div>
+      <div id="resBtns">
+        <button id="againBtn">جولة جديدة</button>
+        <button id="menuBtn">القائمة</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="ui-content-filter.js?v=425-play-safety-1"></script>
 <script src="ui-public-chat-moderation.js?v=475"></script>
-<script src="game-core.js?v=479-loading-heritage"></script>
-<script src="ui-friend-presence.js?v=457-quick-friends-1"></script>
-<script src="ui-friends-quick.js?v=457-quick-friends-1"></script>
-<script src="ui-rules-tutorial.js?v=456-majabeed-only-1"></script>
-<script>
-if('serviceWorker' in navigator&&location.protocol==='https:'){
-  navigator.serviceWorker.register('sw.js').catch(()=>{});
-  fetch('sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
-    const m=t.match(/waggif-v(\d+)/); const bt=document.getElementById('buildTag');
-    if(m&&bt)bt.textContent='build v'+m[1];
-  }).catch(()=>{});
-}
-</script>
-<!-- ============ تكامل AdMob الفعلي — النسخة الصحيحة المؤكَّدة من فحص ملف plugin.js الفعلي ============ -->
-<!-- FIX — المحاولة الأولى (استيراد ES module) لم تعمل: هذا المشروع بلا أداة تجميع، فـimport يفشل صامتاً حتى
-     داخل تطبيق أندرويد الحقيقي. الحل الصحيح: وسم سكربت عادي (script بلا type=module) يحمّل dist/plugin.js
-     الجاهز من الإضافة نفسها، والوصول للإضافة عبر Capacitor.Plugins.AdMob القياسي — لا الاسم الغريب
-     "capacitorStripe" الظاهر بالملف (خطأ تسمية واضح من مؤلف الإضافة، نسخ ولصق من إضافة أخرى)، لأن الإضافة
-     تُسجَّل تلقائياً عبر core.registerPlugin('AdMob', ...) بسجل Capacitor القياسي بغض النظر عن اسم المتغيّر المحلي الخاطئ -->
-<!-- FIX — يجب نسخ dist/plugin.js من node_modules/@capacitor-community/admob/dist/plugin.js إلى مجلد www
-     يدوياً (أو تلقائياً عبر إضافته لقائمة نسخ الأصول)، ثم التأكد من وجود هذا السطر هنا بعد نسخه فعلياً -->
-<script src="admob-plugin.js"></script>
-<script>
-(function(){
-  // معرّفات AdMob للأندرويد والـ iOS (منقولة من نسخة آيفون — وحدات مختلفة لكل منصة)
-  const isIOS = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios';
-  
-  const ADMOB_REWARDED_AD_UNIT_ID = isIOS
-    ? 'ca-app-pub-9959043037119536/8270674543' // وحدة إعلانات الآيفون بمكافأة
-    : 'ca-app-pub-9959043037119536/6716828418'; // وحدة إعلانات الأندرويد بمكافأة
-
-  const ADMOB_INTERSTITIAL_AD_UNIT_ID = isIOS
-    ? 'ca-app-pub-9959043037119536/1244005261' // وحدة إعلانات الآيفون الخلالية
-    : 'ca-app-pub-9959043037119536/1979507056'; // وحدة إعلانات الأندرويد الخلالية
-  function getAdMob(){ return window.Capacitor?.Plugins?.AdMob; }
-  const _AdMob=getAdMob();
-  if(_AdMob){
-    // Keep existing game-audio restoration after native dismissal.
-    for(const event of ['interstitialAdDismissed','interstitialAdFailedToShow','onRewardedVideoAdDismissed','onRewardedVideoAdFailedToShow']){
-      try{Promise.resolve(_AdMob.addListener(event,uiAudioForeground)).catch(()=>{});}catch(_){}
-    }
-  }
-  const canPreload=()=>typeof window.uiAdsCanPreload==='function' && window.uiAdsCanPreload();
-  const canRequestTracking=()=>{
-    if(canPreload())return true;
-    // An explicit entry offer may sit over the ranked screen. Its route lock
-    // blocks background warmup, but must not block a first iOS ATT request.
-    const b=window.MajabeedBaloot?.state;
-    if(document.hidden||typeof ONL==='undefined'||ONL.active||typeof MATCH==='undefined'||MATCH.on||b?.room||b?.queue||b?.loading)return false;
-    return ['mjEntryOffer','mjEntryLoading'].some(id=>{
-      const el=document.getElementById(id);
-      return !!el&&!el.hidden&&el.majabeedAdIsCurrent?.()===true;
-    });
-  };
-  const readiness=window.MajabeedAds.createReadiness({
-    getPlugin:getAdMob, isIOS, canRequestTracking
-  });
-  window.MajabeedAds.configure({ensureReady:readiness,canPreload});
-  window.MajabeedRewardedAd=window.MajabeedRewarded.create({getPlugin:getAdMob,adId:ADMOB_REWARDED_AD_UNIT_ID});
-  window.showRewardedAd=options=>window.MajabeedRewardedAd.show(options);
-  window.showInterstitialAd=window.MajabeedInterstitial.create({
-    getPlugin:getAdMob,
-    adId:ADMOB_INTERSTITIAL_AD_UNIT_ID,
-    isExempt:()=>window.VipClient?.checkActive()||false
-  });
-  // Loads only; presentation always requires a current explicit user action.
-  window.dispatchEvent(new Event('majabeed-ads-ready'));
-  window.MajabeedAds.preload();
-})();
-</script>
-<!-- ============ تكامل تسجيل الدخول بجوجل الأصلي — نفس نمط AdMob المؤكَّد بالضبط ============ -->
-<!-- FIX — السبب الفعلي لتعليق "جارٍ فتح Google..." بلا أي نتيجة: هذا المشروع بلا أداة تجميع (bundler)، فـ
-     import {FirebaseAuthentication} from '@capacitor-firebase/authentication' (المتوقّع بتوثيق الحزمة) يفشل
-     صامتاً حتى داخل التطبيق الحقيقي — تماماً نفس علّة AdMob المكتشفة سابقاً بهذا المشروع. Capacitor.Plugins.FirebaseAuthentication
-     قد يكون كائناً موجوداً (لهذا ما ظهر خطأ فوري)، لكن بلا تعريف الطرق (signInWithGoogle) الفعلي من ملف
-     الإضافة نفسه — فالنداء يعلَّق بلا استجابة أبداً. الحل: وسم سكربت عادي يحمّل dist/plugin.js الجاهز من
-     الحزمة نفسها، قبل أي كود يحاول استخدامها.
-     يجب نسخ dist/plugin.js من node_modules/@capacitor-firebase/authentication/dist/plugin.js إلى مجلد www
-     يدوياً — مهم: غيّر اسمه لـ"firebase-auth-plugin.js" وقت النسخ (لا تسمّه plugin.js زي ما هو، لأن AdMob
-     أيضاً عنده ملف بنفس الاسم بالضبط بمجلده — لو الاثنين اتسمّوا plugin.js بنفس مجلد www، الثاني يمحو الأول). -->
-<script src="firebase-auth-plugin.js"></script>
-<link rel="stylesheet" href="ui-connection-quality.css?v=465-friendly-duel-1">
-<script src="ui-connection-quality.js?v=465-friendly-duel-1"></script>
-<script src="ui-session-return.js?v=404-return-1"></script>
-<script src="ui-render-pipeline.js?v=465-friendly-duel-1"></script>
-<script src="ui-table-hud-v389.js?v=465-friendly-duel-1"></script>
-<link rel="stylesheet" href="ui-deck-placement.css?v=460-majlis-backs-1">
-<script src="ui-deck-placement.js?v=465-friendly-duel-1"></script>
-<script src="ui-card-motion.js?v=465-duel-465-friendly-duel-1"></script>
-<link rel="stylesheet" href="ui-majabeed-finale.css?v=411-finale-1">
-<script src="ui-majabeed-finale.js?v=468-duel-audio"></script>
-<script src="ui-profile-trophies.js?v=456-majabeed-only-1"></script>
-<script src="ui-community.js?v=473-majlis-account"></script>
-<script src="ui-cup.js?v=445-joker-flight-1"></script>
-<script src="ui-sessions-catalog.js?v=474-free-friendly"></script>
-<script src="ui-session-preferences.js?v=466-face-1"></script>
-<script src="ui-session-theme.js?v=444-session-1"></script>
-<script src="ui-session-chat.js?v=469-session-chat"></script>
-<link rel="stylesheet" href="ui-friendly-voice.css?v=440-voice-profile-1">
-<script src="ui-screen-awake.js?v=425-play-safety-1"></script>
-<script src="ui-friendly-voice-config.js?v=424-voice-status-1"></script>
-<script src="ui-friendly-voice.js?v=465-friendly-duel-1"></script>
-<script src="ui-game-help.js?v=399-project-1"></script>
-<script src="ui-entry-ads-ui.js?v=477-face-match"></script>
-<script src="ui-friendly-hand.js?v=465-friendly-duel-1"></script>
-<script src="ui-deck-order.js?v=465-friendly-duel-1"></script>
-<script src="ui-friendly-session.js?v=414-play-1"></script>
-<link rel="stylesheet" href="ui-session-details.css?v=404-return-1">
-<script src="ui-session-details.js?v=465-friendly-duel-1"></script>
-<link rel="stylesheet" href="ui-ranked.css?v=438-ranked-bots-1">
-<script src="ui-ranked.js?v=477-face-match"></script>
-<link rel="stylesheet" href="ui-table-realism.css?v=465-friendly-duel-1">
-<script src="ui-table-realism.js?v=465-friendly-duel-1"></script>
-<script src="ui-friendly-duel.js?v=475-chat-moderation"></script></body>
-</html>
+<script src="ui-section-motion.js?v=481-majlis-motion"></script>
+<script src="game-core.js?v=485-invite-seal"></script>
+<script src="ui-friend-presence.js?v=457-quick-friends-1"></script>
+<script src="ui-friends-quick.js?v=457-quick-friends-1"></script>
+<script src="ui-rules-tutorial.js?v=456-majabeed-only-1"></script>
+<script>
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  fetch('sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
+    const m=t.match(/waggif-v(\d+)/); const bt=document.getElementById('buildTag');
+    if(m&&bt)bt.textContent='build v'+m[1];
+  }).catch(()=>{});
+}
+</script>
+<!-- ============ تكامل AdMob الفعلي — النسخة الصحيحة المؤكَّدة من فحص ملف plugin.js الفعلي ============ -->
+<!-- FIX — المحاولة الأولى (استيراد ES module) لم تعمل: هذا المشروع بلا أداة تجميع، فـimport يفشل صامتاً حتى
+     داخل تطبيق أندرويد الحقيقي. الحل الصحيح: وسم سكربت عادي (script بلا type=module) يحمّل dist/plugin.js
+     الجاهز من الإضافة نفسها، والوصول للإضافة عبر Capacitor.Plugins.AdMob القياسي — لا الاسم الغريب
+     "capacitorStripe" الظاهر بالملف (خطأ تسمية واضح من مؤلف الإضافة، نسخ ولصق من إضافة أخرى)، لأن الإضافة
+     تُسجَّل تلقائياً عبر core.registerPlugin('AdMob', ...) بسجل Capacitor القياسي بغض النظر عن اسم المتغيّر المحلي الخاطئ -->
+<!-- FIX — يجب نسخ dist/plugin.js من node_modules/@capacitor-community/admob/dist/plugin.js إلى مجلد www
+     يدوياً (أو تلقائياً عبر إضافته لقائمة نسخ الأصول)، ثم التأكد من وجود هذا السطر هنا بعد نسخه فعلياً -->
+<script src="admob-plugin.js"></script>
+<script>
+(function(){
+  // معرّفات AdMob للأندرويد والـ iOS (منقولة من نسخة آيفون — وحدات مختلفة لكل منصة)
+  const isIOS = window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios';
+  
+  const ADMOB_REWARDED_AD_UNIT_ID = isIOS
+    ? 'ca-app-pub-9959043037119536/8270674543' // وحدة إعلانات الآيفون بمكافأة
+    : 'ca-app-pub-9959043037119536/6716828418'; // وحدة إعلانات الأندرويد بمكافأة
+
+  const ADMOB_INTERSTITIAL_AD_UNIT_ID = isIOS
+    ? 'ca-app-pub-9959043037119536/1244005261' // وحدة إعلانات الآيفون الخلالية
+    : 'ca-app-pub-9959043037119536/1979507056'; // وحدة إعلانات الأندرويد الخلالية
+  function getAdMob(){ return window.Capacitor?.Plugins?.AdMob; }
+  const _AdMob=getAdMob();
+  if(_AdMob){
+    // Keep existing game-audio restoration after native dismissal.
+    for(const event of ['interstitialAdDismissed','interstitialAdFailedToShow','onRewardedVideoAdDismissed','onRewardedVideoAdFailedToShow']){
+      try{Promise.resolve(_AdMob.addListener(event,uiAudioForeground)).catch(()=>{});}catch(_){}
+    }
+  }
+  const canPreload=()=>typeof window.uiAdsCanPreload==='function' && window.uiAdsCanPreload();
+  const canRequestTracking=()=>{
+    if(canPreload())return true;
+    // An explicit entry offer may sit over the ranked screen. Its route lock
+    // blocks background warmup, but must not block a first iOS ATT request.
+    const b=window.MajabeedBaloot?.state;
+    if(document.hidden||typeof ONL==='undefined'||ONL.active||typeof MATCH==='undefined'||MATCH.on||b?.room||b?.queue||b?.loading)return false;
+    return ['mjEntryOffer','mjEntryLoading'].some(id=>{
+      const el=document.getElementById(id);
+      return !!el&&!el.hidden&&el.majabeedAdIsCurrent?.()===true;
+    });
+  };
+  const readiness=window.MajabeedAds.createReadiness({
+    getPlugin:getAdMob, isIOS, canRequestTracking
+  });
+  window.MajabeedAds.configure({ensureReady:readiness,canPreload});
+  window.MajabeedRewardedAd=window.MajabeedRewarded.create({getPlugin:getAdMob,adId:ADMOB_REWARDED_AD_UNIT_ID});
+  window.showRewardedAd=options=>window.MajabeedRewardedAd.show(options);
+  window.showInterstitialAd=window.MajabeedInterstitial.create({
+    getPlugin:getAdMob,
+    adId:ADMOB_INTERSTITIAL_AD_UNIT_ID,
+    isExempt:()=>window.VipClient?.checkActive()||false
+  });
+  // Loads only; presentation always requires a current explicit user action.
+  window.dispatchEvent(new Event('majabeed-ads-ready'));
+  window.MajabeedAds.preload();
+})();
+</script>
+<!-- ============ تكامل تسجيل الدخول بجوجل الأصلي — نفس نمط AdMob المؤكَّد بالضبط ============ -->
+<!-- FIX — السبب الفعلي لتعليق "جارٍ فتح Google..." بلا أي نتيجة: هذا المشروع بلا أداة تجميع (bundler)، فـ
+     import {FirebaseAuthentication} from '@capacitor-firebase/authentication' (المتوقّع بتوثيق الحزمة) يفشل
+     صامتاً حتى داخل التطبيق الحقيقي — تماماً نفس علّة AdMob المكتشفة سابقاً بهذا المشروع. Capacitor.Plugins.FirebaseAuthentication
+     قد يكون كائناً موجوداً (لهذا ما ظهر خطأ فوري)، لكن بلا تعريف الطرق (signInWithGoogle) الفعلي من ملف
+     الإضافة نفسه — فالنداء يعلَّق بلا استجابة أبداً. الحل: وسم سكربت عادي يحمّل dist/plugin.js الجاهز من
+     الحزمة نفسها، قبل أي كود يحاول استخدامها.
+     يجب نسخ dist/plugin.js من node_modules/@capacitor-firebase/authentication/dist/plugin.js إلى مجلد www
+     يدوياً — مهم: غيّر اسمه لـ"firebase-auth-plugin.js" وقت النسخ (لا تسمّه plugin.js زي ما هو، لأن AdMob
+     أيضاً عنده ملف بنفس الاسم بالضبط بمجلده — لو الاثنين اتسمّوا plugin.js بنفس مجلد www، الثاني يمحو الأول). -->
+<script src="firebase-auth-plugin.js"></script>
+<link rel="stylesheet" href="ui-connection-quality.css?v=465-friendly-duel-1">
+<script src="ui-connection-quality.js?v=465-friendly-duel-1"></script>
+<script src="ui-session-return.js?v=404-return-1"></script>
+<script src="ui-render-pipeline.js?v=465-friendly-duel-1"></script>
+<script src="ui-table-hud-v389.js?v=465-friendly-duel-1"></script>
+<link rel="stylesheet" href="ui-deck-placement.css?v=460-majlis-backs-1">
+<script src="ui-deck-placement.js?v=465-friendly-duel-1"></script>
+<script src="ui-card-motion.js?v=465-duel-465-friendly-duel-1"></script>
+<link rel="stylesheet" href="ui-majabeed-finale.css?v=411-finale-1">
+<script src="ui-majabeed-finale.js?v=468-duel-audio"></script>
+<script src="ui-profile-trophies.js?v=456-majabeed-only-1"></script>
+<script src="ui-community.js?v=473-majlis-account"></script>
+<script src="ui-cup.js?v=482-private-inbox"></script>
+<script src="ui-sessions-catalog.js?v=474-free-friendly"></script>
+<script src="ui-session-preferences.js?v=466-face-1"></script>
+<script src="ui-session-theme.js?v=444-session-1"></script>
+<script src="ui-session-chat.js?v=469-session-chat"></script>
+<link rel="stylesheet" href="ui-friendly-voice.css?v=440-voice-profile-1">
+<script src="ui-screen-awake.js?v=425-play-safety-1"></script>
+<script src="ui-friendly-voice-config.js?v=424-voice-status-1"></script>
+<script src="ui-friendly-voice.js?v=465-friendly-duel-1"></script>
+<script src="ui-game-help.js?v=399-project-1"></script>
+<script src="ui-entry-ads-ui.js?v=477-face-match"></script>
+<script src="ui-friendly-hand.js?v=465-friendly-duel-1"></script>
+<script src="ui-deck-order.js?v=465-friendly-duel-1"></script>
+<script src="ui-friendly-session.js?v=414-play-1"></script>
+<link rel="stylesheet" href="ui-session-details.css?v=404-return-1">
+<script src="ui-session-details.js?v=465-friendly-duel-1"></script>
+<link rel="stylesheet" href="ui-ranked.css?v=438-ranked-bots-1">
+<script src="ui-ranked.js?v=482-private-inbox"></script>
+<link rel="stylesheet" href="ui-table-realism.css?v=465-friendly-duel-1">
+<script src="ui-table-realism.js?v=465-friendly-duel-1"></script>
+<script src="ui-friendly-duel.js?v=475-chat-moderation"></script></body>
+</html>

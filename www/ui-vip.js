@@ -15,7 +15,16 @@ window.VipClient=(()=>{
   if(!data?.active||data.expiresAt<=now())return 'لا يوجد اشتراك نشط';
   return 'البلس مفعّل · ينتهي '+new Date(data.expiresAt).toLocaleString('ar-SA',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'});
  }
+ let homeConfirmed=false;
+ function paintHomeSubscription(){
+  const label=el('hSubscriptionStatus');if(!label)return;
+  const confirmed=homeConfirmed&&FB.user?.uid===userId;
+  const subscribed=confirmed&&active();
+  label.textContent=confirmed?(subscribed?'بلس مفعّل':'غير مشترك'):'—';
+  const trigger=el('hSubscriptionBtn');if(trigger)trigger.dataset.subscribed=confirmed?String(subscribed):'unknown';
+ }
  function paintState(){
+  paintHomeSubscription();
   document.body.classList.toggle('vipNoAds',active());
   const member=el('pfMembership');if(member&&!member.hidden&&current&&FB.user?.uid===userId)el('pfMemberStatus').textContent=summary();
   const note=el('uiPlusStoreStatus');if(note)note.textContent=active()?summary():'يومي، شهري أو سنوي من رصيد الذهب';
@@ -24,10 +33,10 @@ window.VipClient=(()=>{
  }
  function apply(data,uid){
   if(FB.user?.uid!==uid)return false;
-  current=data;userId=uid;if(Number.isFinite(data.serverTime))offset=data.serverTime-Date.now();until=Date.now()+45000;paintState();return true;
+  current=data;userId=uid;homeConfirmed=data.active===false||(data.active===true&&Number.isFinite(data.expiresAt));if(Number.isFinite(data.serverTime))offset=data.serverTime-Date.now();until=Date.now()+45000;paintState();return true;
  }
  function close(){if(dialog){const {wrap,prior}=dialog;dialog=null;wrap.remove();prior?.focus?.();}selected=null;}
- function reset(){epoch++;statusSerial++;profileEpoch++;current=null;userId=null;until=0;flight=null;busy=false;offset=0;clearTimeout(expiryTimer);close();el('pfAva')?.classList.remove('vipAvatar');for(const b of document.querySelectorAll('[data-vip-badge]'))b.remove();el('vipProfile')?.remove();const row=el('pfMembership');if(row)row.hidden=true;document.body.classList.remove('vipNoAds');}
+ function reset(){homeConfirmed=false;paintHomeSubscription();epoch++;statusSerial++;profileEpoch++;current=null;userId=null;until=0;flight=null;busy=false;offset=0;clearTimeout(expiryTimer);close();el('pfAva')?.classList.remove('vipAvatar');for(const b of document.querySelectorAll('[data-vip-badge]'))b.remove();el('vipProfile')?.remove();const row=el('pfMembership');if(row)row.hidden=true;document.body.classList.remove('vipNoAds');}
  async function api(path,body,user){
   const controller=new AbortController();let timer;
   const operation=(async()=>{const token=await user.getIdToken();if(controller.signal.aborted||FB.user?.uid!==user.uid)throw Error('تغيّر الحساب');
@@ -41,7 +50,7 @@ window.VipClient=(()=>{
   const user=FB.user,uid=user?.uid;if(!uid){reset();return null;}if(uid!==userId){reset();userId=uid;}
   if(busy)return current;if(!force&&current&&Date.now()<until)return current;if(flight&&!force)return flight;
   const gen=epoch,serial=++statusSerial;
-  const work=api('/vip-status',{},user).then(data=>{if(gen!==epoch||serial!==statusSerial||FB.user?.uid!==uid)return null;if(!data.ok)throw Error(data.error||'تعذّر التحقق');apply(data,uid);return data;}).finally(()=>{if(flight===work)flight=null;});
+  const work=api('/vip-status',{},user).then(data=>{if(gen!==epoch||serial!==statusSerial||FB.user?.uid!==uid)return null;if(!data.ok)throw Error(data.error||'تعذّر التحقق');apply(data,uid);return data;}).catch(error=>{if(gen===epoch&&serial===statusSerial&&user===FB.user){homeConfirmed=false;paintHomeSubscription();}throw error;}).finally(()=>{if(flight===work)flight=null;});
   flight=work;return work;
  }
  async function checkActive(){await refresh();return active();}
@@ -128,5 +137,6 @@ window.VipClient=(()=>{
   draw('جارٍ التحقق من الاشتراك…');wrap.querySelector('.vipClose').focus();await reload();
  }
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(()=>{});});
+ const homeBtn=el('hSubscriptionBtn');if(homeBtn)homeBtn.onclick=open;
  return {refresh,reset,active,checkActive,profile,open};
 })();

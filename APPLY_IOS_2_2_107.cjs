@@ -2,7 +2,7 @@
 'use strict';
 // Local native patch only. No npm, CocoaPods, Xcode, network, signing or credential access.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
-const VERSION='2.2.101',BUNDLE_ID='com.mjabid.play';
+const VERSION='2.2.107',BUNDLE_ID='com.mjabid.play';
 const FILES={pod:'ios/App/Podfile',plist:'ios/App/App/Info.plist',story:'ios/App/App/Base.lproj/Main.storyboard',project:'ios/App/App.xcodeproj/project.pbxproj'};
 const PAYLOAD_HASHES={'FriendlyVoicePlugin.swift':'fa9183bdfc5f143a04d42e9129fd8ae5153bee1baf709d85f1d48ea2b2750573','FriendlyVoiceViewController.swift':'8597ce9ae37bf2b35648c017283c3b5625146403a556add4779ff097d60e9df9','ScreenAwakePlugin.swift':'0d1426687461b4674715dc4220ddfbf858029fd06fb3af6fda25926801a4f0ce'};
 const PRE_AWAKE_CONTROLLER_HASH='3ff28f0df0ee7f0a98c81016a63613f2cccac6ee96cae62517c72b29169432ff';
@@ -44,11 +44,11 @@ function patchProject(text,requestedBuild){
  for(const config of configurations){need(value(config,'isa')==='XCBuildConfiguration','Invalid App configuration.');const s=get(config,'buildSettings');
   need(value(s,'PRODUCT_BUNDLE_IDENTIFIER')===BUNDLE_ID,'This patch is only for com.mjabid.play.');need(value(s,'INFOPLIST_FILE')==='App/Info.plist','Custom Info.plist location needs manual review.');
   need(!get(s,'PRODUCT_MODULE_NAME')||value(s,'PRODUCT_MODULE_NAME')==='App','Custom Swift module needs manual review.');
-  const ver=value(s,'MARKETING_VERSION'),build=value(s,'CURRENT_PROJECT_VERSION');need(/^2\.2\.(?:3[3-9]|4[0-9]|5[0-9]|6[0-9]|7[0-9]|[89][0-9]|10[01])$/.test(ver||''),'Native version must be 2.2.33 through 2.2.101.');
+  const ver=value(s,'MARKETING_VERSION'),build=value(s,'CURRENT_PROJECT_VERSION');need(/^2\.2\.(?:3[3-9]|4[0-9]|5[0-9]|6[0-9]|7[0-9]|[89][0-9]|10[0-7])$/.test(ver||''),'Native version must be 2.2.33 through 2.2.107.');
   need(/^[1-9][0-9]*$/.test(build||'')&&Number.isSafeInteger(Number(build)),'App build number must be a positive integer.');versions.push(ver);builds.push(Number(build));
  }
  need(new Set(versions).size===1&&new Set(builds).size===1,'App configurations have inconsistent versions or builds.');
- const upgrading=versions[0]!==VERSION,minBuild=Math.max(96,builds[0]+(upgrading?1:0)),build=requestedBuild===undefined?minBuild:requestedBuild;
+ const upgrading=versions[0]!==VERSION,minBuild=Math.max(102,builds[0]+(upgrading?1:0)),build=requestedBuild===undefined?minBuild:requestedBuild;
  need(Number.isSafeInteger(build)&&build>=minBuild,'Build must be at least '+minBuild+'; existing builds cannot be lowered or reused for a version upgrade.');
  for(const config of configurations){const s=get(config,'buildSettings');for(const [key,newValue]of [['CURRENT_PROJECT_VERSION',String(build)],['MARKETING_VERSION',VERSION]]){const n=get(s,key);if(n.value!==newValue)changes.push({start:n.start,end:n.end,text:newValue});}}
  const sourceIds=array(get(target,'buildPhases')).filter(id=>value(get(objects,id),'isa')==='PBXSourcesBuildPhase'),source=get(objects,one(sourceIds,'App Sources phase'));
@@ -116,23 +116,24 @@ function safePath(root,relative,allowMissing=false){
 }
 function verifyWeb(target){
  const checks=[],read=relative=>{const bytes=fs.readFileSync(safePath(target,relative));checks.push({root:target,relative,digest:hash(bytes)});return bytes.toString('utf8');};
- const core=read('www/game-core.js'),versions=[...core.matchAll(/\bconst\s+APP_VERSION\s*=\s*(['"])([^'"]+)\1\s*;/g)];need(versions.length===1&&versions[0][2]===VERSION,'Merge the 2.2.101 www update before applying the native patch.');
+ const core=read('www/game-core.js'),versions=[...core.matchAll(/\bconst\s+APP_VERSION\s*=\s*(['"])([^'"]+)\1\s*;/g)];need(versions.length===1&&versions[0][2]===VERSION,'Merge the 2.2.107 www update before applying the native patch.');
  const index=read('www/index.html'),scripts=[...index.matchAll(/<script\b[^>]*\bsrc\s*=\s*(['"])([^'"]+)\1[^>]*>/gi)].map(m=>m[2].replace(/^\.\//,'').split('?')[0]);
  need(scripts.includes('ui-friendly-voice-config.js')&&scripts.includes('ui-friendly-voice.js')&&scripts.indexOf('ui-friendly-voice-config.js')<scripts.indexOf('ui-friendly-voice.js'),'The merged web page is missing the voice scripts or their load order.');
  need(scripts.includes('ui-screen-awake.js'),'The merged web page is missing the screen-awake script.');read('www/ui-screen-awake.js');
  const manifestRoots=[...new Set([path.resolve(__dirname),target])].filter(root=>fs.existsSync(path.join(root,'UPDATE_MANIFEST.json')));let seen;
  for(const root of manifestRoots){const bytes=fs.readFileSync(safePath(root,'UPDATE_MANIFEST.json')),manifest=JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/,''));checks.push({root,relative:'UPDATE_MANIFEST.json',digest:hash(bytes)});
-  need(manifest.fromVersion==='2.2.33'&&manifest.toVersion===VERSION,'Unexpected web update manifest version.');const hashes=manifest.targetWebHashes;need(hashes&&typeof hashes==='object'&&!Array.isArray(hashes),'Missing targetWebHashes.');const names=Object.keys(hashes);need(names.length>=2&&names.length<=10000&&Object.hasOwn(hashes,'game-core.js')&&Object.hasOwn(hashes,'index.html'),'Incomplete or oversized web manifest.');
+  need(manifest.fromVersion==='2.2.101'&&manifest.toVersion===VERSION,'Unexpected web update manifest version.');const hashes=manifest.targetWebHashes;need(hashes&&typeof hashes==='object'&&!Array.isArray(hashes),'Missing targetWebHashes.');const names=Object.keys(hashes);need(names.length>=2&&names.length<=10000&&Object.hasOwn(hashes,'game-core.js')&&Object.hasOwn(hashes,'index.html'),'Incomplete or oversized web manifest.');
   if(seen)need(JSON.stringify(Object.entries(hashes).sort())===seen,'Package and project web manifests disagree.');seen=JSON.stringify(Object.entries(hashes).sort());
   for(const relative of names){need(!relative.startsWith('www/')&&/^[0-9a-f]{64}$/.test(hashes[relative]),'Invalid www-relative manifest entry.');const webPath='www/'+relative,actual=fs.readFileSync(safePath(target,webPath));need(hash(actual)===hashes[relative],'The web update is incomplete or modified: '+relative);checks.push({root:target,relative:webPath,digest:hashes[relative]});}
  }
  return checks;
 }
-function planInstall({targetDir=process.cwd(),payloadDir=path.join(__dirname,'ios-voice-native'),build}={}){
+function planInstall({targetDir=process.cwd(),payloadDir=path.join(targetDir,'ios/App/App'),build}={}){
  const target=fs.realpathSync(path.resolve(targetDir));need(fs.statSync(target).isDirectory(),'Project root is not a directory.');const config=fs.readFileSync(safePath(target,'capacitor.config.json'),'utf8');need(JSON.parse(config.replace(/^\uFEFF/,'' )).appId===BUNDLE_ID,'Select the original Majabeed project root.');
  const checks=verifyWeb(target);checks.push({root:target,relative:'capacitor.config.json',digest:hash(config)});
  const entries=Object.fromEntries(Object.entries(FILES).map(([name,relative])=>{const file=safePath(target,relative),before=fs.readFileSync(file);need(!before.includes(0),'Native file is not UTF-8 text: '+relative);return [name,{relative,file,before,mode:fs.statSync(file).mode&0o777}];}));
  const p=patchProject(entries.project.before.toString('utf8'),build),pod=patchPodfile(entries.pod.before.toString('utf8')),story=patchStoryboard(entries.story.before.toString('utf8')),plist=patchPlist(entries.plist.before.toString('utf8'));
+ need(['2.2.101',VERSION].includes(p.oldVersion)&&p.voiceInstalled&&p.awakeInstalled,'Expected the installed 2.2.101 iPhone project or this update.');
  need(p.voiceInstalled===pod.installed&&p.voiceInstalled===story.installed,'Partial voice integration detected. Restore a complete native backup or review the partial edits first.');
  for(const [key,text]of Object.entries({project:p.text,pod:pod.text,story:story.text,plist}))entries[key].after=Buffer.from(text);
  for(const [name,digest]of Object.entries(PAYLOAD_HASHES)){const payloadRoot=fs.realpathSync(path.resolve(payloadDir)),bytes=fs.readFileSync(safePath(payloadRoot,name));need(hash(bytes)===digest,'Voice payload changed or is incomplete: '+name);checks.push({root:payloadRoot,relative:name,digest});const relative='ios/App/App/'+name,file=safePath(target,relative,true),exists=fs.existsSync(file),before=exists?fs.readFileSync(file):null;
@@ -141,7 +142,7 @@ function planInstall({targetDir=process.cwd(),payloadDir=path.join(__dirname,'io
   if(exists){const expected=name==='FriendlyVoiceViewController.swift'&&!p.awakeInstalled?PRE_AWAKE_CONTROLLER_HASH:digest;need(hash(before)===expected,'Unrecognized or partially installed native source; do not overwrite it: '+name);}
   entries[name]={relative,file,before,after:bytes,mode:exists?fs.statSync(file).mode&0o777:0o644};
  }
- const files=Object.values(entries),changed=files.filter(e=>!e.before||!e.before.equals(e.after));for(const e of changed){fs.accessSync(path.dirname(e.file),fs.constants.W_OK);if(e.before)fs.accessSync(e.file,fs.constants.R_OK|fs.constants.W_OK);}
+ const files=Object.values(entries),changed=files.filter(e=>!e.before||!e.before.equals(e.after));need(changed.every(e=>e.relative===FILES.project),'Native sources differ from the installed 2.2.101 integration.');for(const e of changed){fs.accessSync(path.dirname(e.file),fs.constants.W_OK);if(e.before)fs.accessSync(e.file,fs.constants.R_OK|fs.constants.W_OK);}
  return {target,files,changed,checks,build:p.build,oldBuild:p.oldBuild,oldVersion:p.oldVersion,version:VERSION,voiceInstalled:p.voiceInstalled,awakeInstalled:p.awakeInstalled};
 }
 function unchanged(plan){for(const e of plan.files){safePath(plan.target,e.relative,!e.before);need(e.before?fs.existsSync(e.file)&&fs.readFileSync(e.file).equals(e.before):!fs.existsSync(e.file),'Native files changed after preflight. Stop and run the check again.');}for(const e of plan.checks)need(hash(fs.readFileSync(safePath(e.root,e.relative)))===e.digest,'Web update, configuration or payload changed after preflight.');}
@@ -166,6 +167,6 @@ function applyInstall(options={}){
   throw Error('Installation stopped; original native files were preserved/restored. '+error.message+(backup?' Backup: '+backup:''));
  }finally{for(const temp of temps)if(fs.existsSync(temp))fs.unlinkSync(temp);if(!keepLock&&fs.existsSync(lock))fs.unlinkSync(lock);}
 }
-function parseArgs(args){let targetDir,build,check=false;for(let i=0;i<args.length;i++){if(args[i]==='--check'){need(!check,'Repeated --check.');check=true;}else if(args[i]==='--build'){need(build===undefined&&/^[1-9][0-9]*$/.test(args[i+1]||''),'Use --build followed by an integer.');build=Number(args[++i]);need(Number.isSafeInteger(build)&&build>=96,'Build must be 96 or higher.');}else{need(!args[i].startsWith('--')&&targetDir===undefined,'Usage: node APPLY_IOS_VOICE_2_2_101.cjs [project-root] [--build NUMBER] [--check]');targetDir=args[i];}}return {targetDir,build,check};}
+function parseArgs(args){let targetDir,build,check=false;for(let i=0;i<args.length;i++){if(args[i]==='--check'){need(!check,'Repeated --check.');check=true;}else if(args[i]==='--build'){need(build===undefined&&/^[1-9][0-9]*$/.test(args[i+1]||''),'Use --build followed by an integer.');build=Number(args[++i]);need(Number.isSafeInteger(build)&&build>=102,'Build must be 102 or higher.');}else{need(!args[i].startsWith('--')&&targetDir===undefined,'Usage: node APPLY_IOS_2_2_107.cjs [project-root] [--build NUMBER] [--check]');targetDir=args[i];}}return {targetDir,build,check};}
 module.exports={VERSION,FILES,PAYLOAD_HASHES,parsePbx,planInstall,applyInstall,parseArgs};
 if(require.main===module){try{const result=applyInstall(parseArgs(process.argv.slice(2)));console.log(JSON.stringify(result,null,2));console.log(result.check?'Native preflight passed. No files changed.':result.alreadyInstalled?'Native voice and screen-awake integration is already installed. No files changed.':'Native patch complete. Signing, Firebase, entitlements and custom settings were preserved. Run the normal CocoaPods/Xcode steps on the Mac.');}catch(error){console.error('IOS_VOICE_PATCH_STOPPED: '+error.message);process.exitCode=1;}}

@@ -112,3 +112,7 @@
 
 .publicModBadge{display:inline-block;margin-inline:4px;padding:1px 6px;border-radius:6px;background:#f2dba7;color:#493311;font:700 11px/1.6 var(--fb)}
 .publicModHide{margin-inline-start:auto;min-height:32px;padding:2px 8px;border:1px solid #ab9866;border-radius:7px;background:#183d32;color:#fff2ce;font:700 12px var(--fb)}
+
+#pfHead .pfToolbar{grid-template-columns:44px minmax(0,1fr) auto}
+.pfToolbarActions{display:flex;align-items:center;gap:4px}
+#pfMore{width:44px;height:44px;border:1px solid #b699634d;border-radius:12px;background:#173c30;color:#f1dcad;letter-spacing:2px;cursor:pointer}

@@ -20,11 +20,11 @@ const NAV_ITEMS=[
  {k:'chat',label:'الدردشة',go:()=>openChat()},
  {k:'cup',label:'كأس مجابيد',go:()=>uiCupOpen()},
  {k:'home',label:'الرئيسية',go:()=>goHome()},
- {k:'friends',label:'الأصدقاء',go:()=>openFriends()},
- {k:'more',label:'المزيد',go:trigger=>uiNavOpenMore(trigger)}
+ {k:'shop',label:'المتجر',go:()=>openShop()},
+ {k:'friends',label:'الأصدقاء',go:()=>openFriends()}
 ];
 function uiNavIcon(key){return '<svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(UI_NAV_ICONS[key]||UI_NAV_ICONS.more)+'</svg>';}
-function uiNavActive(key){return NAV_ITEMS.some(it=>it.k===key)?key:'more';}
+function uiNavActive(key){return NAV_ITEMS.some(it=>it.k===key)?key:null;}
 function uiNavActions(){return [
  {k:'profile',label:'الملف الشخصي',go:()=>openProfile()},
  {k:'board',label:'الصدارة',go:()=>openBoard()},
@@ -44,7 +44,7 @@ function uiOpenChampionships(){
 function navHTML(active){
  const selected=uiNavActive(active);
  return '<div class="navBar" role="navigation" aria-label="القائمة الرئيسية">'+NAV_ITEMS.map(it=>
-  '<button type="button" class="navBtn'+(it.k===selected?' on':'')+'" data-nav="'+it.k+'" aria-label="'+it.label+'"'+(it.k===selected?' aria-current="page"':'')+(it.k==='more'?' aria-haspopup="dialog" aria-controls="uiMoreMenu" aria-expanded="false"':'')+'><span class="uiNavIcon">'+uiNavIcon(it.k)+'<span class="uiNavBadge" hidden></span></span><span class="uiNavLabel">'+it.label+'</span></button>'
+  '<button type="button" class="navBtn'+(it.k===selected?' on':'')+'" data-nav="'+it.k+'" aria-label="'+it.label+'"'+(it.k===selected?' aria-current="page"':'')+'><span class="uiNavIcon">'+uiNavIcon(it.k)+'<span class="uiNavBadge" hidden></span></span><span class="uiNavLabel">'+it.label+'</span></button>'
  ).join('')+'</div>';
 }
 function mountNav(screenId,active){
@@ -58,11 +58,11 @@ function mountNav(screenId,active){
  bar.querySelectorAll('.navBtn').forEach(button=>{
   const key=button.dataset.nav,on=key===selected;button.classList.toggle('on',on);
   if(on)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
-  if(key==='more')button.setAttribute('aria-expanded',String(UI_NAV.open));
+
   button.onclick=()=>{
-   const item=NAV_ITEMS.find(it=>it.k===key);if(!item||(on&&key!=='more'))return;
+   const item=NAV_ITEMS.find(it=>it.k===key);if(!item||on)return;
    SFX.tick();uiNavCloseMore(false);item.go(button);
-   if(key!=='more'&&key!=='cup')uiNavFocusCurrent();
+   if(key!=='cup')uiNavFocusCurrent();
   };
  });
  uiNavRefreshBadges();
@@ -113,7 +113,7 @@ function uiNavOpenMore(trigger){
  UI_NAV.locked=Array.from(menu.parentElement.children).filter(el=>el!==menu).map(el=>({el,inert:el.inert,aria:el.getAttribute('aria-hidden')}));
  for(const record of UI_NAV.locked){record.el.inert=true;record.el.setAttribute('aria-hidden','true');}
  UI_NAV.open=true;menu.hidden=false;
- document.querySelectorAll('.navBtn[data-nav="more"]').forEach(el=>el.setAttribute('aria-expanded','true'));
+ document.getElementById('pfMore')?.setAttribute('aria-expanded','true');
  uiNavRefreshBadges();document.getElementById('uiMoreClose')?.focus({preventScroll:true});
 }
 function uiNavCloseMore(restore=true){
@@ -121,7 +121,7 @@ function uiNavCloseMore(restore=true){
  UI_NAV.open=false;const menu=document.getElementById('uiMoreMenu');if(menu)menu.hidden=true;
  for(const record of UI_NAV.locked){record.el.inert=record.inert;if(record.aria===null)record.el.removeAttribute('aria-hidden');else record.el.setAttribute('aria-hidden',record.aria);}
  UI_NAV.locked=[];
- document.querySelectorAll('.navBtn[data-nav="more"]').forEach(el=>el.setAttribute('aria-expanded','false'));
+ document.getElementById('pfMore')?.setAttribute('aria-expanded','false');
  const trigger=UI_NAV.trigger;UI_NAV.trigger=null;
  if(restore&&trigger?.isConnected&&!trigger.closest('.hidden'))trigger.focus({preventScroll:true});
 }
@@ -149,3 +149,5 @@ document.addEventListener('keydown',event=>{
  }
 });
 window.addEventListener('pagehide',()=>uiNavCloseMore(false));
+
+document.getElementById('pfMore')?.addEventListener('click',event=>{SFX.tick();uiNavOpenMore(event.currentTarget);});

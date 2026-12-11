@@ -209,7 +209,7 @@ button:disabled:active{transform:none}
 .uiEmpty b{color:inherit!important}
 
 /* Profile: dark identity header, readable paper cards and separate account actions. */
-#profile>div{padding-bottom:calc(28px + var(--ui-safe-bottom));overscroll-behavior:contain}
+#profile>div:where(#pfShell){padding-bottom:calc(28px + var(--ui-safe-bottom));overscroll-behavior:contain}
 #pfHead{background:radial-gradient(ellipse at 50% 0,#365a40,#123527 80%);border-radius:0 0 28px 28px;padding-top:calc(22px + var(--ui-safe-top));padding-bottom:28px;border-bottom:1px solid #eac77f55}
 #pfBack,#pfEdit{top:calc(16px + var(--ui-safe-top));min-height:44px;border-radius:14px}
 #pfEdit{font-size:14px;padding-inline:14px;border:1px solid #d9d7af33;background:#112e23}
@@ -393,7 +393,7 @@ button:disabled:active{transform:none}
 #chList .cBody>span{flex-wrap:wrap;row-gap:4px}
 /* Player page: club identity cover, large stats, and grouped account controls. */
 #profile{background:#edf0e6}
-#profile>div{padding-bottom:calc(28px + var(--ui-safe-bottom));gap:0}
+#profile>div:where(#pfShell){padding-bottom:calc(28px + var(--ui-safe-bottom));gap:0}
 #pfHead{position:relative;flex-shrink:0;isolation:isolate;background:#102d23 url('ui-art/room-emerald.svg') center 22%/cover;border-bottom:1px solid #d8bf7b77;border-radius:0 0 32px 32px;padding:calc(20px + var(--ui-safe-top)) 18px 29px;box-shadow:0 10px 22px #18351d16}
 #pfHead::before{content:'بطاقة اللاعب';display:block;position:absolute;top:calc(25px + var(--ui-safe-top));left:75px;right:75px;text-align:center;color:#d8c28c;font-weight:800;font-size:13px;letter-spacing:0}
 #pfBack,#pfEdit{z-index:2;top:calc(16px + var(--ui-safe-top));background:#071d17cc;color:#f5dfad;border:1px solid #d8bf7b44}
@@ -439,7 +439,7 @@ button:disabled:active{transform:none}
 #mpFriendBtn{min-height:49px;background:linear-gradient(#efdaa2,#d2b271);color:#233e2c;border:1px solid #e6cc8c;border-radius:15px;box-shadow:0 3px 0 #87703e}
 #mpFriendBtn:disabled{opacity:1;background:#ffffff08;color:#c0d1b7;border-color:#b1c59c44;box-shadow:none}
 @media(max-width:360px){#onlWait{padding-inline:12px}#onlWait .lmBtn{font-size:11px}#lobbyPlayers .lr-tag{max-width:52px}#pfStats{padding-inline:12px;gap:6px}#pfStats .pfStat b{font-size:27px}#miniProfileCard{padding-inline:15px}.uiChatIdentity{gap:5px!important}}
-#profile>div>*{flex-shrink:0}
+#profile>div:where(#pfShell)>*{flex-shrink:0}
 #lobbyPlayers .lobbyRow:not(.draggableRow){touch-action:pan-y}
 .uiMessageText.uiMine .uiChatIdentity{border-bottom-color:#88764433}
 /* Fix conflicting physical insets inherited from the original profile controls. */

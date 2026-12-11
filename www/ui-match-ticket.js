@@ -178,13 +178,39 @@
   if(b.dataset.confirm){vote(m,b.dataset.confirm,-1);return;}
   if(b.dataset.vote){const target=b.dataset.vote,value=Number(b.dataset.value),next=m.votes[target]===value?0:value;if(next===-1)confirmDown(m,target);else vote(m,target,next);}
  }
+ let homeFeedback=null;
+ function resetHomeFeedback(){
+  homeFeedback?.controller.abort();
+  homeFeedback=null;
+  const count=$('hPlayerLikes');if(count)count.textContent='—';
+ }
+ async function readFeedback(uid,signal){
+  const data=await api('/profile/feedback?uid='+encodeURIComponent(uid),undefined,signal);
+  if(!Number.isSafeInteger(data.up)||!Number.isSafeInteger(data.down)||data.up<0||data.down<0)throw Error('invalid feedback');
+  return data;
+ }
+ function refreshHomeFeedback(){
+  const count=$('hPlayerLikes');if(!count)return;
+  const owner=user();
+  if(homeFeedback?.owner!==owner)resetHomeFeedback();
+  if(!owner||document.hidden)return;
+  if(homeFeedback&&(homeFeedback.loading||Date.now()<homeFeedback.until))return;
+  const request={owner,controller:new AbortController(),loading:true,until:0};
+  homeFeedback=request;
+  readFeedback(owner.uid,request.controller.signal).then(data=>{
+   if(homeFeedback!==request||owner!==user())return;
+   count.textContent=n(data.up);request.until=Date.now()+60000;
+  }).catch(()=>{
+   if(homeFeedback!==request||owner!==user())return;
+   count.textContent='—';request.until=Date.now()+10000;
+  }).finally(()=>{request.loading=false;});
+ }
  async function profile(uid){
   const serial=++profileSerial,owner=user()?.uid;let box=$('mtProfileFeedback');
   if(!box){const anchor=$('pfAchievementsList')?.parentElement;if(!anchor)return;box=document.createElement('section');box.id='mtProfileFeedback';box.className='mtProfileFeedback';anchor.insertAdjacentElement('beforebegin',box);}
   box.innerHTML='<h3>تقييم اللاعبين</h3><p role="status">جارٍ التحميل…</p>';
   if(!uid||!owner){box.innerHTML='<h3>تقييم اللاعبين</h3><p>التقييم متاح للحسابات المسجّلة.</p>';return;}
-  try{const d=await api('/profile/feedback?uid='+encodeURIComponent(uid));if(serial!==profileSerial||owner!==user()?.uid)return;
-   if(!Number.isSafeInteger(d.up)||!Number.isSafeInteger(d.down)||d.up<0||d.down<0)throw Error('invalid');
+  try{const d=await readFeedback(uid);if(serial!==profileSerial||owner!==user()?.uid)return;
    box.innerHTML='<h3>تقييم اللاعبين</h3><div class="mtFeedbackCounts"><div><strong>'+n(d.up)+'</strong><small>إعجاب</small></div><div><strong>'+n(d.down)+'</strong><small>عدم إعجاب</small></div></div><p>'+(d.up+d.down?'من المشاركين في مبارياتك':'لم تتلقَّ تقييمات حتى الآن')+'</p>';
   }catch(_){if(serial!==profileSerial||owner!==user()?.uid)return;box.innerHTML='<h3>تقييم اللاعبين</h3><p>تعذّر تحميل التقييمات الآن.</p><button type="button">إعادة المحاولة</button>';box.querySelector('button').onclick=()=>profile(uid);}
  }
@@ -192,5 +218,5 @@
  function route(id){stopSound();profileSerial++;for(const m of Object.values(slots)){if(m?.frame){cancelAnimationFrame(m.frame);m.frame=0;m.rankValue=reward(m)?.rank;}if(m?.el)m.el.classList.remove('mtEnter');}if(id==='onl'||id==='results')requestAnimationFrame(()=>{const m=slots[id==='onl'?'online':'local'];if(visible(m))render(m);});}
  window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{for(const m of Object.values(slots))if(visible(m))paginate(m);});});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSound();});window.addEventListener('pagehide',stopSound);
- window.MajabeedTicket={show:make,update,profile,protocolResult,route,stopSound};
+ window.MajabeedTicket={show:make,update,profile,protocolResult,route,stopSound,resetHomeFeedback,refreshHomeFeedback};
 })();

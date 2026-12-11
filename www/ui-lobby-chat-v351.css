@@ -202,3 +202,44 @@
  #onlWait.uiLobbyCompact .uiLobbyShell{height:auto;min-height:100%;flex:none}
  #onlWait.uiLobbyCompact #uiLobbySeatsPanel{flex:none}
 }
+
+/* Private inbox and conversation use the same green, parchment and brass as the lobby. */
+#chat #chList.uiChatContacts {gap:8px;padding-inline:10px}
+#chat #chList.uiChatContacts>.chRow {
+  display:flex;align-items:center;gap:4px;flex:none;min-height:78px;padding:8px;
+  border:1px solid #c6b595;border-radius:15px;background:#eee5d3;color:#253b31;box-shadow:none
+}
+#chat #chList.uiChatContacts>.uiUnreadConversation {
+  background:#fff3d5;border-color:#cda767;box-shadow:inset -3px 0 #b18444
+}
+#chat .uiChatOpen {align-self:stretch;gap:9px;overflow:hidden}
+#chat .uiChatOpen .cAva {display:grid;place-items:center;flex:none;width:43px;height:43px;overflow:hidden;border-radius:50%;outline:1px solid #ac966c;outline-offset:-1px}
+#chat .uiChatOpen .cAva img{display:block;width:100%;height:100%;object-fit:cover}
+#chat .uiChatOpen .cBody {min-width:0;flex:1}
+#chat .uiChatOpen .dmIdentity {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#chat .uiChatOpen .cNm {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;color:#1e3b30}
+#chat .uiChatOpen .cMsg {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start;unicode-bidi:plaintext;margin-top:3px;font-size:12px;color:#56574b}
+#chat .uiChatOpen .cSide {display:grid;justify-items:end;gap:4px;min-width:0}
+#chat .uiChatOpen .cTime {font-size:10px;color:#655844}
+#chat .uiChatOpen .uiUnreadLabel {background:#245240;color:#fff6db;border-radius:12px;padding:2px 7px;font-size:10px}
+#chat #chList .cDelBtn.dmClear,#chat #chHead .dmClear {
+  display:inline-grid;place-items:center;flex:none;min-width:44px;width:44px;min-height:44px;height:44px;
+  padding:0;margin:0;border:0;border-radius:12px!important;background:transparent!important;color:#8e4a41!important;cursor:pointer
+}
+#chat #chHead .dmClear {margin-inline-start:auto;color:#f3c4b2!important}
+#chat .dmClear svg {pointer-events:none}
+#chat .dmClear:focus-visible,#chat .uiChatOpen:focus-visible{outline:2px solid #b39151;outline-offset:-2px}
+#chat #chHead .dmClear.hidden {display:none!important}
+#chat[data-chat-mode="dm"] #chTitle{display:flex;align-items:center;gap:8px;min-width:0}
+.dmPeerAvatar{display:grid;place-items:center;width:32px;height:32px;flex:none;border:1px solid #b5a477;border-radius:50%;overflow:hidden}
+.dmPeerAvatar img,.dmPeerAvatar svg{width:100%;height:100%;object-fit:cover}
+.dmPeerName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chat[data-chat-mode="dm"] #chList{gap:10px;padding-inline:12px}
+#chat[data-chat-mode="dm"] .uiMessageText{border:1px solid #466451;border-radius:15px 4px 15px 15px;background:#244638;color:#f6eed9;padding:8px 11px}
+#chat[data-chat-mode="dm"] .uiMessageText.uiMine{border-color:#c9b28a;border-radius:4px 15px 15px 15px;background:#eee1c7;color:#26382c}
+@media(max-width:360px){
+  #chat #chList.uiChatContacts{padding-inline:6px}
+  #chat .uiChatOpen{gap:6px}
+  #chat .uiChatOpen .cAva{width:36px;height:36px}
+}
+#chat .dmPageLabel{color:#d9cfb8;text-align:center;font-size:12px;padding-block:5px}

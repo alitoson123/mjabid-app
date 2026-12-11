@@ -132,7 +132,7 @@
  function mount(){if($('mjRanked'))return;const el=document.createElement('section');el.id='mjRanked';el.hidden=true;el.dir='rtl';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','mjTitle');
   el.innerHTML='<article class="mj-app"><header class="mj-header"><button type="button" class="mj-back" data-rk="close" aria-label="العودة">‹</button><div class="mj-brand"><span class="mj-brand-mark" aria-hidden="true">♠</span><div><strong id="mjTitle">مجابيد</strong><small id="mjSubtitle"></small></div></div><span class="mj-wallet"><span aria-hidden="true">◈</span><bdi id="mjGold"></bdi><small>ذهب</small></span></header><div id="mjMessage" class="mj-message" role="status" aria-live="polite"></div><div id="mjBody"></div></article>';
   el.addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(!b||b.disabled)return;
-   if(face(R.mode)&&b.dataset.rk!==R.mode)SFX.tick();
+   if(b.dataset.rk!==R.mode)SFX.tick();
    action(b.dataset.rk);});el.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove();},true);
   el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();action('close');}if(e.key==='Tab'){const nodes=[...el.querySelectorAll('button:not(:disabled),summary')].filter(x=>x.getClientRects().length);const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});document.body.appendChild(el);
  }
@@ -331,7 +331,7 @@
   }catch(_){if(!watching()&&seq===R.resultSeq&&uid===user()?.uid){resultView();clearTimeout(R.resultTimer);R.resultTimer=setTimeout(fetchResult,6000);}}finally{if(seq===R.resultSeq)R.resultBusy=false;}
  }
  window.MajabeedRanked={beginExit,confirmExit,exitPending:()=>!!R.exit,searchCountScreen,refreshCount,legacyPresentation,open,openChampions,refresh,accountChanged:account,returnMode:()=>!watching()&&isNew()?(R.match?.mode||R.mode):null};
- if($('hFace'))$('hFace').onclick=()=>{SFX.tick();open('face-500');};
+ if($('hFace'))$('hFace').onclick=()=>{open('face-500');};
  window.uiCupOpen=()=>open('cup');window.uiCupState=state;window.uiCupLobby=o=>{if(o.cup?.rankedProtocol!==1)return legacy.lobby?.(o);if($('onlWait'))$('onlWait').dataset.majabeedCup='true';};
  if(window.MajabeedCup){window.MajabeedCup.renderResult=()=>isNew()?resultView():legacy.result?.();window.MajabeedCup.accountChanged=uid=>{legacy.account?.(uid);account(uid);};}
  const oldRanked=$('hOnl')?.onclick;if($('hOnl'))$('hOnl').onclick=()=>game()==='baloot'?oldRanked?.():open('ranked');if($('hTournament'))$('hTournament').onclick=()=>open('cup');

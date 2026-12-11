@@ -11,7 +11,7 @@ workflows:
       
     environment:
       node: 22
-      xcode: latest
+      xcode: 26.6
       cocoapods: default
       ios_signing:
         distribution_type: app_store

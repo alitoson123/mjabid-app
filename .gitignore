@@ -5,3 +5,6 @@ Thumbs.db
 # Majabeed local voice installer backups
 .majabeed-ios-voice-backups/
 .majabeed-ios-voice-install.lock
+
+# Installed by npm from package-lock.json
+node_modules/

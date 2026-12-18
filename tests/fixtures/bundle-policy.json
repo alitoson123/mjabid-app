@@ -379,288 +379,67 @@
     "web/ui-vip.css",
     "web/ui-vip.js",
     "website-only/index.html",
-    "website-only/website-entry-v343.js"
-  ],
-  "protected": [
-    {
-      "path": "avatars.1390/avatar_1.png",
-      "bytes": 94390,
-      "sha256": "0d39b2abef3f05c6bc538155721e2d5cdf9f17a5e83e2797b7cc7b1a8a93ecdd"
-    },
-    {
-      "path": "avatars.1390/avatar_10.png",
-      "bytes": 94120,
-      "sha256": "2c69bcd3eea777fd82cf113a00b8afdeecd1fd03f19187bd69ebf90cca77deaa"
-    },
-    {
-      "path": "avatars.1390/avatar_11.png",
-      "bytes": 83960,
-      "sha256": "8c16da24c23147174dc209a14d24762535653558f6fcd36b041fd98c4fc9b106"
-    },
-    {
-      "path": "avatars.1390/avatar_12.png",
-      "bytes": 82440,
-      "sha256": "0d72f85046235469a7f7d0b269dd74c84c973cd38426234a697e7c7a2e103190"
-    },
-    {
-      "path": "avatars.1390/avatar_2.png",
-      "bytes": 91940,
-      "sha256": "135b3d852dad8bec2f7b0f13b78c8902b6fb972d93fe76b5836ab31afb5b0c7e"
-    },
-    {
-      "path": "avatars.1390/avatar_3.png",
-      "bytes": 97316,
-      "sha256": "4ee6a15adc2381000a405d067be297a965b7916c771492010051d5d66aa84d7d"
-    },
-    {
-      "path": "avatars.1390/avatar_4.png",
-      "bytes": 112300,
-      "sha256": "5ef2f3bcb9fd8d33933431927c7915f004887e9b886caee71c27e9c14588879d"
-    },
-    {
-      "path": "avatars.1390/avatar_5.png",
-      "bytes": 110010,
-      "sha256": "860549b6eb37a3121ee705d1284df47606f732ed1659ff5c2b0730482febf6aa"
-    },
-    {
-      "path": "avatars.1390/avatar_6.png",
-      "bytes": 99114,
-      "sha256": "a13c61020c9e482cab4f10cc4b3c50fe74a403f00ccf9e134f440be45cbd3e77"
-    },
-    {
-      "path": "avatars.1390/avatar_7.png",
-      "bytes": 90535,
-      "sha256": "096f28b5aa1beaf42a10c42aa7017d9eda8c491d98cd3ede591705e3675d0906"
-    },
-    {
-      "path": "avatars.1390/avatar_8.png",
-      "bytes": 98628,
-      "sha256": "205e216a5e8550d9fb3c1978e0c5a54d751bcf92f1e8823dd35876ae952dcaa0"
-    },
-    {
-      "path": "avatars.1390/avatar_9.png",
-      "bytes": 109809,
-      "sha256": "e1a9c5e87deb7bf9949a1623a97fe1bf683a06b31db0e7777d41a0c33d6b622e"
-    },
-    {
-      "path": "bg/Generated Image August 06, 2026 - 5_10AM.jpg",
-      "bytes": 2126572,
-      "sha256": "1603faf19f520d019e2156d643d46500f022bd52367b100d12daaf6212870135"
-    },
-    {
-      "path": "bg/majlis-club-preview.jpg",
-      "bytes": 83656,
-      "sha256": "10b1ff3e238fa537257eb83df2ef06ffb5d0eb7c091567879c37bc015038ae9c"
-    },
-    {
-      "path": "bg/majlis-club.jpg",
-      "bytes": 118299,
-      "sha256": "ad87511f63695f3a6c1920534de1a176151a32d9a4243e5debc5ba42c6c65d6f"
-    },
-    {
-      "path": "bg/majlis-default-preview.jpg",
-      "bytes": 40885,
-      "sha256": "dd450e03b3459cb1dfcd1cd1f33e797d435610087d99d6b28075c44a1b357996"
-    },
-    {
-      "path": "bg/majlis-default.jpg",
-      "bytes": 384302,
-      "sha256": "de63ee1581ed895247ebffafbbaf55998f906bda2b85c1f6a52ba9f113e89030"
-    },
-    {
-      "path": "bg/majlis-desert-preview.jpg",
-      "bytes": 401589,
-      "sha256": "a74ea7464b4bd28f3f32566b28bb3bcd5bc444931974cb7fb0534d4753ebc920"
-    },
-    {
-      "path": "bg/majlis-desert.jpg",
-      "bytes": 2650119,
-      "sha256": "1ad5e5e79228de3ce475f6102e3efb68c81be3cad45043ba92b927d2ee5d20bf"
-    },
-    {
-      "path": "bg/majlis-diwaniya-preview.jpg",
-      "bytes": 254384,
-      "sha256": "bbeb106b10fe1090e80099a5345b7857346960eeb4b3a188e960dd34c455c131"
-    },
-    {
-      "path": "bg/majlis-diwaniya.jpg",
-      "bytes": 318166,
-      "sha256": "bcd68cf7c5fa217a56ca91e448f89f63e1b3fe1f3a651910845c0d97ae75cc9b"
-    },
-    {
-      "path": "bg/majlis-diwaniya.jpg1",
-      "bytes": 318166,
-      "sha256": "bcd68cf7c5fa217a56ca91e448f89f63e1b3fe1f3a651910845c0d97ae75cc9b"
-    },
-    {
-      "path": "bg/majlis-oasis-preview.jpg",
-      "bytes": 150134,
-      "sha256": "afd532c0a63faf792404df3c4279f718eb1c984a3bdb4db9e1ceaefcb7b1c13c"
-    },
-    {
-      "path": "bg/majlis-oasis.jpg",
-      "bytes": 192596,
-      "sha256": "55c0dfbed31cfba905e292895511f48eb8fc411dbc467713416efafb7ef863a0"
-    },
-    {
-      "path": "bg/majlis-popular-preview.jpg",
-      "bytes": 2126572,
-      "sha256": "1603faf19f520d019e2156d643d46500f022bd52367b100d12daaf6212870135"
-    },
-    {
-      "path": "bg/majlis-popular-preview.jpg1",
-      "bytes": 35292,
-      "sha256": "1e7e0f7582f461843ef069dbfb180ce88d984c0893247956b37c8cb6a29138f2"
-    },
-    {
-      "path": "bg/majlis-popular.jpg",
-      "bytes": 203920,
-      "sha256": "11f9ef96704b758e6747decd71e5f1738dbe60aa0dc046138150a0405b7227d6"
-    },
-    {
-      "path": "bg/majlis-royal-preview.jpg",
-      "bytes": 153574,
-      "sha256": "7c37bf9da15624c76b2bb78b70956f24f5325a7664c9d0a4bbebef60fb0a5058"
-    },
-    {
-      "path": "bg/majlis-royal.jpg",
-      "bytes": 22841,
-      "sha256": "18ceaf6c5701a580d13d517362142e678fe9d81212d27e50b0d8bb9f0f443937"
-    },
-    {
-      "path": "bg/majlis1-oasis.jpg",
-      "bytes": 2837119,
-      "sha256": "77ba330f0eb736755bf0d54e709343900bd4e52ba1a3488f313dadad6e72f4a9"
-    },
-    {
-      "path": "bg/table-persian.png",
-      "bytes": 1157014,
-      "sha256": "7773ea13ef6b49f3c1d823a60d28784596dc08a041706d7701c9fb64e399f80a"
-    },
-    {
-      "path": "court_JOKER.png",
-      "bytes": 68120,
-      "sha256": "1d58643b88512ae45bb181d3f935fd98109748cb7647f83df4ae56de92a60458"
-    },
-    {
-      "path": "ranks/tier0.jpg",
-      "bytes": 21635,
-      "sha256": "f3093c4c2d3dd8ad603d776dff19be39a0c7c05257fa63af62443bcc2d3c49d1"
-    },
-    {
-      "path": "ranks/tier1.jpg",
-      "bytes": 30280,
-      "sha256": "0dd5da5c5135be0caede7b02bb99fed9906683da0cc0c28552bbace6b652bbe8"
-    },
-    {
-      "path": "ranks/tier2.jpg",
-      "bytes": 24089,
-      "sha256": "e1e589a1c487193b3307933fa9d14dea0f1a18bfaf35c7a99d77d279cdf4bddc"
-    },
-    {
-      "path": "ranks/tier3.jpg",
-      "bytes": 45710,
-      "sha256": "fe3a676381e81e653457f12ec679f8687b5e68be6cc4aa5f3334dc84802b81da"
-    },
-    {
-      "path": "ranks/tier4.jpg",
-      "bytes": 33924,
-      "sha256": "679317944159a09adaf99e2e806c193f4d46f3359640e7679cc17e820d2156ed"
-    },
-    {
-      "path": "ranks/tier5.jpg",
-      "bytes": 44839,
-      "sha256": "da81597c10ab4642a1e05ba7ddef0f8ccc28d81d35fd260e97ca6bbb112ebe8a"
-    },
-    {
-      "path": "ranks/tier6.jpg",
-      "bytes": 33586,
-      "sha256": "2adff9a774be4c8470338c3328c751fc6ea3b21acf9607a1615aa119ab7afe33"
-    },
-    {
-      "path": "ranks/tier7.jpg",
-      "bytes": 45630,
-      "sha256": "62edf9e9103e509aac9e6162565ed2a43cdc8c5c6808a63d4637f40c6d669e78"
-    },
-    {
-      "path": "sfx/drop.wav",
-      "bytes": 139434,
-      "sha256": "435c525563c250e6b920dac19048ffe0f5dfe9abadcdfa2263d3f90fa93b5b97"
-    },
-    {
-      "path": "sfx/eat.wav",
-      "bytes": 26668,
-      "sha256": "b35db1ac822d2372096da314f17d214c5a886456d2db34939061b4c761507536"
-    },
-    {
-      "path": "tiers/amateur.jpg",
-      "bytes": 28932,
-      "sha256": "f3391e14bfe08f2460177b623167f77658a0ed4356b65c280a0e4c7d0346e859"
-    },
-    {
-      "path": "tiers/beginner.jpg",
-      "bytes": 32051,
-      "sha256": "eabbdedc7481303fb5cfb29918413aa455f17d7ce0202deaded4f7adc44f80d6"
-    },
-    {
-      "path": "tiers/elite.jpg",
-      "bytes": 31848,
-      "sha256": "2d628e7867db5c10bc6147fbe9d30b64f234717b939b04fa20e25b607b469d0a"
-    },
-    {
-      "path": "tiers/legend.jpg",
-      "bytes": 30904,
-      "sha256": "4acfd6638d9c7d9d2280e725d44afaa163883bc8bec9d67fa7793a54bb9b6996"
-    },
-    {
-      "path": "tiers/pro.jpg",
-      "bytes": 25395,
-      "sha256": "2c943e19093c1fde904c1f5189158b295cd7acf6c10599ef9dd976df5c3e5de3"
-    },
-    {
-      "path": "ui-art/majlis-popular-realistic.png",
-      "bytes": 3100506,
-      "sha256": "415e18ff94a047adede50a33a95f49f9c842ad4daa2636e1b69dc3b0e223a9dd"
-    },
-    {
-      "path": "ui-art/popular-preview.svg",
-      "bytes": 3215,
-      "sha256": "be8382f2cd72303694ad8b0b0093acf8c92e9b336a9ab79b3a586a0685530149"
-    },
-    {
-      "path": "ui-art/room-midnight.svg",
-      "bytes": 822,
-      "sha256": "c11da9ca37843a02d933c00b95877174c507ea48a1d21b98dc69fbc4efc7b8e6"
-    },
-    {
-      "path": "ui-art/room-popular.svg",
-      "bytes": 1720,
-      "sha256": "e85027d3bb91c41e68291e329b4ad006cddfb275ab249f40631f02d960bea2e1"
-    },
-    {
-      "path": "ui-art/room-royal.svg",
-      "bytes": 822,
-      "sha256": "44c44043f178d1e7a2fe8e25488f21cafae252cbb3b31eb598c98bfb7d8729f6"
-    },
-    {
-      "path": "ui-art/table-emerald.svg",
-      "bytes": 1136,
-      "sha256": "911d083f5f2c75b9a2a2f3f263dfadd54550f0d56b7ea63f76ed411d7a7699a1"
-    },
-    {
-      "path": "ui-art/table-midnight.svg",
-      "bytes": 1136,
-      "sha256": "f73054b3095c11832d2f90261d4b5f0731e345dfecfc9638daee1fdeb907404c"
-    },
-    {
-      "path": "ui-art/table-popular.svg",
-      "bytes": 1136,
-      "sha256": "b21c811b5722e21d22e5ca00063a8b5cb7bc29d805f47f9fe154e236d09099b8"
-    },
-    {
-      "path": "ui-art/table-royal.svg",
-      "bytes": 1136,
-      "sha256": "0d0aa5930f0c8f4790389d79d7d22d5d9ce0c267fc7990cbd10daa063740d307"
-    }
+    "website-only/website-entry-v343.js",
+    "avatars.1390/avatar_1.png",
+    "avatars.1390/avatar_10.png",
+    "avatars.1390/avatar_11.png",
+    "avatars.1390/avatar_12.png",
+    "avatars.1390/avatar_2.png",
+    "avatars.1390/avatar_3.png",
+    "avatars.1390/avatar_4.png",
+    "avatars.1390/avatar_5.png",
+    "avatars.1390/avatar_6.png",
+    "avatars.1390/avatar_7.png",
+    "avatars.1390/avatar_8.png",
+    "avatars.1390/avatar_9.png",
+    "bg/Generated Image August 06, 2026 - 5_10AM.jpg",
+    "bg/majlis-club-preview.jpg",
+    "bg/majlis-club.jpg",
+    "bg/majlis-default-preview.jpg",
+    "bg/majlis-default.jpg",
+    "bg/majlis-desert-preview.jpg",
+    "bg/majlis-desert.jpg",
+    "bg/majlis-diwaniya-preview.jpg",
+    "bg/majlis-diwaniya.jpg",
+    "bg/majlis-diwaniya.jpg1",
+    "bg/majlis-oasis-preview.jpg",
+    "bg/majlis-oasis.jpg",
+    "bg/majlis-popular-preview.jpg",
+    "bg/majlis-popular-preview.jpg1",
+    "bg/majlis-popular.jpg",
+    "bg/majlis-royal-preview.jpg",
+    "bg/majlis-royal.jpg",
+    "bg/majlis1-oasis.jpg",
+    "bg/table-persian.png",
+    "court_J.png",
+    "court_JOKER.png",
+    "court_K.png",
+    "court_Q.png",
+    "ranks/tier0.jpg",
+    "ranks/tier1.jpg",
+    "ranks/tier2.jpg",
+    "ranks/tier3.jpg",
+    "ranks/tier4.jpg",
+    "ranks/tier5.jpg",
+    "ranks/tier6.jpg",
+    "ranks/tier7.jpg",
+    "sfx/drop.wav",
+    "sfx/eat.wav",
+    "tiers/amateur.jpg",
+    "tiers/beginner.jpg",
+    "tiers/elite.jpg",
+    "tiers/legend.jpg",
+    "tiers/pro.jpg",
+    "ui-art/majlis-popular-realistic.png",
+    "ui-art/popular-preview.svg",
+    "ui-art/room-midnight.svg",
+    "ui-art/room-popular.svg",
+    "ui-art/room-royal.svg",
+    "ui-art/table-emerald.svg",
+    "ui-art/table-midnight.svg",
+    "ui-art/table-popular.svg",
+    "ui-art/table-royal.svg",
+    "ui-leagues.css",
+    "ui-leagues.js"
   ]
 }

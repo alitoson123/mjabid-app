@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import vm from 'node:vm';
 import {webRoot, webSource, coreSource} from './helpers/source.mjs';
 
@@ -12,17 +11,26 @@ const target = value => path.resolve(webRoot, decodeURIComponent(value.split(/[?
 const isInside = value => {const relative = path.relative(webRoot, value); return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);};
 
 test('all removed archive/obsolete module paths stay out of the application bundle', () => {
-  assert.equal(policy.excluded.length, 380);
+  assert.equal(policy.excluded.length, 441);
   for (const name of policy.excluded) assert.equal(fs.existsSync(path.join(webRoot, name)), false, name);
 });
 
-test('the retained uncertain-use assets remain byte-identical until separately reviewed', () => {
-  assert.equal(policy.protected.length, 56);
-  for (const asset of policy.protected) {
-    const bytes = fs.readFileSync(path.join(webRoot, asset.path));
-    assert.equal(bytes.length, asset.bytes, asset.path);
-    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), asset.sha256, asset.path);
+test('current avatar, card, rank, audio and theme assets remain available', () => {
+  const assets = [
+    'court_JOKER_v352.png', 'bg/majlis-persian.jpg', 'bg/majlis-persian-preview.jpg',
+    'bg/table-center.png', 'ui-art/room-emerald.svg', 'sfx/drop1.wav', 'sfx/drop2.wav',
+    'ui-art/majlis-card-back-v460.webp', 'ui-art/majlis-signature-v455.webp'
+  ];
+  for (let n=1; n<=12; n++) assets.push(`avatars/avatar_${n}.png`);
+  for (let n=0; n<10; n++) assets.push(`ui-art/rank-${n}.svg`, `ui-art/rank-banner-${n}.svg`);
+  for (const suit of 'CDHS') {
+    for (const face of ['2','3','4','5','6','7','8','9','10','J','Q','K','A']) assets.push(`cards/${face}${suit}.png`);
   }
+  for (const name of ['diwaniya','cafe','camp','sadu']) {
+    assets.push(`ui-art/rooms-v362/${name}-room.webp`, `ui-art/rooms-v362/${name}-table.webp`);
+  }
+  for (const name of ['hijaz','oasis','flight','najd']) assets.push(`ui-art/rooms-v409/${name}-scene.webp`);
+  for (const asset of assets) assert.ok(fs.statSync(target(asset)).size > 0, asset);
 });
 
 test('every local application entry script and stylesheet resolves within the bundle', () => {

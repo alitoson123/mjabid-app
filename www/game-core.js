@@ -37,7 +37,7 @@ const $=s=>document.querySelector(s);
 // ⚠️ الصق مفاتيح مشروعك هنا (من إعدادات Firebase → تطبيق الويب).
 // هذه المفاتيح آمنة للنشر في كود الواجهة (مصمّمة لذلك).
 // رقم إصدار التطبيق — يُحدَّث يدويًا مع كل نسخة تُرفع للمتاجر (مو نفس رقم كاش الـSW)
-const APP_VERSION='3.0.6';
+const APP_VERSION='3.0.7';
 for(const label of document.querySelectorAll('[data-loading-version]'))label.textContent=APP_VERSION; // V435: result ticket and authenticated match feedback.
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCZZrU2tip4efYEfYhUi9F_DNfuRZ22adU",
@@ -2831,8 +2831,7 @@ async function withIdToken(payload){
 // للتبديل لخادم Cloudflare: ضع رابط الـWorker هنا (مثل 'waggif-baloot.اسمك.workers.dev')
 // اتركه على Higgsfield حالياً حتى يجهز نشر Cloudflare.
 const GAME_SRV='waggif-baloot.samisalimhdmaol.workers.dev';
-// ============ إعلانات AdMob — التكامل الفعلي منقول لكتلة <script type="module"> منفصلة تماماً (ابحث عن
-// "تكامل AdMob الفعلي" بأسفل الصفحة) — لا يمكن وضع import داخل هذا السكربت الكلاسيكي، يكسر الملف كاملاً فوراً
+// AdMob is configured in index.html through the native Capacitor bridge.
 // FIX — استدعاء نقطة إعلان المكافأة سيرفرياً — يُستدعى بعد نجاح showRewardedAd فعلياً فقط، لا قبله أبداً
 async function claimAdRewardClient(user){
   const controller=new AbortController();
@@ -3197,8 +3196,42 @@ function uiWatchIcon(){return '<svg class="uiWatchIcon" viewBox="0 0 24 24" widt
 function sessionCardHTML(roomId,d){return window.MajabeedSessionsCatalog.card({...d,id:roomId},'majabeed',FB.user?.uid);}
 function renderSessionsList(){
   window.MajabeedSessionsCatalog?.render({game:'majabeed',rows:ACTIVE_SESSIONS_STATUS==='loading'?null:ACTIVE_SESSIONS,error:ACTIVE_SESSIONS_STATUS==='error',uid:FB.user?.uid,
-    onJoin:joinActiveSession,onRefresh:()=>startActiveSessionsListener(true),
+    onJoin:uiJoinListedSession,onRefresh:()=>startActiveSessionsListener(true),
     onCreate:()=>{document.getElementById('sessionsClose').click();document.getElementById('hGroup').click();}});
+}
+async function uiJoinListedSession(roomId,spectate){
+  const row=ACTIVE_SESSIONS.find(r=>r.id===roomId);
+  if(!row||ACTIVE_SESSIONS_STATUS!=='ready')return;
+  const catalog=window.MajabeedSessionsCatalog;
+  const uid=FB.user?.uid;
+  const model=catalog.model(row,'majabeed',uid);
+  if(!model.duel||spectate)return joinActiveSession(roomId,spectate);
+  const button=[...document.querySelectorAll('#sessionsList [data-sc-action="join"]')].find(b=>b.dataset.room===roomId);
+  if(!uid||!model.joinable||!button||button.disabled)return;
+  // The second seat can fill while the list is open. Recheck only this duel.
+  const generation=activeSessionsNetworkGeneration;
+  const current=()=>button.isConnected&&!$('#sessionsModal').classList.contains('hidden')&&
+    generation===activeSessionsNetworkGeneration&&ACTIVE_SESSIONS.includes(row)&&FB.user?.uid===uid&&!ONL.active&&!MATCH.on;
+  button.disabled=true;
+  button.setAttribute('aria-busy','true');
+  let snap;
+  try{
+    snap=await FB.db.collection('active_rooms').doc(roomId).get({source:'server'});
+  }catch(_){
+    if(current())toast2('تعذّر تحديث الجلسة، حاول مجددًا');
+    return;
+  }finally{
+    button.disabled=false;
+    button.removeAttribute('aria-busy');
+  }
+  if(!current())return;
+  const latest=snap.exists&&!snap.metadata?.fromCache?{...snap.data(),id:roomId}:null;
+  if(!uiActiveSessionVisible(latest)||latest.isPublic===false||!catalog.model(latest,'majabeed',uid).joinable){
+    toast2(latest?.status==='playing'?'بدأت المواجهة، يمكنك مشاهدتها':latest?.status==='lobby'?'اكتمل العدد':'الجلسة غير متاحة الآن');
+    startActiveSessionsListener(true);
+    return;
+  }
+  return joinActiveSession(roomId,false);
 }
 function joinActiveSession(roomId,spectate){ // NEW CODE — spectate=true تحديداً لزر "تفرج" — يمنع drop-in كليًا (راجع الشرط الجديد بـserver.js)
   SFX.tick(); // NEW CODE
@@ -3279,6 +3312,8 @@ function uiSessionReturnIdentity(){return ONL.active&&FB.user?.uid&&ONL.room&&ON
 function uiSessionReturnConfigure(){
   window.UISessionReturn?.configure('majabeed',{
     identity:uiSessionReturnIdentity,
+    retryReturn:()=>{if(!ONL.active)return;oDisconnectTransport();},
+    retryJoin:()=>{if(ONL.active&&!ONL.stateReady)oReconnectJoinFailed();},
     eligible:()=>ONL.status==='playing'&&!ONL.spectateOnly&&ONL.view?.seats?.includes(ONL.you),
     away:message=>{
       if(ONL.ws?.readyState===1){try{ONL.ws.send(JSON.stringify(message));}catch(_){}return;}
@@ -5908,13 +5943,7 @@ async function doApple(){
 }
 let UI_GOOGLE_AUTH_RESULT=null;
 async function doGoogle(){
-  // FIX — جوجل يمنع OAuth داخل أي WebView مضمّن (سياسة أمنية عامة من يوليو 2023) — signInWithRedirect/Popup
-  // الوِبيّة محكوم عليها بالفشل حتماً داخل تطبيق أندرويد الأصلي. الحل الحقيقي (لا مجرد حجب الميزة كالسابق):
-  // إضافة Google natively عبر مكوّن @capacitor-firebase/authentication — يفتح نافذة اختيار الحساب الأصلية
-  // لأندرويد (تتجاوز قيد الـWebView كلياً لأنها ليست متصفحاً أصلاً)، ثم نأخذ الـidToken الناتج ونُسجّل به دخولاً
-  // بنفس Firebase JS SDK الوِبي (FB.auth) اللي تعتمد عليه بقية الكود — بلا أي تغيير على أي منطق آخر بالتطبيق.
-  // ملاحظة أساسية (نفس درس AdMob بالضبط): يُحمَّل هذا المكوّن كملف dist/plugin.js عبر <script> عادي بـandroid/app/src/main/assets/public/index.html
-  // (استيراد ES module يفشل صامتاً بمشاريع Capacitor غير المُجمَّعة bundled) — والوصول له عبر Capacitor.Plugins.FirebaseAuthentication.
+  // Google on mobile uses the browser handoff below. Email uses the Firebase web SDK.
   const isNative=window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform();
   if(isNative){
     // FIX — تخلّينا نهائياً عن نافذة النظام الأصلية (تُرسم شفافة معطوبة على بعض الأجهزة الحديثة رغم إعداد
@@ -6796,7 +6825,9 @@ function uiSyncSpectatorJoin(){
   }
 }
 function uiSpectatorCanJoin(v=ONL.view){
-  if(ONL.status==='lobby')return !!(ONL.active&&ONL.spectateOnly&&FB.user&&ONL.lobby?.creator&&!ONL.cup&&!ONL.league&&!ONL.tournament&&!ONL.lobby?.tier?.fee&&!ONL.room?.startsWith('pub-')&&!ONL.seats?.includes(ONL.you)&&ONL.seats?.length<4);
+  const duel=window.UIFriendlyDuel?.room?.(ONL.room)||ONL.lobby?.tableFormat==='duel';
+  if(duel&&ONL.status!=='lobby')return false;
+  if(ONL.status==='lobby')return !!(ONL.active&&ONL.spectateOnly&&FB.user&&ONL.lobby?.creator&&!ONL.cup&&!ONL.league&&!ONL.tournament&&!ONL.lobby?.tier?.fee&&!ONL.room?.startsWith('pub-')&&!ONL.seats?.includes(ONL.you)&&ONL.seats?.length<(duel?2:4));
   if(!ONL.active||!ONL.spectateOnly||ONL.status!=='playing'||ONL.cup||ONL.league||ONL.tournament||!FB.user||!v)return false;
   if(v.isFriendlySession!==true||v.isFriendly===false||v.phase!=='turn'||v.ended)return false;
   if(v.viewerStatus&&v.viewerStatus!=='spectator')return false;
@@ -6813,6 +6844,7 @@ function uiRenderSpectatorJoin(v,seated){
 function uiJoinSpectatorSeat(){
   if(uiSpectatorJoinPending()||!uiSpectatorCanJoin()||document.getElementById('uiFriendlyEntry'))return false;
   // The existing entry flow quotes and confirms the fee; only the server grants a seat.
+  if(window.UIFriendlyDuel?.room?.(ONL.room))return uiRequestSpectatorSeat({room:ONL.room,uid:FB.user.uid});
   uiFriendlyEntryOpen(ONL.room,{fromSpectator:true});return true;
 }
 document.getElementById('uiSpectatorJoin').onclick=uiJoinSpectatorSeat;

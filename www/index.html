@@ -28,7 +28,7 @@
 <script defer src="ui-joker-store.js?v=441-joker-store-1"></script>
 <link rel="stylesheet" href="ui-match-ticket.css?v=435-ticket-2">
 <script src="ui-face-sadu.js?v=477-face-match"></script>
-<script defer src="ui-match-ticket.js?v=480-player-lobby"></script>
+<script defer src="ui-match-ticket.js?v=488-real-finish"></script>
 <script defer src="ui-polish.js?v=440-voice-profile-1"></script>
 <script defer src="ui-navigation.js?v=484-social-dock"></script>
 <script defer src="ui-player-panels.js?v=439-joker-reserve-1"></script>
@@ -780,7 +780,7 @@
 <script src="ui-content-filter.js?v=425-play-safety-1"></script>
 <script src="ui-public-chat-moderation.js?v=475"></script>
 <script src="ui-section-motion.js?v=481-majlis-motion"></script>
-<script src="game-core.js?v=485-invite-seal"></script>
+<script src="game-core.js?v=491-real-overlays"></script>
 <script src="ui-friend-presence.js?v=457-quick-friends-1"></script>
 <script src="ui-friends-quick.js?v=457-quick-friends-1"></script>
 <script src="ui-rules-tutorial.js?v=456-majabeed-only-1"></script>
@@ -793,15 +793,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   }).catch(()=>{});
 }
 </script>
-<!-- ============ تكامل AdMob الفعلي — النسخة الصحيحة المؤكَّدة من فحص ملف plugin.js الفعلي ============ -->
-<!-- FIX — المحاولة الأولى (استيراد ES module) لم تعمل: هذا المشروع بلا أداة تجميع، فـimport يفشل صامتاً حتى
-     داخل تطبيق أندرويد الحقيقي. الحل الصحيح: وسم سكربت عادي (script بلا type=module) يحمّل dist/plugin.js
-     الجاهز من الإضافة نفسها، والوصول للإضافة عبر Capacitor.Plugins.AdMob القياسي — لا الاسم الغريب
-     "capacitorStripe" الظاهر بالملف (خطأ تسمية واضح من مؤلف الإضافة، نسخ ولصق من إضافة أخرى)، لأن الإضافة
-     تُسجَّل تلقائياً عبر core.registerPlugin('AdMob', ...) بسجل Capacitor القياسي بغض النظر عن اسم المتغيّر المحلي الخاطئ -->
-<!-- FIX — يجب نسخ dist/plugin.js من node_modules/@capacitor-community/admob/dist/plugin.js إلى مجلد www
-     يدوياً (أو تلقائياً عبر إضافته لقائمة نسخ الأصول)، ثم التأكد من وجود هذا السطر هنا بعد نسخه فعلياً -->
-<script src="admob-plugin.js"></script>
+<!-- iOS injects Capacitor.Plugins before page scripts. Standalone dist/plugin.js bundles require missing module globals. -->
 <script>
 (function(){
   // معرّفات AdMob للأندرويد والـ iOS (منقولة من نسخة آيفون — وحدات مختلفة لكل منصة)
@@ -850,20 +842,9 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   window.MajabeedAds.preload();
 })();
 </script>
-<!-- ============ تكامل تسجيل الدخول بجوجل الأصلي — نفس نمط AdMob المؤكَّد بالضبط ============ -->
-<!-- FIX — السبب الفعلي لتعليق "جارٍ فتح Google..." بلا أي نتيجة: هذا المشروع بلا أداة تجميع (bundler)، فـ
-     import {FirebaseAuthentication} from '@capacitor-firebase/authentication' (المتوقّع بتوثيق الحزمة) يفشل
-     صامتاً حتى داخل التطبيق الحقيقي — تماماً نفس علّة AdMob المكتشفة سابقاً بهذا المشروع. Capacitor.Plugins.FirebaseAuthentication
-     قد يكون كائناً موجوداً (لهذا ما ظهر خطأ فوري)، لكن بلا تعريف الطرق (signInWithGoogle) الفعلي من ملف
-     الإضافة نفسه — فالنداء يعلَّق بلا استجابة أبداً. الحل: وسم سكربت عادي يحمّل dist/plugin.js الجاهز من
-     الحزمة نفسها، قبل أي كود يحاول استخدامها.
-     يجب نسخ dist/plugin.js من node_modules/@capacitor-firebase/authentication/dist/plugin.js إلى مجلد www
-     يدوياً — مهم: غيّر اسمه لـ"firebase-auth-plugin.js" وقت النسخ (لا تسمّه plugin.js زي ما هو، لأن AdMob
-     أيضاً عنده ملف بنفس الاسم بالضبط بمجلده — لو الاثنين اتسمّوا plugin.js بنفس مجلد www، الثاني يمحو الأول). -->
-<script src="firebase-auth-plugin.js"></script>
 <link rel="stylesheet" href="ui-connection-quality.css?v=465-friendly-duel-1">
 <script src="ui-connection-quality.js?v=465-friendly-duel-1"></script>
-<script src="ui-session-return.js?v=404-return-1"></script>
+<script src="ui-session-return.js?v=490-live-turn"></script>
 <script src="ui-render-pipeline.js?v=465-friendly-duel-1"></script>
 <script src="ui-table-hud-v389.js?v=465-friendly-duel-1"></script>
 <link rel="stylesheet" href="ui-deck-placement.css?v=460-majlis-backs-1">
@@ -874,14 +855,14 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <script src="ui-profile-trophies.js?v=456-majabeed-only-1"></script>
 <script src="ui-community.js?v=473-majlis-account"></script>
 <script src="ui-cup.js?v=482-private-inbox"></script>
-<script src="ui-sessions-catalog.js?v=474-free-friendly"></script>
+<script src="ui-sessions-catalog.js?v=487-duel-seats"></script>
 <script src="ui-session-preferences.js?v=466-face-1"></script>
 <script src="ui-session-theme.js?v=444-session-1"></script>
 <script src="ui-session-chat.js?v=469-session-chat"></script>
 <link rel="stylesheet" href="ui-friendly-voice.css?v=440-voice-profile-1">
 <script src="ui-screen-awake.js?v=425-play-safety-1"></script>
 <script src="ui-friendly-voice-config.js?v=424-voice-status-1"></script>
-<script src="ui-friendly-voice.js?v=465-friendly-duel-1"></script>
+<script src="ui-friendly-voice.js?v=486-real-v12"></script>
 <script src="ui-game-help.js?v=399-project-1"></script>
 <script src="ui-entry-ads-ui.js?v=477-face-match"></script>
 <script src="ui-friendly-hand.js?v=465-friendly-duel-1"></script>
@@ -893,5 +874,6 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <script src="ui-ranked.js?v=482-private-inbox"></script>
 <link rel="stylesheet" href="ui-table-realism.css?v=465-friendly-duel-1">
 <script src="ui-table-realism.js?v=465-friendly-duel-1"></script>
-<script src="ui-friendly-duel.js?v=475-chat-moderation"></script></body>
+<script src="ui-friendly-duel.js?v=475-chat-moderation"></script>
+<script src="real-v12/ios.js"></script></body>
 </html>

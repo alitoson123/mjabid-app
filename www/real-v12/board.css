@@ -1,0 +1,151 @@
+/* Isolated surface, loaded only for the browser preference. */
+#mjPortraitHost {
+  all:initial;position:fixed!important;inset:0!important;display:block!important;
+  width:100vw!important;height:100vh!important;height:100dvh!important;z-index:690!important;
+  isolation:isolate!important;overflow:hidden!important;direction:rtl;touch-action:none;
+}
+#mjPortraitHost[hidden]{display:none!important}
+/* A loader that already faded out can outlive the connection that started it.
+   Keep all visible loading screens and native prompts in charge of input. */
+body.mj-real #pageLoader[data-mj-faded],
+body.mj-real #pageLoader[data-mj-faded] *{pointer-events:none!important}
+
+body.mj-real:has(#mjPortraitHost:not([hidden])) #toastG {visibility:hidden}
+body.mj-real:has(#mjPortraitHost:not([hidden])) .uiCardFlightLayer{visibility:hidden;pointer-events:none}
+body.mj-real:has(#mjPortraitHost:not([hidden])) .expressionFlight{visibility:hidden}
+/* Native panels retain the site's controls, colors, message filtering and click handlers. */
+body.mj-real :is(#miniProfileOverlay,#reactBackdrop,#chatPanel,#oChatPanel)[data-mj-layer]{
+  position:fixed!important;box-sizing:border-box!important;z-index:10101!important;
+  margin:0!important;border:0!important;pointer-events:auto!important;direction:rtl;
+  animation:none!important;right:auto!important;bottom:auto!important;
+  left:var(--mj-center,50vw)!important;isolation:isolate;
+}
+body.mj-real :is(#miniProfileOverlay,#reactBackdrop)[data-mj-layer]{
+  top:var(--mj-screen-top,0px)!important;transform:translateX(-50%)!important;
+  padding:0!important;width:var(--mj-screen-w,100vw)!important;max-width:none!important;
+  height:var(--mj-screen-h,100dvh)!important;max-height:none!important;
+  background:rgba(2,17,15,.53)!important;justify-content:center;overscroll-behavior:contain;
+}
+body.mj-real #miniProfileOverlay[data-mj-layer]{align-items:center!important;overflow:auto!important;padding:10px!important}
+body.mj-real #miniProfileOverlay[data-mj-layer] #miniProfileCard{max-height:100%!important;overflow:auto}
+body.mj-real #reactBackdrop[data-mj-layer] #reactSheet{max-width:480px;max-height:92%!important;overflow-y:auto!important}
+body.mj-real #onl #oChatPanel[data-mj-layer],body.mj-real #game #chatPanel[data-mj-layer],
+body.mj-real :is(#oChatPanel,#chatPanel)[data-mj-layer]{
+  transform:translate(-50%,-100%)!important;top:var(--mj-chat-y,70dvh)!important;
+  width:min(354px,calc(var(--mj-screen-w,100vw) - 24px))!important;
+  max-width:calc(100vw - 24px)!important;max-height:min(420px,calc(var(--mj-screen-h,100dvh) - 26px))!important;
+  color:#173d33!important;box-shadow:0 14px 52px #0017138a,0 0 0 1px #bd9d61;
+  border-radius:20px!important;overflow:auto!important;overscroll-behavior:contain;
+}
+body.mj-real #oChatPanel[data-mj-layer] #oChatHistory{min-height:40px}
+body.mj-real #oChatPanel[data-mj-layer] #oChatInput{font-size:16px!important;height:40px}
+.mjChatHead{display:flex;align-items:center;justify-content:space-between;color:#163c32;font:700 16px/1.2 var(--fb);flex:none;padding:7px 14px 3px}
+.mjChatHead button{display:grid;place-items:center;background:#dbe4d7;color:#174338;cursor:pointer;border:0;border-radius:50%;width:34px;height:34px;font:500 25px/1 Arial}
+#mjVoicePanel[data-table-voice]{position:fixed!important;inset:0!important;z-index:10110!important;box-sizing:border-box}
+#mjVoicePanel[data-table-voice] .mjTableVoiceActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#mjVoicePanel[data-table-voice] .mjTableVoiceActions button{flex:1 0 auto;font-size:13px;font-weight:700;white-space:nowrap}
+#mjVoicePanel[data-table-voice] [data-voice=mic][aria-pressed=true]{background:#b6edc8;color:#103b2c}
+.mjNote:not([hidden]){position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:3;color:#fff7d9;background:#18352f;max-width:94%;padding:7px 13px;border-radius:20px;font:700 13px/1.4 var(--fb);pointer-events:none}
+
+/* Dialogs mounted on the original page keep their handlers, including the
+   input, visual viewport tracking, and Voice SDK. Rotate just their panels. */
+body.mj-real:has(#mjPortraitHost:not([hidden])[data-mj-turn=right]){--mj-turn-angle:90deg}
+body.mj-real:has(#mjPortraitHost:not([hidden])[data-mj-turn=left]){--mj-turn-angle:-90deg}
+body.mj-real:has(#mjPortraitHost:not([hidden])[data-mj-turn]) :is(#miniProfileOverlay,#reactBackdrop,#oChatPanel,#chatPanel)[data-mj-layer]{
+  transform:translate(-50%,-50%) rotate(var(--mj-turn-angle))!important;
+  left:var(--mj-center,50vw)!important;
+  top:calc(var(--mj-screen-top,0px) + .5 * var(--mj-screen-h,100dvh))!important;
+  transform-origin:center!important;
+}
+body.mj-real:has(#mjPortraitHost:not([hidden])[data-mj-turn]) :is(#miniProfileOverlay,#reactBackdrop)[data-mj-layer]{
+  width:var(--mj-screen-h,100dvh)!important;height:var(--mj-screen-w,100vw)!important
+}
+body.mj-real:has(#mjPortraitHost:not([hidden])[data-mj-turn]) :is(#oChatPanel,#chatPanel)[data-mj-layer]{
+  width:min(380px,calc(var(--mj-screen-h,100dvh) - 24px))!important;
+  max-width:calc(var(--mj-screen-h,100dvh) - 24px)!important;
+  max-height:min(420px,calc(var(--mj-screen-w,100vw) - 24px))!important
+}
+body.mj-real:has(#mjPortraitHost:not([hidden])[data-mj-turn]) #mjVoicePanel[data-table-voice]{
+  inset:auto!important;top:50%!important;left:50%!important;
+  transform:translate(-50%,-50%) rotate(var(--mj-turn-angle))!important;
+  width:100dvh!important;height:100vw!important;transform-origin:center!important
+}
+body.mj-real:has(#mjPortraitHost:not([hidden])[data-mj-turn]) #mjVoicePanel[data-table-voice]>:first-child{
+  max-height:96%!important;overflow-y:auto!important
+}
+
+/* The board is a sibling of the native application frame and only mounted for a live table. */
+body.mj-real #mjPortraitHost:not([hidden]) {
+  pointer-events:auto!important;
+  touch-action:none!important;
+}
+
+/* Native end-of-game handlers stay in place. Only expose the result over the real table. */
+body.mj-real #frame[data-mj-quit],
+body.mj-real #frame[data-mj-finish]{
+  position:fixed!important;inset:0!important;width:100vw!important;max-width:none!important;height:100dvh!important;
+  margin:0!important;padding:0!important;border:none!important;transform:none!important;
+  background:transparent!important;box-shadow:none!important;z-index:691!important;
+}
+body.mj-real #frame[data-mj-quit] #onl,
+body.mj-real #frame[data-mj-finish] :is(#game,#onl){
+  visibility:hidden!important;background:transparent!important;transform:none!important;
+  inset:0!important;width:100%!important;height:100%!important;max-width:none!important;
+}
+body.mj-real #frame[data-mj-finish] :is(#oOver,#results)[data-mj-result]{
+  visibility:visible!important;position:fixed!important;
+  inset:50% auto auto 50%!important;box-sizing:border-box!important;
+  width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important;
+  transform:translate(-50%,-50%) rotate(var(--mj-turn-angle,0deg))!important;
+  pointer-events:auto!important;margin:0!important;z-index:70!important;background:rgba(7,22,15,.69)!important;
+}
+body.mj-real #frame[data-mj-finish] :is(#oOver,#results)[data-mj-result]:not([data-mj-result=none]){
+  width:100dvh!important;height:100vw!important;
+}
+body.mj-real #frame[data-mj-finish] [data-mj-result].mtActive #resCard{
+  height:min(680px,100%)!important;max-height:100%!important;
+}
+body.mj-real #frame[data-mj-finish] [data-mj-shape=wide].mtActive #resCard{
+  width:min(100%,590px)!important;max-width:590px!important;border-radius:17px!important;
+}
+[data-mj-shape=wide] .mtHeader{padding:4px 14px 6px}
+[data-mj-shape=wide] .mtBrand{font-size:11px}
+[data-mj-shape=wide] .mtBrand b{font-size:14px}
+[data-mj-shape=wide] .mtClose{width:30px;height:30px}
+#frame [data-mj-shape=wide].mtActive .mtHeader h2{font-size:20px!important;margin:0!important}
+[data-mj-shape=wide] .mtHeader p{display:none}
+[data-mj-shape=wide] .mtTabs{padding:4px 10px}
+[data-mj-shape=wide] .mtTabs button{min-height:30px}
+[data-mj-shape=wide] .mtViewport{padding:5px 12px}
+[data-mj-shape=wide] .mtFooter{padding:4px 10px}
+[data-mj-shape=wide] .mtFooter button{min-height:35px}
+[data-mj-shape=wide] .mtPaging{height:29px}
+[data-mj-shape=wide] .mtMetric{padding:6px}
+[data-mj-shape=wide] .mtMetric strong{font-size:19px}
+[data-mj-shape=wide] :is(.mtRank,.mtScore,.mtPlayer){padding:5px 0}
+[data-mj-shape=wide] .mtScore strong{font-size:22px}
+[data-mj-result] .mtPage{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+
+
+/* The stock exit dialog alone sits above the current, inert real table.
+   Some classic skins force visibility on their felt descendants. */
+body.mj-real #frame[data-mj-quit] #onl > :not(#quitConfirm){
+  opacity:0!important;pointer-events:none!important;
+}
+body.mj-real #frame[data-mj-quit] #onl #quitConfirm{
+  visibility:visible!important;position:fixed!important;pointer-events:auto!important;
+  inset:50% auto auto 50%!important;box-sizing:border-box!important;
+  width:100vw!important;height:100dvh!important;max-width:none!important;
+  transform:translate(-50%,-50%) rotate(var(--mj-turn-angle,0deg))!important;
+  margin:0!important;background:rgba(4,17,13,.58)!important;
+}
+body.mj-real:has(#mjPortraitHost[data-mj-turn]) #frame[data-mj-quit] #onl #quitConfirm{
+  width:100dvh!important;height:100vw!important;
+}
+body.mj-real #frame[data-mj-quit] .uiQuitSurface{touch-action:pan-y;overscroll-behavior:contain}
+body.mj-real #oChatPanel[data-mj-layer][data-mj-compact] #oChatHistory{
+  min-height:0;padding-block:0;
+}
+body.mj-real #oChatPanel[data-mj-layer][data-mj-compact] .oChatTab{padding-block:3px}
+body.mj-real #oChatPanel[data-mj-layer][data-mj-compact] .mjChatHead{padding-block:0}
+body.mj-real #oChatPanel[data-mj-layer][data-mj-compact] #oChatInputRow{padding-block:2px}

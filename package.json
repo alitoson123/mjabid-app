@@ -1,11 +1,10 @@
 {
   "name": "majabeed-app",
-  "version": "3.0.6",
+  "version": "3.0.7",
   "description": "Majabeed iOS App wrapped in Capacitor",
   "scripts": {
     "test": "node --test tests/*.test.cjs tests/*.test.mjs",
-    "postinstall": "node copy-plugins.js && npm run build:purchases",
-    "copy-plugins": "node copy-plugins.js",
+    "postinstall": "npm run build:purchases",
     "sync": "npm run build:purchases && cap sync",
     "build:purchases": "node scripts/build-purchases.cjs",
     "test:purchases": "node scripts/test-purchases.cjs"

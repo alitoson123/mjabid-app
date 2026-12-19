@@ -25,15 +25,18 @@
  const layout={fixed:'رص معتمد',custom:'رص مخصص',random:'خلط عشوائي'};
  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
  function model(row,game,uid){
-  const sakka=game==='baloot',count=4;
+  const sakka=game==='baloot';
+  // A duel lobby may include two extra nulls. Never infer its format from occupancy.
+  const duel=!sakka&&(root.UIFriendlyDuel?.room?.(row.id)===true||row.tableFormat==='duel'||row.maxPlayers===2);
+  const count=duel?2:4;
   const input=sakka?row.players:row.seats,seats=Array.from({length:count},(_,i)=>input?.[i]||null);
   const humans=seats.filter(p=>p&&!p.bot&&!p.isBot).length,playing=row.status==='playing';
-  const joinable=sakka?Array.isArray(row.openSeats)?row.openSeats.length>0:!playing&&humans<count:humans<count;
-  const order=row.deckOrder,hidden=row.hideScore===true,team=sakka||row.mode==='team';
+  const joinable=duel?row.status==='lobby'&&humans===1&&seats.includes(null):sakka?Array.isArray(row.openSeats)?row.openSeats.length>0:!playing&&humans<count:humans<count;
+  const order=row.deckOrder,hidden=row.hideScore===true,team=!duel&&(sakka||row.mode==='team');
   const mine=uid?seats.findIndex(p=>p&&(p.uid===uid||p.id===uid)):-1,us=mine<0?0:mine%2;
   const score=sakka?row.scores:row.currentScore?.teams?.map(p=>p.points);
   const scores=hidden?null:Array.isArray(score)&&score.length===2?score.map(v=>Number.isFinite(v)&&v>=0?Math.trunc(v):null):null;
-  return {id:String(row.id||''),name:String(row.name||'جلسة الربع'),sakka,seats,humans,count,joinable,playing,hidden,team,us,scores,
+  return {id:String(row.id||''),name:String(row.name||'جلسة الربع'),sakka,duel,seats,humans,count,joinable,playing,hidden,team,us,scores,
    private:row.isPublic===false||row.public===false,chatEnabled:row.friendlyChatEnabled!==false,voiceEnabled:typeof row.friendlyVoiceEnabled==='boolean'?row.friendlyVoiceEnabled:null,theme:themes[row.sessionTheme]||null,
    basras:integer(order?.basraCount,5,32)?order.basraCount:order?32:null,jokers:integer(order?.jokerCount,0,100)?order.jokerCount:null,
    hand:integer(row.handCards,7,15)?row.handCards:null,order:layout[order?.mode]||'رص الجلسة',mode:order?.mode,
@@ -51,7 +54,7 @@
   return '<span class="scAvatar">'+(src?'<img src="'+E(src)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<span aria-hidden="true">'+(p?E(String(p.name||'ل').slice(0,1)):'+')+'</span>')+'</span>';
  }
  function seatHTML(p,i,m){
-  const name=p?String(p.name||'لاعب'):'مقعد متاح';
+  const name=p?String(p.name||'لاعب'):m.duel&&!m.joinable?'مقعد مغلق':'مقعد متاح';
   const points=p&&!m.team&&!m.hidden?m.solo[i]?.points:null;
   return '<div class="scSeat '+(!p?'isEmpty':'')+'">'+avatar(p)+'<span title="'+E(name)+'">'+E(name)+'</span>'+(Number.isFinite(points)?'<small>'+N(points)+' نقطة</small>':'')+'</div>';
  }
@@ -75,7 +78,7 @@
   const score=m.hidden?'<span class="scScoreHidden" aria-label="النتيجة مخفية">'+icon('hidden')+'</span>':m.scores?split.map(i=>'<bdi>'+ (m.scores[i]===null?'—':N(m.scores[i]))+'</bdi>').join('<span>:</span>'):'<span class="scScoreWaiting">'+(m.playing?'—':'لم تبدأ')+'</span>';
   const teams=m.team?split.map((side,index)=>'<section class="scTeam"><b class="scTeamName">'+(index===0?'لنا':'لهم')+'</b><div class="scSeats">'+m.seats.map((p,i)=>i%2===side?seatHTML(p,i,m):'').join('')+'</div></section>').join(''):'<div class="scSoloSeats">'+m.seats.map((p,i)=>seatHTML(p,i,m)).join('')+'</div>';
   let fee='';if(m.economy&&Number.isFinite(m.economy.entryFee)&&m.economy.entryFee>=0)fee='<small class="scFee">'+(m.economy.supportsFreeParticipation===true?'المشاركة الجديدة مجانية · بدون جائزة ذهب':m.economy.entryFee===0||root.VipClient?.active?.()===true?'الانضمام مجاني':'المشاركة '+N(m.economy.entryFee)+' ذهب مرة للجلسة')+'</small>';
-  return '<article class="scCard" data-tone="'+(t?.tone||'classic')+'" data-session-id="'+E(m.id)+'"><header class="scCardHead"><div class="scRoomIdentity"><h3>'+E(m.name)+'</h3><span>'+icon(m.private?'lock':'open')+(m.private?'خاصة':'عامة')+' · '+N(m.count)+' لاعبين</span></div>'+badge+'</header><div class="scCardBody"><div class="scMatch">'+teams+(m.team?'<div class="scScore" aria-label="'+(m.hidden?'النتيجة مخفية':'النتيجة الحالية')+'">'+score+'</div>':'')+'</div><div class="scChips">'+chips(m)+'</div><div class="scRoomMeta"><span class="scStatus '+(m.playing?'isPlaying':'')+'"><i></i>'+(m.playing?'يلعبون الآن':'بانتظار الربع')+'</span>'+(!m.sakka?'<span>'+icon('order')+E(m.order)+'</span>':'<span>صكة · ودية</span>')+'<span class="scChatStatus">'+icon('chat')+(m.chatEnabled?'الشات مفتوح':'الشات مغلق')+'</span>'+voiceStatus(m)+'</div><footer>'+fee+'<div class="scActions">'+(m.joinable?'<button type="button" class="scJoin" data-sc-action="join" data-room="'+E(m.id)+'">انضم للجلسة <span>←</span></button>':'')+'<button type="button" class="scWatch" data-sc-action="watch" data-room="'+E(m.id)+'" '+(!m.playing?'disabled':'')+'>'+icon('eye')+'<span>شاهد</span></button><button type="button" class="scDetails" data-sc-action="details" data-room="'+E(m.id)+'" aria-label="تفاصيل '+E(m.name)+'">ⓘ</button></div></footer></div></article>';
+  return '<article class="scCard" data-tone="'+(t?.tone||'classic')+'" data-session-id="'+E(m.id)+'"><header class="scCardHead"><div class="scRoomIdentity"><h3>'+E(m.name)+'</h3><span>'+icon(m.private?'lock':'open')+(m.private?'خاصة':'عامة')+' · '+(m.duel?'1 ضد 1':N(m.count)+' لاعبين')+'</span></div>'+badge+'</header><div class="scCardBody"><div class="scMatch">'+teams+(m.team?'<div class="scScore" aria-label="'+(m.hidden?'النتيجة مخفية':'النتيجة الحالية')+'">'+score+'</div>':'')+'</div><div class="scChips">'+chips(m)+'</div><div class="scRoomMeta"><span class="scStatus '+(m.playing?'isPlaying':'')+'"><i></i>'+(m.playing?'يلعبون الآن':m.duel?(m.joinable?'بانتظار المنافس':'اكتمل العدد'):'بانتظار الربع')+'</span>'+(!m.sakka?'<span>'+icon('order')+E(m.order)+'</span>':'<span>صكة · ودية</span>')+'<span class="scChatStatus">'+icon('chat')+(m.chatEnabled?'الشات مفتوح':'الشات مغلق')+'</span>'+voiceStatus(m)+'</div><footer>'+fee+'<div class="scActions">'+(m.joinable?'<button type="button" class="scJoin" data-sc-action="join" data-room="'+E(m.id)+'">انضم للجلسة <span>←</span></button>':'')+'<button type="button" class="scWatch" data-sc-action="watch" data-room="'+E(m.id)+'" '+(!m.playing?'disabled':'')+'>'+icon('eye')+'<span>شاهد</span></button><button type="button" class="scDetails" data-sc-action="details" data-room="'+E(m.id)+'" aria-label="تفاصيل '+E(m.name)+'">ⓘ</button></div></footer></div></article>';
  }
  const filters={majabeed:{status:'all'},baloot:{status:'all'}};
  let context=null,returnFocus=null,detail=null;
@@ -127,7 +130,7 @@
  }
  function details(m){
   const ranks=m.raw.deckOrder?.ranks,valid=Array.isArray(ranks)&&ranks.length===13&&new Set(ranks).size===13&&ranks.every(r=>integer(r,2,14));
-  return '<div class="scDetailHero" data-tone="'+(m.theme?.tone||'classic')+'">'+(m.theme?'<img src="'+m.theme.image+'" alt="">':'')+'<span>'+E(m.theme?.name||'مجلس الربع')+'</span></div><h2>'+E(m.name)+'</h2><div class="scChips">'+chips(m)+'</div>'+(!m.sakka?'<h3>'+E(m.order)+'</h3>'+(!valid||m.mode==='random'?'<p>'+(m.mode==='random'?'تتوزع الأوراق بخلط عشوائي.':'تفاصيل الرص غير متاحة لهذه الجلسة.')+'</p>':'<ol class="scPattern">'+ranks.map((r,i)=>'<li aria-label="الموضع '+N(i+1)+': '+(r>=10?'صورة':N(r))+'"><small>'+N(i+1)+'</small>'+(r>=10?'<span>♠<b>صورة</b></span>':'<img src="cards/'+r+'D.png" alt="'+N(r)+'">')+'</li>').join('')+'</ol><p>خانة الصورة تتبدل بين العشرة والولد والبنت والشايب والآكة. الجواكر موزعة تلقائيًا.</p>'):'<p>صكة جماعية · لاعبان في كل فريق.</p>')+'<p>'+(m.hidden?'النتيجة مخفية أثناء اللعب وتظهر عند نهاية الجولة.':'النتيجة ظاهرة أثناء اللعب.')+'</p><p class="scChatStatus">'+icon('chat')+(m.chatEnabled?'الشات مفتوح: المحادثة والاختصارات متاحة.':'الشات مغلق: أصوات اللعب والإعلانات مستمرة.')+'</p>'+voiceStatus(m)+'<p class="scPrivacyNote">'+(m.private?'جلسة خاصة: الدخول بالرابط أو الرمز.':'جلسة عامة: تظهر في قائمة الجلسات.')+'</p>';
+  return '<div class="scDetailHero" data-tone="'+(m.theme?.tone||'classic')+'">'+(m.theme?'<img src="'+m.theme.image+'" alt="">':'')+'<span>'+E(m.theme?.name||'مجلس الربع')+'</span></div><h2>'+E(m.name)+(m.duel?' · 1 ضد 1':'')+'</h2><div class="scChips">'+chips(m)+'</div>'+(!m.sakka?'<h3>'+E(m.order)+'</h3>'+(!valid||m.mode==='random'?'<p>'+(m.mode==='random'?'تتوزع الأوراق بخلط عشوائي.':'تفاصيل الرص غير متاحة لهذه الجلسة.')+'</p>':'<ol class="scPattern">'+ranks.map((r,i)=>'<li aria-label="الموضع '+N(i+1)+': '+(r>=10?'صورة':N(r))+'"><small>'+N(i+1)+'</small>'+(r>=10?'<span>♠<b>صورة</b></span>':'<img src="cards/'+r+'D.png" alt="'+N(r)+'">')+'</li>').join('')+'</ol><p>خانة الصورة تتبدل بين العشرة والولد والبنت والشايب والآكة. الجواكر موزعة تلقائيًا.</p>'):'<p>صكة جماعية · لاعبان في كل فريق.</p>')+'<p>'+(m.hidden?'النتيجة مخفية أثناء اللعب وتظهر عند نهاية الجولة.':'النتيجة ظاهرة أثناء اللعب.')+'</p><p class="scChatStatus">'+icon('chat')+(m.chatEnabled?'الشات مفتوح: المحادثة والاختصارات متاحة.':'الشات مغلق: أصوات اللعب والإعلانات مستمرة.')+'</p>'+voiceStatus(m)+'<p class="scPrivacyNote">'+(m.private?'جلسة خاصة: الدخول بالرابط أو الرمز.':'جلسة عامة: تظهر في قائمة الجلسات.')+'</p>';
  }
  function closeDetails(){if(!detail)return;detail.remove();detail=null;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;}
  function openDetails(id,button){

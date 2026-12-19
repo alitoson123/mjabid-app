@@ -41,8 +41,24 @@
   const adapter=adapters.get(kind),identity=adapter?.identity();if(!identity)return false;
   const r=records.get(kind);
   if(msg.type==='sessionReturnRejected'||msg.type==='sessionReturnExpired'){
-   if(r&&msg.token===r.token&&msg.match===r.match&&(!msg.awayId||msg.awayId===(r.lease?.awayId||r.awayId)))expire(kind,msg.error||msg.reason||'انتهت مهلة العودة');
-   else if(!r&&msg.token===identity.token&&msg.match===identity.match){automatic.delete(kind);adapter.expire(msg.error||msg.reason||'انتهت مهلة العودة');}
+   if(msg.token!==identity.token||msg.match!==identity.match)return true;
+   const departure=r?(r.lease?.awayId||r.awayId):automatic.get(kind);
+   if(msg.awayId&&msg.awayId!==departure)return true;
+   // A late rejection may arrive after a successful return. With no active
+   // departure it must never send 'leave' on a healthy, seated connection.
+   if(!r&&!departure){if(msg.type==='sessionReturnRejected')adapter.retryJoin?.();return true;}
+   if(r&&!current(kind,r))return true;
+   if(msg.type==='sessionReturnRejected'&&r&&adapter.retryReturn&&Date.now()<r.deadline){
+    // A rejected handshake is not proof of expiry. Keep the original timer,
+    // discard the rejected transport, require a new authenticated lease + ack.
+    r.requested=false;r.sent=false;r.lease=null;
+    adapter.retryReturn();
+    if(r.shown)ui()?.setReturnPending(false,'تعذّر تأكيد العودة. اضغط العودة للمحاولة من جديد.');
+    return true;
+   }
+   const reason=msg.error||msg.reason||'انتهت مهلة العودة';
+   if(r)expire(kind,reason);
+   else{automatic.delete(kind);adapter.expire(reason);}
    return true;
   }
   if(msg.type==='sessionReturned'){

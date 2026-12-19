@@ -2585,7 +2585,9 @@ function fitSocial(){
   if(!isChatPanel(panel))return;
   const rotated=!!host.dataset.mjTurn;
   panel.toggleAttribute('data-mj-compact',(rotated?w:h)<235);
-  const limit=Math.min(420,h-26);
+  // Resolve flex height before the first focus, including rotated WebKit viewports.
+  const limit=Math.min(350,(rotated?w:h)-26);
+  style.setProperty('--mj-chat-h',Math.max(0,limit)+'px');
   const anchor=chatControl.getBoundingClientRect().top;
   const y=Math.min(top+h-12,Math.max(top+limit+10,anchor-10));
   style.setProperty('--mj-chat-y',y+'px');
@@ -2612,7 +2614,7 @@ function dismissSocial(){
   if(panel.id==='reactBackdrop')panel.remove();
   panel.removeAttribute('data-mj-layer');
   panel.removeAttribute('data-mj-compact');
-  for(const key of ['center','screen-top','screen-h','screen-w','chat-y'])panel.style.removeProperty('--mj-'+key);
+  for(const key of ['center','screen-top','screen-h','screen-w','chat-y','chat-h'])panel.style.removeProperty('--mj-'+key);
   header?.remove();note.remove();
   if(!host.hidden&&source.isConnected&&!source.hidden)source.focus({preventScroll:true});
 }
@@ -3178,7 +3180,9 @@ function removeBoard(){
   lastGesture=null;turnClock=null;firstTurn=true;dispatchUntil=0;
   el('board').querySelectorAll('.gain').forEach(n=>n.remove());
 }
-function hideTable(){
+function hideTable(nativeView=false){
+  // Initial watchMode runs inside the loading script before the loader commits.
+  if(enabled())document.body.classList.toggle('mj-real-entry',!failed&&!nativeView);
   if(game||!host.hidden)removeBoard();
 }
 function fallback(err){
@@ -3333,7 +3337,7 @@ function sync(){
   try{s=makeSnapshot(game);}catch(e){fallback(e);return;}
   if(!s){
     if(game&&online&&ONL.status==='over'&&window.MajabeedFinale?.presentation())return;
-    hideTable();return;
+    hideTable(online&&ONL.status==='playing'&&!!ONL.view);return;
   }
   tableJokers.sync(s);
   tableRug.sync(s);
@@ -3359,6 +3363,7 @@ function sync(){
   if(fresh){
     removeBoard();
     touchGuard.attach();host.hidden=false;applyDirection();
+    document.body.classList.remove('mj-real-entry');
     observeMessages();
     tableAudio.clearClassic();
     setSound(webSound(s));

@@ -37,7 +37,16 @@ body.mj-real :is(#oChatPanel,#chatPanel)[data-mj-layer]{
   color:#173d33!important;box-shadow:0 14px 52px #0017138a,0 0 0 1px #bd9d61;
   border-radius:20px!important;overflow:auto!important;overscroll-behavior:contain;
 }
-body.mj-real #oChatPanel[data-mj-layer] #oChatHistory{min-height:40px}
+/* Give WebKit a definite panel height. Only the message list scrolls. */
+body.mj-real #oChatPanel[data-mj-layer]{
+  height:var(--mj-chat-h,320px)!important;display:flex;flex-direction:column;
+}
+body.mj-real #oChatPanel[data-mj-layer] #oChatFreeTab:not(.hidden){
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;flex:1 1 0px;min-height:0;
+}
+body.mj-real #oChatPanel[data-mj-layer] #oChatHistory{min-height:0;max-height:none;overflow-y:auto}
+body.mj-real #oChatPanel[data-mj-layer] #oChatInputRow{display:flex;align-items:center}
+body.mj-real #oChatPanel[data-mj-layer] #oChatQuickTab:not(.hidden){min-height:0;overflow-y:auto}
 body.mj-real #oChatPanel[data-mj-layer] #oChatInput{font-size:16px!important;height:40px}
 .mjChatHead{display:flex;align-items:center;justify-content:space-between;color:#163c32;font:700 16px/1.2 var(--fb);flex:none;padding:7px 14px 3px}
 .mjChatHead button{display:grid;place-items:center;background:#dbe4d7;color:#174338;cursor:pointer;border:0;border-radius:50%;width:34px;height:34px;font:500 25px/1 Arial}

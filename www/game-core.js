@@ -37,7 +37,7 @@ const $=s=>document.querySelector(s);
 // ⚠️ الصق مفاتيح مشروعك هنا (من إعدادات Firebase → تطبيق الويب).
 // هذه المفاتيح آمنة للنشر في كود الواجهة (مصمّمة لذلك).
 // رقم إصدار التطبيق — يُحدَّث يدويًا مع كل نسخة تُرفع للمتاجر (مو نفس رقم كاش الـSW)
-const APP_VERSION='3.0.7';
+const APP_VERSION='3.0.8';
 for(const label of document.querySelectorAll('[data-loading-version]'))label.textContent=APP_VERSION; // V435: result ticket and authenticated match feedback.
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCZZrU2tip4efYEfYhUi9F_DNfuRZ22adU",
@@ -3069,7 +3069,7 @@ async function switchToPoll(){
   oPollLoop();
 }
 function oAction(a){
-  if(['eat','steal','throw','bid','pass'].includes(a.t)&&(ONL.stateReady===false||ONL.paymentPending||!uiOnlineCanPlay()))return;
+  if(['eat','steal','throw','bid','pass','setName','settle','timeout'].includes(a.t)&&(ONL.stateReady===false||ONL.paymentPending||ONL.spectateOnly||!uiOnlineCanPlay()))return false;
   ONL.lastSent=a.t;oSend({type:'action',action:a});
 }
 function enterOnline({restore=false}={}){
@@ -3430,7 +3430,7 @@ function oHandle(msg){
   if(ONL.lobby&&ONL.lobby.names){for(const k in ONL.lobby.names)ONL.lobby.names[k]=esc(ONL.lobby.names[k]);}
   if(ONL.result&&ONL.result.scores){for(const k in ONL.result.scores)if(ONL.result.scores[k])ONL.result.scores[k].name=esc(ONL.result.scores[k].name);}
   if(msg.view&&typeof msg.view.now==='number')ONL.offset=msg.view.now-Date.now();
-  if(msg.status==='playing'&&!ONL.namedSent){
+  if(msg.status==='playing'&&!ONL.namedSent&&!ONL.paymentPending&&!ONL.spectateOnly&&uiOnlineCanPlay()){
     ONL.namedSent=true;
     const nm=($('#nameIn').value||'').trim();
     if(nm)oAction({t:'setName',name:nm});
@@ -4526,8 +4526,7 @@ function oTick(){
     const left=v.waqf.deadline-oNow();
     if(left<=3200&&left>0){const s2=Math.ceil(left/1000);if(oTick._w!==s2){oTick._w=s2;SFX.turnWarning()}}
     if(left<=-150&&ONL.lastAuto.settle!==v.waqf.deadline){
-      ONL.lastAuto.settle=v.waqf.deadline;
-      oAction({t:'settle'});
+      if(oAction({t:'settle'})!==false)ONL.lastAuto.settle=v.waqf.deadline;
     }
   }
   // مؤقت الدور
@@ -4543,8 +4542,7 @@ function oTick(){
     bar.querySelector('.fill').style.background=tl<=3000?'var(--red)':'var(--clay3)';
     if(myTurn&&tl<=5200&&tl>0){const s2=Math.ceil(tl/1000);if(oTick._t!==s2){oTick._t=s2;SFX.turnWarning()}}
     if(tl<=-250&&ONL.lastAuto.timeout!==v.turnDeadline){
-      ONL.lastAuto.timeout=v.turnDeadline;
-      oAction({t:'timeout'});
+      if(oAction({t:'timeout'})!==false)ONL.lastAuto.timeout=v.turnDeadline;
     }
   }else{bar.classList.remove('on');bar.style.opacity=0}
 }

@@ -89,7 +89,8 @@
   chooseEntry,
   openStore:()=>{goHome();openShop('gold');},
   showAd:showEntryAd,
-  onAdUnavailable:()=>{if(!lastAdCancelled&&typeof toast2==='function')toast2('تعذّر عرض الإعلان. لم يتم بدء اللعب؛ حاول مرة أخرى.');},
+  onCheckUnavailable:(notify=toast2)=>notify('تعذّر التحقق من الاشتراك. تأكد من الاتصال وحاول مرة ثانية.'),
+  onAdUnavailable:(notify=toast2)=>{if(!lastAdCancelled)notify('تعذّر عرض الإعلان. لم يتم بدء اللعب؛ حاول مرة أخرى.');},
   storage:()=>root.localStorage,
   onChange:schedule
  });

@@ -1,0 +1,258 @@
+/* Layali Najd. Artwork and typography scale in the available safe area. */
+body.mj-layali #home #layaliLobby .n-device{--g:#ffd88e;--iv:#fff4d8;--dim:#c1d8cc;--a:#196753;--b:#0d3933;--c:#061f1e;--u:#ae7b39;--ink:#30210d;--cta:#1fa974;--mat:var(--b);--sky:#031c20;--sun:#ffdfa3;--glow:#ffe6ac;--rewards:#691f35;--bg:#081f1e;--tg:linear-gradient(150deg,#fff9c9 2%,#ffdc89 25%,#b57127 50%,#f1c063 76%,#ffebaf 92%);--tile:linear-gradient(135deg,#2c5149,#152f2b);--wr:radial-gradient(ellipse at 50% 42%,var(--a),var(--b) 54%,var(--c) 100%);--grain:url("weave.svg");--felt-grain:.46;
+ position:absolute;inset:0;font:var(--ly-unit,1px)/1.4 var(--fb);color:var(--iv);background:var(--bg);isolation:isolate;overflow:hidden;text-align:center;user-select:none}
+body.mj-layali #home #layaliLobby .n-device *{box-sizing:border-box}
+body.mj-layali #home #layaliLobby .n-device [hidden]{display:none!important}
+body.mj-layali #home #layaliLobby .n-device :is(button,input,select):where(:not(#mjModeDialog *)){font:inherit;color:inherit;letter-spacing:normal;line-height:inherit;min-height:0;min-width:0;appearance:none;touch-action:manipulation;outline-offset:3em}
+body.mj-layali #home #layaliLobby :where(.n-device) button:where(:not(#mjModeDialog *)){display:flex;align-items:center;justify-content:center;position:relative;border:none;margin:0;background:none;padding:0;transition:scale .15s,filter .2s;white-space:nowrap}
+body.mj-layali #home #layaliLobby .n-device button:active{scale:.957;filter:brightness(1.17)}
+body.mj-layali #home #layaliLobby .n-device :is(i,u,em):where(:not(#mjModeDialog *)){text-decoration:none;font-style:normal}
+body.mj-layali #home #layaliLobby .n-device :is(h1,h2,h3,p,figure,dl,dd):where(:not(#mjModeDialog *)){margin:0}
+body.mj-layali #home #layaliLobby :where(.n-device) i:where(:not(#mjModeDialog *)){display:inline-grid;place-items:center;flex:none;width:24em;height:24em}
+body.mj-layali #home #layaliLobby .n-device i>svg,body.mj-layali #home #layaliLobby .n-prize>svg,body.mj-layali #home #layaliLobby .n-sky>svg,body.mj-layali #home #layaliLobby .n-brand img,body.mj-layali #home #layaliLobby .n-sun>svg{display:block;width:100%;height:100%;overflow:visible}
+body.mj-layali #home #layaliLobby .n-device bdi{font-variant-numeric:tabular-nums;direction:ltr;font-family:var(--fb),Dubai,Arial,sans-serif}
+body.mj-layali #home #layaliLobby .n-sprites{position:absolute;top:0;left:0;pointer-events:none}
+body.mj-layali #home #layaliLobby .n-lobby{position:absolute;inset:0}
+body.mj-layali #home #layaliLobby :is(.n-felt,.n-core,.n-events)::after{pointer-events:none;content:"";background:var(--grain) repeat;background-size:119em 119em;mix-blend-mode:soft-light;position:absolute;inset:0;opacity:var(--felt-grain);border-radius:inherit}
+body.mj-layali #home #layaliLobby .n-sky{width:420em;height:300em;position:absolute;top:12em;left:0}
+body.mj-layali #home #layaliLobby .n-shade{position:absolute;inset:0 0 auto;height:303em;background:linear-gradient(#031c20 1%,#031c2000 27%,#01171400 67%,#02181788 86%,#041915 100%);pointer-events:none}
+body.mj-layali #home #layaliLobby .n-top{position:absolute;top:12em;inset-inline:17em;display:flex;align-items:flex-start;justify-content:space-between}
+body.mj-layali #home #layaliLobby .n-top .n-member{gap:11em;padding:0}
+body.mj-layali #home #layaliLobby .n-ava{width:58em;height:58em;position:relative;display:block;border-radius:50%;background:var(--tg);padding:2.1em;box-shadow:0 3em 7em #010a0f91,0 0 0 1em #6c481b}
+body.mj-layali #home #layaliLobby .n-ava>i{position:absolute;width:13em;height:13em;bottom:2em;left:3em;border-radius:50%;background:#59ec8c;box-shadow:0 0 0 2em #08211e,inset 1em 2em 2em #d5ffbc}
+body.mj-layali #home #layaliLobby .n-sub{display:flex;align-items:center;color:var(--g);gap:3em}
+body.mj-layali #home #layaliLobby .n-sub i:where(:not(#mjModeDialog *)){width:17em;height:17em}
+body.mj-layali #home #layaliLobby .n-score{gap:5em}
+body.mj-layali #home #layaliLobby .n-score i:where(:not(#mjModeDialog *)){width:19em;height:19em}
+body.mj-layali #home #layaliLobby .n-score bdi{font-size:14em;font-weight:800;letter-spacing:.01em}
+body.mj-layali #home #layaliLobby .n-wallet{position:relative;display:grid;gap:0;justify-items:center;margin-top:3em}
+body.mj-layali #home #layaliLobby .n-wallet>button:first-child{height:36em;direction:rtl;padding:0 5em 0 4em;border-radius:42em;gap:8em;background:linear-gradient(#061516,#0d3433);border:1em solid #937342;box-shadow:0 2em 3em #0006,inset 0 2em 6em #001915}
+body.mj-layali #home #layaliLobby .n-wallet button:first-child i:first-child{width:25em;height:25em}
+body.mj-layali #home #layaliLobby .n-wallet button:first-child i:last-child,body.mj-layali #home #layaliLobby .n-spot>i[data-i=plus]{background:linear-gradient(#ffefad,#ffc75e 52%,#e48b2d);border-radius:50%;width:23em;height:23em;color:#5f310e;padding:3em;box-shadow:0 2em 0 #874015,0 3em 5em #04131195,inset 0 0 1em 1em #ffeeb8}
+body.mj-layali #home #layaliLobby .n-wallet .n-bonus{gap:4em;height:28em;color:#ffe1a0}
+body.mj-layali #home #layaliLobby .n-brand{position:absolute;width:237em;height:143.3em;top:79em;left:91.5em;filter:drop-shadow(0 1em 0 #c08e5a) drop-shadow(0 2em 0 #59301d) drop-shadow(0 4em 5em #0112109c)}
+body.mj-layali #home #layaliLobby .n-brand i,body.mj-layali #home #layaliLobby .n-play>i{position:absolute;filter:drop-shadow(0 0 5em #ffeab0);width:15em;height:15em;pointer-events:none}
+body.mj-layali #home #layaliLobby .n-brand i:first-of-type{right:22em;top:3em}
+body.mj-layali #home #layaliLobby .n-brand i:last-of-type{left:45em;bottom:45em;width:11em}
+body.mj-layali #home #layaliLobby .n-tools{position:absolute;top:102em;display:grid;gap:18em}
+body.mj-layali #home #layaliLobby .n-left{left:19em}
+body.mj-layali #home #layaliLobby .n-right{right:19em}
+body.mj-layali #home #layaliLobby .n-device .n-round{width:48em;height:48em;border-radius:50%;background:radial-gradient(ellipse at top,#325856,#11332f 54%,#0b2522) padding-box,var(--tg) border-box;border:1.5em solid transparent;box-shadow:inset 0 0 0 2em #0a1e2061,0 3em 4em #03151299,0 2em #68471d;color:var(--g)}
+body.mj-layali #home #layaliLobby .n-round i:where(:not(#mjModeDialog *)){width:25em;height:25em;filter:drop-shadow(0 1em 1em #130a07ab)}
+body.mj-layali #home #layaliLobby .n-device :is(.n-round)>span.badge{font:800 10.8em/1 NajdNight,Arial;position:absolute;top:-.25em;left:-.25em;display:grid;place-items:center;min-width:1.75em;height:1.75em;border-radius:1em;color:white;background:linear-gradient(#ff6861,#c4172b 86%);border:.09em solid #ffceb0;box-shadow:0 .1em .2em #19050588}
+body.mj-layali #home #layaliLobby .n-felt{position:absolute;left:-122em;width:664em;top:243em;height:528em;border-radius:50% 50% 0 0/94em 94em 0 0;background:radial-gradient(ellipse at center 34%,var(--a) 0%,var(--b) 50%,var(--c) 78%);box-shadow:inset 0 8em 18em #001a14b3}
+body.mj-layali #home #layaliLobby .n-rail{position:absolute;top:232em;left:0;width:100%;height:79em;filter:drop-shadow(0 4em 4em #061d19a1)}
+body.mj-layali #home #layaliLobby .n-device .n-switch{position:absolute;left:95em;top:265em;width:230em;height:43em;display:flex;padding:3em;box-shadow:0 1em 1em #f9dda337,inset 0 2em 6em #000a;border:1em solid #806637;background:#062421;border-radius:22em}
+body.mj-layali #home #layaliLobby .n-switch button:where(:not(#mjModeDialog *)){flex:1;gap:7em;color:#c9dacf}
+body.mj-layali #home #layaliLobby .n-switch button:before{content:"";position:absolute;inset:-6em 0}
+body.mj-layali #home #layaliLobby .n-switch span{font-size:14.5em;font-weight:700}
+body.mj-layali #home #layaliLobby .n-switch i:where(:not(#mjModeDialog *)){width:21em;height:21em}
+body.mj-layali #home #layaliLobby .n-switch button[aria-pressed=true]{color:#352511;background:linear-gradient(175deg,#fff0b6,#eecd87 52%,#dba65b);border-radius:20em;box-shadow:0 2em 3em #0008,inset 0 1em 1em #fffadc}
+body.mj-layali #home #layaliLobby .n-sun{position:absolute;top:302em;left:90em;width:240em;height:240em;color:#fede98;opacity:.57;pointer-events:none}
+body.mj-layali #home #layaliLobby .n-play{position:absolute;top:333em;width:178em;height:178em;left:121em;border-radius:50%;background:var(--tg);box-shadow:0 0 0 3em #40301d,0 0 0 4em #c69853,0 0 0 6em #112c24,0 8em 1em 3em #081c15,0 14em 22em 4em #001611cc,0 0 40em #efd07c45}
+body.mj-layali #home #layaliLobby .n-rim,body.mj-layali #home #layaliLobby .n-core{position:absolute;display:block;border-radius:50%}
+body.mj-layali #home #layaliLobby .n-rim{inset:4em;background:repeating-conic-gradient(from -6deg,#f5cb77 0deg,#ffe9ad 5deg,#ae6829 10deg,#6e441c 11deg,#112b22 12deg,#256451 13deg,#102d25 28deg,#071e16 29deg,#a16e32 30deg);box-shadow:inset 0 0 3em 1.5em #552607,0 1em #fff0b5}
+body.mj-layali #home #layaliLobby .n-core{inset:8em;background:radial-gradient(ellipse at 45% 5%,#ffffff52 2%,transparent 58%),radial-gradient(circle at 53% 40%,var(--cta) 0%,color-mix(in srgb,var(--cta) 65%,#002819) 60%,#03251c 100%);border:2em solid #ffe296;box-shadow:inset 0 0 3em 1em #fff7aa94,inset 0 -9em 16em #001c168a,0 0 0 1.6em #633a0d,0 0 0 3em #f1c775}
+body.mj-layali #home #layaliLobby .n-core:before{position:absolute;content:"";inset:6em;border-radius:50%;border:1em dashed #ffefae88}
+body.mj-layali #home #layaliLobby .n-play>strong{position:absolute;top:3.04em;font-size:24em;font-weight:900;color:#fff8db;text-shadow:0 .08em .02em #003728,0 .16em .18em #002c24;line-height:1.4}
+body.mj-layali #home #layaliLobby .n-play-sub{position:absolute;display:flex;align-items:center;gap:5em;top:111em;color:#fff0b3}
+body.mj-layali #home #layaliLobby .n-play-sub b,body.mj-layali #home #layaliLobby .n-play-sub bdi{font-size:14em;font-weight:700}
+body.mj-layali #home #layaliLobby .n-play>i:first-of-type{top:20em;right:13em;width:25em;height:25em}
+body.mj-layali #home #layaliLobby .n-play>i:last-of-type{left:-5em;bottom:54em}
+body.mj-layali #home #layaliLobby .n-fleck{position:absolute;bottom:2.75em;font-size:9.7em;color:#ffdf8a}
+body.mj-layali #home #layaliLobby .n-fleck:before,body.mj-layali #home #layaliLobby .n-fleck:after{content:"";position:absolute;top:50%;width:2em;height:.1em;background:currentColor;opacity:.72}
+body.mj-layali #home #layaliLobby .n-fleck:before{left:1.38em}body.mj-layali #home #layaliLobby .n-fleck:after{right:1.38em}
+body.mj-layali #home #layaliLobby .n-fan{position:absolute;left:49em;top:22em;width:80em;height:51em;direction:ltr;filter:drop-shadow(0 3em 2em #001a1980)}
+body.mj-layali #home #layaliLobby .n-fan>svg{height:100%;width:100%;overflow:visible}
+body.mj-layali #home #layaliLobby .n-device .n-quick{position:absolute;top:360em;width:112em;height:133em;gap:3em;flex-direction:column;justify-content:flex-start}
+body.mj-layali #home #layaliLobby .n-quick.n-rooms{right:4em}
+body.mj-layali #home #layaliLobby .n-quick.n-new{left:4em}
+body.mj-layali #home #layaliLobby .n-quick>b{font-size:14em;line-height:1.6;font-weight:850;color:#fff5da;text-shadow:0 .11em .15em #011612}
+body.mj-layali #home #layaliLobby .n-quick>span:nth-child(3){font-size:12.7em;color:var(--dim);font-weight:550}
+body.mj-layali #home #layaliLobby .n-quick>span.n-live{display:flex;align-items:center;gap:.26em;color:#b1f5c4}
+body.mj-layali #home #layaliLobby .n-live u,body.mj-layali #home #layaliLobby .n-led{display:inline-block;width:.57em;height:.57em;border-radius:50%;background:#71ec99;box-shadow:0 0 .58em #7bff9a92}
+body.mj-layali #home #layaliLobby .n-spot{width:82em;display:grid;place-items:center;height:74em;position:relative;filter:drop-shadow(0 6em 4em #001f1aab);background:radial-gradient(#ffdb7c26,transparent 70%)}
+body.mj-layali #home #layaliLobby .n-spot>i[data-i=Sofa]{height:72em;width:78em}
+body.mj-layali #home #layaliLobby .n-spot>i[data-i=plus]{position:absolute;right:1em;bottom:5em;width:29em;height:29em;border:1.4em solid #fff9be}
+body.mj-layali #home #layaliLobby .n-newdeck{transform:rotate(12deg);width:40em;height:58em;border-radius:5em;background:url("../ui-art/majlis-card-back-v460.webp") center/100% 100%;box-shadow:0 2em 3em #240c09;position:relative;left:6em;top:-1em}
+body.mj-layali #home #layaliLobby .n-newdeck:before{content:"";position:absolute;background:inherit;inset:0;transform:rotate(-30deg) translate(-16em,-6em);border-radius:inherit;box-shadow:-2em 2em 4em #1e1517}
+body.mj-layali #home #layaliLobby .n-divider{position:absolute;top:541em;left:15em;right:15em;height:14em;display:grid;place-items:center;z-index:2;pointer-events:none}
+body.mj-layali #home #layaliLobby .n-divider:before{content:"";width:100%;height:1em;background:linear-gradient(90deg,transparent,#e6bd75 20%,#efda963f,#e6bd75 80%,transparent);position:absolute}
+body.mj-layali #home #layaliLobby .n-divider span{display:block;width:20em;height:20em;rotate:45deg;background:#8d2520;border:2em solid #d89c51;box-shadow:0 0 0 3em var(--c),inset 0 0 0 2em #641e10,inset 0 0 0 4em #fff1c8}
+body.mj-layali #home #layaliLobby .n-events{position:absolute;top:549em;width:100%;height:198em;display:flex;background:radial-gradient(ellipse at 22% 35%,#b7465144,transparent 43%),radial-gradient(ellipse at 77% 35%,#efad3638,transparent 39%),linear-gradient(90deg,#441528,#301726 43%,var(--c) 51%,var(--b) 100%);box-shadow:inset 0 8em 18em #0107077d}
+body.mj-layali #home #layaliLobby .n-events:before{content:"";position:absolute;inset:0 auto 0 50%;width:1em;background:linear-gradient(transparent,#efce84ab 37%,#efce847a 68%,transparent)}
+body.mj-layali #home #layaliLobby .n-events button:where(:not(#mjModeDialog *)){width:50%;flex-direction:column;justify-content:flex-start;padding-top:11em;gap:3em;z-index:1}
+body.mj-layali #home #layaliLobby .n-prize{display:block;width:125em;height:99em;filter:drop-shadow(0 6em 4em #12060094)}
+body.mj-layali #home #layaliLobby .n-events b{font-size:19.5em;font-weight:850;color:#fff1cc;text-shadow:0 .12em .12em #170c08}
+body.mj-layali #home #layaliLobby .n-hearts{display:flex;align-items:center;justify-content:center;gap:3em;height:24em;color:var(--g);font-weight:700}
+body.mj-layali #home #layaliLobby .n-hearts :is(em,bdi){font-size:13em}
+body.mj-layali #home #layaliLobby .n-hearts>i{width:17em;height:17em}
+body.mj-layali #home #layaliLobby .n-duel .n-hearts i:where(:not(#mjModeDialog *)){width:20em;height:20em}
+/* Fit the existing screen and system insets. All type and artwork stay inside the dock. */
+body.mj-layali #home{--ly-dock:clamp(62px,9.4dvh,80px);background:#031c20}
+body.mj-layali #home:before,body.mj-layali #home:after{display:none}
+body.mj-layali #home #layaliLobby.homeWrap{display:block;position:absolute;inset:var(--ui-safe-top) 0 calc(var(--ly-dock) + var(--ui-safe-bottom));padding:0;overflow:hidden;background:#031c20;touch-action:manipulation;overscroll-behavior:none}
+#frame #home #layaliLobby .n-lobby{position:absolute;inset:0}
+#frame #home #layaliLobby .n-lobby button{touch-action:manipulation;cursor:pointer}
+#frame #home #layaliLobby .n-lobby .playground{display:contents}
+#frame #home #layaliLobby .n-sky{inset:0 0 auto;width:100%;height:42.2%;background:url(najd-sky.svg) 50% 50%/100% 100% no-repeat}
+#frame #home #layaliLobby .n-shade{height:41%;background:linear-gradient(#031c20 0%,transparent 24%,transparent 68%,#031713bd)}
+#frame #home #layaliLobby .n-top{inset-inline:4%;top:1.65%;height:60em;z-index:3}
+#frame #home #layaliLobby #hProfBtn{display:block;position:absolute;inset:auto 0 0 auto;min-width:0;width:60em;height:60em;overflow:visible}
+#frame #home #layaliLobby #hAvaWrap{padding:2em;margin:auto}
+#frame #home #layaliLobby #hAvaContent{display:grid;place-items:center;border-radius:50%;overflow:hidden;background:#0d2b27;width:100%;height:100%;font-size:31em}
+#frame #home #layaliLobby #hAvaContent img{width:100%!important;height:100%!important;object-fit:cover;border-radius:50%}
+#frame #home #layaliLobby #hName{position:absolute;right:3.6em;top:0;text-align:start;font-size:19em;color:#fff2cf;line-height:1.55;max-width:5.6em;text-overflow:ellipsis;overflow:hidden}
+#frame #home #layaliLobby #rankCard{position:absolute;right:65em;bottom:-6em;min-height:34em;color:#fff1ce;gap:6em;box-shadow:none;background:none;padding:0;margin:0;max-width:56%}
+#frame #home #layaliLobby #rankCard bdi{font-size:14em;line-height:1.3;font-weight:700}
+#frame #home #layaliLobby #rankCard #rcEmblem{width:22em;height:22em}
+#frame #home #layaliLobby #rankCard u{height:13em;background:#d3bf9355;width:1px;margin-inline:2em}
+#frame #home #layaliLobby #hSubscriptionBtn{position:absolute;right:175em;top:-1em;min-height:32em;gap:3em;border:none;background:transparent;color:#ffde95}
+#frame #home #layaliLobby #hSubscriptionBtn b{font-size:12.5em}
+#frame #home #layaliLobby #hSubscriptionBtn i{width:16em;height:16em}
+#frame #home #layaliLobby #hSubscriptionBtn:not([data-subscribed=true]) i{display:none}
+#frame #home #layaliLobby .n-wallet{position:absolute;left:0;top:0;max-width:34%;margin-top:3em}
+#frame #home #layaliLobby #hGoldBtn{min-width:113em;max-width:100%;height:37em;gap:5em;justify-content:space-between}
+#frame #home #layaliLobby #hGold{font-size:16em;font-weight:bold;line-height:1.4;color:#ffefbf}
+#frame #home #layaliLobby #hGoldBtn:has(#hGold:nth-child(2)){padding-inline:4em}
+#frame #home #layaliLobby #hWalletPending:not([hidden]){font-size:10em;position:absolute;top:104%;left:0;z-index:3;max-width:14em;background:#072321;color:#ffdd8e;border-radius:1em;padding:3px 6px;white-space:normal}
+#frame #home #layaliLobby #hGoldBtn:has(#hWalletPending:not([hidden]))+#lyCollect{display:none}
+#frame #home #layaliLobby #lyCollect{height:31em;min-width:99em}
+#frame #home #layaliLobby #lyCollect .uiHomeAdClock{display:flex;align-items:center;justify-content:center;gap:4em;position:static;background:none;width:auto;height:auto;line-height:1.4;color:#ffe3a4;padding:0;border:0;box-shadow:none;font-size:inherit}
+#frame #home #layaliLobby #lyCollect .uiHomeAdClock>*{font:700 12em/1.4 var(--fb);color:inherit}
+#frame #home #layaliLobby #lyCollect .uiHomeAdClock:before{content:"▶";font-size:10em}
+#frame #home #layaliLobby .n-brand{left:50%;top:20.3%;transform:translate(-50%,-50%);height:auto;aspect-ratio:420/254}
+#frame #home #layaliLobby .n-tools{top:13.8%;gap:19em}
+#frame #home #layaliLobby .n-round{width:max(40px,48em);height:max(40px,48em);position:relative}
+#frame #home #layaliLobby .n-round .badge{right:auto;transform:none;padding:0;left:-.28em;top:-.25em}
+#frame #home #layaliLobby .n-felt{left:-29%;width:158%;height:71.2%;top:32.7%;border-radius:50% 50% 0 0/16% 16% 0 0}
+#frame #home #layaliLobby .n-rail{top:31.25%;height:10.65%;width:100%}
+#frame #home #layaliLobby .n-switch{left:50%;top:38.7%;transform:translate(-50%,-50%);height:46em;z-index:1}
+#frame #home #layaliLobby .n-switch button{display:flex;border-radius:25em}
+#frame #home #layaliLobby .n-switch span{font-weight:700}
+#frame #home #layaliLobby #mjModes{display:contents}
+#frame #home #layaliLobby #mjModeOpen{position:absolute;top:38.7%;right:calc(50% - 168em);transform:translateY(-50%);width:44em;height:44em;padding:0;border:0;background:none;box-shadow:none;display:grid;place-items:center;color:var(--g);z-index:2}
+#frame #home #layaliLobby #mjModeOpen>*{display:none}
+#frame #home #layaliLobby #mjModeOpen:after{content:"";width:23em;height:23em;background:url(settings.svg) center/contain no-repeat}
+#frame #home #layaliLobby #mjModeDialog{font:14px/1.45 var(--fb)}
+#frame #home #mjModes [role=radio]{position:relative}
+#frame #home #mjModeClose{background:none;border:0;padding:0}
+#frame #home #layaliLobby .n-sun,#frame #home #layaliLobby .n-play{left:50%;top:56.85%;transform:translate(-50%,-50%)}
+#frame #home #layaliLobby #hOnl{border-radius:50%;width:178em;height:178em;flex:none;overflow:visible;max-height:none;min-height:0;margin:0;padding:0;text-align:center;background:var(--tg)}
+#frame #home #layaliLobby .n-fan{display:block;pointer-events:none}
+#frame #home #layaliLobby #hOnl strong{left:0;right:0}
+#frame #home #layaliLobby .n-quick{top:48.6%;padding:0;margin:0;background:none;min-height:0;height:134em;flex:none;border:0;overflow:visible;gap:3em}
+#frame #home #layaliLobby .n-quick.n-rooms{right:1.15%}
+#frame #home #layaliLobby .n-quick.n-new{left:1.15%}
+#frame #home #layaliLobby .n-events{top:74%;height:26%}
+#frame #home #layaliLobby .n-divider{top:73.9%;transform:translateY(-50%)}
+#frame #home #layaliLobby .n-events button{height:100%;min-height:0;padding:0 0 15em;justify-content:center;gap:2em;text-align:center;background:transparent;overflow:visible;border:none;border-radius:0;box-shadow:none;margin:0}
+#frame #home #layaliLobby .n-events button:before,#frame #home #layaliLobby .n-events button:after{display:none}
+#frame #home #layaliLobby .n-events button b{font:bold 19.5em/1.45 var(--fb);color:#fff1cc}
+#frame #home #layaliLobby #hTournament .cupButtonIcon,#frame #home #layaliLobby .n-prize{position:static;display:block;flex:none;width:125em;height:96em;filter:drop-shadow(0 6em 4em #12060094)}
+#frame #home #layaliLobby .n-prize img,#frame #home #layaliLobby #hTournament .cupButtonIcon img{height:100%;width:100%;object-fit:contain;display:block}
+#frame #home #layaliLobby #hTournament .cupButtonText{flex:none;display:block;font-size:inherit}
+#frame #home #layaliLobby #hTournament .mcHomeMeta{position:absolute;inset:0;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#frame #home #layaliLobby #hTournament .cupButtonTime{align-self:center;height:23em;display:flex;align-items:center;justify-content:center;background:transparent;color:#ffd88e;margin:0;padding:0;gap:4em;font-size:inherit;direction:ltr}
+#frame #home #layaliLobby #hTournament .cupButtonTime bdi{font:bold 13.5em/1.2 var(--fb)}
+#frame #home #layaliLobby #hTournament .cupButtonTime>span{display:none}
+#frame #home #layaliLobby #hTournament .cupButtonTime .mcHomeHearts{display:flex;align-items:center;justify-content:center;position:static;gap:2em;line-height:1;direction:rtl}
+#frame #home #layaliLobby #hTournament .cupButtonTime .mcHomeHearts i{display:inline;color:#ff5754;text-shadow:0 1px 1px #380404;width:auto;height:auto;font:normal 18em/1 Arial}
+#frame #home #layaliLobby #hTournament .cupButtonTime .mcHomeHearts i.spent{color:#957968}
+#frame #home #layaliLobby #hTournament:not([data-cup-remaining]) .cupButtonTime{font:700 12em/1.5 var(--fb);height:2em;color:var(--g)}
+#frame #home #layaliLobby #hTournament:not([data-cup-remaining]) .cupButtonTime:before{content:"طريق الأبطال"}
+#frame #home #layaliLobby .n-play>.mjEntryAdBadge,#frame #home #layaliLobby #hTournament>.mjEntryAdBadge,#frame #home #layaliLobby #hSessions>.mjEntryAdBadge{position:absolute;top:auto;bottom:-12px;left:50%;right:auto;transform:translateX(-50%);min-height:15px;max-width:none;font-size:9px!important;line-height:1.25;background:#10302c;color:#ffebbe;padding:1px 6px;white-space:nowrap}
+#frame #home #layaliLobby #hTournament>.mjEntryAdBadge{bottom:auto;top:8px;left:4px;transform:none}
+#frame #home #layaliLobby :is(.hMenu,.hLogo){display:contents;font:inherit;color:inherit}
+#frame #home #layaliLobby h1.n-brand{font:inherit;margin:0;padding:0;line-height:1}
+#frame #home #layaliLobby #hSessions>.mjEntryAdBadge{top:100%;bottom:auto;margin-top:-4em;font-size:inherit!important;min-height:13em;padding:1px 5px}
+#frame #home #layaliLobby #hSessions>.mjEntryAdBadge:not([data-state=free]){font:10px/1.25 var(--fb)!important;min-height:13px;margin-top:0}
+#frame #home #layaliLobby[data-wide=true] #hSessions>.mjEntryAdBadge{top:4%;left:95%}
+#frame #home #layaliLobby[data-wide=true] #hGroup>b{font-size:11px!important}
+#frame #home #layaliLobby[data-wide=true] #hGroup>span:nth-child(3){font-size:10px!important}
+#frame #home #layaliLobby[data-wide=true] #hSessions>b{font-size:11px}
+#frame #home #layaliLobby[data-wide=true] #hOnl>.mjEntryAdBadge[data-state=free]{bottom:7%}
+#frame #home #layaliLobby[data-wide=true] .n-top{font-size:clamp(.55px, .18dvh,.9px)}
+#frame #home #layaliLobby[data-wide=true] #mjModeOpen:after{width:17px;height:17px}
+#frame #home #layaliLobby #hOnl>.mjEntryAdBadge[data-state=free]{bottom:20em;bottom:14%;border:none;background:transparent}
+#frame #home #layaliLobby #hOnl:has(.mjEntryAdBadge[data-state=free]:not([hidden])) .n-fleck{visibility:hidden}
+#frame #home #layaliLobby .mjEntryAdDot{background:#58482d;border-color:#cdbe90;width:6px;height:6px;flex-basis:6px}
+#frame #home #layaliLobby .mjEntryAdDot.available{background:#fff5c2}
+#frame #home #layaliLobby #uiHomeNotice:not([hidden]){position:absolute;top:24.7%;left:17.5%;right:17.5%;width:auto;max-height:9%;display:flex;gap:3px;overflow:auto;pointer-events:auto;z-index:4;background:#0c2b24f7;border:1px solid #d8ad60;border-radius:14px;margin:0;padding:5px 10px;font:12px/1.45 var(--fb);color:#ffedbd;touch-action:pan-y}
+#frame #home #layaliLobby #uiHomeNotice :is(h3,p,a){font:inherit;color:inherit;margin:0}
+#frame #home #layaliLobby #uiHomeNotice small{display:none}
+#frame #home #layaliLobby .n-lobby.uiHasNotice .n-brand{top:17.3%;width:166em}
+#frame #home #layaliLobby .n-switch button:disabled{opacity:.8}
+#frame #home #layaliLobby .n-quick span.n-live bdi{font-weight:bold}
+#frame #home #layaliLobby[data-short=true] .n-tools{gap:9em}
+#frame #home #layaliLobby[data-short=true] .n-events button{padding-bottom:7em}
+#frame #home #layaliLobby[data-short=true] .n-quick{top:48%}
+#frame #home #layaliLobby[data-short=true] .n-quick b{font-size:15em}
+#frame #home #layaliLobby[data-short=true] .n-events button b{font-size:21em}
+#frame #home #layaliLobby[data-short=true] .n-top{inset-inline:6%}
+#frame #home #layaliLobby[data-wide=true] .n-tools{top:20%;gap:5px;display:flex}
+#frame #home #layaliLobby[data-wide=true] .n-tools button{width:32px;height:32px}
+#frame #home #layaliLobby[data-wide=true] .n-quick{left:14%;width:19%}
+#frame #home #layaliLobby[data-wide=true] .n-rooms{right:14%;left:auto}
+#frame #home #layaliLobby[data-wide=true] .n-top{inset-inline:4%}
+#frame #home #layaliLobby[data-wide=true] .n-switch{width:165px;height:28px}
+#frame #home #layaliLobby[data-wide=true] #mjModeOpen{right:calc(50% - 122px);width:32px;height:32px}
+#frame #home #layaliLobby[data-wide=true] .n-switch span{font-size:12px}
+#frame #home #layaliLobby[data-wide=true] .n-events button{flex-direction:row;gap:6px;flex-wrap:wrap;padding:6px}
+#frame #home #layaliLobby[data-wide=true] .n-events button b{font-size:13px}
+#frame #home #layaliLobby[data-wide=true] .n-quick b{font-size:11px}
+#frame #home #layaliLobby[data-wide=true] .n-quick>span:nth-child(3){font-size:10px}
+#frame #home #layaliLobby[data-wide=true] .n-quick{height:83em}
+#frame #home #layaliLobby[data-wide=true] .n-round i{height:19px;width:19px}
+body.mj-layali :is(#frame,#mjRanked,#majabeedCup) .navBar{background:linear-gradient(180deg,#10312f,#071d1e 72%);border:0;border-top:2px solid #c69b5b;box-shadow:0 -2px #553114,0 -4px 12px #150e0b61,inset 0 2px #fff0c221;overflow:visible;padding:3px 7px calc(5px + var(--ui-safe-bottom));height:calc(var(--ly-dock,78px) + var(--ui-safe-bottom))}
+body.mj-layali :is(#frame,#mjRanked,#majabeedCup) .navBar .navBtn{gap:5px;color:#dccaa9;border:none;padding:0;background:none}
+body.mj-layali :is(#frame,#mjRanked,#majabeedCup) .navBar .navBtn .uiNavIcon{width:26px;height:26px;color:#ffdc96;filter:drop-shadow(0 2px 1px #041512)}
+body.mj-layali :is(#frame,#mjRanked,#majabeedCup) .navBar .navBtn .ic{width:100%;height:100%}
+body.mj-layali :is(#frame,#mjRanked,#majabeedCup) .navBar .navBtn .uiNavLabel{font:bold clamp(11px,3.05vw,13px)/1.5 var(--fb)}
+body.mj-layali :is(#frame,#mjRanked,#majabeedCup) .navBar .navBtn.on{color:#ffe4a1}
+body.mj-layali :is(#frame,#mjRanked,#majabeedCup) .navBar .navBtn.on:not([data-nav=home]):after{display:block;top:-5px;bottom:auto;left:25%;right:25%;height:3px;background:#ffe49e;box-shadow:0 0 7px #ffc871}
+body.mj-layali :is(#frame,#mjRanked,#majabeedCup) .navBar .navBtn[data-nav=home] .uiNavIcon{width:clamp(43px,6.6dvh,57px);height:clamp(43px,6.6dvh,57px);padding:10px;margin-top:-21px;border-radius:50%;background:radial-gradient(at top,#31625c,#092622);color:#ffdc96;box-shadow:0 0 0 3px #0b211f;border:2px solid #b68d54}
+body.mj-layali :is(#frame,#mjRanked,#majabeedCup) .navBar .navBtn.on[data-nav=home] .uiNavIcon{background:linear-gradient(160deg,#fff3c8,#f1c871 67%,#c1812e);color:#362b15;border-color:#ffefbd;box-shadow:0 0 0 2px #442819,0 0 0 3px #c89550,0 4px 10px #0006,inset 0 -3px 0 #b1732d}
+@media(prefers-reduced-motion:no-preference){
+ #home:not(.hidden) #layaliLobby .n-brand,#home:not(.hidden) #layaliLobby .n-play,#home:not(.hidden) #layaliLobby .n-events{animation:ly-welcome .36s ease-out both}
+ @keyframes ly-welcome{from{opacity:.35;scale:.94}to{opacity:1;scale:1}}
+}
+#frame #home #layaliLobby #hGroup>.n-spot{font-size:inherit!important}
+#frame #home #layaliLobby #hGroup>span:nth-child(3){font-size:12.7em!important}
+#frame #home #layaliLobby #hGroup>b{font-size:15em!important}
+#frame #home #layaliLobby #hSessions>b{font-size:15em}
+#frame #home #layaliLobby #hTournament .cupButtonTime .mcHomeHearts{font-size:inherit}
+#frame #home #layaliLobby #hSubscriptionBtn{min-width:50em}
+#frame #home #layaliLobby #hOnl strong{font-size:26em;top:2.82em}
+#frame #home #layaliLobby #hGoldBtn i[data-i=plus]{background:linear-gradient(#ffefad,#ffc75e 52%,#e48b2d);border-radius:50%;width:23em;height:23em;color:#5f310e;padding:3em;box-shadow:0 2em 0 #874015,inset 0 0 1em 1em #ffeeb8}
+#frame #home #layaliLobby #hGold{font-variant-numeric:tabular-nums;min-width:0;white-space:nowrap}
+#frame #home #layaliLobby #hGoldBtn[data-long=true] #hGold{font-size:13em}
+#frame #home #layaliLobby #hGoldBtn[data-long=true] i[data-i=plus]{display:none}
+
+#frame #home #layaliLobby #rankCard{display:flex;align-items:center;justify-content:flex-start;gap:5em;max-width:calc(100% - 196em);overflow:visible}
+#frame #home #layaliLobby #rankCard #lyRankName{display:inline-block;position:relative;flex:none;color:#ffde94;font:bold 14em/1.5 var(--fb);white-space:nowrap}
+#frame #home #layaliLobby #rankCard #lyRankName:empty{display:none}
+#frame #home #layaliLobby #rankCard[data-compact=true]{gap:3em}
+#frame #home #layaliLobby #rankCard[data-compact=true] :is(bdi,#lyRankName){font-size:12em}
+#frame #home #layaliLobby #rankCard[data-compact=true] #rcEmblem{width:17em;height:17em}
+#frame #home #layaliLobby #rankCard[data-compact=true] i{width:15em;height:15em}
+#frame #home #layaliLobby #hFace .n-prize{position:relative}
+#frame #home #layaliLobby #hFace .ly-charge{position:absolute;inset:0;pointer-events:none;overflow:visible}
+#home #hFace .ly-charge .ly-surge{stroke-dasharray:14 63;stroke-dashoffset:14}
+#home #hFace .ly-charge :is(.ly-spark,.ly-arc){opacity:0;transform-origin:58px 38px}
+#home #hFace .ly-charge .ly-surge:first-child{filter:blur(2px)}
+#home #hFace .ly-charge .ly-arc{filter:drop-shadow(0 0 2px #ffab13)}
+#home .n-sun>svg{transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ #home:not(.hidden) #layaliLobby .n-sun>svg{animation:ly-turn 32s linear infinite}
+ #home:not(.hidden) #layaliLobby #hOnl .n-rim{animation:ly-turn 24s linear infinite reverse}
+ #home:not(.hidden) #layaliLobby #hFace .ly-surge{animation:ly-surge 2.3s ease-in-out infinite}
+ #home:not(.hidden) #layaliLobby #hFace .ly-spark{animation:ly-spark 2.3s ease-out infinite}
+ #home:not(.hidden) #layaliLobby #hFace .ly-arc{animation:ly-bridge 2.3s ease-out infinite}
+ #home:not(.hidden) #layaliLobby #rcEmblem{animation:ly-rank 4.2s ease-in-out infinite}
+ @keyframes ly-turn{to{transform:rotate(1turn)}}
+ @keyframes ly-rank{0%,72%,100%{transform:scale(1)}85%{transform:scale(1.15)}}
+ @keyframes ly-surge{0%,10%{stroke-dashoffset:14;opacity:0}18%,55%{opacity:1}65%,100%{stroke-dashoffset:-62;opacity:0}}
+ @keyframes ly-spark{0%,24%,64%,100%{transform:scale(.2) rotate(0);opacity:0}36%{transform:scale(1.2) rotate(45deg);opacity:1}50%{transform:scale(.68) rotate(68deg);opacity:.25}}
+ @keyframes ly-bridge{0%,23%,29%,42%,55%,100%{opacity:0}26%,35%,45%{opacity:.95}30%,46%{transform:scaleY(1)}38%{transform:scaleY(.65)}}
+}

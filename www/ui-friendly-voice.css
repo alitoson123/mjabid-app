@@ -119,3 +119,55 @@
 #mpVoiceActions{width:100%;margin-top:12px;text-align:start}
 #mpVoiceActions nav{justify-content:center}
 #miniProfileCard{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain}
+
+/* In-table voice controls. Leave the existing action row and chat intact. */
+#mjFriendlyVoice[data-listen] [data-voice=mic],#mjVoicePanel [data-voice=mic]{touch-action:none;-webkit-touch-callout:none;user-select:none}
+#mjFriendlyVoice[data-listen] [data-voice=mic][aria-pressed=true],#mjVoicePanel [data-voice=mic][aria-pressed=true]{
+ background:#a9e4b9;color:#09281c;border-color:#efffd6
+}
+#mjFriendlyVoice[data-listen] [data-voice=panel]:not(.mjAudience){width:34px;height:40px;min-width:34px;padding:6px;border:0;background:transparent;box-shadow:none;color:#ffde9b}
+#onl .uiMatchWords .mjAudience:not([hidden]){
+ display:block;box-sizing:border-box;width:auto;min-width:0;max-width:100%;margin:0 auto;padding:0 7px;min-height:16px;
+ font:800 10.5px/1.4 var(--fb,Arial);border-radius:15px;border:1px solid #ecc77a;color:#ffd88c;background:#082b25;
+ text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:1
+}
+#onl .uiMatchWords .mjAudience:not(:disabled){background:#f6d68f;color:#11332b}
+#onl .uiMatchWords:has(.mjAudience:not([hidden])) #uiOnlineMode{display:none!important}
+#onl .uiMatchWords .mjAudience[hidden]{display:none!important}
+#mjFriendlyVoice[data-listen] .mjListenJoin{width:100%;height:auto;background:#ebca82;color:#122c26;border-radius:12px;padding:6px;font:800 12px/1.5 var(--fb,Arial)}
+#onl #oActions.mjVoiceHost:has([data-listen]){position:relative}
+#mjFriendlyVoice[data-listen][data-inline=true]{gap:3px}
+#mjFriendlyVoice[data-listen][data-inline=true] button:is([data-voice=mic],[data-voice=sound]){width:39px;min-width:39px;height:40px;padding:6px}
+#mjVoicePanel .mjTableVoiceActions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#mjVoicePanel .mjTableVoiceActions button{flex:auto;font-size:12px;font-weight:700}
+#mjVoicePanel .mjTableVoiceActions svg{width:19px;height:19px;vertical-align:middle;margin-left:4px}
+#mjVoicePanel .mjListenPrefs{
+ background:linear-gradient(145deg,#173d34,#0a2c29);border:1px solid #d5ac655c;border-radius:17px;
+ padding:4px 13px;margin:10px 0;color:#f8edd7
+}
+#mjVoicePanel .mjListenPrefs label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;font-size:13px;font-weight:700}
+#mjVoicePanel .mjListenPrefs label+label{border-top:1px solid #e8d4a521}
+#mjVoicePanel .mjListenPrefs input[type=checkbox]{appearance:none;flex:none;box-sizing:border-box;position:relative;width:41px;height:24px;min-height:0;padding:0;margin:0;border-radius:15px;background:#304a47;border:1px solid #a7baaf;cursor:pointer}
+#mjVoicePanel .mjListenPrefs input[type=checkbox]:after{position:absolute;content:"";background:#fff2ce;width:16px;height:16px;top:3px;left:3px;border-radius:50%}
+#mjVoicePanel .mjListenPrefs input:checked{background:#317359;border-color:#f1d290}
+#mjVoicePanel .mjListenPrefs input:checked:after{left:20px;background:#ffde90}
+#mjVoicePanel .mjListenPrefs input[type=range]{flex:1 1 0;min-width:35px;width:auto;accent-color:#f9cd76;touch-action:pan-y}
+#mjVoicePanel .mjListenPrefs output{direction:ltr;min-width:35px;text-align:left;color:#fadd93}
+#mjVoicePanel .mjVoiceStatus{color:#ffde91}
+#mjVoicePanel input:focus-visible{outline:2px solid #fff2b7;outline-offset:2px}
+#onl :is(.avaWrap,.lr-ava):has(>.mjVoiceBadge){position:relative}
+#onl .mjVoiceBadge{z-index:9}
+@media(max-width:360px){
+ #mjFriendlyVoice[data-listen][data-inline=true] button:is([data-voice=mic],[data-voice=sound]){min-width:34px;width:34px;padding:5px}
+ #mjFriendlyVoice[data-listen] [data-voice=panel]:not(.mjAudience){min-width:28px;width:28px}
+ #mjVoicePanel .mjListenPrefs label{font-size:12px}
+}
+
+.mjVoiceBadge{position:absolute;bottom:0;right:0;display:grid;place-items:center;box-sizing:border-box;
+ width:16px;height:16px;z-index:9;pointer-events:none;line-height:1;background:#0a392d;color:#ffdf90;
+ border:1px solid #f0cb83;border-radius:50%;box-shadow:0 1px 3px #0006}
+.mjVoiceBadge svg{width:11px!important;height:11px!important;display:block;fill:none;stroke:currentColor;stroke-width:2.3}
+.mjVoiceBadge[data-status=mic]{background:#a9f1bf;color:#062b1b}
+.mjVoiceBadge:is([data-status=muted],[data-status=soundOff]){background:#462625;color:#ffb6a1;border-color:#d6937e}
+.mjVoiceBadge[data-status=unknown]:after{content:"؟";font:700 11px/1 Arial}
+.mjVoiceBadge[data-status=away]{background:#c3cbc9;width:10px;height:10px;border-color:#143232}

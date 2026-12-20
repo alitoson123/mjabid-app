@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  root.MajabeedEntryAds={
-  create({getUser,isNative=()=>!!root.Capacitor?.isNativePlatform?.(),isExempt=async()=>false,exempt=()=>false,chooseEntry=async()=>'watch',openStore=()=>{},showAd=async()=>false,onAdUnavailable=()=>{},storage=()=>root.localStorage,onChange=()=>{}}){
+  create({getUser,isNative=()=>!!root.Capacitor?.isNativePlatform?.(),isExempt=async()=>false,exempt=()=>false,chooseEntry=async()=>'watch',openStore=()=>{},showAd=async()=>false,onAdUnavailable=()=>{},onCheckUnavailable=()=>{},storage=()=>root.localStorage,onChange=()=>{}}){
    const memory=new Map(),unsaved=new Set(),prefix='mj-entry-ads-v398:';let busy=false;
    const user=()=>{try{const uid=getUser();return typeof uid==='string'&&uid?uid:null;}catch(_){return null;}};
    const native=()=>{try{return isNative()===true;}catch(_){return false;}};
@@ -25,16 +25,28 @@
      doc.addEventListener('visibilitychange',ready);doc.addEventListener('resume',ready);root.addEventListener('pageshow',ready);ready();
     });
    }
-   async function run(work,{isCurrent=()=>true,beforeStore=()=>{}}={}){
+   async function run(work,{isCurrent=()=>true,beforeStore=()=>{},showNotice}={}){
     const uid=user(),current=()=>{try{return user()===uid&&isCurrent()!==false;}catch(_){return false;}};
     if(busy||!uid||typeof work!=='function'||!current())return false;
      if(root.MajabeedAdSafety?.beforeEntry()===false)return false;
     busy=true;notify();
     try{
-     const platform=native();let member=false,known=true;
+     const platform=native(),started=Date.now();let member=false,known=true;
      if(platform){try{member=(await isExempt())===true;}catch(_){known=false;}}
      if(!current())return false;
-     const count=remaining(uid),charged=platform&&known&&!member;
+     const count=remaining(uid);
+      // A failed Plus lookup is not an exemption. At zero there is no
+      // allowance to spend. Retry transient errors once, never charge a
+      // confirmed member, and leave both the seat and counter untouched.
+      if(platform&&!known&&count===0){
+        if(freeMember()){member=true;known=true;}
+        else if(Date.now()-started<4000&&!root.document?.hidden){
+          try{member=(await isExempt())===true;known=true;}catch(_){}
+        }
+        if(!current()||root.document?.hidden)return false;
+        if(!known){try{onCheckUnavailable(showNotice);}catch(_){}return false;}
+      }
+      const charged=platform&&known&&!member;
      if(charged&&count===0){
       // Declining the offer is not an ad failure: it must never admit a player.
       let choice='cancel';try{choice=await chooseEntry({isCurrent:current});}catch(_){}
@@ -44,7 +56,7 @@
        let shown=false;try{shown=(await showAd({isCurrent:current}))===true;}catch(_){}
       if(user()!==uid)return false;
       // Failed or cancelled native presentation cannot reserve a seat or start a paid entry.
-      if(!shown){if(current())try{onAdUnavailable();}catch(_){}return false;}
+      if(!shown){if(current())try{onAdUnavailable(showNotice);}catch(_){}return false;}
       // A completed ad earns two future entries, including when the pending
       // destination was cancelled while it played. A failed ad earns none.
       save(uid,2);

@@ -17,6 +17,7 @@ function uiProfileOpen(){
  const actions=document.getElementById('pfProfileActions');actions.hidden=!other;
  for(const id of ['pfAddFriend','pfReport']){const button=document.getElementById(id);if(button)actions.appendChild(button);}
  uiProfileSelect('overview');
+ window.MajlisUI?.profile();
 }
 document.querySelectorAll('#pfTabs [data-pf-tab]').forEach(tab=>{
  tab.onclick=()=>uiProfileSelect(tab.dataset.pfTab);

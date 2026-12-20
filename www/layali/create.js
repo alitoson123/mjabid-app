@@ -1,0 +1,156 @@
+/* The original format dialog owns admission and creation. Hold choices locally until confirmation. */
+(()=>{
+ 'use strict';
+ const by=id=>document.getElementById(id);
+ const paths={
+  gear:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h4m4 0h10M8 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  chat:'M21 11a8 8 0 0 1-8 8H7l-5 3V11a9 9 0 0 1 19 0ZM7 10h10M7 14h6',
+  eye:'M1 12Q12 -3 23 12Q12 27 1 12ZM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+  back:'M9 5l7 7-7 7',friends:'M9 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9ZM1.6 21c0-9 14.8-9 14.8 0M16 4c5 0 5 7 0 7M17 14q5 .7 5 7',
+  cards:'M9 3h11v16H9ZM6 6l-4 1 4 15 11-2.8M14.5 8l2 3-2 3-2-3Z',
+  mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18v4M9 22h6',
+  spade:'M12 1C10 5 1 9 1 14a5 5 0 0 0 9.5 2C10 20 8 21 6 23h12c-2-2-4-3-4.5-7A5 5 0 0 0 23 14C23 9 14 5 12 1Z',
+  home:'M12 1 0 12h3v10h6v-7h6v7h6V12h3Z'
+ };
+ const icon=key=>'<svg aria-hidden="true" viewBox="0 0 24 24" '+(key==='home'||key==='spade'?'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"')+'><path d="'+paths[key]+'"/></svg>';
+ const cat=(key,label)=>'<div class="lcCat">'+icon(key)+'<b>'+label+'</b></div>';
+ const pills=(label,attr,choices)=>'<div class="lcBar" role="group" aria-label="'+label+'">'+choices.map(([key,text])=>'<button type="button" data-'+attr+'="'+key+'">'+text+'</button>').join('')+'</div>';
+ const count=(name,label,min,max,value)=>'<div class="lcBar lcNumber" role="group" aria-label="'+label+'"><button type="button" data-step="1" aria-label="زيادة '+label+'">+</button><select id="'+name+'" aria-label="'+label+'">'+Array.from({length:max-min+1},(_,i)=>'<option'+(value===min+i?' selected':'')+'>'+(min+i)+'</option>').join('')+'</select><button type="button" data-step="-1" aria-label="تقليل '+label+'">−</button></div>';
+ const clickSound=()=>{if(typeof SFX!=='undefined')SFX.tick();};
+ function hasVoice(){
+  try{return !!(window.Capacitor?.isPluginAvailable?.('FriendlyVoice')&&window.MajabeedVoiceCore?.readRuntimeConfig(window.MJ_FRIENDLY_VOICE_CONFIG));}
+  catch(_){return false;}
+ }
+ // Stage the confirmed choices in the native room's one-shot restore. Never send a second config.
+ function onCreated(draft,previous){
+  const room=ONL.room,uid=draft.uid;
+  if(!room||previous===room||!ONL.active||FB.user?.uid!==uid||window.UIFriendlyDuel.room(room)!==(draft.format==='duel'))return;
+  const options={deckOrder:{...draft.order,basraCount:draft.basras,jokerCount:draft.jokers}};
+  if(draft.voice!=null)options.voiceAllowed=draft.voice;
+  if(draft.advanced){
+   for(const key of ['handCards','hideScore','isPublic','friendlyChatEnabled'])options[key]=draft[key];
+  }
+  // Only open the existing confirmation screen for an unpaid voice quote. Never accept it here.
+  const offerQuote=()=>{
+   const s=ONL,v=window.MajabeedFriendlyVoice?.getController()?.snapshot(),c=v?.context;
+   const button=by('onlWait')?.querySelector('#mjFriendlyVoice [data-voice=settings]');
+   if(s.active&&s.room===room&&s.stateReady&&s.status==='lobby'&&s.you&&s.lobby?.creator===s.you&&
+      !UI_SESSION_START.pending&&!s.paymentPending&&FB.user?.uid===uid&&s.uids?.[s.you]===uid&&
+      c?.game==='majabeed'&&c.roomId===room&&c.accountId===uid&&c.playerId===s.you&&
+      window.MajabeedVoiceCore.allowed(c)&&v.capability&&v.available&&v.canManage&&!v.pending&&!v.enabled&&
+      v.voiceFee&&!v.voiceFee.paid&&button&&!button.disabled)button.click();
+  };
+  window.MajabeedSessionPreferences.stageMajabeed(room,draft.format,options,offerQuote);
+ }
+ function decorate(dialog){
+  const native=dialog.querySelector('section'),uid=FB.user?.uid;
+  if(!uid||!native||dialog.classList.contains('lcPage'))return;
+  const saved=window.MajabeedSessionPreferences.read('majabeed'),capable=hasVoice();
+  const draft={uid,format:'four',voice:capable?(saved.voiceAllowed??true):null,
+   order:window.MajabeedDeckSettings.settingsOf(saved.deckOrder),handCards:saved.handCards??9,
+   hideScore:saved.hideScore??false,isPublic:saved.isPublic??false,friendlyChatEnabled:saved.friendlyChatEnabled??true};
+  let advanced=false,moveFrom=null;
+  const panel=document.createElement('div');panel.className='lcFrame';
+  panel.innerHTML='<header><button type="button" class="lcBack" aria-label="رجوع">'+icon('back')+'</button><img alt="مجابيد" src="ui-art/majlis-signature-v455.webp"><h2 id="lcTitle">أنشئ جلسة</h2><button type="button" class="lcHome" aria-label="الرئيسية">'+icon('home')+'</button></header>'+
+   '<div class="lcBody"><div class="lcOptions"><div class="lcCards" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" alt=""><img src="ui-art/majlis-card-back-v460.webp" alt=""></div>'+
+   cat('friends','عدد اللاعبين')+pills('عدد اللاعبين','table',[['four','2 ضد 2'],['duel','1 ضد 1']])+
+   '<div class="lcOptionsRow"><div>'+cat('cards','الرزم')+count('lcBasras','عدد البواصر',5,32,saved.deckOrder?.basraCount??10)+'</div><div>'+
+   cat('spade','الجواكر')+count('lcJokers','عدد الجواكر',0,100,saved.deckOrder?.jokerCount??27)+'</div></div>'+
+   cat('mic','صوت الجلسة')+pills('صوت الجلسة','audio',[[1,'بالصوت'],[0,'بدون صوت']])+
+   '<button type="button" id="lcMore" aria-controls="lcDetails">'+icon('gear')+'إعدادات الجلسة'+icon('back')+'</button><small id="mpSessionSummary"></small></div>'+
+   '<div id="lcDetails" class="lcOptions" hidden>'+
+   cat('cards','عدد الورق')+count('lcHand','عدد الورق عند تجدد اليد',8,16,draft.handCards+1)+'<small id="lcHandHint"></small>'+
+   cat('spade','طريقة الرص')+pills('طريقة الرص','order',[['fixed','المعتمد'],['custom','مخصص'],['random','عشوائي']])+
+   '<div id="lcRankEditor" hidden><small>اختر ورقتين لتبديل موضعيهما في الرصّة.</small><div id="lcRanks"></div></div>'+
+   cat('eye','النتيجة')+pills('النتيجة','hide-score',[[0,'ظاهرة'],[1,'مخفية']])+
+   cat('friends','خصوصية الجلسة')+pills('خصوصية الجلسة','is-public',[[0,'خاصة بالرابط'],[1,'جلسة عامة']])+
+   cat('chat','شات الجلسة')+pills('شات الجلسة','friendly-chat-enabled',[[1,'مفتوح'],[0,'مغلق']])+
+   '<small id="lcExtraHint"></small></div>'+
+   '<div id="lcError" role="status" hidden></div><button type="button" id="lcSubmit">إنشاء الجلسة</button></div>'+navHTML(null);
+  const q=s=>panel.querySelector(s);
+  function details(show){
+   advanced=show;
+   if(show)draft.advanced=true;
+   q('#lcTitle').textContent=show?'إعدادات الجلسة':'أنشئ جلسة';
+   q('#lcSubmit').textContent=show?'العودة إلى الإنشاء':'إنشاء الجلسة';
+   q('.lcOptions').hidden=show;q('#lcDetails').hidden=!show;
+   q('#lcDetails').scrollTop=0;paint();
+   (show?q('#lcHand'):q('#lcMore')).focus({preventScroll:true});
+  }
+  function paintOrder(){
+   q('#lcRankEditor').hidden=draft.order.mode!=='custom';
+   const ranks=q('#lcRanks');
+   ranks.replaceChildren(...draft.order.ranks.map((rank,i)=>{
+    const b=document.createElement('button');
+    b.type='button';b.dataset.position=i;b.textContent=rank>=10?'صورة':String(rank);
+    b.setAttribute('aria-label','الموضع '+(i+1)+'، '+b.textContent);
+    b.setAttribute('aria-pressed',String(moveFrom===i));
+    return b;
+   }));
+  }
+  function paint(){
+   for(const b of panel.querySelectorAll('[data-table]'))b.setAttribute('aria-pressed',String(b.dataset.table===draft.format));
+   for(const b of panel.querySelectorAll('[data-audio]')){
+    b.disabled=!capable&&b.dataset.audio==='1';b.setAttribute('aria-pressed',String((b.dataset.audio==='1')===!!draft.voice));
+   }
+   for(const b of panel.querySelectorAll('[data-step]')){
+    const select=b.parentNode.querySelector('select');b.disabled=!select.options[select.selectedIndex+Number(b.dataset.step)];
+   }
+   draft.basras=Number(q('#lcBasras').value);draft.jokers=Number(q('#lcJokers').value);
+   draft.handCards=Number(q('#lcHand').value)-1;
+   q('#mpSessionSummary').textContent=[draft.isPublic?'عامة':'خاصة بالرابط',draft.hideScore?'النتيجة مخفية':'النتيجة ظاهرة',draft.friendlyChatEnabled?'المحادثة مفتوحة':'المحادثة مغلقة'].join(' · ');
+   q('#lcHandHint').textContent='تبدأ بـ '+draft.handCards+(draft.handCards>10?' ورقة':' أوراق')+' وتتجدد يدك إلى '+(draft.handCards+1)+' في دورك.';
+   q('#lcExtraHint').textContent='من إعدادات الطاولة بعد الإنشاء، يمكنك تغيير الثيم'+(draft.format==='four'?' واختيار اللعب الفردي أو الجماعي.':'.');
+   for(const b of panel.querySelectorAll('[data-order]'))b.setAttribute('aria-pressed',String(b.dataset.order===draft.order.mode));
+   for(const b of panel.querySelectorAll('[data-hide-score],[data-is-public],[data-friendly-chat-enabled]')){
+    const k=Object.keys(b.dataset)[0];b.setAttribute('aria-pressed',String(draft[k]===(b.dataset[k]==='1')));
+   }
+   const total=draft.basras*13+draft.jokers,min=14+draft.handCards*(draft.format==='four'?4:2);
+   q('#lcSubmit').disabled=!advanced&&total<min;
+   const error=q('#lcError');error.hidden=total>=min;error.textContent=error.hidden?'':'الرزمة لا تكفي للتوزيع. زِد البواصر أو الجواكر.';
+  }
+  panel.onchange=paint;
+  panel.onclick=e=>{
+   e.stopPropagation();const button=e.target.closest('button');
+   if(!button||button.disabled)return;
+   clickSound();
+   if(button.id==='lcMore')return details(true);
+   if(advanced&&button.matches('.lcBack,#lcSubmit'))return details(false);
+   if(button.matches('.lcBack,.lcHome,[data-nav]')){
+    dialog.close();
+    const target=button.dataset.nav;
+    if(target&&target!=='home')by('home').querySelector('.navBtn[data-nav="'+target+'"]')?.click();
+    return;
+   }
+   if(button.dataset.table)draft.format=button.dataset.table;
+   if(button.dataset.audio)draft.voice=button.dataset.audio==='1';
+   for(const k of ['hideScore','isPublic','friendlyChatEnabled'])if(k in button.dataset)draft[k]=button.dataset[k]==='1';
+   if(button.dataset.order){
+    draft.order.mode=button.dataset.order;
+    if(draft.order.mode==='fixed')draft.order=window.MajabeedDeckSettings.settingsOf({});
+    moveFrom=null;paintOrder();
+   }
+   if(button.dataset.position!=null){
+    const at=Number(button.dataset.position),r=draft.order.ranks;
+    if(moveFrom==null)moveFrom=at;
+    else{[r[moveFrom],r[at]]=[r[at],r[moveFrom]];moveFrom=null;}
+    paintOrder();q('[data-position="'+at+'"]').focus({preventScroll:true});
+   }
+   if(button.dataset.step)button.parentNode.querySelector('select').selectedIndex+=Number(button.dataset.step);
+   if(button.id==='lcSubmit'){
+    if(FB.user?.uid!==uid){dialog.close();return;}
+    button.disabled=true;
+    const previous=ONL.active?ONL.room:null;
+    native.querySelector('[data-format="'+draft.format+'"]').click();
+    onCreated(draft,previous);
+    return;
+   }
+   paint();
+  };
+  native.hidden=true;dialog.classList.add('lcPage');dialog.setAttribute('aria-labelledby','lcTitle');dialog.append(panel);
+  paint();paintOrder();uiNavRefreshBadges();q('.lcBack').focus({preventScroll:true});
+ }
+ new MutationObserver(changes=>{
+  for(const change of changes)for(const el of change.addedNodes)if(el.id==='duelFormat'&&el.isConnected&&document.body.classList.contains('mj-layali'))decorate(el);
+ }).observe(document.body,{childList:true});
+})();

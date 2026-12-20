@@ -88,11 +88,11 @@ test('a browser entry neither checks entitlement nor shows ads nor spends allowa
  assert.equal(f.state.checks,0);assert.equal(f.state.ads,0);assert.equal(f.gate.snapshot().remaining,0);assert.equal(f.gate.snapshot().due,false);
 });
 
-test('an unknown entitlement lets entry continue without ads or allowance changes',async()=>{
+test('unknown membership preserves unused allowance and never bypasses a due ad',async()=>{
  const f=fixture({isExempt:async()=>{throw Error('offline entitlement');}});let opened=0;
  await f.gate.run(()=>opened++);assert.equal(f.gate.snapshot().remaining,2);
- f.values.set(key('alice'),'0');await f.gate.run(()=>opened++);
- assert.equal(opened,2);assert.equal(f.state.ads,0);assert.equal(f.gate.snapshot().remaining,0);
+ f.values.set(key('alice'),'0');assert.equal(await f.gate.run(()=>opened++),false);
+ assert.equal(opened,1);assert.equal(f.state.ads,0);assert.equal(f.gate.snapshot().remaining,0);
 });
 
 test('failed ad loading refuses entry and does not renew or consume the allowance',async()=>{
@@ -176,4 +176,32 @@ test('an invalid guard or invalid callback is rejected without consuming',async(
  const f=fixture();assert.equal(await f.gate.run(null),false);
  assert.equal(await f.gate.run(()=>{}, {isCurrent:()=>{throw Error('stale');}}),false);
  assert.equal(f.gate.snapshot().remaining,2);assert.equal(f.state.changes,0);
+});
+
+test('a temporary membership failure still requests the due ad before joining',async()=>{
+ const calls=[];
+ const f=fixture({isExempt:async()=>{calls.push('check');if(calls.length===1)throw Error();return false},showAd:async()=>{calls.push('ad');return true}});
+ f.values.set(key('alice'),'0');
+ assert.equal(await f.gate.run(()=>calls.push('join')),true);
+ assert.deepEqual(calls,['check','check','ad','join']);assert.equal(f.gate.snapshot().remaining,2);
+});
+test('unavailable membership cannot reserve a seat or consume a credit at zero',async()=>{
+ let messages=0,checks=0;
+ const f=fixture({isExempt:async()=>{checks++;throw Error()},onCheckUnavailable:()=>messages++});
+ f.values.set(key('alice'),'0');
+ assert.equal(await f.gate.run(()=>assert.fail('joined')),false);
+ assert.equal(checks,2);assert.equal(messages,1);assert.equal(f.state.ads,0);assert.equal(f.gate.busy,false);
+ assert.equal(f.gate.snapshot().remaining,0);
+});
+test('confirmed Plus remains exempt if refresh is temporarily unavailable',async()=>{
+ const f=fixture({isExempt:async()=>{throw Error()}});f.state.member=true;f.values.set(key('alice'),'0');
+ assert.equal(await f.gate.run(()=>true),true);assert.equal(f.state.ads,0);assert.equal(f.gate.snapshot().remaining,0);
+});
+test('a different account cannot inherit an in-flight membership retry',async()=>{
+ const d=deferred();let checks=0;
+ const f=fixture({isExempt:async()=>{if(++checks===1)throw Error();return d.promise}});
+ f.values.set(key('alice'),'0');const wait=f.gate.run(()=>assert.fail('joined'));
+ while(checks<2)await new Promise(resolve=>setImmediate(resolve));
+ f.state.uid='bob';d.resolve(false);assert.equal(await wait,false);
+ assert.equal(f.state.ads,0);assert.equal(f.gate.snapshot().remaining,2);
 });

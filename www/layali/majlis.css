@@ -1,0 +1,153 @@
+/* Layali Najd • account, rewards and settings */
+body.mj-layali{--mp-ink:#fff3d8;--mp-gold:#ffd789;--mp-edge:#efbd623f;--mp-shade:#082d29;--mp-low:#c2d9cb;--mp-hero:radial-gradient(ellipse at 68% -24%,#26634f,transparent 66%),linear-gradient(160deg,#0c4035,#051f20);--mp-btn:linear-gradient(#fff0b5,#f0bd64);--mp-red:#ffb19a}
+body.mj-layali .mpDialog,body.mj-layali #mjModeDialog[open],body.mj-layali #inboxModal>div,body.mj-layali :is(#dailyScr,#rewardScr)>div>div{
+ background:var(--mp-hero)!important;color:var(--mp-ink)!important;border:1px solid #d69944!important;box-shadow:inset 0 0 0 4px #0b322d,inset 0 0 0 5px #ce9b503f,0 14px 48px #001915a6!important;border-radius:24px!important;overscroll-behavior:contain;box-sizing:border-box
+}
+body.mj-layali .mpDialog,body.mj-layali #mjModeDialog[open]{position:fixed;inset:0;margin:auto;width:min(398px,94vw)!important;max-width:94vw!important;height:fit-content;max-height:calc(100dvh - 24px)!important;padding:20px;overflow-y:auto!important;overflow-x:hidden;font:600 15px/1.55 var(--fb)}
+body.mj-layali .mpDialog::backdrop,#mjModeDialog::backdrop{background:#001a19c4;backdrop-filter:blur(4px)}
+.mpDialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--mp-edge);padding-bottom:9px;margin-bottom:14px}
+.mpDialog h2{font:700 21px/1.35 var(--fh);color:var(--mp-gold);margin:0}
+.mpDialog p{color:var(--mp-low);line-height:1.85;margin:9px 0 15px}
+.mpDialog p:empty{display:none}
+.mpDialog button,.mpPrefs button,.mpDone,.mpDM,.mpChatMenu{border:1px solid var(--mp-edge);background:#09382e;color:var(--mp-ink);border-radius:14px;min-height:44px;font:750 14px/1.5 var(--fb);padding:8px 13px;cursor:pointer}
+.mpDialog .mpX,body.mj-layali #inboxClose,body.mj-layali :is(#dailyX,#rewardX){width:44px!important;height:44px!important;background:#082f2b!important;color:var(--mp-gold)!important;font:500 22px/1 var(--fb)!important;border-radius:50%;border:1px solid #d8aa5c88!important;flex:none}
+.mpDialog :is(input,textarea){width:100%;background:#041f1e;color:var(--mp-ink);border:1px solid #c4945266;outline-color:var(--mp-gold);min-height:46px;padding:10px;border-radius:12px;font:650 16px/1.4 var(--fb);box-sizing:border-box}
+.mpDialog textarea{height:95px;resize:none}
+.mpDialog .mpActions{display:flex;gap:10px}
+.mpDialog .mpActions>*{flex:1}
+.mpDialog .mpDanger{background:#421f22;color:var(--mp-red);border-color:#bc7669}
+.mpDialog>button{width:100%;margin-top:10px}
+body.mj-layali :is(.mpGold,#pfResetPassword,#dailyClaim,.mpOptions [aria-pressed=true],.mpDM){color:#37200d!important;background:var(--mp-btn)!important;border-color:#ffda8c!important;box-shadow:inset 0 1px 0 #fff8dc5c,0 3px 6px #01131136}
+.mpDialog :disabled{opacity:.56}
+body.mj-layali .mpSecurity{inset:var(--mp-top,0px) 0 auto;top:calc(var(--mp-top,0px) + 8px);margin:0 auto;max-height:calc(var(--mp-usable,100dvh) - 16px)!important}
+.mpSecurity #pfPasswordForm:not([hidden]){display:grid;gap:9px;padding:0;margin:0;border:0;background:none;color:var(--mp-ink)}
+.mpSecurity form h3,.mpNoPassword #pfPasswordForm>:not(#pfResetStatus){display:none!important}
+.mpSecurity #pfResetStatus{font:650 14px/1.75 var(--fb);color:#ffe1a7!important;margin:0}
+.mpSecurity #pfResetPassword{margin-top:5px}
+.mpEditor .mpEditLine{display:grid;grid-template-columns:68px 1fr;gap:12px;align-items:center}
+.mpEditor label{font-size:13px;color:var(--mp-low)}
+.mpEditor #mpPortrait,.mpEditor #avFreeGrid button{aspect-ratio:1;border-radius:50%;overflow:hidden;background:#132b25;display:grid;place-items:center}
+.mpEditor #mpPortrait{box-shadow:0 0 0 2px #f3c275}
+.mpEditor #avFreeGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 8px}
+.mpEditor #avFreeGrid button{border:2px solid transparent;min-width:0;min-height:0;padding:0}
+.mpEditor #avFreeGrid button[aria-pressed=true]{border-color:#fff1bc;box-shadow:0 0 0 3px #dfa548}
+.mpEditor :is(#mpPortrait,#avFreeGrid) img{height:100%!important;width:100%!important;object-fit:cover}
+.mpEditor #avUploadBtn{background:#0a3029;border-style:dashed;color:var(--mp-gold)}
+body.mj-layali #profile #pfAva[role=button]{cursor:pointer}
+body.mj-layali #profile #pfMeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+body.mj-layali #profile #pfRankBadge{padding:0;background:none;min-height:0}
+body.mj-layali #profile #pfCode{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+body.mj-layali #profile .mpLikes{display:inline-flex;align-items:center;direction:ltr;font:700 13px/1.6 var(--fb);color:#ffc4ac}
+body.mj-layali #profile .mpLikes[hidden],#pfReport,.mpAlready,.mpDM[hidden],.mpPrefs[hidden]{display:none!important}
+body.mj-layali #profile #pfRankProgress{position:relative;background:linear-gradient(105deg,#0a2d28,#175345)!important;margin:10px 0 14px!important;padding:12px 14px!important;border-radius:17px!important}
+body.mj-layali #profile #pfRankProgress::before{font-size:13px;color:var(--mp-gold);margin-bottom:1px}
+body.mj-layali #profile.mpGuest #pfRankProgress::before{content:'ترتيبه التنافسي'}
+body.mj-layali #profile #pfRankPtsNum{font:700 26px/1.2 var(--fb)!important;letter-spacing:.3px}
+body.mj-layali #profile #pfRankRemain,body.mj-layali #profile #pfRankProgress span:not(#pfRankPtsNum){font-size:12px!important;color:var(--mp-low)!important}
+body.mj-layali #profile #pfStats{gap:5px}
+body.mj-layali #profile #pfStats .pfStat{background:#092c272f!important;border:0!important;border-radius:0!important;padding:5px!important;min-height:0!important;box-shadow:none}
+body.mj-layali #profile #pfStats .pfStat+.pfStat{border-right:1px solid var(--mp-edge)!important}
+body.mj-layali #profile #pfProfileActions:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0}
+body.mj-layali #profile #pfProfileActions :is(.mpDM,#pfAddFriend){width:auto!important;margin:0!important;flex:1;min-height:44px!important;border:1px solid var(--mp-edge);border-radius:15px}
+body.mj-layali #profile #mtProfileFeedback{margin:12px 0 6px!important;padding:12px;background:#092c27a6!important;border:1px solid var(--mp-edge);border-radius:18px}
+body.mj-layali #profile #mtProfileFeedback h3{font:700 14px var(--fb);color:var(--mp-gold);margin:0}
+body.mj-layali #profile .mtFeedbackCounts{display:flex;gap:10px;margin:5px 0}
+body.mj-layali #profile .mtFeedbackCounts>div{display:flex;gap:8px;align-items:center;justify-content:center;flex:1}
+body.mj-layali #profile #mtProfileFeedback p{color:var(--mp-low);margin:4px 0;font-size:12px}
+body.mj-layali #profile .mtFeedbackCounts strong{font:750 21px var(--fb);color:var(--mp-ink)}
+body.mj-layali #profile #pfAchievements .ptHeading{display:none}
+body.mj-layali #profile #pfAchievements{margin:10px 0!important}
+body.mj-layali #profile #pfPanelAccount .mpDangerLabel{margin:22px 0 0;border-top:1px solid var(--mp-edge);padding:16px 6px 2px;color:var(--mp-low);font-size:13px}
+body.mj-layali #profile #pfDeleteAcc{border:1px solid #e68b793b;background:#4d292738;color:var(--mp-red)}
+body.mj-layali #profile #pfPages{padding-bottom:calc(95px + env(safe-area-inset-bottom))!important;scroll-padding-block:12px 95px}
+body.mj-layali #chat[data-chat-mode=dm] #chWrap #chHead button.lySocialHome{display:grid!important;visibility:visible}
+body.mj-layali #chat #chWrap #chClearBtn{display:none!important}
+body.mj-layali #chat #chTitle .mpChatMenu{height:44px;width:44px;padding:0;background:transparent;border:0;color:var(--mp-gold);letter-spacing:2px;flex:none}
+body.mj-layali #chat[data-chat-mode=dm] #chTitle{display:flex;gap:6px;align-items:center;min-width:0}
+body.mj-layali #chat #chTitle .dmPeerName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body.mj-layali #mjModeDialog[open]{padding:0;overscroll-behavior:contain;touch-action:pan-y}
+body.mj-layali #mjModeDialog .mjModeSheet{padding:10px 14px 16px!important;background:none!important}
+body.mj-layali .mpDone{width:100%;margin-top:12px}
+body.mj-layali .mpPrefs{display:grid;gap:6px;margin-top:12px;color:var(--mp-low);text-align:start;font-size:13px}
+.mpOptions{display:flex;background:#041f1ec9;border-radius:14px;padding:3px;gap:2px}
+.mpOptions button{background:none;border-color:transparent;min-width:0;flex:1;padding:4px 0;min-height:42px;border-radius:11px;font-size:14px}
+#mjModeDialog[data-paper=aged] img[src^="cards/"]{filter:sepia(.68)}
+#mjModeDialog[data-paper=ivory] img[src^="cards/"]{filter:sepia(.21)}
+body.mj-layali .lcPage #mpSessionSummary{display:block;margin:0 2px;text-align:center;color:#f5da9d;font:650 12px/1.45 var(--fb)}
+body.mj-layali .lcPage #lcMore{margin-bottom:0}
+body.mj-layali #mjRanked .mp-arrived{color:#83e7bc;font-size:14px}
+body.mj-layali #mjRanked .mp-offline h2{font:700 17px/1.65 var(--fb);padding-inline:16px;white-space:normal}
+body.mj-layali #inboxModal{align-items:center!important;backdrop-filter:blur(4px);padding:14px}
+body.mj-layali #inboxModal>div{padding:0 14px 16px!important}
+body.mj-layali #inboxModal>div>div:first-child{padding:12px;margin:0 -14px 12px!important;background:linear-gradient(#022b2a77,#02211fc9),url(najd-sky.svg) center 60%/cover;border-bottom:1px solid var(--mp-edge)}
+body.mj-layali #inboxModal>div>div:first-child span,body.mj-layali #inboxList .inboxRow b{color:var(--mp-ink)!important}
+body.mj-layali #inboxList .inboxRow{padding:12px;background:#113e34!important;border:1px solid var(--mp-edge)!important;border-radius:16px;color:var(--mp-ink);overflow-wrap:anywhere}
+body.mj-layali #inboxList .inboxRow span,body.mj-layali #inboxEmpty{color:var(--mp-low)!important}
+body.mj-layali #inboxEmpty::before{content:'';display:block;width:38px;height:26px;margin:0 auto 15px;border:2px solid #efc978;border-radius:7px;background:linear-gradient(33deg,transparent 47%,#efc978 49% 51%,transparent 53%) left top/51% 66% no-repeat,linear-gradient(-33deg,transparent 47%,#efc978 49% 51%,transparent 53%) right top/51% 66% no-repeat}
+body.mj-layali :is(#dailyScr,#rewardScr)>div>div{overflow-y:auto;max-height:94%;padding:22px 14px 18px!important}
+body.mj-layali :is(#dailyScr,#rewardScr)>div>div>div:first-of-type{color:var(--mp-gold)!important;font:800 19px/44px var(--fb)!important;margin:0 22px 0 42px}
+body.mj-layali :is(#rewardScr,#dailyScr)>div{backdrop-filter:blur(4px)!important}
+body.mj-layali #rewardScr :is(#rwDaily,#rwAd){background:#0c322d!important;border:1px solid var(--mp-edge)!important;box-shadow:none!important;color:var(--mp-ink)}
+body.mj-layali #rewardScr :is(#rwDaily,#rwAd) b{color:var(--mp-ink)!important}
+body.mj-layali #rewardScr :is(#rwDaily,#rwAd)>span:first-child{background:#174638!important}
+body.mj-layali :is(#dailySub,#rwDailySub,#rwAdStatus,#rwAdCountdown){color:var(--mp-low)!important}
+body.mj-layali #dailyGrid>[data-day]{background:#0a312a!important;border:1px solid var(--mp-edge)!important}
+body.mj-layali #dailyGrid>[data-day] div{color:var(--mp-ink)!important}
+body.mj-layali #dailyGrid>[data-day=now]{background:#85561c!important;border-color:#ffe3a6!important}
+body.mj-layali #dailyGrid>[data-day=done]{opacity:.65}
+@media(max-height:710px){
+ body.mj-layali #profile .pfIdentity{min-height:0!important;padding-top:3px!important;padding-bottom:3px!important}
+ body.mj-layali #profile #pfHead{padding-bottom:6px}
+ body.mj-layali #profile #pfTabs{margin-top:4px}
+ body.mj-layali #profile #pfStats .pfStat svg{display:none}
+ body.mj-layali #mjModeDialog .mpOptions button{min-height:38px}
+ body.mj-layali .lcPage .lcCards{height:32px!important}
+ body.mj-layali .lcPage #mpSessionSummary{font-size:11px}
+}
+body.mj-layali .mpDialog #pfPasswordForm input{background:#062724!important;color:var(--mp-ink)!important;border:1px solid #c69d6180!important;min-height:44px;height:44px;margin:0;padding:7px 11px;font:600 16px/1.3 var(--fb);border-radius:11px}
+body.mj-layali .mpDialog #pfPasswordForm label{margin:0;padding:0;color:var(--mp-low);font:700 13px/1.45 var(--fb)}
+body.mj-layali .mpDialog #pfPasswordForm #pfResetPassword{min-height:44px;margin:3px 0 0}
+body.mj-layali .mpSecurity{top:calc(var(--mp-top,0px) + max(8px,(var(--mp-usable,100dvh) - 345px)/2));max-height:min(345px,calc(var(--mp-usable,100dvh) - 16px))!important}
+body.mj-layali .mpSecurity.mpNoPassword{top:calc(var(--mp-top,0px) + max(8px,(var(--mp-usable,100dvh) - 195px)/2))}
+body.mj-layali .mpSecurity.mpCompact{top:calc(var(--mp-top,0px) + 4px);padding:9px 16px;max-height:calc(var(--mp-usable,100dvh) - 8px)!important}
+.mpCompact header{padding:0 0 3px;margin:0 0 4px}
+.mpCompact #pfPasswordForm:not([hidden]){gap:4px}
+.mpCompact header h2{font-size:18px}
+body.mj-layali .mpEditor #avUploadBtn{background:#092e29!important;color:var(--mp-gold)!important;border:1px dashed #bb975e!important}
+body.mj-layali .mpEditor #avFreeGrid button{border-radius:50%!important;background:none!important}
+body.mj-layali .mpEditor #mpName{font:700 17px/1.4 var(--fb);height:48px}
+body.mj-layali #profile #pfStats{background:#0b302bb3;border-radius:17px;overflow:hidden;padding:7px 5px}
+body.mj-layali #profile #pfStats .pfStat{background:transparent!important}
+body.mj-layali #profile #pfStats .pfStat :is(#stWins,#stGames,#stBest){font:750 24px/1.1 var(--fb)}
+body.mj-layali #profile #pfPages{padding-top:2px!important}
+body.mj-layali #dailyGrid{grid-template-columns:repeat(8,1fr)!important;gap:6px!important}
+body.mj-layali #dailyGrid>[data-day]{grid-column:span 2;min-width:0}
+body.mj-layali #dailyGrid>[data-day]:nth-child(5){grid-column:2/span 2}
+body.mj-layali #dailyGrid>[data-day]:last-child{border-color:#e7c375aa!important}
+body.mj-layali #dailyGrid>[data-day]:last-child>span{top:-15px!important}
+body.mj-layali #mjModeDialog .mpDone{position:sticky;bottom:0;z-index:2}
+body.mj-layali #mjModeDialog .mpPrefs{touch-action:pan-y}
+body.mj-layali #mjModeDialog .mjModeHead h2{font:750 18px var(--fb)}
+body.mj-layali #mjModeDialog .mjModeHead{margin:0 0 7px}
+body.mj-layali #mjModeDialog[data-mp-view=real] .mjRoomPicture .mjSampleReal{display:block}
+body.mj-layali #mjModeDialog #mjModeClose{color:var(--mp-gold)}
+body.mj-layali #mjModeDialog #mjModeClose::before{min-height:26px;min-width:26px}
+@media(max-height:710px){
+ body.mj-layali #mjModeDialog .mjSample{height:42px!important;min-height:0!important}
+ body.mj-layali #mjModeDialog .mjModeHead{margin:0!important}
+ body.mj-layali #mjModeDialog .mjModeWords small{display:none}
+ body.mj-layali #mjModeDialog .mjModeWords strong{font-size:14px!important}
+ body.mj-layali #mjModeDialog .mjRoomPicture{height:36px!important;width:58px!important;flex:0 0 58px!important}
+ body.mj-layali #mjModeDialog #mjCurrentRoom{margin-top:6px!important;padding:4px 10px!important;min-height:44px}
+ body.mj-layali #mjModeDialog .mpPrefs{margin-top:6px;gap:3px;font:700 12px/1.2 var(--fb)}
+ body.mj-layali #mjModeDialog .mpOptions{padding:2px}
+ body.mj-layali #mjModeDialog .mpOptions button{min-height:36px;font-size:13px}
+ body.mj-layali #mjModeDialog .mpDone{margin-top:7px;min-height:42px}
+ body.mj-layali #mjModeDialog .mjModeSheet{padding:6px 10px 10px!important}
+}
+
+body.mj-layali>#mjModes{direction:rtl}
+body.mj-layali>#mjModes>#mjModeOpen{display:none}
+body.mj-layali>#mjModes #mjModeDialog{font:14px/1.45 var(--fb)}
+body.mj-layali>#mjModes #mjModeDialog [role=radio]{position:relative}
+body.mj-layali>#mjModes #mjModeClose{background:none;border:0;padding:0}

@@ -1,0 +1,395 @@
+/* Shared night skyline, with different felt colours for the three competitions. */
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]){
+ --ly-halo:#1f6454;--ly-bg:#062623;--ly-felt:#103a33;--ly-dim:#bed9cb;
+ --ly-line:#c99b545e;--ly-sky:#05232099;
+ background:radial-gradient(ellipse at 50% 39%,var(--ly-halo),var(--ly-bg) 75%);
+ padding:var(--ui-safe-top,env(safe-area-inset-top,0px)) 0 var(--ui-safe-bottom,env(safe-area-inset-bottom,0px));
+}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]){
+ --ly-halo:#6c4d30;--ly-bg:#221f19;--ly-felt:#393326;--ly-dim:#e7d6b7;--ly-sky:#34200b87;
+}
+body.mj-layali #mjRanked.mjFaceSadu:not([hidden]){
+ --ly-halo:#914052;--ly-bg:#301321;--ly-felt:#492331;--ly-dim:#f4d7d0;--ly-sky:#49152694;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app{
+ --mj-bg:var(--ly-bg);--mj-ink:#fff1cf;--mj-button:#efc16b;--mj-gold:#ffda8a;
+ --mj-surface:var(--ly-felt);--mj-line:var(--ly-line);--mj-muted:var(--ly-dim);
+ background:transparent;border:0;border-radius:0;width:min(100%,480px);min-height:100%;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-header{
+ background:linear-gradient(var(--ly-sky),#061a1760 68%,#051e1d),url(najd-sky.svg) 50% 66%/cover;
+ border:0;border-bottom:2px solid #ebc17d;position:relative;align-items:flex-start;
+ min-height:clamp(90px,14dvh,128px);padding:14px 4%;isolation:isolate;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-header:after{display:none}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-header .mj-back{
+ display:grid;place-items:center;width:42px;height:42px;padding:0;line-height:1;
+ color:#ffdc8d;background:linear-gradient(150deg,#244b43,#021e1d);border:1px solid #dbac5f;
+ border-radius:50%;box-shadow:0 3px 4px #0007;z-index:2;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-header .mj-wallet{
+ font-size:13px;margin-right:auto;gap:4px;min-width:0;border-radius:40px;max-width:36%;
+ padding:6px 8px;background:#061c1cef;border:1px solid #be924c;color:#ffe3a3;z-index:2;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-wallet>span{font-size:0;width:20px;height:20px;background:url(../ui-art/gold-coin.svg) center/contain no-repeat}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-wallet small{display:none}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-header .mj-brand{
+ position:absolute;inset:6px 0 8px;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-brand .mj-brand-mark{display:none}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-brand strong{
+ font-size:0;background:url(../ui-art/majlis-signature-v455.webp) 50% 50%/contain no-repeat;
+ height:clamp(43px,8.4dvh,75px);width:min(32vw,133px);margin:auto;filter:drop-shadow(0 2px 1px #401a0c);
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-brand small{font:bold 19px/1.5 var(--fb);color:#fff2da;text-shadow:0 2px 3px #16130f}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-primary{
+ border-radius:40px;background:linear-gradient(165deg,#fff4bd,#f3c875 72%,#cf8b35);
+ border:1px solid #ffe8ae;box-shadow:inset 0 2px 2px #fff7,0 3px #925522,0 7px 12px #130d0847;
+ color:#372510;font-weight:bold;min-height:51px;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-action-area{background:transparent}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-cup-emblem{
+ height:clamp(65px,10.5dvh,112px);margin:1px auto 4px;background:url(cup-art.svg) center/contain no-repeat;
+ filter:drop-shadow(0 4px 4px #1a0a0477);
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-cup-emblem img{opacity:0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-cup-hero{padding:2px 0 9px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-champions-entry{margin:12px 0 8px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-champions-entry button{
+ display:flex;align-items:center;justify-content:center;gap:10px;min-height:47px;
+ background:linear-gradient(120deg,#231b10,#574022 48%,#231b10);box-shadow:inset 0 0 0 3px #39260e,0 4px 9px #21140666;
+ color:#ffe2a3;border:1px solid #f6ce84;border-radius:32px;font:bold 17px/1.35 var(--fb);padding:6px 11px;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-champions-entry button:before{content:"";width:36px;height:33px;background:url(cup-art.svg) center/contain no-repeat}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-champions-entry button:after{content:"";width:8px;height:8px;border-left:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin-inline-start:6px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-champions-heading:before{content:"";display:block;height:clamp(68px,13dvh,116px);background:url(cup-art.svg) center/contain no-repeat;margin:0 auto 5px;filter:drop-shadow(0 6px 4px #160c0659)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-champions-list li{border-radius:21px;padding:10px 14px;background:linear-gradient(110deg,#241c14,#46351fee)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-champions-list .mj-avatar{border-radius:50%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-champions-list li:first-child{border-color:#f9cf73;background:linear-gradient(125deg,#42331f,#695132);box-shadow:0 3px 10px #291b0e80}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-champion-name strong{font-size:15px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-champion-position{color:#ffdf96;font-weight:bold}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-radar-ring{border-color:#e2b76487}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-radar-center{box-shadow:0 0 30px #f7cc782c;border-color:#e6b557}
+body.mj-layali #mjRanked.mjFaceSadu .faceTier{border-radius:18px;border:1px solid #b7835b80;background:#3c1e2ee8;min-height:clamp(65px,9dvh,82px)}
+body.mj-layali #mjRanked.mjFaceSadu .faceTier[aria-pressed=true]{border-color:#ffdd88;background:linear-gradient(135deg,#653044,#893e48);box-shadow:inset -4px 0 #ffce74,0 3px 15px #eb987233}
+body.mj-layali #mjRanked.mjFaceSadu .mj-face-tiers{gap:8px}
+body.mj-layali #mjRanked.mjFaceSadu .faceTierEntry strong{font:700 18px/1.45 var(--fb)}
+body.mj-layali #mjRanked.mjFaceSadu .faceTierReward small{color:#f4e1d4}
+body.mj-layali #mjRanked.mjFaceSadu .faceLobby{padding:16px 5% 22px}
+body.mj-layali #mjRanked:not(.mjCupPage):not(.mjFaceSadu) .mj-radar-center{
+ width:62px;height:85px;border:none;font-size:0;border-radius:7px;
+ background:transparent url(../ui-art/majlis-card-back-v460.webp) center/contain no-repeat;
+ filter:drop-shadow(0 4px 4px #12060096);
+}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern) .mj-radar-center img{content:url(cup-art.svg)}
+body.mj-layali #mjRanked.mjFaceSadu .mj-screen>h2{font:bold 19px/1.5 var(--fb)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-details summary{font-size:13px;color:#ffdb92;text-decoration:underline;text-underline-offset:4px}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern) .mj-app .mj-details{margin:0 0 5px;font-size:13px}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern) .mj-app .mj-cup-reward{padding:7px 12px}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern) .mj-app .mj-cup-route{margin:8px 0}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern) .mj-app .mj-cup-prize{padding:6px 3px}
+@media(max-height:890px){
+ body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern) .mj-app .mj-cup-hero{
+  display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:1px 17px;
+ }
+ body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern) .mj-app .mj-cup-hero .mj-cup-emblem{
+  grid-row:1/4;grid-column:1;width:clamp(86px,13dvh,120px);height:clamp(72px,10dvh,96px);margin:0;
+ }
+ body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern) .mj-app .mj-cup-hero h2{font-size:22px}
+}
+@media(max-height:650px){
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-header{min-height:84px;padding-block:9px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-brand small{font-size:16px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-champions-entry{margin:7px 0}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-primary{min-height:44px}
+}
+@media(max-height:480px){
+ body.mj-layali #mjRanked.mjCupPage .mj-app #mjBody>.mj-screen{overflow:auto}
+ body.mj-layali #mjRanked.mjCupPage .mj-cup-content{flex:none;overflow:visible}
+ body.mj-layali #majabeedCup.mcModern .mcScroll{overflow:auto}
+ body.mj-layali #majabeedCup.mcModern #mcBody{flex:none;overflow:visible}
+}
+
+/* Keep the shared dock outside the scrolling contents and inside Android safe areas. */
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]){
+ --ly-dock:clamp(62px,9.4dvh,78px);--ly-head:clamp(89px,16.5dvh,136px);
+ height:100dvh;padding-bottom:calc(var(--ly-dock) + var(--ui-safe-bottom,0px));box-sizing:border-box;overflow:hidden;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app{
+ height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative;
+}
+body.mj-layali #mjRanked:not([hidden]) #mjBody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-screen{width:100%;flex:1 0 auto;min-height:100%;box-sizing:border-box}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-app,body.mj-layali #mjRanked.mjCupPage:not([hidden]) #mjBody>.mj-screen{min-height:0;flex:1 1 auto}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-header{
+ flex:none;height:var(--ly-head);min-height:var(--ly-head);background-size:100% 100%,100% auto;
+ background-position:50% 50%,50% 67%;padding:clamp(8px,2dvh,16px) 4%;border-image:linear-gradient(90deg,#ffedc3,#bf7931,#ffdf84,#b77227,#ffedc3) 1;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-brand{inset:3% 0 14%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-brand strong{height:calc(var(--ly-head) * .5)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-brand small{font-size:clamp(17px,2.7dvh,22px)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-header :is(.ly-to-home,.mj-back,.ly-help){
+ display:grid;place-items:center;width:42px;height:42px;padding:0;line-height:1;
+ color:#ffdc8d;background:linear-gradient(150deg,#244b43,#021e1d);border:1px solid #dbac5f;
+ border-radius:50%;box-shadow:0 3px 4px #0007;z-index:2;min-height:0;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-header .mj-back{font:30px/1 Arial}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-header>.mj-wallet{position:absolute;left:3.7%;top:56%;padding:2px 6px;background:#07201def;font-size:12px}
+body.mj-layali #mjRanked.mjFaceSadu:has(.faceCaption) .mj-header>.mj-wallet{display:none}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern)>.navBar{max-width:480px;margin:auto}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app:has(.mj-found)~.navBar,
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app:has(.mj-found) .ly-to-home{visibility:hidden}
+@media(max-height:490px){
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]){--ly-head:72px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-header>.mj-wallet{top:20px;left:calc(4% + 46px)}
+}
+
+/* The search and cup share the exact halo, tuck and medallion from the home screen. */
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app{--ly-orbit:clamp(130px,27dvh,224px);--ly-brass:#d3a85780}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit.mj-radar,body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hero .mj-cup-emblem{
+ width:var(--ly-orbit);height:var(--ly-orbit);isolation:isolate;position:relative;
+ flex:none;margin:4px auto;display:grid;place-items:center;overflow:visible;
+ border:0;box-shadow:none;border-radius:50%;background:radial-gradient(ellipse,#ffdd8252,transparent 71%);aspect-ratio:1;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit.mj-radar:before,body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hero .mj-cup-emblem:before{
+ content:"";position:absolute;inset:0;z-index:-1;border:0;border-radius:50%;opacity:.86;background:url(halo.svg) center/contain no-repeat;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit.mj-radar:after,body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hero .mj-cup-emblem:after{
+ content:"";position:absolute;inset:8.5%;z-index:-1;border:1px solid #efd38b9c;box-shadow:0 0 0 5px #ffe29920,inset 0 0 26px #ffe77624;border-radius:50%;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-deck{width:32%;height:46%;transform:rotate(-10deg);filter:drop-shadow(0 6px 5px #13070691)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-deck img{width:100%;height:100%;object-fit:contain}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-search-slots{display:block;position:absolute;inset:0;margin:0;padding:0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-slot{position:absolute;display:block;top:50%;width:26%;aspect-ratio:1;transform:translateY(-50%);min-width:0;padding:0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-slot:nth-child(1){right:-1%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-slot:nth-child(2){left:-1%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-slot:nth-child(3){right:4%;top:74%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-slot:nth-child(4){left:4%;top:74%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-search-slots:is([data-size="3"],[data-size="4"]) .mj-slot:nth-child(-n+2){top:36%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-slot.mj-filled~.mj-slot:not(.mj-filled):nth-child(n+3){display:none}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-avatar{width:100%;height:100%;display:grid;place-items:center;box-sizing:border-box;border-radius:50%;background:#153834;border:2px solid #fbd886;box-shadow:0 0 0 2px #502d16,0 5px 10px #0008;color:#ffde97}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-avatar svg{width:65%;height:65%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-slot i{position:absolute;inset:-6%;border-radius:50%;border:2px solid #fddc7b;border-left-color:transparent;border-right-color:transparent}
+@media(prefers-reduced-motion:no-preference){
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit:before{animation:ly-turn 28s linear infinite}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-orbit .mj-slot i{animation:ly-turn 2.4s linear infinite}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-queue .ly-deck{animation:ly-deal 3.6s ease-in-out infinite}
+ @keyframes ly-deal{0%,100%{transform:rotate(-10deg)}50%{transform:translateY(-5%) rotate(-6deg)}}
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-search-body{text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:0;gap:clamp(5px,1dvh,10px);padding-bottom:6px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-search-body h2{font-size:clamp(19px,2.8dvh,24px);color:#fff1ce;line-height:1.4;margin:0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-desc{color:var(--mj-muted);font-size:14px;line-height:1.65}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-stats{display:flex;align-items:stretch;justify-content:center;padding:12px 0;border:1px solid var(--ly-brass);border-radius:20px;background:linear-gradient(120deg,#ffffff07,transparent),var(--mj-surface);box-shadow:0 5px 15px #0b060515;margin:6px 0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-stats>div{flex:1;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-stats>div+div{border-inline-start:1px solid var(--mj-line)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-stat-mark{color:#ffe098;display:block;height:24px;width:24px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-stat-mark>*{display:block;height:100%;width:100%;object-fit:contain}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-stats strong{font-size:17px;line-height:1.5;color:#ffda88}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-stats small{font:600 12px/1.48 var(--fb);color:var(--mj-muted)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-search-info{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 13px;font-size:12px;color:var(--mj-muted)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-search-info #mjTimer{font:700 18px/1.5 var(--fb);font-variant-numeric:tabular-nums;color:#ffdd92}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-search-info .mj-search-count{font-size:12px;padding:0}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-screen.ly-queue{padding:0 4.6%;min-height:100%;display:flex;flex-direction:column;justify-content:space-between}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue>.ly-search-body{flex:none}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area{flex:none;padding:7px 0 24px;display:grid;gap:9px;text-align:center;border:none}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area .mj-primary{margin:0 auto;width:96%;font-size:16px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area .mj-bot-choice{margin:0;padding:7px 12px;min-height:52px;border-radius:17px;background:#03131142;border-color:#f7d08655}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area .mj-bot-choice strong{font-size:13px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area .mj-bot-choice small{font-size:11px;line-height:1.45;margin-top:0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area>p{margin:0;font-size:12px;line-height:1.45}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-queue .mj-action-area [data-rk=cancel],body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mcScroll #mcFooter [data-mc=cancel]{
+ color:#ffdf99;text-align:center;background:#030e0929;font:bold 15px/1.5 var(--fb);border:1px solid var(--ly-brass);border-radius:34px;margin:0;min-height:44px
+}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby:not(:has(.mj-cup-content)){padding:0 4.6%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-rank-hero{padding:4px 0 0;background:none;text-align:center}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-rank-hero .ly-orbit{--ly-orbit:clamp(104px,21dvh,185px)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-rank-title{display:flex;align-items:center;justify-content:center;gap:5px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-rank-title .mj-real-crest{width:31px;height:31px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-rank-title h2.mj-rank-name{font-size:23px;line-height:1.4;margin:0;color:#ffe5a8}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-rank-caption{font-size:13px;margin-top:1px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-rank-progress{margin:8px 0 12px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-stakes{border-radius:20px;border-color:var(--ly-brass)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-stakes>div{padding:7px 8px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-rank-progress .mj-track span{background:linear-gradient(90deg,#e2a34f,#ffe7a7)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-lobby .mj-details{margin:1px 0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-lobby .mj-rules{padding:2px 0 4px;font-size:12px}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-champions-entry{margin:9px 0 14px}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-champions-entry button{min-height:42px;font-size:16px;padding:4px}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hero{display:block;text-align:center;background:none;padding:0 0 2px}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hero .mj-cup-emblem{--ly-orbit:clamp(115px,22dvh,192px);margin:4px auto 2px}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hero .mj-cup-emblem img{content:url(cup-art.svg);width:92%;height:88%;opacity:1;object-fit:contain}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hero h2{font:bold 22px/1.35 var(--fb)}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hero p{margin-top:0;line-height:1.4}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hearts{display:flex;flex-direction:column-reverse;align-items:center;gap:2px;padding:0;margin:0 0 10px;border:0;background:none}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hearts strong{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hearts small{font-size:13px;color:var(--mj-muted)}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-heart-icons{color:#ff5958;gap:4px;font-size:23px;line-height:1.25;text-shadow:0 1px 1px #340613}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-content{scrollbar-width:none;overscroll-behavior:contain}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-content .ly-stats{padding:8px 0}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-content .mj-cup-route{margin:16px 0}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-content .mj-details summary{cursor:pointer}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-content .mj-rules{padding-bottom:16px}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app #mcFooter{padding:9px 0 26px}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area{background:var(--ly-bg);padding-top:9px;border-top:1px solid var(--mj-line)}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-champions-list li{flex:none}
+body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-app .mj-champions{padding-bottom:30px}
+@media(max-height:720px){
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app{--ly-orbit:clamp(112px,23dvh,160px)}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area{padding:6px 0 19px;gap:6px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-stats{padding:7px 0}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-search-body{gap:4px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area .mj-primary{min-height:45px}
+ body.mj-layali :is(#mjRanked.mjCupPage,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-cup-hero .mj-cup-emblem{--ly-orbit:clamp(96px,18dvh,132px)}
+}
+@media(max-height:530px){
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue{overflow:auto;justify-content:flex-start}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-search-body{flex:none;height:auto}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby>.mj-cup-content,body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue>.mj-cup-content{flex:none;height:auto;overflow:visible}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby:has(.mj-cup-content),body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue:has(.mj-cup-content){overflow:auto}
+}
+
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area>p{padding:0;margin:0;line-height:1.4}
+body.mj-layali #mjRanked:not([hidden]) #mjBody:has(>.mj-lobby,>.ly-queue){container:night-room/size}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-search-body{gap:clamp(3px,1cqh,8px)}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-orbit{--ly-orbit:clamp(118px,34cqh,222px)}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby .mj-rank-hero .ly-orbit{--ly-orbit:clamp(105px,26cqh,196px)}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby .mj-cup-hero .mj-cup-emblem{--ly-orbit:clamp(98px,28cqh,202px)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .ly-cup-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0 12px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-cup-tools .mj-champions-entry{margin:0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-cup-tools button{min-height:42px;font:bold clamp(12px,3.6vw,15px)/1.5 var(--fb);display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 3px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-cup-tools .mj-champions-entry button:before{width:26px;height:26px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-cup-tools .mj-champions-entry button:after{display:none}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .ly-journey{background:#1a161298;color:#ffe7b0;border:1px solid #efc2738a;border-radius:28px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .ly-journey span{font:20px/1 Arial;transform:translateY(-2px)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .ly-seat{position:absolute;top:102%;right:50%;transform:translateX(50%);color:#ffdfa4;white-space:nowrap;max-width:180%;text-overflow:ellipsis;overflow:hidden;font:700 11px/1.35 var(--fb);padding:2px 5px;background:#0b1918da;border-radius:7px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .ly-seat small{display:block;font-size:10px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .ly-orbit:has([data-size="3"],[data-size="4"]){margin-bottom:17px}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .mj-action-area{padding-bottom:26px}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby .mj-action-area{padding-bottom:24px}
+@container night-room (max-height:570px){
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby .mj-cup-hero .mj-cup-emblem{--ly-orbit:clamp(96px,22cqh,132px)}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody :is(.mj-lobby,.ly-queue) .ly-stats{padding:5px 0}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody :is(.mj-lobby,.ly-queue) .mj-action-area{padding-top:5px;gap:5px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody :is(.mj-lobby,.ly-queue) .mj-bot-choice{min-height:46px;padding:4px 9px}
+}
+@container night-room (max-height:510px){
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-cup-content:has(.ly-cup-tools){display:flex;flex-direction:column}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-cup-content:has(.ly-cup-tools)>*{flex:none}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-cup-tools{order:-1;margin:7px 0 0}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-screen:is(.mj-lobby,.ly-queue){display:flex;height:100%;min-height:0;overflow:auto;justify-content:flex-start}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-screen:is(.mj-lobby,.ly-queue)>*{flex:none}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-screen:is(.mj-lobby,.ly-queue) .mj-cup-content{overflow:visible}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-orbit .ly-seat small{display:none}
+}
+
+/* Keep the first view focused on the actual entry options, with the full route one tap away. */
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .ly-cup-tools:has(.ly-journey[aria-expanded=false])~*{display:none!important}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .ly-journey[aria-expanded=true] span{transform:rotate(180deg)}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby .mj-cup-content{padding-bottom:10px}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-cup-content .mj-cup-route{scroll-margin-top:55px}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-screen.mj-found{padding-bottom:26px}
+body.mj-layali #mjRanked:not([hidden]) #mjBody :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area .mj-primary{padding-block:7px}
+body.mj-layali #mjRanked:not([hidden]) #mjBody :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area .mj-bot-choice>span:last-child{white-space:normal}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-orbit .mj-avatar{isolation:isolate}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-rank-title .mj-real-crest{height:31px;width:31px}
+@container night-room (max-height:485px) and (min-height:310px){
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-search-body{display:grid;grid-template-columns:41% 1fr;grid-template-rows:auto auto auto auto;align-items:center;gap:2px;justify-items:center;flex-shrink:0}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-orbit{grid-row:1/4;--ly-orbit:clamp(78px,28cqh,123px);margin-block:7px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-stats{grid-area:4/1/5/3;width:100%;margin:0}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-search-body h2{font-size:16px;align-self:end}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-desc{font-size:12px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-search-info{align-self:start;font-size:10px;gap:3px 10px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-search-info #mjTimer{font-size:14px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-stats .ly-stat-mark{height:18px;width:18px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-stats strong{font-size:14px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-stats small{font-size:11px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area .mj-bot-choice{padding:5px 9px;gap:8px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-bot-choice strong{font-size:12px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-bot-choice small{font-size:10px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby:has(.ly-cup-tools) .mj-cup-hero{display:grid;grid-template-columns:40% 60%;gap:0;align-items:end;justify-items:center}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby .mj-cup-hero .mj-cup-emblem{grid-row:1/3;--ly-orbit:clamp(75px,21cqh,102px);margin:1px auto}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby .mj-cup-hero h2{font-size:19px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby .mj-cup-hero p{align-self:start}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby .mj-cup-hearts{margin-bottom:3px;flex-direction:row;justify-content:center;gap:7px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby .mj-cup-hearts small{font-size:11px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby .mj-heart-icons{font-size:18px;gap:2px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby .mj-cup-content{padding-bottom:0}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby .mj-action-area{padding-bottom:20px}
+}
+@media(max-height:640px){
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-header>.mj-wallet{top:61%;padding:1px 5px}
+}
+@media(max-height:490px){
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-header>.mj-wallet{top:28%;left:calc(4% + 46px);font-size:11px}
+}
+
+/* Seats move apart when the other two players arrive. Preserve label space between rows. */
+body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-orbit .mj-search-slots:is([data-size="3"],[data-size="4"]) .mj-slot{width:23%;top:71%}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-orbit .mj-search-slots:is([data-size="3"],[data-size="4"]) .mj-slot:nth-child(-n+2){top:27%}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-queue .ly-seat{top:104%;min-width:0;max-width:166%;padding:1px 4px;font-size:10.5px}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-queue .ly-seat small{font-size:9.5px}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-orbit:has(.mj-search-slots:is([data-size="3"],[data-size="4"])){margin-bottom:5px}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-search-count{display:flex;gap:5px;align-items:center}
+@container night-room (max-height:610px){
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-orbit .mj-search-slots:is([data-size="3"],[data-size="4"]) .ly-seat small{display:none}
+}
+@container night-room (max-height:395px){
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby .mj-cup-content .ly-stats{margin:2px 0;padding:5px 0}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby .mj-cup-content .ly-stats>div{display:grid;grid-template-columns:22px auto;gap:0 6px;align-items:center}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby .mj-cup-content .ly-stat-mark{grid-row:span 2;width:20px;height:20px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-orbit .mj-search-slots:is([data-size="3"],[data-size="4"]) .mj-slot{width:22%}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-orbit .ly-seat{font-size:9px}
+}
+@media(max-height:640px) and (orientation:portrait){
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-header>.mj-wallet{top:auto;bottom:6%;padding:1px 4px}
+}
+
+/* Reuse the lobby's medallion while no seat or roster is confirmed. */
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue:is(.ly-preparing,.ly-pending){justify-content:center;gap:clamp(22px,6cqh,52px)}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue:is(.ly-preparing,.ly-pending) .ly-search-body{display:flex;flex-direction:column;align-items:center;flex:none;gap:clamp(12px,3.5cqh,28px);margin:0}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue:is(.ly-preparing,.ly-pending) .ly-search-body h2{align-self:center}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue:is(.ly-preparing,.ly-pending) .mj-action-area{margin:0 auto;width:100%;flex:none}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) #mjBody>.ly-queue.ly-pending .mj-action-area{background:none;border:0;box-shadow:none;padding:0}
+@media(prefers-reduced-motion:no-preference){
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>:is(.ly-preparing,.ly-pending) .ly-orbit:before{animation-duration:5s}
+}
+
+
+/* The guide is available before searching. Keep the Cup route and champions independent. */
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-header .ly-help {
+ position:absolute;left:calc(4% + 48px);font:700 24px/1 Arial;
+}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app:not(:has(.mj-lobby,.faceLobby,.faceDetails)) .ly-help,
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app:has(.ly-help) .mj-lobby .mj-details{display:none!important}
+body.mj-layali #mjRanked.mjLockedMatch:has(.mj-found) :is(.mj-back,.ly-to-home){visibility:hidden}
+body.mj-layali #mjRanked.mjLockedMatch:has(.mj-found) [data-nav]{pointer-events:none}
+body.mj-layali dialog.ly-guide {
+ box-sizing:border-box;width:min(90vw,368px);max-height:82vh;max-height:82dvh;overflow:auto;overscroll-behavior:contain;
+ margin:auto;padding:20px 22px 16px;color:#f9eed4;background:linear-gradient(165deg,#174b40,#062522 64%);
+ border:1px solid #e8bd72;border-radius:24px;box-shadow:inset 0 0 0 4px #071f1f,0 14px 52px #0009;
+ font:inherit;text-align:right;touch-action:pan-y;
+}
+body.mj-layali .ly-guide::backdrop{background:#001410bc}
+body.mj-layali .ly-guide h2{font-size:21px;color:#ffdf97;text-align:center;margin:0 0 10px}
+body.mj-layali .ly-guide p{line-height:1.7;font-size:15px;margin:0;padding:9px 0;border-top:1px solid #e6c27738}
+body.mj-layali .ly-guide button{display:block;background:linear-gradient(#ffe4a1,#d9a04a);color:#182c20;font:inherit;font-weight:800;border:1px solid #f5d8a4;border-radius:16px;min-height:44px;width:100%;margin-top:10px}
+@media(max-width:359px),(max-height:640px){
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-header :is(.ly-to-home,.ly-help){width:36px;height:36px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern) .mj-app .mj-header .ly-help{left:calc(4% + 40px)}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app:has(.mj-lobby) .mj-header>.mj-wallet{top:auto;bottom:4%;left:4%;padding:1px 4px}
+}
+
+body.mj-layali #mjRanked.mjOpenDuel:not([hidden]) #mjBody .mj-found{
+ display:flex;flex-direction:column;align-items:stretch;text-align:center;
+ padding-block:clamp(8px,4dvh,36px);gap:clamp(7px,2.2dvh,20px);
+}
+body.mj-layali #mjRanked.mjOpenDuel #mjBody .mj-found h2{margin:auto 0 0;font-size:23px}
+body.mj-layali #mjRanked.mjOpenDuel #mjBody .mj-found .faceDuo{
+ padding-block:clamp(16px,5dvh,44px);border:1px solid #efc98480;border-radius:20px;
+}
+body.mj-layali #mjRanked.mjOpenDuel #mjBody .faceDuo .mj-avatar{width:clamp(48px,9dvh,80px);height:auto;aspect-ratio:1}
+body.mj-layali #mjRanked.mjOpenDuel #mjBody .mj-found .faceTerms{padding-block:clamp(10px,2dvh,18px)}
+body.mj-layali #mjRanked.mjOpenDuel #mjBody .mj-found .mj-countdown{font-size:18px;margin:0;color:#ffdc92}
+body.mj-layali #mjRanked.mjOpenDuel #mjBody .mj-found p{margin:0 0 auto;color:#f6dece}
+body.mj-layali #mjRanked.mjLockedMatch #mjBody .mj-found .mj-action-area:empty{display:none}

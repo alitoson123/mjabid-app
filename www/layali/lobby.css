@@ -1,0 +1,308 @@
+/* Layali Najd: reuse the original room controls, admission checks and responsive seat layout. */
+body.mj-layali :is(#duelFormat, #onlWait.uiLobbyCompact, #uiDeckDialog) {
+  --ll-metal:linear-gradient(174deg,#fff4c4 0%,#f4d48d 47%,#e4ae5c 95%);
+  --ll-metal-shadow:inset 0 1px 1px #fff2c3,0 2px #975e28,0 4px 7px #0315125c;
+  --ll-metal-ink:#39230d;
+  --ll-gold:#ffdf9f;
+  --ll-dim:#c4d9cb;
+  --ll-text:#fff3d7;
+  --ll-velvet:radial-gradient(ellipse at 50% 26%,#1d6354,#0e4039 46%,#061f1f 100%);
+  --ll-box:linear-gradient(147deg,#174439ee,#092b27f2);
+  --ll-border:1px solid #d4af6c66;
+  --ll-line:linear-gradient(90deg,#906333,#ecbc6b 25%,#ffebba 47%,#b97d39 82%,#ffdea1);
+  color:var(--ll-text);
+  font-family:var(--fb);
+}
+/* Choose the size of the friendly table without replacing the native modal. */
+body.mj-layali #duelFormat {
+  padding:max(12px,env(safe-area-inset-top)) max(15px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));
+  background:#031a19d4;backdrop-filter:blur(5px);
+}
+body.mj-layali #duelFormat section {
+  isolation:isolate;position:relative;overflow:auto;scrollbar-width:thin;
+  background:var(--ll-velvet);color:var(--ll-text);border:1px solid #dcac62;
+  border-radius:27px;box-shadow:0 12px 30px #051313aa,0 0 0 3px #071610a3;
+  padding:0 17px 11px;overscroll-behavior:contain;
+}
+body.mj-layali #duelFormat section:before {
+  content:'';display:block;margin:0 -17px;
+  height:110px;background:url('../ui-art/majlis-signature-v455.webp') center 13px/111px auto no-repeat,
+      linear-gradient(180deg,#06202a2b,#061f1a7a 68%,#062121),url('najd-sky.svg') center 55%/cover;
+}
+body.mj-layali #duelFormat h2 {position:relative;margin:-35px -17px 0;font:800 23px/1.4 var(--fb);padding-bottom:10px;text-shadow:0 2px 4px #0009}
+body.mj-layali #duelFormat h2:after {content:'';position:absolute;height:2px;bottom:0;inset-inline:0;background:var(--ll-line)}
+body.mj-layali #duelFormat .duelClose,body.mj-layali #uiDeckClose {
+  display:grid;place-items:center;z-index:1;width:44px;height:44px;min-height:44px;padding:0;
+  border:1px solid #d1a967;border-radius:50%;background:radial-gradient(at top,#315a53,#08221e);box-shadow:0 2px 4px #01130faa;
+  color:var(--ll-gold);font:400 27px/1 Arial;
+}
+body.mj-layali #duelFormat p {font:700 14px/1.5 var(--fb);margin:17px auto 11px;color:var(--ll-gold)}
+body.mj-layali #duelFormat button[data-format] {
+  box-sizing:border-box;align-items:flex-start;justify-content:center;position:relative;
+  border-radius:20px;padding:15px 76px 15px 12px;gap:3px;min-height:90px;
+  text-align:start;color:var(--ll-text);background:var(--ll-box);border:var(--ll-border);
+  box-shadow:inset 0 1px #fff2c216,0 4px 8px #04191261;
+}
+body.mj-layali #duelFormat button[data-format]:before,
+body.mj-layali #duelFormat button[data-format]:after,
+body.mj-layali #uiDeckSettingSummary .uiDeckInfoChip:first-child .uiDeckChipArt:before,
+body.mj-layali #uiDeckSettingSummary .uiDeckInfoChip:first-child .uiDeckChipArt:after {
+  content:'';position:absolute;display:block;width:30px;height:44px;right:17px;top:calc(50% - 23px);
+  border-radius:4px;transform:rotate(13deg);box-shadow:0 3px 6px #001511b5;
+  background:url('../ui-art/majlis-card-back-v460.webp') center/100% 100% no-repeat;
+}
+body.mj-layali #duelFormat button[data-format]:after {right:31px;top:calc(50% - 20px);transform:rotate(-13deg)}
+body.mj-layali #duelFormat button[data-format=duel]:after {background-image:url('../cards/7D.png');background-color:#fff8e9}
+body.mj-layali #duelFormat button[data-format] b {font:800 21px/1.4 var(--fb);color:var(--ll-gold)}
+body.mj-layali #duelFormat button[data-format] span {font:600 12px/1.6 var(--fb);color:var(--ll-dim);white-space:normal}
+body.mj-layali #duelFormat button[data-format]:active {border-color:var(--ll-gold);background:#23594a}
+/* The existing exit, help and sound controls also serve the realistic waiting room. */
+body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) > #topbar {
+  opacity:1!important;pointer-events:auto!important;
+}
+body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) #topbar > button {
+  border:1px solid #c99759ab!important;border-radius:22px!important;
+  background:linear-gradient(#22453ee0,#0a2927)!important;color:#ffe2a3!important;
+  text-decoration:none!important;box-shadow:0 2px 4px #0005;
+}
+body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) #topbar #oHeaderTtl {
+  background:url('../ui-art/majlis-signature-v455.webp') center/auto 100% no-repeat;min-height:44px
+}
+body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) :is(#uiOnlineTitle,#uiOnlineMode,#oHeaderGoal) {display:none!important}
+body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) .uiMatchWords {margin-inline-end:auto}
+body.mj-layali #onlWait.uiLobbyCompact {
+  --ll-sky-h:calc(141px + var(--ui-safe-top,env(safe-area-inset-top,0px)));
+  background:linear-gradient(180deg,#011c2088,#082b277d 60%,#061e1e) center top/100% var(--ll-sky-h) no-repeat,
+     url('najd-sky.svg') center top/100% var(--ll-sky-h) no-repeat,var(--ll-velvet);
+  background-position:top center,center top,center;
+  /* Preserve the existing safe areas. Only the currently selected tab scrolls. */
+  scrollbar-width:thin;scrollbar-color:#dbbb8055 transparent;
+}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyShell {gap:10px}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyHeader {
+  position:relative;min-height:75px;padding:1px 3px 10px
+}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyHeader:after {content:'';height:2px;position:absolute;inset-inline:-14px;bottom:0;background:var(--ll-line);box-shadow:0 2px 5px #00151099}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyEyebrow {display:none}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyHeader h2 {font:800 23px/1.3 var(--fb);color:var(--ll-text);text-shadow:0 2px 4px #0009}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyHeader .sub {font:600 12px/1.5 var(--fb);color:var(--ll-dim)}
+body.mj-layali #onlWait.uiLobbyCompact #uiLobbyCount {border:var(--ll-border);background:#062621e0;color:var(--ll-gold);border-radius:18px}
+body.mj-layali #onlWait.uiLobbyCompact #uiLobbyTabs,body.mj-layali #uiDeckMode,
+body.mj-layali #onlWait .uiRoomChatChoices,body.mj-layali #uiDeckDialog .uiDeckStepper,
+body.mj-layali #uiDeckJokers,body.mj-layali #onlWait .uiHandStepper {
+  border:1px solid #a48246;border-radius:32px;background:#062320;
+  padding:3px;gap:4px;box-shadow:inset 0 2px 6px #02111180,0 1px #fff6c113;
+}
+body.mj-layali #onlWait #uiLobbyTabs button {border-radius:24px;color:var(--ll-dim);font-size:15px}
+body.mj-layali #onlWait #uiLobbyTabs button:after {content:none}
+body.mj-layali #onlWait #uiLobbyTabs button[aria-selected=true],body.mj-layali #onlWait.uiLobbyCompact .lmBtn.on,
+body.mj-layali #onlWait.uiLobbyCompact #lobbyStart,body.mj-layali #onlWait #mjLobbyJoin,
+body.mj-layali #uiDeckDialog :is(#uiDeckMode button[aria-pressed=true],#uiDeckSave),
+body.mj-layali #onlWait :is(#uiDeckEdit,.uiRoomChatChoices button[aria-pressed=true],#onlineFriendsBtn) {
+  border-radius:28px!important;background:var(--ll-metal)!important;color:var(--ll-metal-ink)!important;
+  border-color:#ffdf94!important;box-shadow:var(--ll-metal-shadow)!important;
+}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyPanel {
+  gap:10px;scrollbar-width:thin;scrollbar-color:#dbbb804d transparent;
+  padding:3px 2px 6px;overscroll-behavior:contain;
+}
+body.mj-layali #onlWait.uiLobbyCompact #uiLobbySeatsPanel {overflow-y:auto;overflow-x:hidden;min-height:0;flex:1 1 0;justify-content:flex-start}
+body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers {margin-block-start:auto!important}
+body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .teamZoneLabel {font-size:12px;color:var(--ll-gold)}
+body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .lobbyRow {
+  border-radius:18px;border:var(--ll-border);background:var(--ll-box);
+  box-shadow:inset 0 1px 1px #fff3b813,0 4px 7px #02140f38;
+}
+body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .uiLobbyEmptySeat {border-style:dashed;background:#07241f80}
+body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .uiLobbyOwnSeat {border-color:#ffdf98;background:linear-gradient(140deg,#73522777,#f1c97514),var(--ll-box)}
+body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .teamZone.dropTarget .lobbyRow {border-color:#ffdf98;box-shadow:0 0 0 2px #ffdf987a}
+body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .lr-ava {border-radius:50%}
+body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .lr-tag {font-size:10px;color:var(--ll-dim)}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyVersus {gap:10px;font-size:11px;color:var(--ll-gold)}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyVersus:before,body.mj-layali #onlWait.uiLobbyCompact .uiLobbyVersus:after {width:24%;background:linear-gradient(90deg,#ffde9500,#ffcf7773,#ffde9500)}
+body.mj-layali #onlWait.uiLobbyCompact #uiLobbySeatHelp {font-size:12px;color:var(--ll-dim)}
+body.mj-layali #onlWait.uiLobbyCompact #mjLobbyKick select {background:#0a2a26;border:var(--ll-border);border-radius:17px;font-size:13px;min-height:44px}
+body.mj-layali #onlWait.uiLobbyCompact #mjLobbyKick button {border-radius:17px;min-height:44px}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyInvites button {font-size:13px;border-radius:25px;background:#113c36;color:var(--ll-gold);border-color:#cfab6b92}
+body.mj-layali #onlWait #uiLobbySeatsPanel:after {content:'';display:block;height:0;margin-top:auto}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyFooter {border-top:0;padding-block:3px}
+body.mj-layali #onlWait.uiLobbyCompact #lobbyStart>span:only-child {margin-inline:auto}
+body.mj-layali #onlWait.uiLobbyCompact #lobbyHint {font-size:11px!important;color:var(--ll-dim)!important}
+/* The native voice control is mounted only for an eligible connected member.
+   Share its existing switch with settings without duplicating its action. */
+body.mj-layali #onlWait.uiLobbyCompact[data-lobby-tab=settings] #mjFriendlyVoice[data-inline=lobby]:not(:empty) {display:flex!important}
+body.mj-layali #onlWait.uiLobbyCompact #mjFriendlyVoice[data-inline=lobby] {border:var(--ll-border);border-radius:18px;background:var(--ll-box);margin:0}
+body.mj-layali #onlWait.uiLobbyCompact #mjFriendlyVoice button:is([data-voice=mic],[data-voice=sound]) {border-radius:50%;border-color:#c7a5668a}
+body.mj-layali #onlWait.uiLobbyCompact #mjFriendlyVoice [data-voice=settings][aria-pressed=true]:before {background:#297356;border-color:var(--ll-gold)}
+body.mj-layali #onlWait.uiLobbyCompact #mjFriendlyVoice [data-voice=settings][aria-pressed=true]:after {background:var(--ll-gold)}
+/* Lobby options keep their original server-backed controls and hidden states. */
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbySettingsNote {font-size:12px;color:var(--ll-dim);text-align:center}
+body.mj-layali #onlWait.uiLobbyCompact :is(#lobbyMode,#lobbyGoal,#lobbyPublic) {
+  padding:7px 3px!important;background:transparent;border:0;border-radius:22px!important;gap:5px!important;
+}
+body.mj-layali #onlWait.uiLobbyCompact :is(#lobbyMode,#lobbyGoal,#lobbyPublic):before {
+  color:var(--ll-gold);font-size:14px;padding-bottom:3px;
+  background:linear-gradient(90deg,transparent,#e0b47768) left center/55% 1px no-repeat;
+}
+body.mj-layali #onlWait.uiLobbyCompact .lmBtn {
+  border-radius:25px!important;border:var(--ll-border);background:#062722;color:var(--ll-dim);
+  font:800 14px/1.4 var(--fb)!important;
+}
+body.mj-layali #onlWait.uiLobbyCompact :is(#uiFriendlyHandSettings,#uiDeckSettings,.uiSessionThemePicker,.uiRoomChatSetting) {
+  border-radius:19px;margin:0;background:var(--ll-box);border:var(--ll-border);color:var(--ll-text);
+}
+body.mj-layali #onlWait .uiHandStepper {direction:ltr;padding:1px;gap:0}
+body.mj-layali #onlWait .uiHandStepper button,body.mj-layali #uiDeckDialog .uiDeckStepper button {border:none;border-radius:50%;background:transparent;color:var(--ll-gold);height:44px;width:44px}
+body.mj-layali #onlWait #uiFriendlyHandSelect {background:none;color:var(--ll-text);font-size:18px}
+body.mj-layali #onlWait .uiRoomChatChoices button {min-height:40px;border-radius:25px;color:var(--ll-dim);font-size:12px}
+body.mj-layali #onlWait .uiSessionThemeEdit {color:var(--ll-gold);border-radius:19px;padding:9px 14px;background:#072420}
+body.mj-layali #onlWait :is(.uiRoomChatTitle b,.uiHandSettingRow,.uiDeckSettingHead b) {color:var(--ll-gold);font-size:14px}
+body.mj-layali #onlWait .uiRoomChatHelp:not([role=alert]),body.mj-layali #onlWait .uiSessionThemeStatus:not([role=alert]) {font-size:11px!important;color:var(--ll-dim)}
+body.mj-layali #onlWait #uiDeckSettings {padding:12px 10px}
+body.mj-layali #onlWait #uiDeckSettingSummary {gap:6px}
+body.mj-layali #onlWait .uiDeckInfoChip {border-radius:13px;background:#072722ab;border:1px solid #ffdc9b26;color:var(--ll-text);padding:9px 6px;gap:5px}
+body.mj-layali #onlWait .uiDeckChipText strong {color:var(--ll-text)}
+body.mj-layali #onlWait .uiDeckChipText>span {color:var(--ll-dim);font-size:10px}
+body.mj-layali #onlWait .uiDeckChipArt {color:var(--ll-gold)}
+body.mj-layali #uiDeckSettingSummary .uiDeckInfoChip:first-child .uiDeckChipArt svg {display:none}
+body.mj-layali #uiDeckSettingSummary .uiDeckInfoChip:first-child .uiDeckChipArt:before,
+body.mj-layali #uiDeckSettingSummary .uiDeckInfoChip:first-child .uiDeckChipArt:after {width:17px;height:25px;top:3px;right:1px;transform:rotate(10deg);border-radius:2px}
+body.mj-layali #uiDeckSettingSummary .uiDeckInfoChip:first-child .uiDeckChipArt:after {right:7px;transform:rotate(-10deg)}
+body.mj-layali #onlWait .uiDeckInfoChip.isConcealed .uiDeckChipArt:after {background:#ffd99e;box-shadow:0 0 0 1.5px #072722}
+/* Deck editor */
+body.mj-layali #uiDeckDialog .uiDeckSheet {background:var(--ll-velvet)}
+body.mj-layali #uiDeckDialog .uiDeckSheet header {background:linear-gradient(#05232266,#041d1a9c),url('najd-sky.svg') center 55%/cover;border-bottom:1px solid #c5a164}
+body.mj-layali #uiDeckDialog .uiDeckSheet h2 {color:var(--ll-text);font-size:22px}
+body.mj-layali #uiDeckDialog .uiDeckSheet header small {color:var(--ll-gold)}
+body.mj-layali #uiDeckDialog #uiDeckBasraLabel,body.mj-layali #uiDeckDialog #uiDeckModeLabel,body.mj-layali #uiDeckDialog .uiDeckOptions label {font-size:14px;color:var(--ll-gold)}
+body.mj-layali #uiDeckDialog #uiDeckBasraLabel small {font-size:11px;direction:ltr;unicode-bidi:isolate;display:inline-block}
+body.mj-layali #uiDeckDialog .uiDeckStepper {padding:0;gap:0}
+body.mj-layali #uiDeckDialog #uiDeckJokers {color:var(--ll-text);font-size:19px;min-height:46px}
+body.mj-layali #uiDeckDialog #uiDeckMode button {border-radius:25px}
+body.mj-layali #uiDeckDialog #uiDeckScoreSetting {background:#092b28;border:var(--ll-border);border-radius:17px}
+body.mj-layali #uiDeckDialog .uiDeckSheet footer {background:#082522;box-shadow:0 -3px 8px #05201e44}
+body.mj-layali #uiDeckDialog #uiDeckCancel {border-radius:25px}
+body.mj-layali #uiDeckDialog #uiDeckSave:disabled {opacity:.54}
+@media(min-height:740px) and (min-width:351px){
+  body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .lobbyRow {min-height:96px;grid-template-columns:48px minmax(0,1fr);gap:4px 9px}
+  body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .lr-ava {width:48px;height:48px}
+  body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .lr-nm {font-size:14px}
+}
+@media(max-width:350px){
+  body.mj-layali #onlWait #uiDeckSettingSummary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.mj-layali #onlWait .uiLobbyInvites button {font-size:11px}
+  body.mj-layali #onlWait .uiRoomChatChoices button {min-width:49px;padding-inline:4px}
+  body.mj-layali #onlWait .uiLobbyHeader h2 {font-size:19px}
+  body.mj-layali #uiDeckDialog #uiDeckBasraLabel {font-size:12px}
+}
+@media(max-height:660px){
+  body.mj-layali #onlWait.uiLobbyCompact {--ll-sky-h:calc(116px + var(--ui-safe-top,env(safe-area-inset-top,0px)))}
+  body.mj-layali #onlWait.uiLobbyCompact .uiLobbyShell {gap:6px}
+  body.mj-layali #onlWait.uiLobbyCompact .uiLobbyHeader {min-height:50px;padding-bottom:6px}
+  body.mj-layali #onlWait.uiLobbyCompact .uiLobbyHeader h2 {font-size:18px;margin:0}
+  body.mj-layali #onlWait.uiLobbyCompact .uiLobbyHeader .sub {font-size:11px;margin:0}
+  body.mj-layali #onlWait.uiLobbyCompact .uiLobbyPanel {gap:6px}
+  body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .lobbyRow {padding:5px}
+  body.mj-layali #onlWait.uiLobbyCompact #lobbyPlayers .lr-tag {font-size:9px}
+  body.mj-layali #onlWait.uiLobbyCompact #uiLobbySeatHelp {font-size:10px}
+}
+@media(max-height:520px){
+  body.mj-layali #onlWait.uiLobbyCompact .uiLobbyPanel {flex:none}
+  body.mj-layali #onlWait.uiLobbyCompact #uiLobbySeatsPanel {flex:none;overflow:visible}
+  body.mj-layali #onlWait.uiLobbyCompact {scroll-padding-top:70px}
+  body.mj-layali #onlWait.uiLobbyCompact .uiLobbyHeader {min-height:40px}
+  body.mj-layali #duelFormat section:before {height:84px;background-size:88px auto,cover,cover;background-position:center top,center,center 55%}
+  body.mj-layali #duelFormat h2 {font-size:20px}
+  body.mj-layali #duelFormat p {margin-block:8px}
+  body.mj-layali #duelFormat button[data-format] {margin:7px 0;min-height:72px;padding-block:8px}
+}
+/* Full-height setup, in the existing creation dialog. */
+body.mj-layali #duelFormat.lcPage {display:flex;align-items:stretch;justify-content:center;border:none;padding:0;background:#051b18;backdrop-filter:none;overflow:hidden;overscroll-behavior:contain}
+body.mj-layali #duelFormat.lcPage:not([open]),body.mj-layali #duelFormat.lcPage [hidden] {display:none!important}
+#duelFormat.lcPage .lcFrame {
+ --lc-top:var(--ui-safe-top,env(safe-area-inset-top,0px));--lc-bottom:var(--ui-safe-bottom,env(safe-area-inset-bottom,0px));
+ --lc-nav:calc(clamp(62px,10.25dvh,81px) + var(--lc-bottom));
+ --lc-h:calc(clamp(97px,17.56dvh,150px) + var(--lc-top));
+ --lc-size:clamp(13px,min(3.82vw,2dvh),16px);
+ --lc-gold:#ffdb91; --lc-grad:linear-gradient(177deg,#fff4c2,#edc071 80%,#d7a357);
+ position:relative;isolation:isolate;width:min(100%,480px);height:100%;overflow:hidden;
+ display:grid;grid-template-rows:var(--lc-h) minmax(0,1fr) var(--lc-nav);
+ font-family:var(--fb);color:#fff2d7;
+ background:radial-gradient(ellipse at 50% 14%,#18624e,#0d3933 55%,#061f1e)
+}
+#duelFormat.lcPage .lcFrame * {box-sizing:border-box}
+#duelFormat.lcPage .lcFrame:before {content:'';position:absolute;inset:0;background:url('weave.svg') center/114px;opacity:.2;mix-blend-mode:overlay;pointer-events:none;z-index:-1}
+#duelFormat.lcPage .lcFrame button {appearance:none;cursor:pointer;font-family:inherit;touch-action:manipulation}
+#duelFormat.lcPage .lcFrame button:active:not(:disabled){filter:brightness(1.15)}
+#duelFormat.lcPage .lcFrame header{
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding-top:var(--lc-top);
+ background:linear-gradient(#021917bb,#06232220 76%,#041e1dd6),url('najd-sky.svg') center 73%/100% 180% no-repeat;
+ box-shadow:0 3px 7px #061211a6
+}
+#duelFormat.lcPage .lcFrame header:after {position:absolute;bottom:0;inset-inline:0;height:2px;content:'';background:linear-gradient(95deg,#fff9c9,#ffdc89 25%,#b57127 50%,#f1c063 76%,#ffebaf)}
+#duelFormat.lcPage .lcFrame header>img {width:26%;height:47%;object-fit:contain;filter:drop-shadow(0 2px 0 #773312) drop-shadow(0 2px 4px #030a09)}
+#duelFormat.lcPage .lcFrame header button {position:absolute;right:4%;top:calc(var(--lc-top) + 14px);width:42px;height:42px;display:grid;place-items:center;border:1px solid #efc76b;border-radius:50%;padding:0;color:var(--lc-gold);background:radial-gradient(ellipse at 50% 0,#365c51,#092621 75%);box-shadow:inset 0 1px #ffe3a753,0 2px 4px #011610}
+#duelFormat.lcPage .lcFrame header .lcHome {left:4%;right:auto}
+#duelFormat.lcPage .lcFrame header svg {width:23px;height:23px}
+#duelFormat.lcPage #lcTitle {margin:0;padding:0;color:#fff1cd;text-shadow:0 2px 3px #04251c;font:850 clamp(20px,3dvh,25px)/1.5 var(--fb)}
+#duelFormat.lcPage #lcTitle:after {content:none}
+#duelFormat.lcPage .lcBody {display:flex;flex-direction:column;padding:clamp(8px,2.3dvh,20px) 4.52% 20px;gap:11px;overflow:hidden;min-height:0}
+#duelFormat.lcPage .lcOptions {flex:1;display:flex;flex-direction:column;gap:clamp(6px,1.53dvh,14px);min-height:0;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;padding-bottom:6px}
+#duelFormat.lcPage .lcCards {display:flex;flex:none;align-items:center;justify-content:center;gap:2px;height:clamp(50px,11.3dvh,96px);background:radial-gradient(ellipse,#f5c16421,transparent 68%)}
+#duelFormat.lcPage .lcCards img {height:72%;width:auto;aspect-ratio:46/67;transform:rotate(-12deg);box-shadow:0 4px 4px #03241988;border-radius:4px}
+#duelFormat.lcPage .lcCards img+img {transform:rotate(12deg)}
+#duelFormat.lcPage .lcCat {margin-top:4px;display:flex;gap:8px;color:var(--lc-gold);align-items:center;flex:none}
+#duelFormat.lcPage .lcCat b {font:800 var(--lc-size)/1.5 var(--fb)}
+#duelFormat.lcPage .lcCat svg {height:20px;width:20px}
+#duelFormat.lcPage .lcCat:after {content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#ddbb775c)}
+#duelFormat.lcPage .lcOptionsRow {display:flex;gap:12px;flex:none}
+#duelFormat.lcPage .lcOptionsRow>div {min-width:0;flex:1}
+#duelFormat.lcPage .lcOptionsRow .lcCat {margin-bottom:9px}
+#duelFormat.lcPage .lcBar {display:flex;flex:none;gap:3px;padding:4px;border-radius:35px;border:1px solid #947446;background:linear-gradient(#061d1cee,#081e1caa);box-shadow:inset 0 4px 7px #08110c5c,0 1px #f3d2803b}
+#duelFormat.lcPage .lcBar :is(button,select) {min-width:0;flex:1 1 0;display:grid;place-items:center;height:clamp(36px,5.1dvh,44px);border-radius:25px;color:#d7e5d9;font:800 var(--lc-size)/1.35 var(--fb);text-align:center;text-align-last:center;appearance:none;padding:0;background:none;border:0}
+#duelFormat.lcPage .lcNumber button {font:700 21px/1 Arial}
+#duelFormat.lcPage .lcBar select {cursor:pointer;font-variant-numeric:tabular-nums}
+#duelFormat.lcPage .lcBar option {background:#fff4d5;color:#38210d}
+#duelFormat.lcPage .lcBar :is(button[aria-pressed=true],select),#duelFormat.lcPage #lcSubmit {background:var(--lc-grad);color:#38210d;box-shadow:inset 0 1px 1px #fff2c3,0 2px #996129,0 4px 6px #03140e44}
+#duelFormat.lcPage #lcSubmit {flex:none;border-radius:30px;border:1px solid #f1d187;margin-inline:8px;height:clamp(44px,6.5dvh,55px);font:850 clamp(15px,2.3dvh,19px)/1.4 var(--fb)}
+#duelFormat.lcPage .lcFrame button:disabled {opacity:.48}
+#duelFormat.lcPage #lcError {color:#ffd4bb;text-align:center;font:700 13px/1.5 var(--fb)}
+#duelFormat.lcPage .navBar {position:relative;inset:auto;height:var(--lc-nav);padding:6px 10px calc(6px + var(--lc-bottom));border-top:2px solid #b77e46;background:linear-gradient(180deg,#10312f,#071d1e 72%);box-shadow:0 -2px #553114,inset 0 2px #fff0c221}
+#duelFormat.lcPage .navBtn {gap:4px;color:var(--lc-gold);padding:0;min-height:0}
+#duelFormat.lcPage .navBtn .uiNavIcon {width:24px;height:24px;color:inherit;filter:drop-shadow(0 2px 1px #041512)}
+#duelFormat.lcPage .navBtn .uiNavLabel {font:bold clamp(11px,3.1vw,13px)/1.5 var(--fb);color:var(--ll-text)}
+#duelFormat.lcPage .navBtn[data-nav=home] .uiNavIcon {width:clamp(44px,6.9dvh,55px);height:clamp(44px,6.9dvh,55px);padding:11px;margin-top:-22px;border-radius:50%;background:radial-gradient(at top,#265548,#0a2623);border:1px solid #e6b769;box-shadow:0 0 0 4px #091d1999}
+#duelFormat.lcPage .navBtn[data-nav=home] .uiNavLabel {display:none}
+@media(max-height:665px){
+ #duelFormat.lcPage .lcBody {gap:6px;padding:8px 4.52% 16px}
+ #duelFormat.lcPage .lcOptions {gap:7px}
+ #duelFormat.lcPage .lcCat {margin-top:0}
+ #duelFormat.lcPage .lcCards {height:54px}
+ #duelFormat.lcPage .lcOptionsRow .lcCat {margin-bottom:6px}
+}
+@media(max-height:495px){
+ #duelFormat.lcPage .lcFrame {--lc-h:calc(75px + var(--lc-top))}
+ #duelFormat.lcPage .lcCards {display:none}
+ #duelFormat.lcPage .lcBody {overflow-y:auto}
+ #duelFormat.lcPage .lcOptions {flex:none;overflow:visible}
+ #duelFormat.lcPage .lcFrame header button {top:calc(var(--lc-top) + 8px)}
+}
+#duelFormat.lcPage .navBtn[data-nav=home] .uiNavIcon {position:absolute;top:-24px;margin:0;padding:10px;left:50%;transform:translateX(-50%);color:var(--lc-gold)}
+#duelFormat.lcPage .navBtn[data-nav=home] .uiNavIcon svg {width:100%;height:100%;margin:0}
+#duelFormat.lcPage #lcMore {display:flex;align-items:center;justify-content:center;gap:8px;flex:none;align-self:center;min-height:42px;min-width:58%;border:0;border-radius:28px;background:transparent;color:#ffdd9c;font:750 var(--lc-size)/1.5 var(--fb)}
+#duelFormat.lcPage #lcMore svg {width:19px;height:19px}
+#duelFormat.lcPage #lcMore svg:last-child {transform:rotate(180deg);width:14px}
+#duelFormat.lcPage #lcDetails {padding:2px 1px 15px;gap:9px}
+#duelFormat.lcPage #lcDetails small {color:#d1e4d8;font:600 13px/1.65 var(--fb)}
+#duelFormat.lcPage #lcDetails #lcExtraHint {color:var(--lc-gold);margin:4px auto}
+#duelFormat.lcPage #lcRanks {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:6px}
+#duelFormat.lcPage #lcRanks button {border-radius:8px;min-height:44px;font:bold clamp(11px,3.5vw,15px)/1.4 var(--fb);color:#153328;background:#fff2d3;box-shadow:0 3px 4px #001a14aa;border:1px solid #cfa765;padding:0}
+#duelFormat.lcPage #lcRanks button[aria-pressed=true] {background:#ffd465;outline:2px solid #ffcf5a;outline-offset:1px}
+@media(max-height:620px){
+ #duelFormat.lcPage .lcCards {height:42px}
+ #duelFormat.lcPage .lcOptions {gap:5px}
+ #duelFormat.lcPage #lcMore {min-height:37px}
+}
+@media(max-height:495px){
+ #duelFormat.lcPage #lcDetails {overflow:visible}
+}

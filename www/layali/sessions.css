@@ -1,0 +1,292 @@
+/* Layali Najd — the directory and its read-only details share the same stats. */
+body.mj-layali #sessionsModal.scCatalog {
+  --sc-cream:#fff2d3;
+  --sc-gold:#ffdc96;
+  --sc-muted:#ceded1;
+  --sc-brass:linear-gradient(172deg,#ffefb8,#efc87a 62%,#dca154);
+  --sc-haze:radial-gradient(ellipse at 50% 8%,#19675a,#0c3831 52%,#062321 100%);
+  --sc-sky:linear-gradient(#031e2175,transparent 58%,#04211eed),url("najd-sky.svg") center 62% / cover;
+  --sc-head:clamp(82px,13vh,117px);
+  --sc-gap:clamp(10px,3.6vw,21px);
+  --sc-pad:env(safe-area-inset-top,0px);
+  background:#061e1c;color:var(--sc-cream);
+}
+body.mj-layali #sessionsModal>.scShell {
+  position:relative; background:var(--sc-haze);
+  padding-top:var(--sc-pad);
+}
+body.mj-layali #sessionsModal .scHeader {
+  position:relative;justify-content:center;align-items:center;
+  background:var(--sc-sky);min-height:var(--sc-head);margin-top:calc(-1 * var(--sc-pad));
+  padding:calc(5px + var(--sc-pad)) 58px 7px;
+  border-bottom:2px solid #ebc779;box-shadow:0 3px 9px #03150f77;
+}
+body.mj-layali #sessionsModal .scHeader>div {text-align:center}
+body.mj-layali #sessionsModal .scHeader>div:before {
+  content:"";display:block;margin:auto;height:calc(var(--sc-head) * .51);
+  background:url("../ui-art/majlis-signature-v455.webp") center / contain no-repeat;
+  filter:drop-shadow(0 2px 1px #693915) drop-shadow(0 3px 4px #021715);
+}
+body.mj-layali #sessionsModal .scHeader small {display:none}
+body.mj-layali #sessionsTitle {
+  color:var(--sc-cream);font:800 clamp(18px,2.7vh,24px)/1.45 var(--fb,sans-serif);
+  text-shadow:0 2px 5px #001813;letter-spacing:0
+}
+body.mj-layali #sessionsModal :is(#sessionsClose,.scRefresh,.scDetail>header button) {
+  width:44px;height:44px;border-radius:50%;border:1.5px solid #dfb370;
+  background:radial-gradient(ellipse at top,#335b53,#113630 58%,#0b2522);
+  box-shadow:0 3px 5px #03151094,inset 0 0 0 2px #071e2066;
+  color:var(--sc-gold);display:grid;place-items:center;padding:0;line-height:1
+}
+body.mj-layali #sessionsModal :is(#sessionsClose,.scRefresh) {
+  position:absolute;top:calc(var(--sc-pad) + var(--sc-head) * .5 - 22px);
+}
+body.mj-layali #sessionsModal #sessionsClose {right:var(--sc-gap)}
+body.mj-layali #sessionsModal .scRefresh {left:var(--sc-gap)}
+body.mj-layali #sessionsModal #sessionsTools {
+  padding:11px var(--sc-gap) 0;
+  box-shadow:0 7px 11px #031a1436;
+}
+body.mj-layali #sessionsModal .scFilters {
+  background:#082722;border:1px solid #c5a56388;border-radius:27px;
+  padding:3px;gap:2px;box-shadow:inset 0 2px 6px #04191277;
+}
+body.mj-layali #sessionsModal .scFilters button {
+  color:var(--sc-muted);font-size:clamp(13px,3.8vw,16px);font-weight:800;
+  min-height:39px;padding-inline:2px;white-space:nowrap;border-radius:24px;
+}
+body.mj-layali #sessionsModal :is(.scJoin,.scWatch:first-child,.scFilters button[aria-pressed=true]) {
+  color:#362410;background:var(--sc-brass);box-shadow:inset 0 1px 0 #fff5c6,0 2px #966028,0 3px 5px #02130db3;
+  border:0;
+}
+body.mj-layali #sessionsModal .scDirectoryActions {
+  margin-top:2px;gap:clamp(7px,3vw,17px);
+}
+body.mj-layali #sessionsModal .scDirectoryActions button {
+  color:var(--sc-gold);min-height:42px;font-size:13px;
+}
+body.mj-layali #sessionsModal #scCount {
+  font-size:12px;color:#bdf5d2;font-weight:700;
+}
+body.mj-layali #sessionsModal #scCount:not(:empty):before {
+  content:"";display:inline-block;width:7px;height:7px;background:#70eca4;
+  box-shadow:0 0 6px #41f59dbb;border-radius:50%;margin-left:6px;vertical-align:middle;
+}
+body.mj-layali #sessionsModal #sessionsList {
+  padding:9px var(--sc-gap) 25px;scrollbar-width:none;overflow-x:hidden;
+}
+body.mj-layali #sessionsModal #sessionsList::-webkit-scrollbar {display:none}
+body.mj-layali #sessionsModal .scCard {
+  background:linear-gradient(145deg,#1c4a40,#0b322c 73%);color:var(--sc-cream);
+  border:1px solid #dcbc7766;border-radius:21px;padding:0 12px;
+  margin:0 auto 13px;box-shadow:inset 0 1px #fff8dc0c,0 4px 10px #03191654;
+}
+body.mj-layali #sessionsModal .scRoomIdentity h3 {
+  font:800 clamp(15px,4.2vw,19px)/1.45 var(--fb,sans-serif);
+  color:var(--sc-cream);margin-bottom:2px;
+}
+body.mj-layali #sessionsModal .scRoomIdentity>span {
+  color:var(--sc-muted);font-size:11.5px;line-height:1.4;white-space:nowrap;
+}
+body.mj-layali #sessionsModal .scOccupancy {
+  padding-inline-end:8px;border-inline-end:1px solid #f1d5855c;
+  margin-inline-end:4px;line-height:1;color:var(--sc-gold);font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+body.mj-layali #sessionsModal .scMatch {
+  align-items:center;gap:clamp(70px,22vw,117px);
+  min-height:0;padding:9px 0 7px;background:none;
+  border-top:1px solid #e7c6892b;
+}
+body.mj-layali #sessionsModal .scTeamName {
+  color:var(--sc-gold);font-size:11px;margin-bottom:5px;line-height:1.25
+}
+body.mj-layali #sessionsModal .scSeats {gap:3px}
+body.mj-layali #sessionsModal .scSeat {color:var(--sc-muted);gap:3px}
+body.mj-layali #sessionsModal .scSeat>span:not(.scAvatar) {
+  font-size:clamp(10px,2.9vw,12px);line-height:1.6;text-align:center;
+}
+body.mj-layali #sessionsModal .scSeat small {font-size:11px;color:var(--sc-gold)}
+body.mj-layali #sessionsModal .scAvatar {
+  height:clamp(30px,8.4vw,44px);width:clamp(30px,8.4vw,44px);
+  background:#2e5e53;color:#ffe5a3;box-shadow:0 0 0 1.5px #d6ad66,0 3px 5px #06171288;
+}
+body.mj-layali #sessionsModal .scSeat.isEmpty .scAvatar {
+  background:#08272380;border-color:#b3d4bfc9;box-shadow:none;color:#c7e3ce;
+}
+body.mj-layali #sessionsModal .scSeat.isEmpty>span:not(.scAvatar) {color:#b9e4c7}
+body.mj-layali #sessionsModal .scScore {
+  color:var(--sc-gold);font-size:clamp(13px,3.5vw,18px);
+  top:50%;transform:translate(-50%,-25%);gap:3px;font-variant-numeric:tabular-nums;
+}
+body.mj-layali #sessionsModal .scScore>span {color:#e6d8b9}
+body.mj-layali #sessionsModal .scScoreHidden {
+  border:none;background:transparent;color:#f3d6a8;
+}
+body.mj-layali #sessionsModal .scScoreHidden .scIcon {color:inherit}
+body.mj-layali #sessionsModal .scScoreWaiting {font-size:11px}
+body.mj-layali #sessionsModal .scSoloSeats {gap:4px}
+/* Images illustrate the four live fields; the visible labels remain available to screen readers. */
+body.mj-layali #sessionsModal .scChips {
+  border:1px solid #d5c58028;background:#051d1985;padding:6px 1px;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-radius:13px;
+}
+body.mj-layali #sessionsModal .scChip {
+  border:0;border-radius:0;background:none;box-shadow:none;min-height:38px;
+  color:var(--sc-gold);gap:6px;transform:none;position:relative;
+}
+body.mj-layali #sessionsModal .scChip+.scChip {border-inline-start:1px solid #c6b67a33}
+body.mj-layali #sessionsModal .scChip>span {text-align:center;gap:1px}
+body.mj-layali #sessionsModal .scChip b {font-size:15px;line-height:1.45;text-decoration:none}
+body.mj-layali #sessionsModal .scChip:last-child b {font-size:12px}
+body.mj-layali #sessionsModal .scChip small {font-size:10px;color:var(--sc-muted);line-height:1.5}
+body.mj-layali #sessionsModal .scChip .scIcon {color:var(--sc-gold);width:18px}
+body.mj-layali #sessionsModal .scJoker {
+  width:26px;height:36px;object-fit:contain;border-radius:4px;
+  background:#fff6dc;box-shadow:0 1px 3px #0007;transform:rotate(5deg);padding:1px;
+}
+body.mj-layali #sessionsModal :is(.scDeck,.scHand)>.scIcon {display:none}
+body.mj-layali #sessionsModal :is(.scDeck,.scHand):before {
+  content:"";display:block;flex:none;width:21px;height:30px;margin-inline:2px;
+  background:url("../ui-art/majlis-card-back-v460.webp") center/100% 100%;
+  border-radius:3px;box-shadow:-1px 1px #ffeebe,-2px 2px #8a3426,-3px 3px #ffefcc,-4px 4px 3px #030706b8;
+  transform:rotate(7deg);
+}
+body.mj-layali #sessionsModal .scHand:before {
+  background:#fffae9 url("../cards/AS.png") center/100% 100% no-repeat;
+  transform:rotate(10deg);box-shadow:-3px 2px #a0242c,-4px 2px #fff6dd,-6px 4px 3px #010f138f;
+}
+body.mj-layali #sessionsModal .scVoiceStatus {
+  color:#a5efc2;font-weight:700;border:none;background:none;padding:0;
+}
+body.mj-layali #sessionsModal .scVoiceStatus.isBlocked {color:#edccae}
+body.mj-layali #sessionsModal .scVoiceStatus .scIcon {color:inherit}
+body.mj-layali #sessionsModal .scFee {color:#d9d5bd;font-size:11px;margin-bottom:6px;line-height:1.5}
+body.mj-layali #sessionsModal .scActions button {
+  min-height:43px;padding:4px 10px;border-radius:27px;
+  font-size:14px;line-height:1.3;font-weight:800;
+}
+body.mj-layali #sessionsModal .scActions button.scJoin {justify-content:center;gap:10px}
+body.mj-layali #sessionsModal .scActions :is(.scWatch:not(:first-child),.scDetails) {
+  color:var(--sc-gold);border:1px solid #d3b67677;background:#08252077
+}
+body.mj-layali #sessionsModal .scDetail {background:var(--sc-haze);color:var(--sc-cream)}
+body.mj-layali #sessionsModal .scDetail>header {
+  padding:12px var(--sc-gap);background:var(--sc-sky);border-bottom:1px solid #e9c477;
+  color:var(--sc-cream);font-size:19px;text-shadow:0 2px 5px #001813;
+}
+body.mj-layali #sessionsModal .scDetailContent {padding:14px var(--sc-gap) 25px;width:min(100%,720px);margin-inline:auto}
+body.mj-layali #sessionsModal .scDetailContent h2 {overflow-wrap:anywhere;font-size:21px;color:var(--sc-cream)}
+body.mj-layali #sessionsModal .scDetailContent h3 {font-size:17px;color:var(--sc-gold);margin-top:18px}
+body.mj-layali #sessionsModal .scDetailContent p:not(.scVoiceStatus) {color:var(--sc-muted);font-size:14px}
+body.mj-layali #sessionsModal .scDetail .scPattern {background:#08241e;border-color:#e9c07355}
+body.mj-layali #sessionsModal .scDetailHero {border:1px solid #e3bc7599}
+body.mj-layali #sessionsModal .scDetailHero>span {font:800 19px var(--fb,sans-serif)}
+@media(max-width:365px) {
+  body.mj-layali #sessionsModal .scCard {padding-inline:9px}
+  body.mj-layali #sessionsModal .scHeader {padding-inline:52px!important}
+  body.mj-layali #sessionsModal .scChip {gap:3px}
+  body.mj-layali #sessionsModal .scChip b {font-size:13px}
+  body.mj-layali #sessionsModal .scChip:last-child b {font-size:11px}
+  body.mj-layali #sessionsModal .scChip small {font-size:9px}
+  body.mj-layali #sessionsModal .scJoker {width:21px;height:31px}
+  body.mj-layali #sessionsModal :is(.scDeck,.scHand):before {width:17px;height:25px}
+  body.mj-layali #sessionsModal .scMatch {gap:65px}
+  body.mj-layali #sessionsModal .scDirectoryActions button {font-size:12px}
+}
+@media(max-height:480px) {
+  body.mj-layali #sessionsModal.scCatalog {--sc-head:53px}
+  body.mj-layali #sessionsModal .scHeader {padding-block:calc(4px + var(--sc-pad)) 4px!important}
+  body.mj-layali #sessionsModal .scHeader>div:before {display:none}
+  body.mj-layali #sessionsModal #sessionsTools {padding-top:6px}
+  body.mj-layali #sessionsModal .scDetail>header {padding-block:5px}
+}
+/* Compact rows leave score, player names and full permissions in the details dialog. */
+body.mj-layali #sessionsModal .scCompact {
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(72px,20vw,95px);
+  grid-template-rows:auto auto;column-gap:10px;row-gap:5px;
+  padding:9px 10px 9px 12px;margin-bottom:10px;align-items:center;
+}
+body.mj-layali #sessionsModal .scTop,
+body.mj-layali #sessionsModal .scStats {display:flex;gap:8px;align-items:center;min-width:0}
+body.mj-layali #sessionsModal .scTop>.scAvatar {
+  height:clamp(35px,10.5vw,46px);width:clamp(35px,10.5vw,46px);margin-inline:2px;
+}
+body.mj-layali #sessionsModal .scStats .scChips {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  padding:3px 0;flex:1;min-width:0;
+}
+body.mj-layali #sessionsModal .scStats .scChip {gap:5px;min-height:36px}
+body.mj-layali #sessionsModal .scStats .scChip b {font-size:14.5px;line-height:1.3}
+body.mj-layali #sessionsModal .scStats .scChip small {font-size:10px;line-height:1.3}
+body.mj-layali #sessionsModal .scTop .scDot {
+  display:inline-block;width:6px;height:6px;border-radius:50%;background:#ded267;
+}
+body.mj-layali #sessionsModal .scTop .scDot.isPlaying {background:#7bf8a9;box-shadow:0 0 6px #69f7bd8c}
+body.mj-layali #sessionsModal .scCues {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  width:47px;gap:3px 5px;flex:none;
+}
+body.mj-layali #sessionsModal .scCues :is(.scVoiceStatus,.scChatStatus) {color:#a5efc2;position:relative}
+body.mj-layali #sessionsModal .scCues .scIcon {width:18px;height:18px}
+body.mj-layali #sessionsModal .scCues .isBlocked {color:#f4be9e}
+body.mj-layali #sessionsModal .scCues .scChatStatus.isBlocked:after {
+  position:absolute;content:"";width:100%;height:1.5px;background:currentColor;
+  transform:rotate(45deg);box-shadow:0 -1px 0 #102f29;
+}
+body.mj-layali #sessionsModal .scCues .scVoiceStatus>span {
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;
+}
+body.mj-layali #sessionsModal .scCues .scFee {
+  width:100%;margin:0;font-size:11px;text-align:center;color:var(--sc-gold);white-space:nowrap;
+}
+body.mj-layali #sessionsModal .scCompact .scActions {
+  grid-row:1 / 3;grid-column:2;display:flex;flex-direction:column;justify-content:center;gap:6px;
+}
+body.mj-layali #sessionsModal .scCompact .scActions button {
+  width:100%;min-height:42px;padding:4px 5px;line-height:1.4;font-size:14px;
+  align-items:center;justify-content:center;gap:4px;
+}
+body.mj-layali #sessionsModal .scCompact .scActions .scWatch svg {width:16px;height:16px}
+body.mj-layali #sessionsModal .scCompact .scJoin+.scWatch:disabled {display:none}
+body.mj-layali #sessionsModal .scCompact .scStats .scDetails {
+  width:44px;height:44px;display:grid;place-items:center;color:var(--sc-gold);
+  padding:0;border:none;border-radius:50%;background:transparent;flex:none;
+}
+body.mj-layali #sessionsModal .scCompact .scStats .scDetails svg {width:23px;height:23px}
+body.mj-layali #sessionsModal .scCompact .scStats .scDetails:focus-visible {outline-offset:-3px}
+body.mj-layali #sessionsModal .scStats {gap:5px}
+body.mj-layali #sessionsModal .scDetail .scMatch {margin:7px 0}
+body.mj-layali #sessionsModal .scDetail .scFee {margin:4px 0 10px;font-size:12px}
+body.mj-layali #sessionsModal .scDetail .scVoiceStatus {font-size:14px}
+body.mj-layali #sessionsModal .scDetail .scMatch {gap:clamp(82px,23.5vw,126px)}
+@media(max-width:385px) {
+  body.mj-layali #sessionsModal .scCompact {column-gap:6px;padding:8px;grid-template-columns:minmax(0,1fr) 68px}
+  body.mj-layali #sessionsModal .scCompact .scActions button {font-size:13px}
+  body.mj-layali #sessionsModal .scCompact .scStats {gap:0}
+  body.mj-layali #sessionsModal .scCompact .scStats .scChip {gap:3px}
+  body.mj-layali #sessionsModal .scCompact .scStats .scChip small {font-size:10px}
+  body.mj-layali #sessionsModal .scCompact .scStats .scChip b {font-size:13px}
+  body.mj-layali #sessionsModal .scCompact .scStats .scJoker {width:21px;height:30px}
+  body.mj-layali #sessionsModal .scCompact .scStats :is(.scDeck,.scHand):before {width:17px;height:25px}
+  body.mj-layali #sessionsModal .scTop {gap:6px}
+}
+@media(max-width:345px) {
+  body.mj-layali #sessionsModal .scCompact .scStats .scChips {grid-template-columns:1fr 1.1fr .9fr}
+  body.mj-layali #sessionsModal .scCompact .scStats .scChip {gap:2px}
+  body.mj-layali #sessionsModal .scCompact .scStats .scChip small {font-size:9px}
+  body.mj-layali #sessionsModal .scCompact .scStats .scHand:before {width:15px;height:23px;margin-right:0}
+  body.mj-layali #sessionsModal .scTop .scRoomIdentity>span {gap:3px;font-size:11px}
+  body.mj-layali #sessionsModal .scTop .scOccupancy {padding-inline-end:4px}
+}
+
+
+body.mj-layali #sessionsModal .scCompact .scMatchResult{
+ grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:3px 0;min-width:0;border-top:1px solid #e0bb6b4a;padding-top:5px;
+ color:#f4ead5;font-size:13px;line-height:1.4;
+}
+body.mj-layali #sessionsModal .scMatchResult span{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-inline:10px;min-width:0}
+body.mj-layali #sessionsModal .scMatchResult span:nth-child(even){border-inline-start:1px solid #e0bb6b55;flex-direction:row-reverse}
+body.mj-layali #sessionsModal .scMatchResult bdi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.mj-layali #sessionsModal .scMatchResult strong{font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums;color:#ffdb87}

@@ -60,7 +60,7 @@
    if(!access(id).active)throw Error('تم التحقق من الطلب السابق وانتهت مدته؛ يمكنك الاستئجار مجددًا');
    if(selected()!==id){const equipped=await request({action:'equip',jokerId:id});if(!accept(equipped,uid,generation))return false;}
    toast2('تم تفعيل '+catalog.find(x=>x.id===id).name);return true;
-  }catch(e){if(R.uid===uid&&R.generation===generation){R.error=e.message||'تعذّر تأكيد الإيجار؛ أعد المحاولة';render();}return false;}
+  }catch(e){if(R.uid===uid&&R.generation===generation){R.error=({ 'auth-changed':'تغيّرت حالة الدخول. حدّث الحالة.', 'auth-timeout':'تأخر التحقق من الحساب. حاول مرة أخرى.' })[e.message]||(/[؀-ۿ]/.test(e.message)?e.message:'')||'تعذّر تأكيد الإيجار؛ أعد المحاولة';render();}return false;}
   finally{if(R.generation===generation){R.busy=false;render();}}
  }
  function confirm(id){

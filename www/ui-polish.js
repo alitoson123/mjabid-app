@@ -26,7 +26,7 @@
   ]){
     const button=document.getElementById(id);if(!button)continue;
     button.setAttribute('aria-label',label);
-    const old=button.querySelector('svg');if(old)old.outerHTML=icon(name);
+    const old=button.querySelector('svg');if(old&&!button.closest('#layaliLobby'))old.outerHTML=icon(name);
   }
   for(const [id,label] of [['hProfBtn','ملفي الشخصي'],['hGoldBtn','رصيد الذهب والمتجر'],['sndBtn','الصوت'],['boardBtn','نتائج الطاولة'],['oBoardBtn','نتائج الطاولة']]){
     const el=document.getElementById(id);if(el)el.setAttribute('aria-label',id==='hGoldBtn'&&!SHOW_STORE?'رصيد الذهب':label);

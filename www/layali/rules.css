@@ -1,0 +1,252 @@
+/* Layali Najd — the existing illustrated tutorial and feedback dialog.
+   Keep the lesson bodies and the live-table controls in their original DOM. */
+body.mj-layali :is(#rules.mjTutorial,#helpModal){
+  --ln-ivory:#fff3d7;
+  --ln-gold:#ffdc93;
+  --ln-muted:#cbdfd6;
+  --ln-sky:linear-gradient(90deg,#00181438,#031c2199 65%,#041b21b5),url("najd-sky.svg") center 55%/cover no-repeat;
+  --ln-brass:linear-gradient(175deg,#fff2be,#f5cb7a 58%,#dba14e);
+  --ln-emerald:radial-gradient(ellipse at 50% 18%,#18564a,#0b332f 55%,#061f1f);
+  background:#020f10c9!important;
+}
+body.mj-layali #rules.mjTutorial #rulesCard,
+body.mj-layali #helpModal .mjHelpPanel{
+  color:var(--ln-ivory);
+  background:var(--ln-emerald)!important;
+  border:1px solid #d0ab69;
+  box-shadow:inset 0 0 0 3px #051e1a73,0 16px 46px #010a0adb;
+}
+body.mj-layali #rules.mjTutorial #rulesCard{
+  height:min(772px,100%);
+}
+body.mj-layali #rules.mjTutorial #rulesHead,
+body.mj-layali #helpModal .mjHelpPanel>div:first-child{
+  background:var(--ln-sky);
+  border-bottom:2px solid #d9ad67;
+  box-shadow:0 2px #6c3a15,0 5px 14px #041a1d69;
+  text-shadow:0 2px 4px #031716;
+}
+body.mj-layali #rules.mjTutorial #rulesHead{
+  padding-block:18px 16px;
+}
+body.mj-layali #rules.mjTutorial #rulesHead .t,
+body.mj-layali #helpModal #helpTitle{
+  color:var(--ln-ivory)!important;
+  font:800 20px/1.5 var(--fb)!important;
+}
+body.mj-layali #rules .mjLessonEyebrow{
+  color:var(--ln-gold);
+  font-size:12px;
+}
+body.mj-layali #rules.mjTutorial #rulesX,
+body.mj-layali #helpModal #helpClose{
+  width:44px;
+  height:44px;
+  min-height:44px;
+  border-radius:50%!important;
+  flex:none;
+  background:radial-gradient(ellipse at top,#315855,#11332f 54%,#0b2522)!important;
+  border:1px solid #efc679!important;
+  box-shadow:inset 0 0 0 2px #0624279c,0 2px #835322,0 4px 8px #06110d82;
+  color:var(--ln-gold)!important;
+}
+body.mj-layali #rules .mjLessonProgress{
+  padding-block:14px 9px;
+  gap:6px;
+  color:var(--ln-muted);
+  font-size:12px;
+}
+body.mj-layali #rules #mjLessonCount{color:var(--ln-gold)}
+body.mj-layali #rules .mjLessonProgress>[role=progressbar]{
+  height:5px;
+  background:#031e1e;
+}
+body.mj-layali #rules .mjLessonProgress i{
+  background:linear-gradient(90deg,#ffedb4,#e3ad51);
+}
+body.mj-layali #rules.mjTutorial #rulesList{
+  gap:clamp(10px,1.7vh,16px);
+  padding-top:7px;
+  padding-bottom:16px;
+  scrollbar-color:#dca75c88 transparent;
+}
+body.mj-layali #rules #mjLessonTitle{
+  color:var(--ln-ivory);
+  font:800 clamp(17px,5.1vw,21px)/1.55 var(--fb);
+  text-align:center;
+}
+body.mj-layali #rules .mjLessonDiagram{
+  position:relative;
+  background:radial-gradient(ellipse at 49% 32%,#25795f,#135747 55%,#083c33);
+  border:3px solid #73401f;
+  border-radius:23px;
+  box-shadow:0 0 0 1px #dcb373,0 3px 0 1px #301b11,0 6px 13px #071c1a8c,inset 0 0 0 1px #e0b46c,inset 0 0 19px #001b18ba;
+  padding-block:20px;
+}
+body.mj-layali #rules .mjLessonDiagram::before{
+  content:"";
+  position:absolute;
+  inset:6px;
+  border:1px dashed #f2d49a69;
+  border-radius:15px;
+  z-index:-1;
+  pointer-events:none;
+}
+body.mj-layali #rules :is(.mjLessonLabel,.mjLessonFlow b){
+  color:var(--ln-ivory);
+  font-size:12px;
+  font-weight:700;
+}
+body.mj-layali #rules :is(.mjLessonScore,.mjLessonResult,.mjLessonArrow,.mjLessonNumber,.mjLessonFinale,.mjLessonTeam strong){
+  color:var(--ln-gold);
+}
+body.mj-layali #rules :is(.mjLessonResult,.mjLessonScore){font-size:13px}
+body.mj-layali #rules .mjLessonValues>.mjLessonGroup:nth-child(2)>.mjLessonLabel:first-child{direction:ltr}
+body.mj-layali #rules .mjLessonBid .mjLessonCards{gap:11px}
+body.mj-layali #rules .mjLessonAccent{
+  outline-color:#ffdf8c;
+  box-shadow:0 0 16px #ffcc4373,0 3px 8px #0006;
+}
+body.mj-layali #rules .mjLessonTurn .mjLessonChoices>span,
+body.mj-layali #rules .mjLessonTeam{
+  background:#092d29;
+  color:var(--ln-ivory);
+}
+body.mj-layali #rules .mjLessonWinning{
+  border-color:var(--ln-gold);
+  background:linear-gradient(145deg,#307553,#153e30);
+}
+body.mj-layali #rules :is(.mjLessonFlow li>span,.mjLessonTeam>b){
+  background:var(--ln-brass);
+  color:#38210d;
+}
+body.mj-layali #rules :is(.mjLessonFinale small,.mjLessonTeam small,.mjLessonEmptyDeck,.mjLessonVersus){color:var(--ln-muted)}
+body.mj-layali #rules .mjLessonBody{
+  font-size:15px;
+  line-height:1.78;
+  color:#f7f1de;
+}
+body.mj-layali #rules .mjLessonNote{
+  background:#04252099;
+  color:var(--ln-muted);
+  border-inline-start-color:#e3b762;
+  font-size:13px;
+}
+body.mj-layali #rules .mjLessonDetails{
+  color:var(--ln-muted);
+  background:#041f1e8c;
+  border-color:#eab85c59;
+  font-size:13px;
+}
+body.mj-layali #rules .mjLessonDetails summary{
+  line-height:44px;
+  color:var(--ln-gold);
+}
+body.mj-layali #rules .mjLessonDetails p{font-size:13px}
+body.mj-layali #rules .mjLessonFooter{
+  position:relative;
+  background:#072522;
+  padding-block:17px;
+  border-top:1px solid #a7824a8a;
+}
+body.mj-layali #rules .mjLessonFooter::before{
+  position:absolute;
+  content:"";
+  width:8px;
+  height:8px;
+  inset-inline-start:50%;
+  top:-1px;
+  transform:translate(50%,-50%) rotate(45deg);
+  background:#812824;
+  border:2px solid #daaa59;
+  box-shadow:inset 0 0 0 2px #68190f,inset 0 0 0 4px #ffe0af,0 0 0 2px #082923;
+}
+body.mj-layali #rules.mjTutorial #rulesOk,
+body.mj-layali #helpModal #helpSubmit{
+  border-radius:40px!important;
+  background:var(--ln-brass)!important;
+  border:1px solid #ffdf8f!important;
+  box-shadow:inset 0 1px #ffefbe,0 2px #996129,0 4px 6px #03140e66!important;
+  color:#36210c!important;
+  font:800 17px/1.4 var(--fb)!important;
+}
+body.mj-layali #rules #mjLessonPrevious{
+  background:#0f3833;
+  color:var(--ln-gold);
+  border-radius:40px;
+  border-color:#c59954ad;
+}
+body.mj-layali #rules #mjLessonPrevious:disabled{opacity:.55}
+
+/* Feedback is shared with active games. Limit decoration to the sheet. */
+body.mj-layali #helpModal .mjHelpPanel{
+  --ln-side:18px;
+  overscroll-behavior:contain;
+  padding:0 var(--ln-side) calc(18px + env(safe-area-inset-bottom,0px))!important;
+}
+body.mj-layali #helpModal .mjHelpPanel>div:first-child{
+  margin-inline:calc(-1 * var(--ln-side));
+  padding:15px var(--ln-side);
+}
+body.mj-layali #helpModal #helpKindTabs{
+  background:#051e1d;
+  border:1px solid #937146;
+  padding:3px;
+  border-radius:30px;
+}
+body.mj-layali #helpModal #helpKindTabs button{
+  border-radius:30px;
+  background:transparent!important;
+  border-color:transparent;
+  color:var(--ln-muted)!important;
+}
+body.mj-layali #helpModal #helpKindTabs button.on{
+  background:var(--ln-brass)!important;
+  color:#36210c!important;
+}
+body.mj-layali #helpModal #helpText{
+  display:block;
+  background:#051f1e!important;
+  border-color:#bb985eaa!important;
+  font-size:16px!important;
+}
+body.mj-layali #helpModal #helpText::placeholder,
+body.mj-layali #helpModal #helpCount{color:var(--ln-muted)}
+body.mj-layali #helpModal #helpStatus{color:var(--ln-ivory);font-size:13px}
+body.mj-layali #helpModal #helpSubmit{padding-block:10px!important}
+body.mj-layali #helpModal :is(button,textarea):focus-visible{
+  outline:2px solid var(--ln-gold);
+  outline-offset:2px;
+}
+@media(min-height:740px) and (orientation:portrait){
+  body.mj-layali #rules .mjLessonDiagram{min-height:clamp(210px,29vh,245px)}
+}
+@media(max-width:350px){
+  body.mj-layali #rules.mjTutorial #rulesHead .t,
+  body.mj-layali #helpModal #helpTitle{font-size:17px!important}
+  body.mj-layali #rules .mjLessonBody{font-size:14px}
+  body.mj-layali #rules .mjLessonValues .mjLessonCard{width:39px}
+}
+@media(max-height:680px){
+  body.mj-layali #rules.mjTutorial #rulesHead{padding-block:9px}
+  body.mj-layali #rules .mjLessonFooter{padding-block:10px 12px}
+  body.mj-layali #rules .mjLessonProgress{padding-block:10px 4px;gap:4px}
+  body.mj-layali #rules .mjLessonDiagram{padding-block:15px}
+  body.mj-layali #rules .mjLessonNote{font-size:12px}
+  body.mj-layali #helpModal .mjHelpPanel{--ln-side:14px}
+  body.mj-layali #helpModal .mjHelpPanel>div:first-child{padding-block:9px}
+}
+@media(max-height:460px) and (min-width:500px){
+  body.mj-layali #rules.mjTutorial #rulesHead{padding-block:5px}
+  body.mj-layali #rules .mjLessonDiagram{padding-inline:9px}
+  body.mj-layali #rules .mjLessonFooter{padding-block:7px 10px}
+  body.mj-layali #rules.mjTutorial #rulesList{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-height:460px) and (min-width:500px) and (max-width:650px){
+  body.mj-layali #rules.mjTutorial #rulesList{grid-template-columns:minmax(245px,52%) minmax(0,1fr);gap:9px 12px;padding-inline:12px}
+  body.mj-layali #rules .mjLessonDiagram{gap:10px}
+  body.mj-layali #rules :is(.mjLessonValues,.mjLessonStackRow,.mjLessonBid) .mjLessonCard{width:39px}
+  body.mj-layali #rules .mjLessonCapture .mjLessonArrow{font-size:22px}
+  body.mj-layali #rules .mjLessonCapture :not(.mjLessonStackRow)>.mjLessonCard{width:49px}
+  body.mj-layali #rules .mjLessonResults{gap:5px}
+}

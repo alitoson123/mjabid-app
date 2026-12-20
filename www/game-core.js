@@ -37,7 +37,7 @@ const $=s=>document.querySelector(s);
 // ⚠️ الصق مفاتيح مشروعك هنا (من إعدادات Firebase → تطبيق الويب).
 // هذه المفاتيح آمنة للنشر في كود الواجهة (مصمّمة لذلك).
 // رقم إصدار التطبيق — يُحدَّث يدويًا مع كل نسخة تُرفع للمتاجر (مو نفس رقم كاش الـSW)
-const APP_VERSION='3.0.8';
+const APP_VERSION='3.0.9';
 for(const label of document.querySelectorAll('[data-loading-version]'))label.textContent=APP_VERSION; // V435: result ticket and authenticated match feedback.
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCZZrU2tip4efYEfYhUi9F_DNfuRZ22adU",
@@ -1053,7 +1053,7 @@ function uiChatReportIdentity(fromPid){
 }
 async function reportChatMessage(fromPid,fromName,text,identity){
   if(!identity?.reporterUid||FB.user?.uid!==identity.reporterUid){toast2('تغيّر الحساب؛ افتح المحادثة من جديد');return;}
-  if(!confirm('تبلغ عن هذي الرسالة؟'))return;
+  if(!await window.MajlisUI.ask('الإبلاغ عن رسالة','هل تريد إرسال هذه الرسالة للمراجعة؟','إرسال البلاغ'))return;
   if(FB.user?.uid!==identity.reporterUid)return;
   const ok=await WBMsg.sendReport('message',{reportedUid:identity.uid,reportedPid:identity.pid,room:identity.room,
     reportedName:fromName||'لاعب',messageText:String(text||'').slice(0,300)});
@@ -2442,7 +2442,10 @@ $('#helpSubmit').onclick=async()=>{
 };
 $('#againBtn').onclick=()=>newGame({...G.opts});
 $('#menuBtn').onclick=()=>{G.timers.forEach(clearTimeout);stopTurnTimer&&stopTurnTimer();goHome()};
-$('#exitBtn').onclick=()=>{G.timers.forEach(clearTimeout);stopTurnTimer();goHome()};
+$('#exitBtn').onclick=()=>{
+  const leave=()=>{G.timers.forEach(clearTimeout);stopTurnTimer();goHome()};
+  if(window.MajabeedTicket?.askLocal)window.MajabeedTicket.askLocal(leave);else leave();
+};
 
 
 /* ================= الأونلاين — مبارزة 1v1 ================= */
@@ -3059,7 +3062,7 @@ async function switchToPoll(){
   window.MajabeedFriendPresence?.bindMajabeed(uid,room,generation);
   ONL.stateReady=false;oArmJoinDeadline(current);
   if(ONL.ws){ONL.ws.onopen=null;ONL.ws.onmessage=null;ONL.ws.onclose=null;try{ONL.ws.close();}catch(_){}ONL.ws=null;}
-  const join=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
+  const join=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:window.MJReal?.enabled()?'real':'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
   if(!current()||ONL.transport!=='poll')return;
   if(FB.user&&!join.idToken){oReconnectJoinFailed('تعذّر تأكيد تسجيل الدخول. تحقق من الاتصال ثم أعد المحاولة.',join.authRetryable!==false);return;}
   const joined=await oPost(join);
@@ -3369,6 +3372,7 @@ function uiSessionForeground(){
   uiSessionReturnConfigure();if(window.UISessionReturn?.foreground('majabeed'))return;
   if(document.hidden||!UI_SESSION_RETURN_HOME)return;
   UI_SESSION_RETURN_HOME=false;
+  if(ONL.active&&ONL.room?.startsWith('cm-')&&ONL.assignmentPid?.room===ONL.room)return;
   if(FB.user)goHome();else show('welcome');
 }
 document.addEventListener('visibilitychange',()=>document.hidden?uiSessionBackground('hidden'):uiSessionForeground());
@@ -3455,7 +3459,7 @@ function oConnect(){
   ws.onopen=async()=>{
     if(!current())return;
     $('#connDot').classList.remove('off');
-    const joinMsg=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
+    const joinMsg=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:window.MJReal?.enabled()?'real':'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
     if(!current()||ws.readyState!==1)return;
     if(FB.user&&!joinMsg.idToken){oReconnectJoinFailed('تعذّر تأكيد تسجيل الدخول. تحقق من الاتصال ثم أعد المحاولة.',joinMsg.authRetryable!==false);return;}
     ws.send(JSON.stringify(joinMsg));if(!joinMsg.spectate&&ONL.friendlyJoinIntent)ONL.friendlyJoinIntent.sent=true;
@@ -3645,6 +3649,10 @@ function receiveTargetExpression(msg,r){
   TARGET_EXPRESSIONS.set(msg.targetPid,e);
   e.timer=setTimeout(()=>{if(TARGET_EXPRESSIONS.get(msg.targetPid)===e){TARGET_EXPRESSIONS.delete(msg.targetPid);syncTargetExpressions();}},20000);
   const from=expressionAvatar(msg.from),to=expressionAvatar(msg.targetPid);
+  if(window.MJRealReaction&&!document.getElementById('mjPortraitHost')?.hidden){
+    syncTargetExpressions();
+    if(window.MJRealReaction(msg))return;
+  }
   if(from&&to&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
     const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
     const fly=document.createElement('span');fly.className='expressionFlight';fly.innerHTML=expressionArt(r);
@@ -4383,7 +4391,7 @@ $('#lobbyName').addEventListener('input',()=>{
     if(!window.MajabeedContentFilter.allow(nm,'name',toast2))return;
     localStorage.setItem('wb-name',nm);
     try{fbSaveProfile()}catch(e){} // FIX — تغيير الاسم من اللوبي كان يوصل السيرفر (الطاولة) بس ما يوصل السحابة، فيرجع القديم بعد إعادة الدخول
-    oSend({type:'join',duelProtocol:1,rankedProtocol:1,features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:nm,avatar:myAvatar(),friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
+    oSend({type:'join',duelProtocol:1,rankedProtocol:1,tableView:window.MJReal?.enabled()?'real':'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:nm,avatar:myAvatar(),friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
   },450);
 });
 function renderOver(){
@@ -4400,6 +4408,7 @@ function renderOver(){
   // الحارس يقارن *محتوى* r لا مرجعه: كل رسالة WebSocket تُقرأ بـJSON.parse وتبني كائناً جديداً حتى لو نفس
   // المحتوى بالحرف، فمقارنة r!==r_قديم بالمرجع فقط كانت ستفشل صامتة (كل رسالة تُحسب "نتيجة جديدة" رغم تطابقها).
   const rFingerprint=ONL.room+'|'+me+'|'+(ONL.reward?.key||'')+'|'+JSON.stringify(r);
+  $('#quitConfirm').classList.add('hidden');
   uiBeginOnlineResult(r,seated,rFingerprint);
   uiPrepareOnlineResult();
   $('#oOver').classList.remove('hidden');
@@ -4457,7 +4466,7 @@ function renderOver(){
 
   }
   rows.querySelectorAll('.oAddFriendBtn').forEach(b=>{ b.onclick=()=>sendFriendRequest(b.dataset.uid,b.dataset.name,b); }); // NEW CODE — data-uid بدل data-pid
-  UI_RESULT.online.ranksReady=fetchAndShowOtherRanks(rFingerprint); // NEW CODE — يعبّي شارات كل اللاعبين (بما فيهم أنا) بشكل غير متزامن بعد الرسم
+  UI_RESULT.online.ranksReady=window.MajabeedTicket?null:fetchAndShowOtherRanks(rFingerprint); // NEW CODE — يعبّي شارات كل اللاعبين (بما فيهم أنا) بشكل غير متزامن بعد الرسم
   } // FIX — إغلاق حارس "نتيجة جديدة فعلاً" — إحصاءات الذهب/الرتبة تحتها تكمل تحدّثها الطبيعي (لها حارسها المستقل عبر ONL._statsPulledForResult أعلاه أصلاً)
   uiPresentOnlineResult(r,seated);
   if(r.duel&&r.forfeit)$('#oResSub').textContent='فاز '+(r.scores[r.winner]?.name||'الخصم')+' بالانسحاب';
@@ -4550,7 +4559,7 @@ $('#onlBtn').onclick=enterOnline;
 function showQuitConfirm(){
   const isTiered=!!G_TIER;
   const rankedMode=window.MajabeedRanked?.returnMode();
-  $('#quitWarnTxt').innerHTML=ONL.cup?.face?'خروجك بعد بدء المواجهة يُحتسب خسارة ويأخذ خصمك الجائزة.':UIFriendlyDuel.room(ONL.room)?'خروجك ينهي المواجهة بفوز الطرف الثاني دون مكافأة.':rankedMode==='ranked'?'يُحتسب الانسحاب خسارة، ويكمل الكمبيوتر مكانك. يمكنك بدء بحث جديد بعد تأكيد النتيجة.':isTiered
+  $('#quitWarnTxt').innerHTML=ONL.cup?.face?'خروجك بعد بدء المواجهة يُحتسب خسارة ويأخذ خصمك الجائزة.':UIFriendlyDuel.room(ONL.room)?'خروجك ينهي المواجهة بفوز الطرف الثاني دون مكافأة.':rankedMode==='ranked'?'يُحسب خروجك خسارة، ويكمل الكمبيوتر مكانك.':rankedMode==='cup'?'تخسر فرصة من محاولتك الحالية، ويكمل الكمبيوتر مكانك.':isTiered
     ?'لو خرجت الحين، البوت يكمّل مكانك، وتُحتسب مثل الخسارة — <b style="color:#ff8a70">−30 نقطة تنافسية</b>'
     :'لو خرجت الحين، البوت يكمّل مكانك لبقية هذي الجولة';
   $('#quitRankCard').style.display=isTiered?'':'none';
@@ -4562,6 +4571,7 @@ function showQuitConfirm(){
     $('#quitRankRemain').textContent=info.remainText; // NEW CODE
   }
   $('#quitConfirm').classList.remove('hidden');
+  window.MajabeedTicket?.prepareQuit(rankedMode);
 }
 $('#quitCancelBtn').onclick=()=>$('#quitConfirm').classList.add('hidden');
 $('#quitConfirmBtn').onclick=()=>{
@@ -4719,7 +4729,7 @@ function viewProfile(player){
   rb.style.display=(isMeForReport||!player.uid)?'none':'';
   rb.textContent='🚩 إبلاغ عن هذا الحساب';
   rb.onclick=async()=>{
-    if(!confirm('تبلّغ عن حساب '+(player.name||'هذا اللاعب')+'؟'))return;
+    if(!await window.MajlisUI.ask('إبلاغ عن الحساب','إرسال بلاغ عن '+(player.name||'هذا اللاعب')+'؟','إرسال البلاغ')||viewedProfile?.uid!==player.uid)return;
     const ok=await WBMsg.sendReport('profile',{reportedUid:player.uid,reportedName:player.name||'لاعب'});
     toast2(ok?'تم إرسال البلاغ، شكرًا لك':'تعذّر إرسال البلاغ');
   };
@@ -4769,7 +4779,7 @@ async function weeklyRankPosition(uid,points,current=()=>true){
     return count+1;
   }finally{clearTimeout(timer);}
 }
-$('#hBoard').onclick=()=>{SFX.tick();openBoard();};
+// The shared dock now opens the weekly and monthly leaderboards.
 async function openBoard(period){
   period=period==='week'?'week':period==='month'||period==='rank'?'month':LB_ACTIVE_PERIOD;
   LB_ACTIVE_PERIOD=period;const request=++LB_REQUEST,myUid=FB.user?.uid||null;
@@ -5319,6 +5329,9 @@ function showRewardChoice(){
         </div>
       </div></div>`;
     $('#frame').appendChild(sc);
+    for(const [k,icon] of [['rwDaily','nCoinArt'],['rwAd','nSpade']]){
+      const badge=document.getElementById(k).firstElementChild;badge.innerHTML='<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><use href="#'+icon+'" width="48" height="48"/></svg>';
+    }
     $('#rewardX').onclick=()=>{window.MajabeedRewardedAd?.cancelPending();sc.classList.add('hidden');};
     $('#rwDaily').onclick=()=>{ sc.classList.add('hidden'); if(!showDailyReward())toast2('استلمتها اليوم — رجعلك بكرة 🎁'); };
     $('#rwAd').onclick=watchAdForGold;
@@ -5351,7 +5364,7 @@ function showDailyReward(){
   for(let i=1;i<=7;i++){
     const done=i<info.day, active=i===info.day;
     const cell=document.createElement('div');
-    cell.style.cssText=`position:relative;border-radius:16px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;background:${active?'linear-gradient(#e2925c,#d67f48)':done?'#e4e9d3':'#fff'};${active?'transform:scale(1.06);box-shadow:0 4px 14px rgba(214,127,72,.45)':'box-shadow:0 2px 6px rgba(0,0,0,.08)'}`;
+    cell.dataset.day=active?'now':done?'done':'future';cell.style.cssText=`position:relative;border-radius:16px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;background:${active?'linear-gradient(#e2925c,#d67f48)':done?'#e4e9d3':'#fff'};${active?'transform:scale(1.06);box-shadow:0 4px 14px rgba(214,127,72,.45)':'box-shadow:0 2px 6px rgba(0,0,0,.08)'}`;
     cell.innerHTML=`${i===7?'<span style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:14px">👑</span>':''}
       <div style="font-size:10px;font-weight:800;color:${active?'#fff7ef':done?'#5e6b40':'#8a6a4a'}">يوم ${toH(i)}</div>
       <div style="width:26px;height:26px;border-radius:999px;background:${active?'#fff7ef':'radial-gradient(circle at 35% 30%,#ffe08a,#f6c14d 45%,#c77b1e)'};box-shadow:inset 0 -2px 3px rgba(122,55,10,.35);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#7a4c07">${done?'✓':uiGoldCoin()}</div>
@@ -6050,7 +6063,7 @@ async function uiResetProfilePassword(){
 document.getElementById('pfPasswordToggle').onclick=()=>{
  uiRenderProfileRecovery();const m=UI_PROFILE_RESET;if(m.pending||$('#pfRecovery').hidden)return;
  m.expanded=!m.expanded;uiClearProfilePassword();m.message='';uiRenderProfileRecovery();
- if(m.expanded)$('#pfNewPassword').focus();
+ if(m.expanded){if(globalThis.MajlisUI)globalThis.MajlisUI.password();else $('#pfNewPassword').focus();}
 };
 document.getElementById('pfPasswordForm').onsubmit=e=>{e.preventDefault();uiResetProfilePassword();};
 
@@ -6442,88 +6455,12 @@ function validateImageFile(file){
   if(file.size>8*1024*1024){toast2('الصورة كبيرة جدًا — اختر أصغر من 8MB');return false}
   return true;
 }
-async function handleAvatarUpload(file){
-  if(!validateImageFile(file))return;
-  const btn=$('#avUploadBtn');
-  const orig=btn.innerHTML; btn.innerHTML='⏳ جارٍ الرفع...'; btn.disabled=true;
-  try{
-    if(!(await ensureFB())||!FB.user||!FB.storage)throw new Error('تعذّر الاتصال');
-    const uid=FB.user.uid;
-    const blob=await resizeImageToBlob(file,320,0.85);
-    const url=await uploadBlobToStorage(blob,uid);
-    if(FB.user?.uid!==uid)return;
-    localStorage.setItem('wb-avatar',url);
-    if(await uiWaitForProfileSave()!==true)throw new Error('profile-save-failed');
-    if(FB.user?.uid!==uid)return;
-    renderAvatarPicker(); refreshHome(); uiRefreshOwnProfileAvatar();
-    toast2('تم رفع صورتك ✓');
-  }catch(e){
-    toast2('تعذّر رفع الصورة — حاول مرة ثانية');
-  }finally{
-    btn.innerHTML=orig; btn.disabled=false;
-  }
-}
 function uiRefreshOwnProfileAvatar(){
  const profile=document.getElementById('profile'),avatar=document.getElementById('pfAva');
  if(!avatar||!profile||profile.classList.contains('hidden')||viewedProfile)return;
  avatar.innerHTML=avatarHTML(myAvatar(),80);applyRankColor(avatar,ST.n('rank'));
 }
-function openAvatarPicker(){
-  let sc=$('#avPicker');
-  if(!sc){
-    sc=document.createElement('div');sc.id='avPicker';sc.className='screen';
-    sc.innerHTML=`<div style="position:absolute;inset:0;background:rgba(20,24,13,.75);display:flex;align-items:flex-end;z-index:40" id="avBackdrop">
-      <div style="background:#f5ead8;width:100%;max-height:78%;border-radius:24px 24px 0 0;display:flex;flex-direction:column;padding:18px 16px 20px">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-          <div class="hGold" style="font-size:13px"><i></i><span id="avGold">0</span></div>
-          <div style="font-family:var(--fh);font-size:20px;color:var(--ink)">اختر صورتك</div>
-          <button class="qBtn" id="avClose" style="width:34px;height:34px">✕</button>
-        </div>
-        <div style="overflow-y:auto;flex:1;padding-bottom:14px;-webkit-overflow-scrolling:touch"> <!-- FIX — أضفنا -webkit-overflow-scrolling:touch (نفس نمط .homeWrap/#lgWrap/#suWrap بالضبط) — بدونها التمرير باللمس لا يعمل إطلاقاً بهذي البيئة تحديداً -->
-          <div style="font-size:12px;font-weight:800;color:var(--mut);margin:4px 2px 8px">صورتك الشخصية</div>
-          <button id="avUploadBtn" style="width:100%;padding:13px;border-radius:14px;border:1.5px dashed var(--clay);background:#fdf9f0;color:var(--clay);font-family:var(--fb);font-weight:800;font-size:13.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px">📷 ارفع صورتك من جهازك</button>
-          <input type="file" id="avUploadInput" accept="image/*" style="display:none">
-          <div style="font-size:12px;font-weight:800;color:var(--mut);margin:4px 2px 8px">مجانية</div>
-          <div id="avFreeGrid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:6px"></div>
-        </div>
-      </div></div>`;
-    $('#frame').appendChild(sc);
-    sc.querySelector('#avClose').onclick=()=>sc.classList.add('hidden');
-    sc.querySelector('#avBackdrop').onclick=(e)=>{if(e.target.id==='avBackdrop')sc.classList.add('hidden')};
-    sc.querySelector('#avUploadBtn').onclick=()=>sc.querySelector('#avUploadInput').click();
-    sc.querySelector('#avUploadInput').onchange=(e)=>{ if(e.target.files&&e.target.files[0])handleAvatarUpload(e.target.files[0]); e.target.value=''; };
-  }
-  sc.classList.remove('hidden');
-  renderAvatarPicker();
-}
-function renderAvatarPicker(){
-  const cur=myAvatar();
-  $('#avGold').textContent=ST.n('gold').toLocaleString('en');
-  const isPhoto=cur&&typeof cur==='string'&&(cur.startsWith('http://')||cur.startsWith('https://')||cur.startsWith('data:image'));
-  const btn=$('#avUploadBtn');
-  btn.innerHTML=isPhoto
-    ?`<span style="width:26px;height:26px;border-radius:50%;overflow:hidden;flex:none">${avatarHTML(cur,26)}</span> صورتك مُفعّلة الآن — اضغط لتغييرها`
-    :'📷 ارفع صورتك من جهازك';
-  const fg=$('#avFreeGrid');fg.innerHTML='';
-  for(const e of AV_NEW){ // استبدلت AV_FREE (إيموجي قديم) — المجموعة الجديدة الاحترافية هي الخيار الآن
-    const on=cur===e;
-    const d=document.createElement('button');
-    // FIX — استبدلنا aspect-ratio:1 (حديثة نسبياً، قد لا تدعمها بعض إصدارات WebView بأندرويد بالكامل) بأسلوب
-    // padding-bottom:100% الكلاسيكي الأوسع توافقاً — يضمن مربعاً مثالياً على كل الأجهزة بلا استثناء. تحققنا
-    // بمحاكاة القص الدائري الفعلي على الصور الحقيقية: الصور نفسها سليمة تماماً، المشكلة كانت توافقية العرض
-    // FIX — السبب الرياضي الدقيق لعدم التربيع: padding-bottom كنسبة مئوية يُحسب دائماً من عرض الحاوية فقط،
-    // بلا أي اعتبار للحد (border) مهما كان box-sizing — هذا يكسر حيلة "مربع مثالي" حتماً عند وجود حد على
-    // نفس العنصر. الحل: نقل الحد لـbox-shadow (لا يؤثر على أبعاد الصندوق إطلاقاً) بدل border
-    d.style.cssText=`position:relative;width:100%;height:0;padding-bottom:100%;border-radius:999px;box-shadow:0 0 0 ${on?'2.5px':'2px'} ${on?'var(--clay)':'transparent'};overflow:hidden;padding-left:0;padding-right:0;cursor:pointer;background:#f0e3cc;display:block;border:none`; // FIX
-    d.innerHTML=`<div style="position:absolute;inset:0">${avatarHTML(e,60)}</div>`; // FIX — نلف المحتوى بحاوية absolute تملأ المربع الناتج عن padding-bottom بدقة
-    d.onclick=()=>{localStorage.setItem('wb-avatar',e);try{fbSaveProfile()}catch(x){}renderAvatarPicker();refreshHome();uiRefreshOwnProfileAvatar();};
-    fg.appendChild(d);
-  }
-  // FIX — حُذف قسم "شعارات مميزة (بالذهب)" كاملاً من واجهة المتجر بطلب صريح — لا شراء جديد ممكن بعد الآن.
-  // AV_PRO وavatarSVG بقيا بالكود عمداً (غير مُعروضين، لكن لازمين لعرض شعار أي لاعب لسّا لم تُرحَّل شارته
-  // القديمة تلقائياً بعد — راجع migrateAvProAvatar لآلية الترحيل التلقائي الجديدة)
-}
-
+function openAvatarPicker(){window.MajlisUI.openEditor();}
 function myCode(){return (localStorage.getItem('wb-player-id')||'p-????????').slice(2)}
 function myUsername(){return localStorage.getItem('wb-username')||'';}
 function openProfile(){
@@ -6576,12 +6513,9 @@ function renderAchievements(player){
   list.innerHTML='<div class="ptState ptError" role="status"><strong>تعذّر تحميل البطولات الآن</strong><p>أعد فتح التطبيق لتحميل سجل البطولات.</p></div>';
 }
 $('#pfBack').onclick=()=>{ viewedProfile=null; const target=document.getElementById(uiProfileReturn); if(target&&uiProfileReturn!=='profile')show(uiProfileReturn);else goHome(); };
-$('#pfEdit').onclick=()=>{
-  const nm=prompt('اسمك الجديد على الطاولة:',localStorage.getItem('wb-name')||'');
-  if(nm&&nm.trim()){if(!window.MajabeedContentFilter.allow(nm,'name',toast2))return;localStorage.setItem('wb-name',nm.trim().slice(0,14));try{fbSaveProfile()}catch(e){}openProfile();refreshHome()} // FIX — كان يُحفظ محلياً فقط بلا fbSaveProfile إطلاقاً، فالسحابة تبقى بالاسم القديم وتُرجعه عند التحميل التالي (سبب "غيّرت الاسم وترجع نفس ما هي")
-};
+$('#pfEdit').onclick=openAvatarPicker;
 $('#pfOut').onclick=async()=>{
-  if(!confirm('تسجيل الخروج؟ بياناتك محفوظة في حسابك وتُستعاد عند العودة'))return;
+  if(!(globalThis.MajlisUI?await globalThis.MajlisUI.ask('تسجيل الخروج؟','بياناتك محفوظة في حسابك وتستعيدها عند تسجيل الدخول.','تسجيل الخروج'):confirm('تسجيل الخروج؟')))return;
   try{
     if(await uiWaitForProfileSave()!==true){toast2('تعذّر حفظ تغييرات حسابك. تحقّق من الاتصال ثم أعد تسجيل الخروج.');return;}
     if(FB.ready&&FB.auth)await FB.auth.signOut();
@@ -6594,8 +6528,11 @@ $('#pfOut').onclick=async()=>{
 };
 $('#pfDeleteAcc').onclick=async()=>{
   if(!FB.ready||!FB.user){toast2('سجّل دخولك أول');return}
-  if(!confirm('⚠️ حذف حسابك نهائيًا — يشمل رصيدك، رتبتك، وكل بياناتك. هذا الإجراء لا يمكن التراجع عنه. متأكد؟'))return;
-  if(!confirm('تأكيد أخير: بعد الحذف ما يمكن استرجاع الحساب أبدًا. تبي تكمل؟'))return;
+  const account=FB.user?.uid;
+  if(!await window.MajlisUI.ask('حذف الحساب نهائيًا؟','ستفقد الرصيد والرتبة وكل بيانات الحساب. لا يمكن التراجع عن الحذف.','متابعة الحذف'))return;
+
+  if(!await window.MajlisUI.ask('تأكيد الحذف النهائي','لن تتمكن من استعادة هذا الحساب أو بياناته.','حذف نهائي')||!account||account!==FB.user?.uid)return;
+
   const btn=$('#pfDeleteAcc'); const label=$('#pfDeleteLabel'),orig=label.textContent; label.textContent='⏳ جارٍ الحذف...'; btn.disabled=true;
   try{
     const uid=FB.user.uid;
@@ -6690,7 +6627,7 @@ function uiChatAfter(el,update){
 }
 function wireReportButtons(el){
   el.querySelectorAll('.cbReport[data-ruid]').forEach(n=>n.onclick=async()=>{
-    const reason=prompt('سبب البلاغ (اختياري):','');
+    const reason=await window.MajlisUI.ask('الإبلاغ عن رسالة','تُرسل الرسالة إلى المشرفين لمراجعتها.','إرسال البلاغ',true);
     if(reason===null)return; // ألغى
     const ok=await WBMsg.sendReport('message',{reportedUid:n.dataset.ruid, reportedName:n.dataset.rname, messageText:n.dataset.rtext, reason:(reason||'').slice(0,200)});
     toast2(ok?'تم إرسال البلاغ، شكرًا لك':'تعذّر إرسال البلاغ');
@@ -6791,7 +6728,7 @@ async function uiRequestSpectatorSeat(approval){
   const current=()=>ONL.spectatorJoin===pending&&uiSpectatorJoinPending();
   pending.timer=setTimeout(()=>{if(current())uiFinishSpectatorJoin('لم يتأكد المقعد بعد؛ يمكنك متابعة المشاهدة والمحاولة مجددًا');},20000);
   try{
-    const payload=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),spectate:false,friendlyEconomyVersion:approval.version||undefined,friendlyParticipationId:approval.participationId||undefined});
+    const payload=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:window.MJReal?.enabled()?'real':'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),spectate:false,friendlyEconomyVersion:approval.version||undefined,friendlyParticipationId:approval.participationId||undefined});
     if(!current())return false;
     if(!uiSpectatorCanJoin()){uiFinishSpectatorJoin('المقعد غير متاح الآن؛ يمكنك متابعة المشاهدة والمحاولة عند توفره');return false;}
     if(!payload.idToken||ONL.transport!=='poll'&&ONL.ws?.readyState!==1){uiFinishSpectatorJoin('تعذّر تأكيد المقعد؛ يمكنك متابعة المشاهدة والمحاولة مجددًا');return false;}
@@ -6979,7 +6916,7 @@ function setChatTab(mode){
           </button><button type="button" class="cDelBtn dmClear" aria-label="مسح محادثة ${esc(f.name)}" title="مسح رسائل المحادثة">${$("#chClearBtn").innerHTML}</button>`;
         row.querySelector('.cDelBtn').onclick=async(ev)=>{
           ev.stopPropagation();
-          if(!confirm('تمسح أحدث رسائل المحادثة (حتى 499)؟ ما تقدر ترجعها'))return;
+          if(!await window.MajlisUI.ask('حذف المحادثة مع '+(f.name||'اللاعب')+'؟','تُحذف أحدث 499 رسالة كحد أقصى، ولا يمكن استعادتها.','حذف المحادثة'))return;
           const ok=await WBMsg.clearDM(f.uid);
           if(ok){ toast2('تم مسح المحادثة'); setChatTab('friends'); } else toast2('تعذّر المسح');
         };
@@ -7039,7 +6976,7 @@ function openDM(pid, name, uid, ava){
   // NEW CODE — زر مسح المحادثة: يظهر بوضع DM فقط، يستخدم WBMsg.clearDM الموجودة أصلاً (نفس آلية قائمة الأصدقاء)
   $('#chClearBtn').classList.remove('hidden'); // NEW CODE
   $('#chClearBtn').onclick=async()=>{ // NEW CODE
-    if(!confirm('تمسح أحدث رسائل المحادثة (حتى 499)؟ ما تقدر ترجعها'))return; // NEW CODE
+    if(!await window.MajlisUI.ask('حذف المحادثة مع '+(name||'اللاعب')+'؟','تُحذف أحدث 499 رسالة كحد أقصى، ولا يمكن استعادتها.','حذف المحادثة')||CHAT_MODE!=='dm'||CHAT_DM?.uid!==uid)return; // NEW CODE
     const ok=await WBMsg.clearDM(uid); // NEW CODE
     if(CHAT_MODE!=='dm'||CHAT_DM?.uid!==uid)return;
     if(ok){ el.innerHTML=emptyHTML; toast2('تم مسح المحادثة'); } // NEW CODE — نفرّغ الواجهة فورًا؛ onSnapshot سيؤكدها فور وصول تحديث الحذف من فايرستور أيضًا

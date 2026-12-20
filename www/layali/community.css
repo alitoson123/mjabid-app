@@ -1,0 +1,290 @@
+/* Layali • player and community screens. Use the existing controls and each page's own scroll area. */
+body.mj-layali :is(#profile,#friends,#addfr,#shop,#lboard,#chat) {
+  --lyc-ivory:#fff4dc; --lyc-gold:#ffdb92; --lyc-pale:#c0d8cb; --lyc-stroke:#d7b26a75;
+  --lyc-pill:linear-gradient(178deg,#fff5c1,#f6d38d 54%,#dfa859);
+  --lyc-inset:#062522; --lyc-raised:linear-gradient(145deg,#1a5045,#10362f);
+  --lyc-sky:calc(142px + var(--ui-safe-top,0px));
+  --lyc-page:linear-gradient(180deg,#051f2682,#09322e6b 48%,#0c3832 100%) center top/100% var(--lyc-sky) no-repeat,
+     url('najd-sky.svg') center top/100% var(--lyc-sky) no-repeat,
+     radial-gradient(ellipse 86% 68% at 54% 40%,#18574a,#0c3832 46%,#062320 100%);
+}
+body.mj-layali :is(#profile,#friends,#addfr,#chat),
+body.mj-layali :is(#shop,#lboard)>[data-navholder] {background:var(--lyc-page)!important}
+body.mj-layali :is(#friends #frWrap,#chat #chWrap,#addfr .afWrap) {background:transparent}
+body.mj-layali :is(#frHead,#chHead) .t,
+body.mj-layali #profile #pfHead h1,
+body.mj-layali #addfr .afHead h2,
+body.mj-layali :is(#shop,#lboard)>[data-navholder]>div:first-child>span:first-of-type {
+  color:var(--lyc-ivory)!important;text-shadow:0 2px 6px #000a!important
+}
+body.mj-layali :is(#pfHead,#frHead,#chHead,.afHead,#shop,#lboard) :is(#pfEdit,#pfBack,#pfMore,#frX,#chBack,#afBack,#shopBack,#lboardBack) {
+  border-radius:30px!important;border:1px solid var(--lyc-stroke)!important;background:#07302de6!important;color:var(--lyc-gold)!important;box-shadow:0 3px 8px #0003
+}
+/* Rounded tabs. Active states come from the original aria values and classes. */
+body.mj-layali :is(#profile #pfTabs,#chat #chTabs,#lboard #lbTabs,#shop .uiStoreTabs) {
+  background:var(--lyc-inset)!important; border-radius:32px!important;
+  border:1px solid var(--lyc-stroke);box-shadow:inset 0 2px 5px #0003!important
+}
+body.mj-layali :is(#profile #pfTabs,#chat #chTabs,#lboard #lbTabs,#shop .uiStoreTabs)>button {
+  border-radius:24px!important;color:var(--lyc-pale)!important;background:transparent!important;box-shadow:none
+}
+body.mj-layali :is(#profile #pfTabs,#chat #chTabs,#lboard #lbTabs,#shop .uiStoreTabs)>button:is(.on,[aria-selected=true]),
+body.mj-layali #friends .frFilters button[aria-pressed=true],
+body.mj-layali #friends #frAdd,body.mj-layali #addfr .afAction:not(:disabled),
+body.mj-layali #friends [data-facc]:not(:disabled),body.mj-layali #chat #chSend,
+body.mj-layali #shop :is(#uiJokerActivate,#uiShopActivate):not(:disabled),
+body.mj-layali #profile #pfResetPassword:not(:disabled) {
+  color:#38260c!important;background:var(--lyc-pill)!important;border-color:#ffe8a7;
+  border-radius:25px;box-shadow:inset 0 -1.5px #a36c28,0 3px 6px #0004;text-shadow:none
+}
+/* Identity and progress. Preserve live rank colours, avatar frames and VIP badges. */
+body.mj-layali #profile {--lyc-sky:calc(199px + var(--ui-safe-top,0px));--ink:var(--lyc-ivory);--mut:var(--lyc-pale)}
+body.mj-layali #profile #pfHead {background:linear-gradient(transparent,#052a2877);border-color:var(--lyc-stroke)}
+body.mj-layali #profile :is(#pfGameLabel,.pfSectionHeading,#pfAchievements>.t,.pfStat>b) {color:var(--lyc-gold)}
+body.mj-layali #profile #pfCode {color:var(--lyc-pale)}
+body.mj-layali #profile #pfTabs {margin-top:10px;padding:3px}
+body.mj-layali #profile #pfTabs button {min-height:44px;padding:5px 2px}
+body.mj-layali #profile #pfTabs button[aria-selected=true]::after {content:none}
+body.mj-layali #profile :is(#pfStats .pfStat,#pfWin,#pfRankProgress,#pfPasswordForm,#pfPanelAccount .pfAccountRow:not(#pfDeleteAcc)) {
+  background:var(--lyc-raised)!important;border-color:#d5b77855!important
+}
+body.mj-layali #profile #pfPanelAccount {background:none}
+body.mj-layali #profile #pfBar i {background:linear-gradient(90deg,#ce974c,#ffe298)}
+/* Find friends and chat. Action-specific status and moderation colours remain intact. */
+body.mj-layali :is(#friends #frSearch,#addfr #afSearch,#chat #chInput #chMsg,#profile #pfPasswordForm input) {
+  background:var(--lyc-inset);border:1px solid var(--lyc-stroke);border-radius:22px;
+  color:var(--lyc-ivory);caret-color:var(--lyc-gold);box-shadow:inset 0 2px 5px #0002
+}
+body.mj-layali :is(#frSearch,#afSearch,#chMsg)::placeholder {color:#b5cfc3}
+body.mj-layali :is(#frSearch,#afSearch,#chMsg):focus {outline:2px solid var(--lyc-gold);outline-offset:0}
+body.mj-layali :is(#friends #frRefresh,#friends .frFilters button[aria-pressed=false],#friends .frPrimary .frBtn,#friends details .frBtn:not(.frRemove),#addfr .afChip) {
+  background:#0a322f;border-radius:22px;color:var(--lyc-gold);border-color:#cba45865
+}
+body.mj-layali :is(#friends,#addfr) .frCard {border-bottom-color:#e5c38537}
+body.mj-layali :is(#friends,#addfr) .frCard .frBtn[data-dm] {color:var(--lyc-gold)!important;background:#0a322f!important}
+/* The two social views share one continuous jade surface and one tab geometry. */
+body.mj-layali :is(#chat,#lboard) {
+  --ly-edge:clamp(12px,4.5vw,20px);
+  --ly-gap:clamp(9px,2.35vh,19px);
+  --ly-cap:clamp(88px,17.4vh,137px);
+  --ly-bar:linear-gradient(177deg,#fff4c2,#edc071 80%,#d7a357);
+  --ly-panel:linear-gradient(130deg,#fff8cc0b,#09231d08),#0b322d;
+  --ly-row-shadow:inset 0 1px 1px #fff3b81c,0 4px 8px #051b183b;
+  --ly-jade:radial-gradient(ellipse at 50% 14%,#17624f,#0d3933 55%,#061f1e)
+}
+body.mj-layali #chat,body.mj-layali #lboard>[data-navholder] {background:var(--ly-jade)!important}
+body.mj-layali #chat #chWrap {padding:0;background:none}
+body.mj-layali :is(#chat #chHead,#lboard .lySocialHead).lySocialHead {
+  height:calc(var(--ly-cap) + var(--ui-safe-top,0px));flex:none;position:relative;isolation:isolate;
+  padding:calc(var(--ui-safe-top,0px) + 8px) 0 0!important;gap:0;margin:0;display:flex!important;
+  flex-direction:column;align-items:center;justify-content:center;background:none;border:0
+}
+body.mj-layali :is(#chat,#lboard) .lySocialHead::before {
+  content:"";position:absolute;inset:0 0 -15px;pointer-events:none;z-index:-1;
+  background:linear-gradient(#021917bb,#06232222 64%,#041e1dcd 90%),url('najd-sky.svg') center 60%/cover no-repeat;
+  -webkit-mask-image:linear-gradient(#000 73%,transparent);mask-image:linear-gradient(#000 73%,transparent)
+}
+body.mj-layali #chat .lySocialHead::before {
+  inset-block-end:-34px;
+  -webkit-mask-image:linear-gradient(#000 56%,#000c 67%,#0004 82%,transparent 97%);
+  mask-image:linear-gradient(#000 56%,#000c 67%,#0004 82%,transparent 97%)
+}
+body.mj-layali #lboard .lySocialHead::after {
+  content:"";position:absolute;inset:auto 0 0;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#ffdc89 15%,#b57127 50%,#ffdc89 85%,transparent)
+}
+body.mj-layali :is(#chat #chHead,#lboard .lySocialHead) .lySocialTitle {
+  font:850 clamp(20px,3vh,25px)/1.6 var(--fb)!important;color:#fff1cd!important;text-shadow:0 2px 3px #04251c!important;
+  text-align:center;padding:3px 0 8px
+}
+body.mj-layali :is(#chat,#lboard) .lySocialTitle::before {
+  content:"";display:block;margin:0 auto 2px;height:calc(var(--ly-cap) * .43);width:103px;
+  background:url('../ui-art/majlis-signature-v455.webp') center/contain no-repeat;filter:drop-shadow(0 2px 0 #773312) drop-shadow(0 2px 4px #030a09)
+}
+body.mj-layali :is(#chat #chHead,#lboard .lySocialHead) :is(#chBack,#lboardBack,.lySocialHome,#chClearBtn,.lyPointsHelp) {
+  position:absolute;top:calc(var(--ui-safe-top,0px) + 15px);inset-inline-start:var(--ly-edge);display:grid!important;
+  place-items:center;width:43px!important;height:43px!important;margin:0;padding:0;border-radius:50%!important;
+  border:1px solid #e3b76f!important;background:radial-gradient(ellipse at 50% 18%,#254942,#092b28 72%)!important;
+  box-shadow:inset 0 1px 2px #fff3b82b,0 3px 8px #0015!important;color:var(--lyc-gold)!important;cursor:pointer
+}
+body.mj-layali :is(#chat #chHead,#lboard .lySocialHead) :is(.lySocialHome,#chClearBtn) {inset-inline-start:auto;inset-inline-end:var(--ly-edge)}
+body.mj-layali :is(#chat #chBack,#lboard #lboardBack) svg {display:none}
+body.mj-layali :is(#chat #chBack,#lboard #lboardBack)::before {
+  content:"";width:10px;height:10px;border:solid currentColor;border-width:2px 2px 0 0;transform:translateX(-2px) rotate(45deg)
+}
+body.mj-layali #chat #chHead #chClearBtn.hidden,
+body.mj-layali #chat[data-chat-mode=dm] #chWrap #chHead button.lySocialHome,
+body.mj-layali #chat:not([data-chat-mode=dm]) #chTitle,
+body.mj-layali #chat[data-chat-mode=dm] .lySocialCap>b {display:none!important}
+body.mj-layali :is(#chat #chTabs,#lboard #lbTabs) {
+  display:flex!important;align-self:stretch;width:auto;max-width:none;flex:none;align-items:stretch;
+  gap:3px;margin:var(--ly-gap) var(--ly-edge) 0!important;padding:4px!important;border-radius:35px!important;
+  border:1px solid #947446!important;background:linear-gradient(#061d1cee,#081e1caa)!important;
+  box-shadow:inset 0 4px 7px #08110c5c,0 1px #f3d2803b!important
+}
+body.mj-layali :is(#chat #chTabs,#lboard #lbTabs)>button:is(.chTab,.lbTab) {
+  display:flex;align-items:center;justify-content:center;flex:1 1 0!important;min-width:0;min-height:40px!important;
+  width:0;height:40px!important;margin:0;padding:0!important;white-space:nowrap;letter-spacing:normal;
+  font:800 15px/1.4 var(--fb)!important;border-radius:23px!important;color:#d7e5d9!important;
+  background:transparent!important;box-shadow:none!important;border:0
+}
+body.mj-layali :is(#chat #chTabs,#lboard #lbTabs)>button:is(.chTab,.lbTab).on {
+  background:var(--ly-bar)!important;color:#38210d!important;box-shadow:inset 0 1px 1px #fff2c3,0 2px #996129,0 4px 6px #03140e44!important
+}
+body.mj-layali :is(#chat,#lboard) .lySocialCap {
+  display:flex;align-items:center;justify-content:space-between;gap:7px;flex:none;color:var(--lyc-ivory);
+  margin:0 var(--ly-edge);min-height:clamp(40px,7.2vh,57px);font:750 16px/1.4 var(--fb)
+}
+body.mj-layali :is(#chat,#lboard) .lySocialCap>span:last-child {color:#b9edcd;font:650 13px/1.4 var(--fb);white-space:nowrap}
+body.mj-layali #chat #chTitle {font:750 16px/1.4 var(--fb);color:var(--lyc-ivory)}
+body.mj-layali #chat #uiChatNotice {margin:1px var(--ly-edge) 9px;background:var(--ly-panel);border-color:#c5995475}
+body.mj-layali #chat #chList {padding:1px var(--ly-edge) 5px;gap:14px;scrollbar-width:none}
+body.mj-layali #chat #chList .uiChatMessage {align-items:flex-end;gap:9px}
+body.mj-layali #chat #chList .uiChatAvatar {padding:0;width:43px;height:43px}
+body.mj-layali #chat #chList :is(.uiChatAvatar>span,.cAva) {
+  width:42px;height:42px;border:2px solid #ffcf78;box-shadow:0 2px 5px #0007
+}
+body.mj-layali #chat #chList .uiChatAvatar img {display:block;width:100%!important;height:100%!important;object-fit:cover}
+body.mj-layali #chat #chList .uiChatMessage .uiMessageText {
+  padding:8px 14px 11px;max-width:calc(100% - 53px);border-radius:20px 20px 3px 20px;
+  border:1px solid #c5995470;background:#102f2b!important;color:var(--lyc-ivory)!important;font:550 14px/1.55 var(--fb)!important
+}
+body.mj-layali #chat #chList .uiChatMessage .uiMine {
+  border-radius:20px 20px 20px 3px;max-width:86%;color:#30210d!important;background:var(--ly-bar)!important;border-color:#ffe1a3
+}
+body.mj-layali #chat #chList .uiChatIdentity>span:first-child {font-size:13px!important;color:var(--lyc-gold)!important}
+body.mj-layali #chat #chList .uiMine .uiChatIdentity>span:first-child {color:#654113!important}
+body.mj-layali #chat #chList .uiMine .uiChatTime {color:#634829}
+body.mj-layali #chat #chInput {
+  flex:none;gap:8px;border:0;background:none;direction:ltr;padding:8px var(--ly-edge) calc(98px + var(--ui-safe-bottom,0px))
+}
+body.mj-layali #chat #chInput #chMsg {
+  direction:rtl;height:48px;border:1px solid #a28654b0;border-radius:28px!important;box-shadow:none;
+  background:#08211f!important;color:var(--lyc-ivory)!important;padding-inline:16px
+}
+body.mj-layali #chat #chInput #chSend {
+  width:47px;height:47px;flex:none;border-radius:50%;font-size:0;background:var(--ly-bar)!important;
+  box-shadow:inset 0 1px 1px #fff2c3,0 2px #996129,0 4px 6px #03140e44
+}
+body.mj-layali #chat #chInput #chSend svg {transform:scaleX(-1);width:22px;height:22px}
+/* Inbox rows and scoring rows reuse the exact same surface. */
+body.mj-layali #chat #chList.uiChatContacts {gap:10px;padding:1px var(--ly-edge) calc(98px + var(--ui-safe-bottom,0px))}
+body.mj-layali #chat #chList.uiChatContacts>.chRow,
+body.mj-layali #lboard :is(#lbList,#lbPodium)>.lyLeader {
+  min-height:67px;flex:none;padding:9px 13px;background:var(--ly-panel)!important;
+  border:1px solid #c5995475!important;border-radius:20px!important;box-shadow:var(--ly-row-shadow)!important
+}
+body.mj-layali #chat #chList.uiChatContacts>.uiUnreadConversation,
+body.mj-layali #lboard :is(#lbList,#lbPodium)>.lyLeader.uiSelf {
+  border-color:#f7cf80!important;background:linear-gradient(130deg,#493b29,#2c4739)!important;
+  box-shadow:inset 0 1px 1px #ffe8ac25,0 0 16px #fbc65f1a!important
+}
+body.mj-layali #chat #chList .cNm {color:var(--lyc-ivory)}
+body.mj-layali #chat #chList :is(.cMsg,.cTime) {color:var(--lyc-pale)!important}
+body.mj-layali #chat #chList .uiUnreadLabel {color:#30210d;background:var(--lyc-gold)}
+body.mj-layali #chat #chList .cDelBtn.dmClear {color:#f4bfab!important;background:#210e081e!important;border-radius:50%!important}
+body.mj-layali #lboard #uiLeaderboardScroll {scrollbar-width:none}
+body.mj-layali #lboard .lyPrizeInfo {margin:0;padding:0}
+body.mj-layali #lboard .lyPrizeInfo summary {cursor:pointer;list-style:none}
+body.mj-layali #lboard .lyPrizeInfo summary::-webkit-details-marker {display:none}
+body.mj-layali #lboard .lyPrizeInfo summary>span:first-of-type {
+  display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:22px;font-size:12px;
+  border:1px solid #f3d68b60;color:var(--lyc-gold);background:#072b27
+}
+body.mj-layali #lboard .lyPrizeInfo summary>span:first-of-type::after {
+  content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-1px)
+}
+body.mj-layali #lboard .lyPrizeInfo[open] summary>span:first-of-type::after {transform:rotate(225deg)}
+body.mj-layali #lboard #lbPrizeBanner {margin:0 var(--ly-edge)!important;background:#062522b8!important;border:1px solid var(--lyc-stroke)}
+body.mj-layali #lboard :is(#lbCountdown,#lbPrizeSummary) {color:var(--lyc-gold)!important}
+body.mj-layali #lboard #lbResetNote {margin-bottom:14px!important}
+body.mj-layali #lboard #uiLeaderboardScroll :is(#lbPodium,#lbList) {
+  display:flex;align-items:stretch!important;flex-direction:column;gap:10px!important;padding:0 var(--ly-edge)!important
+}
+body.mj-layali #lboard #lbPodium:not(:empty) {margin-bottom:10px}
+body.mj-layali #lboard :is(#lbList,#lbPodium)>.lyLeader {
+  display:grid!important;align-items:center;direction:rtl;text-align:right;column-gap:11px!important;row-gap:0!important;
+  padding:9px 13px!important;grid-template-columns:minmax(32px,max-content) 44px minmax(0,1fr) auto;
+  grid-template-rows:auto auto;grid-template-areas:"place portrait person points" "place portrait person points"
+}
+body.mj-layali #lboard .lyLeader>.lyPlace {
+  grid-area:place;text-align:center;width:auto!important;height:auto!important;background:none!important;
+  color:var(--lyc-gold)!important;font:800 14px/1.1 var(--fb)!important;direction:ltr;font-variant-numeric:tabular-nums
+}
+body.mj-layali #lboard .lyLeader>.lyPortrait {
+  grid-area:portrait;border:2px solid #f7c46c;width:44px!important;height:44px!important;box-shadow:0 2px 6px #0007!important
+}
+body.mj-layali #lboard .lyPortrait :is(img,svg) {display:block;width:100%!important;height:100%!important;object-fit:cover}
+body.mj-layali #lboard .lyLeader .lyIdentity {grid-area:person;display:grid;justify-items:start;min-width:0;gap:0}
+body.mj-layali #lboard .lyIdentity>div:first-child {
+  max-width:100%!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:var(--lyc-ivory)!important;font:800 15px/1.45 var(--fb)!important
+}
+body.mj-layali #lboard .lyIdentity .uiRankBadge {border:0;padding:0;line-height:1.2;box-shadow:none;font-size:10px!important;color:var(--lyc-pale)!important;background:none}
+body.mj-layali #lboard .lyIdentity .uiRankBadge img {width:17px;height:17px}
+body.mj-layali #lboard .lyLeader>.lyScore {
+  grid-area:points;justify-self:end;max-width:none;direction:rtl;gap:5px;
+  color:var(--lyc-gold)!important;font:800 15px/1.5 var(--fb)!important;font-variant-numeric:tabular-nums
+}
+body.mj-layali #lboard .lyLeader>.lyScore::before {
+  content:"";width:16px;height:18px;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%23ffd688' viewBox='0 0 16 18'%3E%3Cpath d='M8 1L1.9 3.7v5Q2 13 8 16.7 14 13 14.1 8.7v-5Z' fill='none' stroke='%23ffd688' stroke-width='1.65'/%3E%3Cpath d='M8 4C6 6 4.7 7.2 4.7 8.7 4.7 10 6.2 11 7.5 10L7 12h2l-.5-2c1.3 1 2.8 0 2.8-1.3C11.3 7.2 10 6 8 4Z'/%3E%3C/svg%3E")
+}
+body.mj-layali #lboard .lyLeader>.lyScore:not(:last-child) {grid-row:1;align-self:end}
+body.mj-layali #lboard .lyLeader>.lyPayout {grid-column:4;grid-row:2;align-self:start;justify-self:end;color:#f4c574!important;font:700 11px/1.3 var(--fb)!important}
+@media(max-width:360px) {
+  body.mj-layali #lboard :is(#lbList,#lbPodium)>.lyLeader {grid-template-columns:minmax(23px,max-content) 44px minmax(0,1fr) auto;column-gap:7px!important;padding-inline:9px!important}
+  body.mj-layali #lboard .lyLeader>.lyScore {font-size:13px!important}
+  body.mj-layali #lboard .lyPrizeInfo summary>span:first-of-type {padding:4px 7px}
+  body.mj-layali #lboard .lySocialCap>span:last-child {font-size:12px}
+  body.mj-layali #chat #chList.uiChatContacts>.chRow {padding-inline:8px}
+}
+@media(max-height:620px) {
+  body.mj-layali :is(#chat,#lboard) {--ly-cap:81px;--ly-gap:8px}
+  body.mj-layali :is(#chat,#lboard) .lySocialCap {min-height:37px}
+  body.mj-layali #chat #chList {gap:8px}
+}
+@media(max-height:450px) {
+  body.mj-layali :is(#chat,#lboard) {--ly-cap:54px;--ly-gap:4px}
+  body.mj-layali :is(#chat,#lboard) .lySocialTitle::before {display:none}
+  body.mj-layali :is(#chat #chHead,#lboard .lySocialHead) :is(#chBack,#lboardBack,.lySocialHome,#chClearBtn,.lyPointsHelp) {top:calc(var(--ui-safe-top,0px) + 4px)}
+  body.mj-layali #chat #chInput {padding-top:4px;padding-bottom:calc(85px + var(--ui-safe-bottom,0px))}
+  body.mj-layali #chat #uiChatNotice {max-height:46px;margin-bottom:3px}
+  body.mj-layali #chat:not([data-chat-mode=dm]) .lySocialCap {display:none}
+  body.mj-layali #chat #chTabs {position:relative;z-index:1;margin-bottom:4px!important}
+}
+@media(max-height:360px) {
+  body.mj-layali #chat .lySocialCap {display:none}
+  body.mj-layali #chat #chWrap:has(#chMsg:focus) #chHead {display:none!important}
+  body.mj-layali #chat[data-chat-mode=dm] #chWrap:has(#chMsg:focus) .lySocialCap {display:flex}
+}
+/* Shop surfaces only. Do not recolour inventory artwork or its previews. */
+body.mj-layali #shop>[data-navholder]>div:first-child>span:last-of-type {background:#052622e6!important;color:var(--lyc-gold)!important;border:1px solid var(--lyc-stroke)}
+body.mj-layali #shop :is(.uiStoreIntro h2,.uiCatalogHeading h3,.mjJokerCopy h3) {color:var(--lyc-ivory)}
+body.mj-layali #shop :is(.uiCatalogHeading span,.uiStoreIntro p,.mjJokerCopy p,.mjJokerFootnote) {color:var(--lyc-pale)}
+body.mj-layali #shop #uiJokerShowcase {background:radial-gradient(ellipse at 22% 42%,#286c58,#0c342e 75%);border-color:var(--lyc-stroke)}
+body.mj-layali #shop .uiSceneDetails {background:var(--lyc-raised)}
+body.mj-layali #shop #uiShopSceneName {color:var(--lyc-ivory)}
+body.mj-layali #shop :is(#uiShopSceneNote,.uiRentalTerms) {color:var(--lyc-pale)}
+body.mj-layali #shop #uiShopActivate:disabled {background:#0a332bbc;color:var(--lyc-pale);border-color:#d2b37045}
+body.mj-layali #shop :is(.mjJokerTile,#shopList>.uiCatalogCard) {background:#0c322f;border-color:#e2be724a}
+body.mj-layali #shop :is(.mjJokerTile,#shopList>.uiCatalogCard)[aria-pressed=true] {background:#1a5045;border-color:var(--lyc-gold);box-shadow:inset 0 0 0 1px var(--lyc-gold)}
+@media(max-width:340px) {
+  body.mj-layali #shop .uiStoreTabs>button {gap:3px;padding-inline:4px}
+}
+
+body.mj-layali #lboard .lySocialHead #lyBoardPointsHelp {
+  inset-inline-start:auto!important;inset-inline-end:calc(var(--ly-edge) + 50px)!important;
+  touch-action:manipulation
+}
+body.mj-layali dialog.lyPointsGuide {max-height:84dvh;overflow-y:auto;overscroll-behavior:contain}
+body.mj-layali dialog.lyPointsGuide strong {display:block;color:#ffdf97;font-weight:800}
+body.mj-layali dialog.lyPointsGuide p {font-size:clamp(13px,1.9dvh,15px);line-height:1.6}
+@media(max-height:660px){
+ body.mj-layali dialog.lyPointsGuide {padding:14px 16px}
+ body.mj-layali dialog.lyPointsGuide p {padding:6px 0}
+ body.mj-layali dialog.lyPointsGuide h2 {font-size:17px;line-height:1.45;margin:0 0 8px}
+}
+@media(max-width:340px){
+ body.mj-layali #lboard .lySocialHead .lySocialTitle::before {width:85px}
+}

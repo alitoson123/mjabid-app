@@ -12,14 +12,16 @@ test('rank name changes at the actual boundary in both directions',()=>{const {t
 test('account, match and active-play changes invalidate pending result callbacks',()=>{const {t,context}=fixture();const m={scope:'online',uid:'a',room:'r',matchKey:'r|1'};t.slots.online=m;assert.equal(t.current(m),true);context.ONL.status='playing';assert.equal(t.current(m),false);context.ONL.status='over';context.ONL.reward.key='r|2';assert.equal(t.current(m),false);context.ONL.reward.key='r|1';context.FB.user.uid='b';assert.equal(t.current(m),false);});
 test('cached cup rewards cannot cross accounts in the same match',()=>{const {t,context}=fixture();context.window.MajabeedTicket.protocolResult({match:'same',goldDelta:100});context.FB.user.uid='b';context.window.MajabeedTicket.protocolResult({match:'same',goldDelta:0});assert.equal(t.protocols.get('a|same').goldDelta,100);assert.equal(t.protocols.get('b|same').goldDelta,0);});
 
-test('face match pagination ticks once on a valid Next and stays silent when disabled',()=>{
+test('face results show the full payout and ratings together with a single return action',()=>{
  const {t,context}=fixture();
- const pages=[{},{}],controls={};
- for(const name of ['prev','next','page'])controls['[data-'+name+']']={dataset:{},hasAttribute:key=>key==='data-'+name};
- const m={scope:'online',uid:'a',room:'r',matchKey:'r|1',groups:pages,page:0,el:{querySelector:key=>controls[key]}};
- const next={target:{closest:()=>controls['[data-next]']}};
- let clicks=0;context.SFX={tick(){clicks++;}};context.ONL.cup={face:{fee:500}};t.slots.online=m;
- t.click(m,next);assert.equal(m.page,1);assert.equal(clicks,1);
- t.click(m,next);assert.equal(m.page,1);assert.equal(clicks,1);
- context.ONL.cup=null;t.click(m,{target:{closest:()=>controls['[data-prev]']}});assert.equal(m.page,0);assert.equal(clicks,1);
+ const visits=[];
+ const m={scope:'online',mode:'face-500',uid:'a',room:'r',matchKey:'r|1',match:'m'};
+ context.ONL.cup={face:{fee:500},match:'m'};t.slots.online=m;
+ context.document.getElementById=id=>({click:()=>visits.push(id)});
+ const press=key=>t.click(m,{target:{closest:()=>({hasAttribute:k=>k===key,dataset:{}})}});
+ assert.match(code,/class="mjr-pay".*class="mjr-raters".*data-close data-footer/);
+ assert.doesNotMatch(code,/data-(next|prev)\b/);
+ press('data-next');press('data-prev');assert.deepEqual(visits,[]);
+ press('data-close');assert.deepEqual(visits,['oMenu']);
+ context.ONL.cup.match='another';press('data-close');assert.deepEqual(visits,['oMenu']);
 });

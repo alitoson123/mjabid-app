@@ -1,7 +1,8 @@
 /* v364 — shared navigation. Existing destination functions own data loading. */
 const UI_NAV={screen:'home',active:'home',open:false,trigger:null,locked:[],badges:{chat:0,friends:0,inbox:0},animation:null};
 const UI_NAV_ICONS={
- home:'<rect x="3" y="5" width="11" height="16" rx="2" transform="rotate(-12 8 13)"/><rect x="10" y="3" width="11" height="16" rx="2" transform="rotate(10 15 11)"/><path d="m15.5 7 2.5 4-2.5 4-2.5-4 2.5-4Z"/>',
+ preferences:'<path d="M4 6h3m4 0h9M4 12h8m4 0h4M4 18h2m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="14" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
+ home:'<path d="M3 10 12 2l9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1ZM1 12l11-10 11 10" fill="currentColor"/>',
  chat:'<path d="M21 11a8 8 0 0 1-8 8H7l-5 3V11a9 9 0 0 1 19 0Z"/><path d="M7 10h10M7 14h6"/>',
  cup:'<path d="M7 3h10v5a5 5 0 0 1-10 0V3ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5M12 13v6m-4 2h8m-4-16 1 2 2 .3-1.5 1.4.3 2L12 9.7l-1.8 1 .3-2L9 7.3 11 7l1-2"/>',
  friends:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 20v-2a6 6 0 0 0-4-5.65"/>',
@@ -18,14 +19,14 @@ const UI_NAV_ICONS={
 };
 const NAV_ITEMS=[
  {k:'chat',label:'الدردشة',go:()=>openChat()},
- {k:'cup',label:'كأس مجابيد',go:()=>uiCupOpen()},
+ {k:'board',label:'الصدارة',go:()=>openBoard()},
  {k:'home',label:'الرئيسية',go:()=>goHome()},
  {k:'shop',label:'المتجر',go:()=>openShop()},
  {k:'friends',label:'الأصدقاء',go:()=>openFriends()}
 ];
 function uiNavIcon(key){return '<svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(UI_NAV_ICONS[key]||UI_NAV_ICONS.more)+'</svg>';}
 function uiNavActive(key){return NAV_ITEMS.some(it=>it.k===key)?key:null;}
-function uiNavActions(){return [
+function uiNavActions(){const items=[
  {k:'profile',label:'الملف الشخصي',go:()=>openProfile()},
  {k:'board',label:'الصدارة',go:()=>openBoard()},
  ...(SHOW_STORE?[{k:'shop',label:'المتجر',go:()=>openShop()}]:[]),
@@ -34,7 +35,8 @@ function uiNavActions(){return [
  ...(window.MajabeedBaloot?.state.selected!=='baloot'?[{k:'championships',label:'البطولات',go:()=>uiOpenChampionships()}]:[]),
  {k:'rules',label:'تعليمات اللعب',go:()=>document.getElementById('hRules')?.click(),modal:'rules'},
  {k:'help',label:'المساعدة',go:()=>document.getElementById('hHelp')?.click(),modal:'helpModal'}
-];}
+];
+ return UI_NAV.screen==='profile'&&window.MajlisUI?window.MajlisUI.menu(items):items;}
 function uiOpenChampionships(){
  if(window.MajabeedBaloot?.state.selected==='baloot')return;
  // Opening own profile clears a previously viewed player and starts the bound read.
@@ -62,7 +64,7 @@ function mountNav(screenId,active){
   button.onclick=()=>{
    const item=NAV_ITEMS.find(it=>it.k===key);if(!item||on)return;
    SFX.tick();uiNavCloseMore(false);item.go(button);
-   if(key!=='cup')uiNavFocusCurrent();
+   uiNavFocusCurrent();
   };
  });
  uiNavRefreshBadges();

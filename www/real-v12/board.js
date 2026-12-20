@@ -859,8 +859,8 @@ function webTimer(s) {
     if (s.players[s.turn]?.pid !== (bid ? v.waqf?.holder : v.turn)) return null;
     const deadline = bid ? v.waqf?.deadline : v.turnDeadline;
     if (!Number.isFinite(deadline) || deadline <= 0 || (bid && (v.waqf.done || v.waqf.endgameGrabbed))) return null;
-    // Keep the exact presentation margin already used by oTick.
-    return Math.max(0,Math.min(bid ? 5 : 10,(deadline - oNow() - (bid ? 1000 : 0)) / 1000));
+    // Drive the dial to the true deadline. The last second is a visual grace period.
+    return Math.max(0,Math.min(bid ? 6 : 10,(deadline - oNow()) / 1000));
   }
   if (s.bid) {
     const w = G.waqf;
@@ -2257,15 +2257,21 @@ function tickClock(){
   const digit=el('sec');
   if(!digit)return;
   if(time==null&&!game.bid.pending)return;
-  const left=clamp(time??5,0,5);
+  const grace=s.online&&!s.bid.pending?1:0;
+  const remaining=clamp(time??5,0,5+grace);
+  const left=Math.max(0,remaining-grace);
   const seconds=Math.ceil(Math.max(0,left-.00001));
   if(seconds!==clockSecond){
     if(seconds>0&&seconds<4&&clockSecond>seconds)play('tick',0,game.canBid?.56:.34);
     clockSecond=seconds;
   }
-  if(digit.textContent!==String(seconds))digit.textContent=seconds;
+  const mark=seconds?String(seconds):'…';
+  if(digit.textContent!==mark){
+    digit.textContent=mark;
+    digit.parentElement.setAttribute('aria-label',seconds?'الثواني المتبقية':'اللحظات الأخيرة');
+  }
   digit.parentElement.classList.toggle('urgent',seconds<=2);
-  digit.parentElement.style.setProperty('--timer',left*20+'%');
+  digit.parentElement.style.setProperty('--timer',remaining*100/(5+grace)+'%');
 }
 
 // The accepted state owns the hand. A presentation frame must never retain a
@@ -2739,6 +2745,55 @@ function placeSpeech(slot,p){
   at(bubble,left,y);
   bubble.style.setProperty('--tip',clamp(x-left-1,9,w-11)+'px');
 }
+// Reuse the sticker created by the classic event handler. Work in board
+// coordinates so the flight rotates with the table and follows the viewer's seats.
+const reactionLabels=new Map();
+function clearReactionLabels(){
+  for(const {label,timer} of reactionLabels.values()){clearTimeout(timer);label.remove();}
+  reactionLabels.clear();
+  shadow.querySelectorAll('.mjReactionFlight').forEach(n=>n.remove());
+}
+window.MJRealReaction=msg=>{
+  if(host.hidden||!game?.online||!L||!enabled()||game.over)return false;
+  const seat=pid=>game.players.findIndex(p=>!p.empty&&p.pid===pid);
+  const from=seat(msg.from),to=seat(msg.targetPid);
+  if(from<0||to<0||from===to)return false;
+  const source=getHost(nativeSeats[to])?.querySelector('.targetExpression');
+  if(!source)return false;
+  const at=p=>{
+    const {node,face}=places[p];
+    return [L.labels[p][0]-node.offsetWidth/2+face.offsetLeft+face.offsetWidth/2,
+            L.labels[p][1]-node.offsetHeight/2+face.offsetTop+face.offsetHeight/2];
+  };
+  const [x0,y0]=at(from),[x1,y1]=at(to);
+  const board=el('board'),slot=places[to];
+  const previous=reactionLabels.get(to);
+  if(previous){clearTimeout(previous.timer);previous.label.remove();}
+  const label=makeElement('span','mjReactionRoute',board);
+  label.setAttribute('role','status');label.dir='rtl';
+  label.style.cssText='position:absolute;z-index:86;pointer-events:none;display:flex;gap:4px;align-items:center;white-space:nowrap;max-width:55%;padding:3px 9px;border-radius:16px;color:#ffe3a3;background:#062a24f2;border:1px solid #d5aa5d;box-shadow:0 2px 6px #0005;font:700 12px/1.5 system-ui';
+  for(const [prefix,p] of [['من',from],['إلى',to]]){
+    label.append(document.createTextNode(prefix));
+    const name=makeElement('bdi','',label);
+    name.style.cssText='min-width:0;overflow:hidden;text-overflow:ellipsis;color:white';
+    name.textContent=game.players[p].name||'لاعب';
+  }
+  const gap=slot.face.offsetHeight/2+8;
+  label.style.left=clamp(x1-label.offsetWidth/2,5,L.W-label.offsetWidth-5)+'px';
+  label.style.top=clamp(to===0?y1-gap-label.offsetHeight:y1+gap,4,board.clientHeight-label.offsetHeight-4)+'px';
+  const timer=setTimeout(()=>{label.remove();reactionLabels.delete(to);},2450);
+  reactionLabels.set(to,{label,timer});
+  if(!reduced.matches&&board.animate){
+    const fly=makeElement('span','mjReactionFlight',board);
+    const size=clamp(slot.face.offsetWidth,38,62);
+    fly.style.cssText='position:absolute;pointer-events:none;z-index:85;filter:drop-shadow(0 2px 3px #0006);width:'+size+'px;height:'+size+'px;left:'+(x0-size/2)+'px;top:'+(y0-size/2)+'px';
+    showBubble(fly,source,true);
+    fly.querySelector('.mjPhrase')?.remove();
+    const move=fly.animate([{transform:'translate(0,0) scale(.7)'},{transform:'translate('+(x1-x0)+'px,'+(y1-y0)+'px) scale(1)'}],{duration:650,easing:'ease-in-out'});
+    move.onfinish=move.oncancel=()=>fly.remove();
+  }
+  return true;
+};
 function syncSocial(s){
   const {allowed,closed,react,locked}=socialPermissions(s);
   if(chatControl.hidden===allowed)chatControl.hidden=!allowed;
@@ -2791,12 +2846,51 @@ const voiceTitle=makeElement('span','',voiceDock);voiceTitle.textContent='الم
 voiceDock.onclick=()=>{
  if(!floating&&!host.hidden&&!voiceDock.hidden&&!sheet.open)voice?.openTablePanel(voiceDock);
 };
+const makeDirect=(id,action)=>{
+ const b=makeSocialButton(id,'','');
+ b.classList.add('mjAudio');b.dataset.voice=action;
+ b.removeAttribute('aria-expanded');b.removeAttribute('aria-haspopup');b.hidden=true;
+ b.onclick=()=>{if(!floating&&!host.hidden&&!sheet.open)voice?.direct?.(action,b);};
+ el('menu').parentElement.append(b);return b;
+};
+const mic=makeDirect('mjMic','mic'),sound=makeDirect('mjListen','sound');
+let hintUntil=0,lastMic=false;
+const audience=makeElement('button','mjAudioHint',el('board'));
+audience.type='button';audience.hidden=true;audience.setAttribute('aria-live','polite');
+audience.onclick=()=>{if(!host.hidden&&!sheet.open&&!floating)voice?.direct?.('sound',audience);};
+function directState(button,label,on,art,lock){
+ if(button.title!==label){
+  button.title=label;button.setAttribute('aria-label',label);
+ }
+ if(button.dataset.art!==art){button.innerHTML=voice.icon(art);button.dataset.art=art;}
+ button.setAttribute('aria-pressed',String(on));
+ button.disabled=lock;
+}
+const styles=makeElement('style','',shadow);
+styles.textContent=".mjVoiceBadge{position:absolute;bottom:0;right:0;display:grid;place-items:center;box-sizing:border-box;\n width:16px;height:16px;z-index:9;pointer-events:none;line-height:1;background:#0a392d;color:#ffdf90;\n border:1px solid #f0cb83;border-radius:50%;box-shadow:0 1px 3px #0006}\n.mjVoiceBadge svg{width:11px!important;height:11px!important;display:block;fill:none;stroke:currentColor;stroke-width:2.3}\n.mjVoiceBadge[data-status=mic]{background:#a9f1bf;color:#062b1b}\n.mjVoiceBadge:is([data-status=muted],[data-status=soundOff]){background:#462625;color:#ffb6a1;border-color:#d6937e}\n.mjVoiceBadge[data-status=unknown]:after{content:\"؟\";font:700 11px/1 Arial}\n.mjVoiceBadge[data-status=away]{background:#c3cbc9;width:10px;height:10px;border-color:#143232}\n\n.tools .mjAudio{position:relative;inset:auto;transform:none;grid-row:3;width:2.55em;height:2.55em;touch-action:none;user-select:none;-webkit-touch-callout:none}\n.tools .mjAudio[hidden],.mjAudioHint[hidden]{display:none!important}\n.tools .mjAudio[aria-pressed=true]{background:#255941;color:#ffde97;border-color:#ffd47c}\n.tools #mjMic[aria-pressed=true]{background:#b9f1c7;color:#102f1e}\n.tools button.mjAudio svg{display:block;width:1.38em;height:1.38em;stroke:currentColor;fill:none}\n.tools .mjAudio:disabled{opacity:.65}\n.mjAudioHint{position:absolute;z-index:80;left:50%;transform:translateX(-50%);bottom:23%;max-width:80%;padding:5px 12px;border-radius:24px;color:#ffdead;background:#092e28f2;border:1px solid #eac07d;font:700 12px/1.4 system-ui}\n.mjAudioHint.readOnly{pointer-events:none}\n.portFace .mjVoiceBadge{right:-2px;bottom:-2px}\n.surface[data-format=landscape] .tools button.mjAudio{width:31px;height:31px}\n.surface[data-format=landscape] .mjAudioHint{bottom:22%;left:66%;font-size:11px}\n@media(max-width:360px){.tools button.mjAudio{width:2.28em;height:2.28em}}\n";
 function displayVoice(s){
  const ok=!!window.MajabeedVoiceCore?.visible(s)&&!!getHost("mjFriendlyVoice")&&game?.online&&!game.spectating&&!host.hidden&&s.context.roomId===ONL.room;
+ const modern=ok&&s.modern&&s.enabled;
+ mic.hidden=sound.hidden=!modern;
+ if(modern&&s.microphone&&(!lastMic||audience.textContent!==voice.audience(s)))hintUntil=Date.now()+4400;
+ lastMic=!!(modern&&s.microphone);
+ audience.hidden=!modern||s.accepted&&(!s.microphone||Date.now()>=hintUntil);
+ if(modern){
+  const lock=!!s.pending||s.phase==='reconnecting';
+  const playing=s.phase==='joined'&&s.playback&&s.prefs.volume>0;
+  directState(mic,s.prefs.hold?'اضغط باستمرار للتحدث':s.microphone?'إغلاق المايك':'تشغيل المايك',s.microphone,s.microphone?'mic':'off',lock);
+  directState(sound,playing?'كتم السماعة':'تشغيل السماعة',playing,playing?'sound':'soundOff',lock);
+  if(!audience.hidden){
+   const hint=voice.audience(s);
+   if(audience.textContent!==hint)audience.textContent=hint;
+   audience.disabled=s.accepted;audience.classList.toggle('readOnly',s.accepted);
+  }
+  if(!voiceDock.dataset.mixer){voiceDock.querySelector('svg')?.remove();voiceDock.insertAdjacentHTML('afterbegin',voice.icon('mix'));voiceDock.dataset.mixer='1';}
+ }
  voiceDock.hidden=!ok;
  voiceDock.classList.toggle('connected',!!ok&&s.phase==='joined');
- voiceDock.classList.toggle('broadcast',!!ok&&s.microphone);
- const label=s.microphone?'المايك يعمل':s.phase==='joined'?'متصل بالصوت':'المجموعة الصوتية';
+ voiceDock.classList.toggle('broadcast',!modern&&!!ok&&s.microphone);
+ const label=modern?'إعدادات الصوت':s.microphone?'المايك يعمل':s.phase==='joined'?'متصل بالصوت':'المجموعة الصوتية';
  if(voiceTitle.textContent!==label){
    voiceTitle.textContent=label;
    voiceDock.title=label;
@@ -2806,12 +2900,16 @@ function displayVoice(s){
  for(const p of seats){
    const speaking=ok&&getHost(nativeSeats[p])?.querySelector('[data-mj-voice-speaking="true"]');
    places[p].face.classList.toggle('speaking',!!speaking);
+   if(voice?.mark){
+    const person=modern&&s.participants.find(user=>user.playerId===game.players[p]?.pid);
+    voice.mark(places[p].face,person?voice.badge(s,person):'');
+   }
  }
 }
 return {
  sync(){displayVoice(voice?.getController()?.snapshot()||{});},
  attach(uid,container){voice?.mountPlayerActions(uid,container);},
- stop(){voiceDock.hidden=true;voice?.closeTablePanel();},
+ stop(){mic.hidden=sound.hidden=audience.hidden=voiceDock.hidden=true;voice?.closeTablePanel();},
  open:()=>!!getHost('mjVoicePanel')
 };
 })();
@@ -2871,7 +2969,7 @@ function renderSessionDetails(){
 
 function openSheet(page='options'){
   if(!game)return;
-  let name='مجلس مجابيد';
+  let name='إعدادات الطاولة';
   sheet.dataset.page=page;
   el('mjDetails').setAttribute('aria-expanded',String(page==='details'));
   if(page==='details'){
@@ -2888,7 +2986,7 @@ function openSheet(page='options'){
       '<h3>سرعة حركة الورق</h3>'+tabs('speed',[[.68,'بطيئة'],[1,'طبيعية'],[1.55,'سريعة']])+
       '<div class="row">ظهور اليد عند اللعب<button class="toggle" id="handToggle" aria-pressed="'+opts.hands+'">'+(opts.hands?'مفعّل':'متوقف')+'</button></div>'+
 
-      btn('leave','خروج من الطاولة')+btn('resume','كمّل اللعب',true);
+      '<div style="margin:14px 0 10px;border-top:1px solid #f4cd793b;padding-top:12px">'+btn('leave','خروج من الطاولة')+'</div>'+btn('resume','أكمل اللعب',true);
 
     el('leave').classList.add('quit');
     el('leave').onclick=()=>{
@@ -2897,7 +2995,7 @@ function openSheet(page='options'){
       closeSheet();native.click();requestRefresh();
     };
     el('handToggle').onclick=()=>{
-      opts.hands=!opts.hands;
+      opts.hands=!opts.hands;window.MajlisUI?.setPref('hands',opts.hands);
       el('handToggle').setAttribute('aria-pressed',String(opts.hands));
       el('handToggle').textContent=opts.hands?'مفعّل':'متوقف';
       if(!opts.hands)el('hands').replaceChildren();
@@ -2905,7 +3003,7 @@ function openSheet(page='options'){
     content.querySelectorAll('[data-value]').forEach(b=>b.onclick=()=>{
       const key=b.parentElement.dataset.key;
       opts[key]=key==='speed'?Number(b.dataset.value):b.dataset.value;
-      if(key==='paper')surface.dataset.paper=opts.paper;
+      window.MajlisUI?.setPref(key,opts[key]);if(key==='paper')surface.dataset.paper=opts.paper;
       if(key==='format'){chooseDirection(opts.format);}
       for(const x of b.parentElement.children)x.setAttribute('aria-pressed',String(x===b));
     });
@@ -3173,7 +3271,7 @@ function removeBoard(){
   tableAudio.reset();
   dismissRecovery();
   dismissSocial();releaseChatViewport();notificationObserver.disconnect();
-  closeSheet();host.hidden=true;touchGuard.detach();
+  clearReactionLabels();closeSheet();host.hidden=true;touchGuard.detach();
   if(raf)cancelAnimationFrame(raf);raf=0;
   generation++;felt.stopWipe?.();resetInput();clearCards();
   view=new Map();game=null;lastState='';lastBid='';
@@ -3508,6 +3606,16 @@ if(typeof ResizeObserver==='function'){
   geometry.observe(host);
   geometry.observe(el('board'));
 }
+function loadPreferences(e){
+ const p=window.MajlisUI?.prefs;if(!p)return;
+ opts.speed=Number(p.speed);opts.hands=p.hands==='true';opts.paper=p.paper;surface.dataset.paper=opts.paper;
+ if(!e||e.detail?.key==='format'){
+  requestedDirection=p.format==='auto'?null:p.format;
+  if(!host.hidden&&game)resizeTable();
+ }
+}
+window.addEventListener('mj-pref-change',loadPreferences);
+loadPreferences();
 window.addEventListener('mj-real-change',watchMode);
 window.addEventListener('mj-real-refresh',()=>{if(enabled()&&host.hidden&&!game)watchMode();});
 window.addEventListener('resize',resizeTable);

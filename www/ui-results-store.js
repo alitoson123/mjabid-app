@@ -167,12 +167,14 @@ function uiPrepareOnlineResult(){
   const m=UI_RESULT.online;if(!m||m.preparing||m.revealed)return;
   m.preparing=true;m.contentReady=false;m.assetCleanups=[];
   const root=document.getElementById('oOver'),loading=document.getElementById('oResultLoading');
+  if(window.MajabeedTicket){loading.hidden=true;return;}
   root.dataset.ready='false';root.setAttribute('aria-busy','true');loading.hidden=false;
   document.getElementById('oResultLoadingBack').onclick=()=>document.getElementById('oMenu').click();
   m.prepareTimer=setTimeout(()=>{if(uiResultIsCurrent(m)){m.timedOut=true;uiTryRevealOnlineResult();}},8000);
 }
 function uiFinishOnlineResultContent(ranksReady){
   const m=UI_RESULT.online;if(!m?.preparing||m.contentStarted)return;m.contentStarted=true;
+  if(window.MajabeedTicket){uiTryRevealOnlineResult();return;}
   Promise.resolve(ranksReady).catch(()=>{}).then(()=>{if(uiResultIsCurrent(m)&&m.preparing){m.rowsReady=true;uiTryRevealOnlineResult();}});
 }
 function uiWaitResultImages(m){
@@ -193,7 +195,7 @@ function uiDeferResultRankToast(from,to){
 }
 function uiTryRevealOnlineResult(){
   const m=UI_RESULT.online;if(!uiResultIsCurrent(m)||!m.preparing||m.revealed)return;
-  if(!m.timedOut){
+  if(!window.MajabeedTicket&&!m.timedOut){
     if(!m.rowsReady||(m.seated&&m.financial&&!m.synced))return;
     if(!m.assetsStarted){uiWaitResultImages(m);return;}
     if(!m.contentReady)return;

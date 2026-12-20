@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" fill="none" aria-hidden="true">
+<defs>
+  <radialGradient id="cuSh"><stop stop-color="#001711"/><stop offset=".63" stop-color="#001711" stop-opacity=".7"/><stop offset="1" stop-color="#001711" stop-opacity="0"/></radialGradient>
+  <linearGradient id="cuBow" x1="0" y1="0" x2=".99" y2=".12">
+    <stop stop-color="#bb5615"/><stop offset=".06" stop-color="#ffbd38"/><stop offset=".16" stop-color="#fff182"/><stop offset=".23" stop-color="#fffdd7"/><stop offset=".32" stop-color="#ffdf60"/><stop offset=".48" stop-color="#ffa417"/><stop offset=".68" stop-color="#f0810c"/><stop offset=".81" stop-color="#ae450e"/><stop offset=".93" stop-color="#ffbc2a"/><stop offset="1" stop-color="#fff28d"/>
+  </linearGradient>
+  <linearGradient id="cuMt"><stop stop-color="#bf580e"/><stop offset=".13" stop-color="#ffce44"/><stop offset=".25" stop-color="#ffffbb"/><stop offset=".49" stop-color="#ffba25"/><stop offset=".68" stop-color="#b34c0b"/><stop offset=".9" stop-color="#ffe567"/><stop offset="1" stop-color="#d77a16"/></linearGradient>
+  <linearGradient id="cuHi" x2="0" y2="1"><stop stop-color="#ffffd2"/><stop offset=".27" stop-color="#ffe763"/><stop offset=".6" stop-color="#ffa517"/><stop offset="1" stop-color="#ad3d07"/></linearGradient>
+  <linearGradient id="cuEdge" x2="0" y2="1"><stop stop-color="#fff5a9"/><stop offset=".5" stop-color="#ffa71c"/><stop offset="1" stop-color="#f57c15"/></linearGradient>
+  <linearGradient id="cuBase" x2="0" y2="1"><stop stop-color="#3c6962"/><stop offset=".25" stop-color="#1d4742"/><stop offset=".54" stop-color="#153432"/><stop offset="1" stop-color="#041514"/></linearGradient>
+  <linearGradient id="cuGem" x2=".68" y2="1"><stop stop-color="#37b89e"/><stop offset=".51" stop-color="#096154"/><stop offset="1" stop-color="#012725"/></linearGradient>
+  <linearGradient id="cuGoldLeaf" x2=".71" y2="1"><stop stop-color="#ffffab"/><stop offset=".4" stop-color="#ffde58"/><stop offset=".82" stop-color="#ec9422"/><stop offset="1" stop-color="#993a0c"/></linearGradient>
+  <path id="cuFlash" d="M0-9C1-2 1-1 7 0 1 1 1 2 0 9-1 2-1 1-7 0-1-1-1-2 0-9Z" fill="#fff8b2"/>
+  <g id="cuLeaf"><path d="M0 0C-3-2-4-8 0-14 3-11 5-5 0 0Z" fill="url(#cuGoldLeaf)"/><path d="M0 0Q-1-6 0-12 3-6 0 0" fill="#ac510d" opacity=".45"/></g>
+  <path id="cuCurve" d="M33 20C16 11 9 19 15 29S34 39 42 52"/>
+  <g id="cuWing">
+   <use href="#cuCurve" transform="translate(0 1.1)" stroke="#713009" stroke-width="8"/>
+   <use href="#cuCurve" stroke="url(#cuHi)" stroke-width="6.7"/>
+   <use href="#cuCurve" transform="translate(0 -1.25)" stroke="#fff58c" stroke-width="1.6"/>
+   <path d="M12 28C7 17 16 10 28 15 11 10 8 24 27 39 21 36 15 32 12 28Z" fill="#ffffce" opacity=".94"/>
+   <path d="M28 14Q30 15 35 15L37 26Q23 20 17 20Z" fill="#a7410a" opacity=".4"/>
+   <circle cx="29" cy="36.5" r="3.2" fill="url(#cuHi)" stroke="#ffed7a" stroke-width=".7"/>
+   <path d="M42 91C19 83 11 67 10 49" stroke="#f8b733" stroke-width="1.35"/>
+   <use href="#cuLeaf" transform="translate(10.4 57) rotate(-23) scale(.83 .94)"/>
+   <use href="#cuLeaf" transform="translate(12 64) rotate(19) scale(.84 .87)"/>
+   <use href="#cuLeaf" transform="translate(14 67) rotate(-51) scale(.93)"/>
+   <use href="#cuLeaf" transform="translate(17 73) rotate(12)"/>
+   <use href="#cuLeaf" transform="translate(21 77) rotate(-68)"/>
+   <use href="#cuLeaf" transform="translate(24 80) rotate(-6)"/>
+   <use href="#cuLeaf" transform="translate(29 84) rotate(-82)"/>
+   <use href="#cuLeaf" transform="translate(33 86) rotate(-16) scale(.86 1.09)"/>
+   <use href="#cuLeaf" transform="translate(37 89) rotate(-98) scale(1.16 1.05)"/>
+  </g>
+  <path id="cuSuit" d="M60 22.8C65.5 29 72 32 72 37.4 72 44.3 64 46.1 61.3 40.7 61.6 44.8 63 46.7 65.1 49H54.9C57 46.7 58.4 44.8 58.7 40.7 56 46.1 48 44.3 48 37.4 48 32 54.5 29 60 22.8Z"/>
+</defs>
+<ellipse cx="60" cy="93" rx="57" ry="6.5" fill="url(#cuSh)"/>
+<use href="#cuWing"/><use href="#cuWing" transform="translate(120) scale(-1 1)"/>
+<path d="M42 75H78L85 90V94Q60 97 35 94V90Z" fill="#211808" stroke="#642e0d"/>
+<path d="M42 72H78L84 90Q59 92 36 90Z" fill="url(#cuBase)" stroke="#ffce55" stroke-width="1.5"/>
+<path d="M42 74 37 90H45L48 74Z" fill="#73aa91" opacity=".34"/><path d="M78 74 83 90H75L72 74Z" fill="#020e14" opacity=".62"/>
+<path d="M35 89Q60 91 85 89V93Q60 95 35 93Z" fill="url(#cuMt)" stroke="#e59b28"/><path d="M35 89Q58 91 85 89" stroke="#fff4a7" stroke-width="1.3"/>
+<path d="M45 82 53 81 60 76.5 67 81 75 82 67 83 60 87.5 53 83Z" fill="url(#cuMt)"/><path d="m60 79 4 3-4 3-4-3Z" fill="#fffaab"/>
+<path d="M52 54H68C62 64 68 69 78 70V74H42V70C52 69 58 64 52 54Z" fill="url(#cuMt)" stroke="#a85110" stroke-width="1.4"/>
+<path d="M51 57Q60 54 69 57V61Q60 64 51 61Z" fill="url(#cuMt)" stroke="#a75210"/>
+<path d="M52 57Q60 59 68 57" stroke="#fff3ac" stroke-width="1.5"/>
+<path d="M43 70Q60 68 77 70" stroke="#fff698" stroke-width="1.4"/>
+<path d="M40 73Q60 71.5 80 73L81 76H39Z" fill="url(#cuMt)" stroke="#f3ad3d" stroke-width="1"/>
+<path d="M30 12C31 35 36.5 53 56 59Q60 60 64 59C84 53 89 35 90 12Z" fill="url(#cuBow)" stroke="#ae590f" stroke-width="1.7"/>
+<path d="M30.5 14Q60 22 89.5 14L89 23C72 18 47 19 31.7 24Z" fill="#ab440c" opacity=".66"/>
+<path d="M32 22Q35 46 50 54C36 48 33 33 32 22Z" fill="#ffe465"/>
+<path d="M36 19C39 34 41 42 47 46Q41 34 43 20Z" fill="#ffffba" opacity=".82"/>
+<path d="M39 46C52 60 74 41 85 37Q78 52 64 57 51 59 39 46Z" fill="#c1540a" opacity=".42"/>
+<path d="M44 49Q64 62 80 44 66 67 44 49Z" fill="#ffca29" opacity=".9"/>
+<path d="M83 39Q87 27 87 19L89 18Q89 27 83 39" fill="#ffed81"/>
+<path d="M29 10Q60 5 91 10V16Q60 20.4 29 16Z" fill="url(#cuMt)" stroke="#a9560d" stroke-width="1.7"/>
+<ellipse cx="60" cy="10.6" rx="31.3" ry="4.25" fill="#ffda56" stroke="#fff8aa" stroke-width="1.2"/>
+<ellipse cx="60" cy="10.5" rx="27.8" ry="2.3" fill="#b1520c"/>
+<path d="M30 15Q59 19 90 15" stroke="#ffe179" stroke-width="1" opacity=".9"/>
+<use href="#cuSuit" stroke="#ad5108" stroke-width="4.8" stroke-linejoin="round"/>
+<use href="#cuSuit" stroke="url(#cuHi)" stroke-width="3.4" stroke-linejoin="round" fill="url(#cuGem)"/>
+<use href="#cuSuit" fill="url(#cuGem)" stroke="#57360d" stroke-width="1"/>
+<path d="M60 24.5 59 35 51 37Q52 33 60 24.5Z" fill="#95fada" opacity=".6"/>
+<path d="M60 24.5 59 35 70 37Z" fill="#0b6158" opacity=".6"/>
+<path d="M50 38Q51 43 55 42L59 35Z" fill="#064230"/><path d="M62 38Q64 44 69 40Z" fill="#52ae79"/>
+<use href="#cuFlash" transform="translate(41 10) scale(1.1)"/><use href="#cuFlash" transform="translate(108 8) scale(.75)"/>
+<use href="#cuFlash" transform="translate(96 46) scale(.8)"/><use href="#cuFlash" transform="translate(23 49) scale(.51)"/>
+<use href="#cuFlash" transform="translate(6 9) scale(.47)"/>
+<circle cx="102" cy="40" r="1.25" fill="#ffcc45"/><circle cx="13" cy="42" r="1.45" fill="#ffcc45"/>
+<circle cx="26" cy="8" r="1.35" fill="#fff795"/><circle cx="86" cy="58" r="1.3" fill="#ffcc45"/>
+</svg>

@@ -28,7 +28,20 @@
   function read(game){const id=uid();if(!id)return {};try{const v=JSON.parse(storage?.getItem(key(id,game))||'null');return v?.version===1?sanitize(game,v.settings):{};}catch(_){return {};}}
   function write(game,value){const id=uid();if(!id||!storage)return false;try{const k=key(id,game),text=JSON.stringify({version:1,settings:sanitize(game,{...read(game),...value})});if(storage.getItem(k)!==text)storage.setItem(k,text);return true;}catch(_){return false;}}
   function record(game,room,create=false){game=gameName(game);const id=uid();if(!id||typeof room!=='string'||!room)return null;const k=id+'|'+game,r=records.get(k);if(r?.room===room)return r;if(!create)return null;const next={id,game,room,ready:false,newRoom:false,expected:null,voiceStarted:false,voiceExpected:null,voiceRemember:false,saved:read(game)};records.set(k,next);return next;}
-  function beginMajabeed(room){const r=record('majabeed',room,true);if(r){r.newRoom=true;r.initialized=false;r.ready=false;r.saved=read('majabeed');}return !!r;}
+  function beginMajabeed(room){const r=record('majabeed',room,true);if(r){r.newRoom=true;r.initialized=false;r.ready=false;r.saved=read('majabeed');r.setupFormat=null;r.offerQuote=null;}return !!r;}
+  // Merge a confirmed setup into the existing account/room record before either restore starts.
+  // Only an accepted host snapshot can persist values. No second send or timer is required.
+  function stageMajabeed(room,format,settings,offerQuote){
+   const r=record('majabeed',room);
+   if(!r?.newRoom||r.initialized||r.voiceStarted||r.setupFormat||!['four','duel'].includes(format))return false;
+   const setup=sanitize('majabeed',settings);
+   r.saved={...r.saved,...setup};
+   // The format chooser already owns the initial team/duel mode. Do not restore a prior solo selection.
+   delete r.saved.mode;
+   if(!own(setup,'voiceAllowed'))delete r.saved.voiceAllowed;
+   r.setupFormat=format;r.offerQuote=setup.voiceAllowed===true&&typeof offerQuote==='function'?offerQuote:null;
+   return true;
+  }
   function describeMajabeed(s){const l=s?.lobby;return !!uid()&&s?.active===true&&s.status==='lobby'&&typeof s.room==='string'&&!/^(pub-|cm-|lg-|cup-|tourn)/.test(s.room)&&!s.cup&&!s.league&&!s.tournament&&!s.pendingTier&&!s.spectateOnly&&!!s.you&&s.uids?.[s.you]===uid()&&l?.creator===s.you&&!l.tier?.fee&&!s.paymentPending;}
   function snapshotMajabeed(s){const l=s.lobby||{};return sanitize('majabeed',{mode:l.mode,isPublic:l.isPublic,handCards:l.handCards,deckOrder:l.deckOrder,hideScore:l.hideScore,friendlyChatEnabled:typeof l.friendlyChatEnabled==='boolean'?l.friendlyChatEnabled:s.friendlyChatEnabled,sessionTheme:s.sessionTheme});}
   function buildMajabeed(s,prefs){const l=s.lobby||{},v=sanitize('majabeed',prefs),m={};
@@ -49,6 +62,7 @@
   const matches=(actual,expected)=>Object.entries(expected||{}).every(([k,v])=>k==='tier'||equal(actual[k],v));
   function noteMajabeed(s,message){if(sending||message?.type!=='config'||!describeMajabeed(s))return;const expected=sanitize('majabeed',message);delete expected.voiceAllowed;if(!Object.keys(expected).length)return;const r=record('majabeed',s.room,true);r.initialized=true;r.expected=expected;}
   function syncMajabeed(s,send){if(!describeMajabeed(s))return false;const r=record('majabeed',s.room);if(!r)return false;const current=snapshotMajabeed(s);
+   if(r.setupFormat&&((r.setupFormat==='duel')!==(s.lobby.tableFormat==='duel')))return false;
    if(r.newRoom&&!r.initialized){r.initialized=true;const wanted=buildMajabeed(s,r.saved);if(Object.keys(wanted).length&&!matches(current,wanted)){r.expected=wanted;try{sending=true;send({type:'config',...wanted});}catch(_){}finally{sending=false;}return true;}r.ready=true;}
    if(r.expected){if(!matches(current,r.expected))return true;r.expected=null;r.ready=true;}
    if(r.ready){if(s.lobby.tableFormat==='duel')delete current.mode;write('majabeed',current);}return false;
@@ -66,17 +80,18 @@
   function syncSakka(s){if(!describeSakka(s))return;const r=record('baloot',s.room);if(!r)return;const current=snapshotSakka(s);if(r.expected){if(!matches(current,r.expected))return;r.expected=null;r.ready=true;}if(r.ready)write('baloot',current);}
   function noteVoice(s,enabled){if(sending||!s?.canManage||!s.capability||s.context?.accountId!==uid()||typeof enabled!=='boolean')return;const r=record(s.context.game,s.context.roomId,true);r.voiceExpected=enabled;r.voiceRemember=true;}
   function syncVoice(s,apply){if(!s?.canManage||!s.capability||!s.available||s.pending||s.context?.accountId!==uid())return;const r=record(s.context.game,s.context.roomId);if(!r)return;
+   if(r.setupFormat&&!r.initialized)return;
    if(r.newRoom&&!r.voiceStarted){r.voiceStarted=true;const wanted=r.saved.voiceAllowed;
     if(typeof wanted==='boolean'&&wanted!==s.enabled){
      // A legacy paid room requires its explicit price confirmation, never a saved preference.
-     if(wanted&&s.voiceFee&&!s.voiceFee.paid)return;
+     if(wanted&&s.voiceFee&&!s.voiceFee.paid){if(r.offerQuote)queueMicrotask(r.offerQuote);return;}
      r.voiceExpected=wanted;r.voiceRemember=true;try{sending=true;Promise.resolve(apply(wanted)).catch(()=>{});}finally{sending=false;}return;
     }r.voiceRemember=true;
    }
    if(r.voiceExpected!==null){if(s.enabled!==r.voiceExpected)return;r.voiceExpected=null;}
    if(r.voiceRemember)write(r.game,{voiceAllowed:s.enabled===true});
   }
-  return Object.freeze({read,beginMajabeed,noteMajabeed,syncMajabeed,restoringTheme,prepareSakka,assignedSakka,noteSakka,syncSakka,noteVoice,syncVoice,sanitize,buildMajabeed});
+  return Object.freeze({read,beginMajabeed,stageMajabeed,noteMajabeed,syncMajabeed,restoringTheme,prepareSakka,assignedSakka,noteSakka,syncSakka,noteVoice,syncVoice,sanitize,buildMajabeed});
  }
  let storage=null;try{storage=root.localStorage;}catch(_){}
  const controller=createPreferences({storage,account:()=>typeof FB!=='undefined'?FB.user?.uid:null,themeAllowed:id=>['theme-persian','theme-midnight'].includes(id)||(typeof uiThemeAccess==='function'&&uiThemeAccess(id)?.active===true)});

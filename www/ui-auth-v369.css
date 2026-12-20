@@ -1,49 +1,177 @@
-/* v369 — login presentation only. Existing auth handlers, provider visibility,
-   scrolling and safe-area calculations stay in their original files. */
-#login{background-image:radial-gradient(ellipse at 50% 8%,#3e655341,transparent 55%),linear-gradient(155deg,#173f32,#09251d 80%)}
-#login::before{inset:10px;border-color:#dfc38c12;border-radius:30px}
-#login #lgWrap{overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#b5a07955 transparent}
-#login .saduSvg{opacity:.16!important}
-#login #lgTopRow{padding-inline:22px}
-#login #lgBack{background:#061c1740;border-color:#dcc59124;border-radius:15px}
-#login .uiEntryWordmark{font-size:25px;color:var(--ui-gold-bright)}
-#login .uiEntryWordmark i{font-size:14px;opacity:.7}
-#login #lgAva{position:relative;display:block;flex:none;width:150px;height:91px;margin:13px auto 0;isolation:isolate;pointer-events:none}
-#login #lgAva::before{content:'';position:absolute;inset:5px -10px -10px;border-radius:50%;background:radial-gradient(ellipse,#dbbd7024,transparent 67%);z-index:-1}
-#login .uiAuthCard{position:absolute;display:grid;place-items:center;left:48px;top:0;width:55px;height:77px;border:1px solid #dac9a5;border-radius:9px;background:linear-gradient(135deg,#fffdf7,#f2e8d2);color:#214334;font:40px/1 Georgia,serif;box-shadow:0 6px 14px #0003,inset 0 1px 0 #fff;transform-origin:50% 85%}
-#login .uiAuthCard::before{content:attr(data-suit);position:absolute;top:5px;left:5px;font-size:10px}
-#login .uiAuthCard::after{content:attr(data-suit);position:absolute;right:5px;bottom:5px;font-size:10px;transform:rotate(180deg)}
-#login .uiAuthCard:nth-child(1){transform:translate(-32px,10px) rotate(-19deg);color:#9e4135;z-index:1}
-#login .uiAuthCard:nth-child(2){transform:translate(32px,10px) rotate(19deg);z-index:1}
-#login .uiAuthCard:nth-child(3){transform:rotate(-3deg);z-index:2}
-#login #lgHead{padding:10px 22px 0}
-#login #lgHead .t{font-size:32px;line-height:1.4;color:var(--ui-gold-bright);text-shadow:0 3px 14px #0003}
-#login #lgHead .sub{font-size:13px;line-height:1.9;color:#bdcec3;margin-top:2px;font-weight:500}
-#login .uiAuthPanel{flex:none;min-width:0;margin:19px 20px 24px;border:1px solid #e6d9b6;border-radius:25px;background:var(--ui-paper);color:var(--ui-text);box-shadow:0 14px 32px #03160f33,inset 0 1px 0 #fff}
-#login #lgFields{padding:21px 20px 0;gap:12px}
-#login .lgLbl{margin:0 2px 5px;font-size:12px;font-weight:700;color:var(--ui-text)}
-#login .lgField input{min-height:49px;padding-block:9px!important;border-color:#d7ded2;border-radius:12px;background:#fffefb;color:var(--ui-text);font-size:16px;line-height:1.7}
-#login .lgField input::placeholder{color:#7c897d;opacity:1}
-#login .lgField input:focus{border-color:#6d9276;box-shadow:0 0 0 3px #426b4118;background:#fff}
-#login .lgField .fic{color:#70846f;display:flex;align-items:center;justify-content:center}
-#login .lgField .fic svg{display:block;width:18px;height:18px;stroke-width:1.6}
-#login #lgForgot{color:#42624b;margin:-8px 0 -5px;min-height:44px;padding:10px 2px;font-size:12px;font-weight:600}
-#login #lgGo{min-height:52px;border-radius:13px!important;font-size:16px;margin-top:0;background:linear-gradient(120deg,#f5d895,#e5bd6b)!important;border-color:#d9b768;box-shadow:0 3px 0 #b1955a,0 5px 13px #b29a5b20!important;transition:transform .15s,filter .15s}
-#login #lgGo:active{transform:translateY(2px);box-shadow:0 1px 0 #b1955a!important}
-#login #lgGo:disabled{opacity:.65;transform:none}
-#login .lgOr{color:#7d8977;margin:3px 0 0;font-size:11px;font-weight:500;gap:12px}
-#login .lgOr::before,#login .lgOr::after{background:#dce2d5}
-#login .lgSoc{gap:9px}
-#login .lgSoc button{min-height:49px;padding:9px 12px;border-radius:12px;border-color:#d8dfd3;background:#fffefb;color:var(--ui-text);font-size:13px;font-weight:600;line-height:1.8;gap:10px;transition:background .15s,transform .15s}
-#login .lgSoc button:active{transform:translateY(1px);box-shadow:none}
-#login #lgApple{background:#000;color:#fff}
-#login #lgBottom{margin-top:0;padding-top:13px;padding-inline:20px}
-#login #lgSignupLink{color:#60725f;font-size:13px;font-weight:500;padding:8px 4px;min-height:44px}
-#login #lgSignupLink b{color:#254b35;font-weight:800;margin-inline-start:4px;border-bottom:1px solid #708d733d}
-#login #lgTerms{font-size:10px;line-height:1.9;color:#72806c;max-width:260px;margin-top:5px}
-#login button:focus-visible{outline:3px solid #76965e;outline-offset:3px}
-@media(hover:hover){#login #lgGo:hover{filter:brightness(1.025)}#login #lgGoogle:hover{background:#f0f3e9}#login #lgSignupLink:hover b{border-bottom-color:currentColor}}
-@media(max-width:350px){#login .uiAuthPanel{margin-inline:14px;border-radius:21px}#login #lgTopRow{padding-inline:17px}#login #lgFields{padding-inline:17px}#login #lgBottom{padding-inline:17px}#login #lgHead .t{font-size:29px}#login #lgHead .sub{font-size:12px}}
-@media(max-height:740px){#login #lgAva{height:70px;margin-top:8px;transform:scale(.8);transform-origin:50% 0}#login #lgHead{padding-top:3px}#login #lgHead .t{font-size:29px}#login .uiAuthPanel{margin-top:14px}#login #lgFields{padding-top:18px;gap:10px}#login #lgBottom{padding-top:9px}}
-@media(max-height:520px){#login #lgAva{display:none}#login #lgHead{padding-top:9px}#login #lgHead .t{font-size:25px}#login .uiAuthPanel{margin-top:12px}}
-@media(prefers-reduced-motion:reduce){#login button,#login .lgField input{transition:none!important}}
+/* قوس نجد • keep entry controls in their original screens, including native provider visibility. */
+body.mj-layali :is(#login,#welcome,#pageLoader[data-scene="signature"]){
+ --ny-top:max(env(safe-area-inset-top,0px),var(--ui-safe-top,0px));
+ --ny-bottom:max(env(safe-area-inset-bottom,0px),var(--ui-safe-bottom,0px));
+ --ny-h:calc(100vh - var(--ny-top) - var(--ny-bottom));
+ --ny-h:calc(100dvh - var(--ny-top) - var(--ny-bottom));
+ --ny-gold:#ffd88e;--ny-cream:#fff4d8;--ny-shadow:drop-shadow(0 1px 0 #c08e5a) drop-shadow(0 2px 0 #59301d) drop-shadow(0 4px 5px #0112109c);
+ --ny-rim:linear-gradient(102deg,#855824,#ecc17d 21%,#ffebb2 41%,#b17734 68%,#ffdb8e 86%,#865424);
+ --ny-sky:linear-gradient(#031c2180,transparent 25%,transparent 67%,#031c2099),url("layali/najd-sky.svg");
+ --ny-font:"Majabeed Text",Tahoma,Arial,sans-serif;
+ --ny-width:min(84%,392px);
+ background:#061f1e;color:var(--ny-cream);font:400 15px/1.45 var(--ny-font)
+}
+body.mj-layali :is(#welcome,#login,#pageLoader[data-scene="signature"])::before,
+body.mj-layali :is(#welcome,#login,#pageLoader[data-scene="signature"])::after,
+body.mj-layali :is(#welcome,#login) :is(.mjDealFan,.saduSvg){display:none}
+body.mj-layali :is(#welcome #wWrap,#login #lgWrap){
+ box-sizing:border-box;isolation:isolate;scrollbar-width:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+ padding:var(--ny-top) 0 0;background:#031c21;scroll-padding-block:16px;animation:none
+}
+body.mj-layali :is(#wWrap,#lgWrap)::-webkit-scrollbar{display:none}
+body.mj-layali :is(#welcome #wWrap,#login #lgWrap)::before{
+ content:"";position:absolute;inset:0 0 auto;height:calc(var(--ny-top) + var(--ny-art) + 66px);z-index:-1;pointer-events:none;
+ background:var(--ny-sky);background-size:cover;background-position:center bottom
+}
+body.mj-layali :is(#welcome #wTitle,#login #lgAva){
+ position:relative;isolation:isolate;width:100%;height:var(--ny-art);margin:0;padding:0;display:grid;
+ place-items:center;transform:none;flex:none;line-height:0;pointer-events:none
+}
+body.mj-layali :is(#welcome #wTitle,#login #lgAva)::before{
+ content:"";display:block;position:absolute;inset:auto;top:50%;left:50%;transform:translate(-50%,-49%);z-index:-1;
+ width:min(var(--ny-art),75%);aspect-ratio:1;background:url("layali/halo.svg") center/contain no-repeat;opacity:.66;
+ -webkit-mask-image:linear-gradient(black 18%,#0005 57%,transparent 95%);mask-image:linear-gradient(black 18%,#0005 57%,transparent 95%)
+}
+body.mj-layali :is(#welcome #wTitle,#login #lgAva) .mjLoadMark{
+ width:min(58%,var(--ny-art),265px);height:auto;max-height:none;object-fit:contain;filter:var(--ny-shadow)
+}
+body.mj-layali .nyFloor{position:relative;isolation:isolate;flex:1 0 auto;display:flex;flex-direction:column;align-items:center;width:100%;min-width:0}
+body.mj-layali #login .nyFloor{padding-bottom:var(--ny-bottom)}
+body.mj-layali .nyCut{position:absolute;inset:-28px 0 0;overflow:hidden;pointer-events:none;z-index:-1}
+body.mj-layali .nyArc{
+ position:absolute;inset:28px -21% 0;border-radius:50% 50% 0 0 / 57px 57px 0 0;
+ background:var(--ny-rim);box-shadow:0 -3px 0 #452d13,0 -4px 0 #dbb575,0 -14px 25px #031c2160;z-index:-1;pointer-events:none
+}
+body.mj-layali .nyArc::before,body.mj-layali .nyArc::after{
+ content:"";position:absolute;inset:5px 0 0;border-radius:inherit;
+ background:radial-gradient(ellipse at center 25%,#195c4b,#0d3933 49%,#061f1e 83%);
+ box-shadow:inset 0 3px 0 #61401f,inset 0 8px 11px #001b15,inset 0 25px 52px #0021189e
+}
+body.mj-layali .nyArc::after{background:url("layali/weave.svg") repeat;mix-blend-mode:soft-light;opacity:.62}
+body.mj-layali .nyArc i{position:absolute;inset:17px 0 auto;height:100%;border-radius:inherit;border-top:1.5px dashed #e2be7cb0}
+body.mj-layali .nyArc b{
+ position:absolute;top:-12px;left:calc(50% - 15px);width:30px;height:30px;box-sizing:border-box;z-index:1;
+ border:2px solid #edc277;background:#07322c;transform:rotate(45deg);box-shadow:0 0 0 2px #503e22,inset 0 0 0 3px #102c21;border-radius:5px
+}
+body.mj-layali .nyArc b::before{content:"";position:absolute;inset:6px;background:var(--ny-rim);border:1px solid #ffefbb;box-shadow:0 0 0 2px #ac763d}
+/* Sign in. Scrolling remains available if the software keyboard reduces usable space. */
+body.mj-layali #login #lgWrap{
+ --ny-art:clamp(122px,calc((var(--ny-h) - 365px)*.595),300px);
+ --ny-field:clamp(44px,calc(var(--ny-h)*.071),55px);
+ --ny-space:clamp(7px,calc(var(--ny-h)*.014),14px)
+}
+body.mj-layali #login #lgTopRow{position:absolute;top:calc(var(--ny-top) + clamp(8px,2.6vh,20px));right:4.5%;padding:0;z-index:4}
+body.mj-layali #login #lgBack{
+ width:44px;height:44px;border-radius:50%!important;color:var(--ny-gold);background:radial-gradient(ellipse at 50% 18%,#254942,#092b28 72%);
+ box-shadow:inset 0 1px 2px #fff3b82b,0 3px 8px #0015;border:1px solid #e3b76f
+}
+body.mj-layali #login #lgBack svg{transform:rotate(180deg)}
+body.mj-layali #login #lgHead{padding:clamp(24px,calc(var(--ny-h)*.05),40px) 0 0;width:100%}
+body.mj-layali #login #lgHead .t{font:500 clamp(20px,3.1vh,25px)/1.5 var(--ny-font);color:var(--ny-cream);text-shadow:0 2px 1px #082620}
+body.mj-layali #login #lgHead .sub{display:none}
+body.mj-layali #login .uiAuthPanel{
+ width:var(--ny-width);display:flex;flex-direction:column;flex:1 0 auto;padding:0;margin:clamp(8px,2vh,16px) auto 0;
+ background:none;box-shadow:none;border:none;border-radius:0;overflow:visible;color:inherit
+}
+body.mj-layali #login #lgFields{display:flex;flex-direction:column;gap:var(--ny-space);padding:0;flex:none}
+body.mj-layali #login .lgLbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0;white-space:nowrap}
+body.mj-layali #login .lgField input{
+ appearance:none;width:100%;min-height:var(--ny-field);height:var(--ny-field);border-radius:15px;box-sizing:border-box;
+ background:#021a18b3;border:1px solid #c5b67985;box-shadow:inset 0 3px 7px #0018137d,0 1px #fffff514;
+ padding:5px 46px 5px 14px!important;color:#fff4d8;font:400 16px/1.55 var(--ny-font);direction:ltr;text-align:left;caret-color:var(--ny-gold)
+}
+body.mj-layali #login .lgField :is(#lgEmail,#lgPass):placeholder-shown{direction:rtl;text-align:right}
+body.mj-layali #login .lgField input::placeholder{color:#c1d8cc;opacity:1;font:400 14px/1.55 var(--ny-font)}
+body.mj-layali #login .lgField input:focus{border-color:#ffda92;box-shadow:0 0 0 3px #f4c16b20,inset 0 2px 6px #031e18}
+body.mj-layali #login .lgField .fic{left:auto;right:15px;color:var(--ny-gold);pointer-events:none}
+body.mj-layali #login .lgField .fic svg{width:19px;height:19px}
+body.mj-layali #login #lgForgot{
+ color:var(--ny-gold);margin:calc(-1 * var(--ny-space)) 0;padding:0;align-self:flex-end;min-height:44px;font:500 13px/1.5 var(--ny-font)
+}
+body.mj-layali :is(#login #lgGo,#welcome #wLogin){
+ box-sizing:border-box;position:relative;width:100%;padding:0 24px;min-height:46px;height:clamp(46px,7vh,55px);
+ margin:0;border-radius:28px!important;font:500 17px/1.4 var(--ny-font);text-shadow:none;
+ background:linear-gradient(#ffefbd,#ffda86 48%,#e7af5a)!important;border:1px solid #ffe4a2!important;
+ box-shadow:0 3px #8e5a26,0 6px 12px #00150d7a,inset 0 2px 1px #fff6d4!important;color:#382711!important
+}
+body.mj-layali :is(#login #lgGo,#welcome #wLogin)::before,body.mj-layali :is(#login #lgGo,#welcome #wLogin)::after{
+ content:"";position:absolute;top:calc(50% - 3.5px);right:22px;background:#875a2780;width:7px;height:7px;transform:rotate(45deg)
+}
+body.mj-layali :is(#login #lgGo,#welcome #wLogin)::after{left:22px;right:auto}
+body.mj-layali #login .lgOr{font:400 12px/1.5 var(--ny-font);color:#d0dfcf;margin:4px 4px 1px;gap:14px}
+body.mj-layali #login .lgOr::before,body.mj-layali #login .lgOr::after{background:linear-gradient(90deg,transparent,#d7bb7a99);height:1px}
+body.mj-layali #login .lgOr::before{transform:scaleX(-1)}
+body.mj-layali #login .lgSoc{display:flex;gap:10px;direction:rtl}
+body.mj-layali #login .lgSoc button{
+ padding:0 8px;min-height:44px;height:clamp(44px,6.5vh,51px);width:auto;flex:1 1 0;gap:9px;direction:ltr;
+ font:600 15px/1.3 Arial,sans-serif;background:white;border:1px solid #fff8e8;color:#232b31;border-radius:25px;
+ box-shadow:0 3px 8px #00151066;min-width:0
+}
+body.mj-layali #login .lgSoc button svg{flex:none}
+body.mj-layali #login #lgApple{background:#070909;color:white;border-color:#52665d}
+body.mj-layali #login #lgBottom{margin-top:auto;padding:clamp(4px,1.2vh,14px) 0 clamp(10px,2vh,22px)}
+body.mj-layali #login #lgSignupLink{font:500 14px/1.5 var(--ny-font);color:var(--ny-cream);min-height:44px;padding:0}
+body.mj-layali #login #lgSignupLink b{color:var(--ny-gold);font-weight:500;border:0}
+body.mj-layali #login #lgTerms{margin:0 auto;max-width:none;font:400 11.5px/1.8 var(--ny-font);color:#bfd3c8}
+body.mj-layali #login #lgTerms a{white-space:nowrap}
+body.mj-layali #login button:focus-visible{outline:2px solid #ffd88e;outline-offset:3px}
+/* Welcome and the standard table-entry loader share the skyline. The diwaniya retains its own scene. */
+body.mj-layali #welcome #wWrap{--ny-art:clamp(150px,calc(var(--ny-h)*.6),610px)}
+body.mj-layali #welcome #wMid{display:block;flex:none;min-height:0;width:100%;height:var(--ny-art);margin:0;padding:0}
+body.mj-layali #welcome #wTitle .mjLoadMark{width:min(76%,calc(var(--ny-art)*.88),348px)}
+body.mj-layali #welcome #wTitle::before{width:min(85%,var(--ny-art),380px)}
+body.mj-layali #welcome #wWrap::before{
+ background-position:clamp(-190px,calc(13vw - (var(--ny-art) + 66px + var(--ny-top))*.26),0px) bottom
+}
+body.mj-layali #welcome .nyFloor{justify-content:center;padding:34px 0 calc(22px + var(--ny-bottom))}
+body.mj-layali #welcome #wBtns{
+ position:relative;align-self:center;width:var(--ny-width);gap:14px;padding:0;margin:0;
+ animation:none;opacity:1;transform:none
+}
+body.mj-layali #welcome .loadingHeritage{font:500 20px/1.45 var(--ny-font);margin:0;color:var(--ny-gold);text-shadow:0 2px 2px #041d18}
+body.mj-layali #welcome .loadingHeritage small{display:block;margin:6px 0 3px;color:#c1d8cc;font-size:12px;text-shadow:none}
+body.mj-layali #welcome :is(#entryDetail,#entryStatus){color:#fff4d8}
+body.mj-layali #welcome[data-boot-waiting="true"] .mjLoadThread{display:none}
+body.mj-layali #welcome[data-boot-waiting="true"] #wLoading{height:auto;min-height:0;padding:0}
+body.mj-layali #welcome[data-boot-waiting="true"] #wBtns{gap:8px}
+body.mj-layali #login #lgAva::after{
+ content:"";position:absolute;left:calc(50% - min(29%,var(--ny-art)*.5,132px));top:38%;
+ width:12px;height:12px;background:#ffecaa;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)
+}
+body.mj-layali #welcome #entryRetry:not([hidden]){min-height:44px;background:#072c24;border:1px solid #eac27b;color:#ffdea1;border-radius:22px}
+#pageLoader>.nyCut{display:none}
+body.mj-layali #pageLoader[data-scene="signature"]{
+ background:linear-gradient(transparent 30%,#041e2099 66%),url("layali/najd-sky.svg") clamp(-185px,calc(12vw - 18vh),0px) top/auto 70% no-repeat,#083932;
+ overflow:hidden
+}
+body.mj-layali #pageLoader[data-scene="signature"]>.nyCut{display:block;top:calc(60% - 28px);z-index:0}
+body.mj-layali #pageLoader[data-scene="signature"] .mjLoadMark{
+ position:absolute;top:32%;left:50%;filter:var(--ny-shadow);transform:translate(-50%,-50%);width:min(72vw,340px,65vh)
+}
+body.mj-layali #pageLoader[data-scene="signature"] .mjLoadStatus{
+ position:absolute;top:79%;bottom:auto;left:50%;transform:translate(-50%,-50%);z-index:1
+}
+body.mj-layali #pageLoader[data-scene="signature"] .loadingHeritage{color:var(--ny-gold);font:500 18px/1.5 var(--ny-font)}
+body.mj-layali #pageLoader[data-scene="signature"] .loadingHeritage small{color:#c1d8cc}
+@media(max-height:625px){
+ body.mj-layali #login .nyArc b{scale:.8}
+ body.mj-layali #login #lgHead{padding-top:22px}
+ body.mj-layali #login #lgBottom{padding-top:0;padding-bottom:8px}
+ body.mj-layali #login #lgTerms{font-size:11px}
+ body.mj-layali #login .uiAuthPanel{margin-top:6px}
+ body.mj-layali #welcome #wWrap{--ny-art:max(125px,calc(var(--ny-h)*.54))}
+}
+@media(max-height:470px){
+ body.mj-layali #login #lgWrap{--ny-art:clamp(56px,calc(var(--ny-h) - 326px),92px);--ny-space:6px}
+ body.mj-layali #login #lgHead,body.mj-layali #login .lgOr{display:none}
+ body.mj-layali #login .uiAuthPanel{margin-top:23px}
+ body.mj-layali #login #lgBottom{padding:0}
+ body.mj-layali #login #lgGo{margin-bottom:3px}
+ body.mj-layali #login #lgSignupLink{min-height:42px}
+ body.mj-layali #pageLoader[data-scene="signature"] .mjLoadStatus{top:83%}
+ body.mj-layali #login .lgField input{scroll-margin-block:18px}
+ body.mj-layali #welcome #wWrap{--ny-art:max(88px,calc(var(--ny-h)*.46))}
+ body.mj-layali #welcome .nyFloor{padding:28px 0 calc(12px + var(--ny-bottom))}
+ body.mj-layali #welcome[data-boot-waiting="true"] #wWrap{--ny-art:max(82px,calc(var(--ny-h)*.32))}
+ body.mj-layali #welcome #wBtns{gap:6px}
+}

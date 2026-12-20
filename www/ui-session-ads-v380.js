@@ -131,7 +131,9 @@
       notify(); return record.promise;
     }
     function cancelPending() { if (flight && !flight.presenting) flight.finish(false, 'cancelled'); }
-    function show({isCurrent = () => !rewarded} = {}) {
+    function show({isCurrent = () => !rewarded, purpose} = {}) {
+      const entry = purpose === 'entry';
+      if (entry && !rewarded) return Promise.resolve(false);
       if (flight) return rewarded ? Promise.resolve(false) : flight.promise;
       if (presentation || !safe(isNative)) return Promise.resolve(false);
       const valid = () => !root.document?.hidden && safe(isCurrent);
@@ -147,7 +149,9 @@
         handles.splice(0).forEach(remove);
         if (presentation === owner) presentation = null;
         if (flight === record) flight = null;
-        note(kind, reason, record.started); notify(); resolve(result === true);
+        // The entry flow alone also requires normal dismissal after the grant.
+        const success = entry ? earned && reason === 'dismissed' && result === true : result === true;
+        note(kind, reason, record.started); notify(); resolve(success);
         if (record.presenting) scheduleWarm(1000);
       }
       function validate() { if (!record.presenting && !valid()) finish(false, 'cancelled'); }
@@ -167,7 +171,13 @@
       (async () => {
         if (isExempt && await bounded(isExempt, 2500)) { finish(false, 'exempt'); return; }
         if (ended || !valid() || presentation) { finish(false, 'cancelled'); return; }
-        if (rewarded && !await listen(events.reward, () => { if (!ended && record.presenting) earned = true; })) return;
+        if (rewarded && !await listen(events.reward, reward => {
+          if (ended || !record.presenting || presentation !== owner) return;
+          // The native Android and iOS reward callbacks both send a numeric amount.
+          // The amount proves a reward was earned. It does not set the number of entries.
+          if (entry && !(Number.isFinite(reward?.amount) && reward.amount > 0)) return;
+          earned = true;
+        })) return;
         if (!await listen(events.dismissed, () => { if (record.presenting) finish(rewarded ? earned : shown); })) return;
         if (!await listen(events.failedShow, error => {
           note(kind, 'show-failed', record.started, error); finish(rewarded && earned, 'show-failed');

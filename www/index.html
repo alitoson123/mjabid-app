@@ -51,8 +51,8 @@
 <link rel="stylesheet" href="ui-auth-v369.css?v=500-najd">
 <link rel="stylesheet" href="ui-entry-v380.css?v=479-loading-heritage">
 <script src="ui-entry-v380.js?v=456-majabeed-only-1"></script>
-<script src="ui-session-ads-v380.js?v=430-ads-return-1"></script>
-<script src="ui-entry-ads.js?v=503-entry"></script>
+<script src="ui-session-ads-v380.js?v=504-earned"></script>
+<script src="ui-entry-ads.js?v=504-earned"></script>
 <link rel="stylesheet" href="ui-entry-ads.css?v=430-ads-return-1">
 <link rel="stylesheet" href="ui-friendly-hand.css?v=465-friendly-duel-1">
 <link rel="stylesheet" href="ui-deck-order.css?v=407-sessions-2">
@@ -834,7 +834,7 @@
 <script src="ui-content-filter.js?v=425-play-safety-1"></script>
 <script src="ui-public-chat-moderation.js?v=475"></script>
 <script src="ui-section-motion.js?v=481-majlis-motion"></script>
-<script src="game-core.js?v=502-majlis"></script>
+<script src="game-core.js?v=504-earned"></script>
 <script src="ui-friend-presence.js?v=457-quick-friends-1"></script>
 <script src="ui-friends-quick.js?v=457-quick-friends-1"></script>
 <script src="ui-rules-tutorial.js?v=456-majabeed-only-1"></script>
@@ -857,9 +857,6 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
     ? 'ca-app-pub-9959043037119536/8270674543' // وحدة إعلانات الآيفون بمكافأة
     : 'ca-app-pub-9959043037119536/6716828418'; // وحدة إعلانات الأندرويد بمكافأة
 
-  const ADMOB_INTERSTITIAL_AD_UNIT_ID = isIOS
-    ? 'ca-app-pub-9959043037119536/1244005261' // وحدة إعلانات الآيفون الخلالية
-    : 'ca-app-pub-9959043037119536/1979507056'; // وحدة إعلانات الأندرويد الخلالية
   function getAdMob(){ return window.Capacitor?.Plugins?.AdMob; }
   const _AdMob=getAdMob();
   if(_AdMob){
@@ -886,11 +883,6 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   window.MajabeedAds.configure({ensureReady:readiness,canPreload});
   window.MajabeedRewardedAd=window.MajabeedRewarded.create({getPlugin:getAdMob,adId:ADMOB_REWARDED_AD_UNIT_ID});
   window.showRewardedAd=options=>window.MajabeedRewardedAd.show(options);
-  window.showInterstitialAd=window.MajabeedInterstitial.create({
-    getPlugin:getAdMob,
-    adId:ADMOB_INTERSTITIAL_AD_UNIT_ID,
-    isExempt:()=>window.VipClient?.checkActive()||false
-  });
   // Loads only; presentation always requires a current explicit user action.
   window.dispatchEvent(new Event('majabeed-ads-ready'));
   window.MajabeedAds.preload();
@@ -918,7 +910,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <script src="ui-friendly-voice-config.js?v=424-voice-status-1"></script>
 <script src="ui-friendly-voice.js?v=498-listen"></script>
 <script src="ui-game-help.js?v=399-project-1"></script>
-<script src="ui-entry-ads-ui.js?v=503-entry"></script>
+<script src="ui-entry-ads-ui.js?v=504-earned"></script>
 <script src="ui-friendly-hand.js?v=465-friendly-duel-1"></script>
 <script src="ui-deck-order.js?v=465-friendly-duel-1"></script>
 <script src="ui-friendly-session.js?v=414-play-1"></script>

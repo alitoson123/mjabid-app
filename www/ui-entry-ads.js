@@ -1,4 +1,4 @@
-/* Shared entry allowance. Interstitial completion is reported by the native ad bridge. */
+/* Shared entry allowance. The native rewarded-ad grant and dismissal must both be confirmed. */
 (function(root){
  'use strict';
  root.MajabeedEntryAds={
@@ -53,10 +53,15 @@
       if(!current())return false;
       if(choice==='store'){await beforeStore();await openStore();return false;}
       if(choice!=='watch')return false;
-       let shown=false;try{shown=(await showAd({isCurrent:current}))===true;}catch(_){}
+       let earned=false;try{earned=(await showAd({isCurrent:current}))===true;}catch(_){}
       if(user()!==uid)return false;
       // Failed or cancelled native presentation cannot reserve a seat or start a paid entry.
-      if(!shown){if(current())try{onAdUnavailable(showNotice);}catch(_){}return false;}
+      if(!earned){
+        // Native Back can dismiss before the WebView resumes. Keep the warning on the active route.
+        if(current()&&root.document?.hidden)await afterAdForeground();
+        if(current())try{onAdUnavailable(showNotice);}catch(_){}
+        return false;
+      }
       // A completed ad earns two future entries, including when the pending
       // destination was cancelled while it played. A failed ad earns none.
       save(uid,2);

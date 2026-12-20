@@ -102,10 +102,15 @@ test('direct entry cancels interstitial even while the asynchronous Plus check h
 test('expired interstitial entry identity is checked both after membership and after native loading',async()=>{
  for(const stage of ['membership','native']){const f=fixture(),pending=defer();let valid=true,prepares=0;f.plugin.prepareInterstitial=()=>{prepares++;return stage==='native'?pending.promise:Promise.resolve();};const inter=f.c.MajabeedInterstitial.create({getPlugin:()=>f.plugin,adId:'fixture',isNative:()=>true,isExempt:()=>stage==='membership'?pending.promise:Promise.resolve(false)});const p=inter({isCurrent:()=>valid});await flush();valid=false;pending.resolve(false);assert.equal(await p,false);assert.equal(prepares,stage==='native'?1:0);assert.equal(f.observed.interstitial,0);assert.equal(f.listenerCount(),0);}
 });
-test('the actual entry allowance passes its account guard into delayed native interstitial loading',async()=>{
- const f=fixture(),load=defer();f.plugin.prepareInterstitial=()=>load.promise;const inter=f.c.MajabeedInterstitial.create({getPlugin:()=>f.plugin,adId:'fixture',isNative:()=>true});
- vm.runInContext(webSource('ui-entry-ads.js'),f.c);f.values.set('mj-entry-ads-v398:alice','0');const gate=f.c.MajabeedEntryAds.create({getUser:()=>f.c.FB.user.uid,isNative:()=>true,isExempt:async()=>false,showAd:inter,storage:()=>f.c.localStorage});
- const p=gate.run(()=>{f.observed.entry++;return true;});await flush();f.c.FB.user={uid:'bob'};load.resolve();assert.equal(await p,false);assert.equal(f.observed.interstitial,0);assert.equal(f.observed.entry,0);assert.equal(f.values.get('mj-entry-ads-v398:alice'),'0');assert.match(webSource('ui-entry-ads-ui.js'),/showAd:showEntryAd/);assert.match(webSource('ui-entry-ads-ui.js'),/showInterstitialAd\?\.\(\{\.\.\.options,isCurrent:current\}\)/);
+test('an account change during a delayed entry reward load never presents or renews',async()=>{
+ const f=entryUIFixture(),load=defer();f.plugin.prepareRewardVideoAd=()=>load.promise;
+ vm.runInContext(webSource('ui-entry-ads.js'),f.c);f.values.set('mj-entry-ads-v398:alice','0');
+ const gate=f.c.MajabeedEntryAds.create({getUser:()=>f.c.FB.user.uid,isNative:()=>true,isExempt:async()=>false,showAd:f.run,storage:()=>f.c.localStorage});
+ const p=gate.run(()=>{f.observed.entry++;return true});await flush();f.c.FB.user={uid:'bob'};load.resolve();
+ assert.equal(await p,false);assert.equal(f.observed.show,0);assert.equal(f.observed.entry,0);
+ assert.equal(f.values.get('mj-entry-ads-v398:alice'),'0');assert.equal(f.values.has('mj-entry-ads-v398:bob'),false);
+ assert.match(webSource('ui-entry-ads-ui.js'),/showAd:showEntryAd/);
+ assert.doesNotMatch(webSource('ui-entry-ads-ui.js'),/showInterstitialAd/);
 });
 test('interstitial deadline cancels load, ignores its late completion and does not unlock a dispatched ad',async()=>{
  const f=fixture(),load=defer();f.plugin.prepareInterstitial=()=>load.promise;const inter=f.c.MajabeedInterstitial.create({getPlugin:()=>f.plugin,adId:'fixture',isNative:()=>true});const p=inter();await flush();await f.advance(20000);assert.equal(await p,false);load.resolve();await flush();assert.equal(f.observed.interstitial,0);
@@ -224,50 +229,50 @@ function entryUIFixture(){
  assert.ok(a>0&&b>a);vm.runInContext(ui.slice(a,b),f.c);
  const start=index.indexOf('  const canPreload='),end=index.indexOf('  const readiness=',start);
  assert.ok(start>0&&end>start);vm.runInContext(index.slice(start,end)+';window.__trackingAllowed=canRequestTracking;',f.c);
- f.c.showInterstitialAd=f.c.MajabeedInterstitial.create({getPlugin:()=>f.plugin,adId:'fixture',isNative:()=>true});
+ f.plugin.prepareRewardVideoAd=async()=>{};
  f.run=options=>f.c.showEntryAd({isCurrent:()=>true,...options});
  return f;
 }
 test('entry loading dialog cancels immediately, restores inert/focus, and never presents the late native load',async()=>{
- const f=entryUIFixture(),load=defer();f.plugin.prepareInterstitial=()=>load.promise;
+ const f=entryUIFixture(),load=defer();f.plugin.prepareRewardVideoAd=()=>load.promise;
  const p=f.run();await flush();const overlay=f.nodes.get('mjEntryLoading');assert.ok(overlay);assert.equal(f.nodes.get('frame').inert,true);assert.equal(overlay.majabeedAdIsCurrent(),true);
  overlay.querySelector('button').onclick();assert.equal(overlay.majabeedAdIsCurrent(),false);assert.equal(await p,false);
  assert.equal(f.nodes.has('mjEntryLoading'),false);assert.equal(f.nodes.get('frame').inert,false);assert.equal(f.observed.restoredFocus,1);assert.equal(f.c.lastAdCancelled,true);
- load.resolve();await flush();assert.equal(f.observed.interstitial,0);assert.equal(f.c.showInterstitialAd.getState().ready,true);
+ load.resolve();await flush();assert.equal(f.observed.show,0);assert.equal(f.controller.getState().ready,true);
 });
 test('popstate cancels the pending entry dialog even when its caller route guard is unchanged',async()=>{
- const f=entryUIFixture(),load=defer();f.plugin.prepareInterstitial=()=>load.promise;const p=f.run();await flush();f.event('popstate');assert.equal(await p,false);assert.equal(f.nodes.get('frame').inert,false);
- load.resolve();await flush();assert.equal(f.observed.interstitial,0);
+ const f=entryUIFixture(),load=defer();f.plugin.prepareRewardVideoAd=()=>load.promise;const p=f.run();await flush();f.event('popstate');assert.equal(await p,false);assert.equal(f.nodes.get('frame').inert,false);
+ load.resolve();await flush();assert.equal(f.observed.show,0);
 });
 test('loading dialog stays locked for a dispatched ad and restores the host only after native dismissal',async()=>{
- const f=entryUIFixture(),p=f.run();await flush();assert.equal(f.observed.interstitial,1);const overlay=f.nodes.get('mjEntryLoading');assert.equal(overlay.hidden,true);
+ const f=entryUIFixture(),p=f.run();await flush();assert.equal(f.observed.show,1);const overlay=f.nodes.get('mjEntryLoading');assert.equal(overlay.hidden,true);
  overlay.querySelector('button').onclick();f.event('pause');assert.equal(f.c.MajabeedAdSafety.beforeEntry(),false);assert.equal(f.nodes.get('frame').inert,true);
- f.emit('interstitialAdDismissed');assert.equal(await p,true);assert.equal(f.nodes.has('mjEntryLoading'),false);assert.equal(f.nodes.get('frame').inert,false);
+ f.emit('onRewardedVideoAdReward',{amount:1,type:'entry'});f.emit('onRewardedVideoAdDismissed');assert.equal(await p,true);assert.equal(f.nodes.has('mjEntryLoading'),false);assert.equal(f.nodes.get('frame').inert,false);
  assert.match(webSource('ui-entry-ads.css'),/\.mjEntryOffer\[hidden\]\{display:none!important\}/);
 });
 test('the entry loading deadline removes the waiting UI but keeps one native load cached safely',async()=>{
- const f=entryUIFixture(),load=defer();let prepares=0;f.plugin.prepareInterstitial=()=>{prepares++;return load.promise;};const p=f.run();await flush();await f.advance(20000);assert.equal(await p,false);assert.equal(f.nodes.has('mjEntryLoading'),false);assert.equal(f.nodes.get('frame').inert,false);
- load.resolve();await flush();assert.equal(f.observed.interstitial,0);const next=f.run();await flush();assert.equal(prepares,1);assert.equal(f.observed.interstitial,1);f.emit('interstitialAdDismissed');assert.equal(await next,true);
+ const f=entryUIFixture(),load=defer();let prepares=0;f.plugin.prepareRewardVideoAd=()=>{prepares++;return load.promise;};const p=f.run();await flush();await f.advance(20000);assert.equal(await p,false);assert.equal(f.nodes.has('mjEntryLoading'),false);assert.equal(f.nodes.get('frame').inert,false);
+ load.resolve();await flush();assert.equal(f.observed.show,0);const next=f.run();await flush();assert.equal(prepares,1);assert.equal(f.observed.show,1);f.emit('onRewardedVideoAdReward',{amount:1,type:'entry'});f.emit('onRewardedVideoAdDismissed');assert.equal(await next,true);
 });
 test('first iOS ATT may run for a current explicit ranked offer without permitting background ranked warmup',async()=>{
- const f=entryUIFixture(),att=defer();let atts=0,prepares=0;f.c.Capacitor={isNativePlatform:()=>true};f.plugin.initialize=async()=>{};f.plugin.requestTrackingAuthorization=()=>{atts++;return att.promise;};f.plugin.prepareInterstitial=async()=>prepares++;
+ const f=entryUIFixture(),att=defer();let atts=0,prepares=0;f.c.Capacitor={isNativePlatform:()=>true};f.plugin.initialize=async()=>{};f.plugin.requestTrackingAuthorization=()=>{atts++;return att.promise;};f.plugin.prepareRewardVideoAd=async()=>prepares++;
  f.c.document.documentElement.classList.add('mjRankedLocked');
  const ready=f.c.MajabeedAds.createReadiness({getPlugin:()=>f.plugin,isIOS:true,canRequestTracking:f.c.__trackingAllowed});f.c.MajabeedAds.configure({ensureReady:ready,canPreload:()=>false});
  assert.equal(f.c.__trackingAllowed(),false);const choice=f.c.chooseEntry({isCurrent:()=>true});await flush();assert.equal(atts,1);assert.equal(prepares,0);
- att.resolve({status:'denied'});await flush();assert.equal(prepares,1);assert.equal(f.observed.interstitial,0);
- f.nodes.get('mjEntryOffer').querySelector('.mjEntryOfferWatch').onclick();assert.equal(await choice,'watch');const p=f.run();await flush();assert.equal(prepares,1);assert.equal(f.observed.interstitial,1);f.emit('interstitialAdDismissed');await p;
+ att.resolve({status:'denied'});await flush();assert.equal(prepares,1);assert.equal(f.observed.show,0);
+ f.nodes.get('mjEntryOffer').querySelector('.mjEntryOfferWatch').onclick();assert.equal(await choice,'watch');const p=f.run();await flush();assert.equal(prepares,1);assert.equal(f.observed.show,1);f.emit('onRewardedVideoAdReward',{amount:1,type:'entry'});f.emit('onRewardedVideoAdDismissed');await p;
 });
 test('cancelling the explicit offer during initialization cannot produce a late ATT prompt',async()=>{
  const f=entryUIFixture(),init=defer();let atts=0;f.c.Capacitor={isNativePlatform:()=>true};f.plugin.initialize=()=>init.promise;f.plugin.requestTrackingAuthorization=async()=>atts++;
  const ready=f.c.MajabeedAds.createReadiness({getPlugin:()=>f.plugin,isIOS:true,canRequestTracking:f.c.__trackingAllowed});f.c.MajabeedAds.configure({ensureReady:ready});
  const choice=f.c.chooseEntry({isCurrent:()=>true});await flush();f.nodes.get('mjEntryOffer').querySelector('.mjEntryOfferClose').onclick();assert.equal(await choice,'cancel');assert.equal(f.c.__trackingAllowed(),false);
- init.resolve();await flush();assert.equal(atts,0);assert.equal(f.observed.interstitial,0);
+ init.resolve();await flush();assert.equal(atts,0);assert.equal(f.observed.show,0);
 });
 test('initialization resolving as Watch is tapped keeps the first explicit iOS ad intent usable',async()=>{
  const f=entryUIFixture(),init=defer();let atts=0;f.c.Capacitor={isNativePlatform:()=>true};f.plugin.initialize=()=>init.promise;f.plugin.requestTrackingAuthorization=async()=>atts++;
  const ready=f.c.MajabeedAds.createReadiness({getPlugin:()=>f.plugin,isIOS:true,canRequestTracking:f.c.__trackingAllowed});f.c.MajabeedAds.configure({ensureReady:ready});
  const choice=f.c.chooseEntry({isCurrent:()=>true}),flow=(async()=>{if(await choice==='watch')return f.run();return false;})();await flush();
- init.resolve();f.nodes.get('mjEntryOffer').querySelector('.mjEntryOfferWatch').onclick();await flush();assert.equal(atts,1);assert.equal(f.observed.interstitial,1);f.emit('interstitialAdDismissed');assert.equal(await flow,true);
+ init.resolve();f.nodes.get('mjEntryOffer').querySelector('.mjEntryOfferWatch').onclick();await flush();assert.equal(atts,1);assert.equal(f.observed.show,1);f.emit('onRewardedVideoAdReward',{amount:1,type:'entry'});f.emit('onRewardedVideoAdDismissed');assert.equal(await flow,true);
 });
 test('explicit ATT permission never overrides a live game, Sakka queue, hidden app, or stale entry identity',async()=>{
  for(const change of [f=>f.c.ONL.active=true,f=>f.c.MATCH.on=true,f=>f.c.MajabeedBaloot.state.room={},f=>f.c.MajabeedBaloot.state.queue=true,f=>f.c.document.hidden=true,f=>f.valid=false]){
@@ -275,4 +280,40 @@ test('explicit ATT permission never overrides a live game, Sakka queue, hidden a
   change(f);if(!f.c.ONL.active&&!f.c.MATCH.on&&!f.c.MajabeedBaloot.state.room&&!f.c.MajabeedBaloot.state.queue&&!f.c.document.hidden)current=false;
   assert.equal(f.c.__trackingAllowed(),false);f.nodes.get('mjEntryOffer').querySelector('.mjEntryOfferClose').onclick();await offer;
  }
+});
+test('an entry ad dismissed with Back after show resolves never grants an entry, even after 30 seconds',async()=>{
+ const f=entryUIFixture(),p=f.run();await flush();
+ assert.equal(f.observed.show,1);assert.equal(f.observed.interstitial,0);
+ f.emit('onRewardedVideoAdShowed');await f.advance(31000);
+ assert.equal(f.c.MajabeedAdSafety.presenting,true);
+ f.emit('onRewardedVideoAdDismissed');assert.equal(await p,false);
+ f.emit('onRewardedVideoAdReward',{type:'coin',amount:1});assert.equal(f.observed.entry,0);
+ assert.equal(f.c.MajabeedAdSafety.presenting,false);
+});
+test('an entry reward is bound to a dispatched presentation and a positive SDK grant',async()=>{
+ for(const bad of [null,{}, {amount:0},{amount:-1},{amount:'1'}]){
+  const f=entryUIFixture(),load=defer();f.plugin.prepareRewardVideoAd=()=>load.promise;
+  const p=f.run();await flush();f.emit('onRewardedVideoAdReward',{amount:1});load.resolve();await flush();
+  f.emit('onRewardedVideoAdReward',bad);f.emit('onRewardedVideoAdDismissed');assert.equal(await p,false);
+ }
+});
+test('native failure is never a successful entry even if the SDK also signalled a reward',async()=>{
+ const f=entryUIFixture(),p=f.run();await flush();
+ f.emit('onRewardedVideoAdReward',{type:'coin',amount:1});f.emit('onRewardedVideoAdFailedToShow',{code:1});
+ assert.equal(await p,false);
+});
+test('a late reward after dismissal cannot renew the counter or start a search; a genuine retry succeeds only once',async()=>{
+ const f=entryUIFixture();vm.runInContext(webSource('ui-entry-ads.js'),f.c);
+ const counts=[],gate=f.c.MajabeedEntryAds.create({getUser:()=>'user',isNative:()=>true,showAd:f.run,
+ storage:()=>({getItem:()=>String(counts.at(-1)??0),setItem:(k,v)=>counts.push(v)})});
+ const go=()=>gate.run(()=>{f.observed.entry++;return true});
+ const first=go();await flush();f.emit('onRewardedVideoAdShowed');f.emit('onRewardedVideoAdDismissed');
+ assert.equal(await first,false);f.emit('onRewardedVideoAdReward',{amount:1});await flush();
+ assert.deepEqual(counts,[]);assert.equal(f.observed.entry,0);assert.equal(gate.snapshot().remaining,0);
+ const next=go();await flush();assert.equal(await go(),false);assert.equal(await f.show(),false);
+ for(let i=0;i<2;i++)f.emit('onRewardedVideoAdReward',{amount:1});
+ await flush();assert.deepEqual(counts,[]);assert.equal(f.observed.entry,0);
+ f.emit('onRewardedVideoAdDismissed');f.emit('onRewardedVideoAdDismissed');
+ assert.equal(await next,true);assert.deepEqual(counts,['2']);assert.equal(f.observed.entry,1);
+ assert.equal(f.claims.length,0);assert.equal(f.observed.interstitial,0);
 });

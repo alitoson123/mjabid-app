@@ -10,12 +10,12 @@
  function chooseEntry({isCurrent}){
   if(document.hidden||!isCurrent())return Promise.resolve('cancel');
   // This explicit offer can attach to an existing load without presenting it.
-  root.showInterstitialAd?.preload?.();
+  root.MajabeedRewardedAd?.preload?.();
   return new Promise(resolve=>{
    const previous=document.activeElement,host=document.getElementById('frame'),wasInert=host?.inert;
    const overlay=document.createElement('section');overlay.className='mjEntryOffer';overlay.id='mjEntryOffer';
    overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','mjEntryOfferTitle');overlay.setAttribute('aria-describedby','mjEntryOfferText');
-   overlay.innerHTML='<div class="mjEntryOfferPanel" dir="rtl"><button type="button" class="mjEntryOfferClose" aria-label="إغلاق">×</button><span class="mjEntryOfferMark" aria-hidden="true">♠</span><span class="mjEntryOfferPlus">مجابيد بلس</span><h2 id="mjEntryOfferTitle">هل تريد اللعب دون إعلانات؟</h2><p id="mjEntryOfferText">انتهى رصيد الدخول دون إعلانات. اشترك في بلس، أو شاهد الإعلان وتابع اللعب.</p><button type="button" class="mjEntryOfferSubscribe">اشترك والعب دون إعلانات</button><button type="button" class="mjEntryOfferWatch">شاهد الإعلان والعب</button></div>';
+   overlay.innerHTML='<div class="mjEntryOfferPanel" dir="rtl"><button type="button" class="mjEntryOfferClose" aria-label="إغلاق">×</button><span class="mjEntryOfferMark" aria-hidden="true">♠</span><span class="mjEntryOfferPlus">مجابيد بلس</span><h2 id="mjEntryOfferTitle">هل تريد اللعب دون إعلانات؟</h2><p id="mjEntryOfferText">أكمل مشاهدة الإعلان لتلعب الآن وتحصل على فرصتين إضافيتين دون إعلان، أو اشترك في بلس.</p><button type="button" class="mjEntryOfferSubscribe">اشترك والعب دون إعلانات</button><button type="button" class="mjEntryOfferWatch">شاهد الإعلان والعب</button></div>';
    document.body.append(overlay);if(host)host.inert=true;
    let done=false,timer;
    const valid=()=>!document.hidden&&isCurrent();
@@ -64,21 +64,21 @@
   if(!current())return false;
   const overlay=document.createElement('section'),previous=document.activeElement;
   overlay.className='mjEntryOffer';overlay.id='mjEntryLoading';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','mjEntryLoadingTitle');
-  overlay.innerHTML='<div class="mjEntryOfferPanel" dir="rtl"><h2 id="mjEntryLoadingTitle">إعلان الدخول</h2><p role="status" aria-live="polite">سيظهر الإعلان عند اكتمال تحميله؛ لا تحتاج إلى تكرار الضغط.</p><button type="button" class="mjEntryOfferWatch">إلغاء</button></div>';
+  overlay.innerHTML='<div class="mjEntryOfferPanel" dir="rtl"><h2 id="mjEntryLoadingTitle">إعلان الدخول</h2><p role="status" aria-live="polite">بعد اكتمال المشاهدة تحصل على فرصتين إضافيتين.</p><button type="button" class="mjEntryOfferWatch">إلغاء</button></div>';
   const host=document.getElementById('frame'),wasInert=host?.inert;
   overlay.majabeedAdIsCurrent=current;
   document.body.append(overlay);if(host)host.inert=true;
   function presenting(){return root.MajabeedAdSafety?.presenting===true;}
-  function cancel(){if(presenting())return;cancelled=true;lastAdCancelled=true;root.showInterstitialAd?.cancelPending?.();}
+  function cancel(){if(presenting())return;cancelled=true;lastAdCancelled=true;root.MajabeedRewardedAd?.cancelPending?.();}
   function visibility(){if(document.hidden)cancel();}
   const button=overlay.querySelector('button');button.onclick=cancel;
   function keyboard(event){if(presenting())return;if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();cancel();}else if(event.key==='Tab'){event.preventDefault();button.focus();}}
   root.addEventListener('keydown',keyboard,true);
   root.addEventListener('popstate',cancel);root.addEventListener('pagehide',cancel);
   document.addEventListener('pause',cancel);document.addEventListener('visibilitychange',visibility);
-  const paint=()=>{const state=root.MajabeedAds?.getState('interstitial');overlay.hidden=state?.status==='presenting';};
+  const paint=()=>{const state=root.MajabeedAds?.getState('rewarded');overlay.hidden=state?.status==='presenting';};
   const unsubscribe=root.MajabeedAds?.subscribe(paint);paint();button.focus({preventScroll:true});
-  try{return !!await root.showInterstitialAd?.({...options,isCurrent:current});}
+  try{return (await root.MajabeedRewardedAd?.show({purpose:'entry',isCurrent:()=>current()&&!root.VipClient?.active?.()}))===true;}
   finally{unsubscribe?.();root.removeEventListener('keydown',keyboard,true);root.removeEventListener('popstate',cancel);root.removeEventListener('pagehide',cancel);document.removeEventListener('pause',cancel);document.removeEventListener('visibilitychange',visibility);overlay.remove();if(host)host.inert=wasInert;if(previous?.isConnected&&!document.hidden)previous.focus?.({preventScroll:true});}
  }
  gate=root.MajabeedEntryAds.create({
@@ -90,7 +90,7 @@
   openStore:()=>{goHome();openShop('gold');},
   showAd:showEntryAd,
   onCheckUnavailable:(notify=toast2)=>notify('تعذّر التحقق من الاشتراك. تأكد من الاتصال وحاول مرة ثانية.'),
-  onAdUnavailable:(notify=toast2)=>{if(!lastAdCancelled)notify('تعذّر عرض الإعلان. لم يتم بدء اللعب؛ حاول مرة أخرى.');},
+  onAdUnavailable:(notify=toast2)=>{if(!lastAdCancelled)notify('لم تكتمل مشاهدة الإعلان. لم تُضف الفرصتان. حاول مرة ثانية.');},
   storage:()=>root.localStorage,
   onChange:schedule
  });
@@ -99,7 +99,7 @@
   if(!gate)return;
   const uid=account(),state=gate.snapshot(),kind=state.exempt?'exempt':!state.native?'web':state.due?'due':'free';
   const remaining=Math.max(0,Math.min(2,Number(state.remaining)||0));
-  const label=kind==='free'?(remaining===2?'متبقي دخولان بلا إعلان':'متبقي دخول واحد بلا إعلان')+'؛ الرصيد مشترك بين خيارات اللعب.':kind==='due'?'الدخول التالي بعد الإعلان؛ بعد عرضه يعود رصيد دخولين بلا إعلان.':kind==='exempt'?'بلس · دخول دون إعلان':'الدخول من المتصفح دون إعلان';
+  const label=kind==='free'?(remaining===2?'متبقي دخولان بلا إعلان':'متبقي دخول واحد بلا إعلان')+'؛ الرصيد مشترك بين خيارات اللعب.':kind==='due'?'الدخول التالي بعد الإعلان؛ بعد اكتمال المشاهدة يعود رصيد دخولين بلا إعلان.':kind==='exempt'?'بلس · دخول دون إعلان':'الدخول من المتصفح دون إعلان';
   for(const button of document.querySelectorAll(selectors)){
    let badge=button.querySelector(':scope > .mjEntryAdBadge');
    const visible=!!uid&&(kind!=='exempt'||button.matches(plusBadgeSelectors));

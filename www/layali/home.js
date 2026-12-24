@@ -1,4 +1,3 @@
-/* The existing Android mode picker owns loading, persistence and error recovery. */
 (()=>{
  'use strict';
  const home=document.getElementById('layaliLobby');
@@ -19,31 +18,6 @@
  syncBalance();
  if('ResizeObserver' in window)new ResizeObserver(fit).observe(home);
  else{window.addEventListener('resize',fit);new MutationObserver(fit).observe(id('home'),{attributes:true,attributeFilter:['class']})}
- const group=id('mjModes'),switcher=home.querySelector('.n-switch');
- if(!group)switcher.hidden=true;
- else{
-   const choices=[...switcher.querySelectorAll('button')];
-   const sync=()=>{
-     const pending=id('mjModeValue').textContent.includes('التحميل');
-     for(const b of choices){
-       const on=b.dataset.mode===group.dataset.mjMode;
-       b.setAttribute('aria-pressed',String(on));
-       if(b.dataset.mode==='real'){
-         b.disabled=pending;
-         b.querySelector('span').textContent=pending?'تحميل…':id('mjModeHint').textContent.includes('المحاولة')?'أعد المحاولة':'واقعي';
-       }
-     }
-   };
-   id('mjModeOpen').setAttribute('aria-label','إعدادات الطاولة وأسلوب اللعب');
-   for(const b of choices)b.addEventListener('click',()=>{
-     if(typeof SFX!=='undefined')SFX.tick();
-     id(b.dataset.mode==='real'?'mjRealToggle':'mjClassicMode').click();
-   });
-   const obs=new MutationObserver(sync);
-   obs.observe(group,{attributes:true,attributeFilter:['data-mj-mode']});
-   for(const k of ['mjModeValue','mjModeHint'])obs.observe(id(k),{childList:true,subtree:true,characterData:true});
-   sync();
- }
  const gift=id('lyCollect'),clock=id('hAdCountdown').parentElement;
  const showGift=()=>gift.hidden=clock.hidden;
  new MutationObserver(showGift).observe(clock,{attributes:true,attributeFilter:['hidden']});
@@ -119,7 +93,7 @@ function attachCompetitionGuide(panel){
   }else{
    line('p',(face?'لاعب ضد لاعب':'فريقان، كل فريق من لاعبين')+' في جولة كاملة. يفوز الأعلى نقاطًا، وعند تساوي النقاط يفوز الأكثر أوراقًا.');
    if(face){
-    line('p','نبحث عن خصم من فئتك أول 5 ثوانٍ، ثم نفتح البحث للفئات الأخرى. مبلغ خصمك لا يغيّر جائزتك.');
+    line('p','نبحث عن خصم اختار فئة الذهب نفسها.');
     line('p','تُخصم قيمة دخولك عند اكتمال الحضور. إذا فزت تستلم ضعف دخولك، وإذا خسرت تفقد دخولك فقط. التعادل يعيد دخولك.');
    }else if(rules){
     const copy=rules.cloneNode(true);

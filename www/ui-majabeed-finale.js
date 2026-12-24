@@ -42,7 +42,6 @@ window.MajabeedFinale=(()=>{
     if(!note){note=document.createElement('div');note.id='uiFinaleNotice';note.setAttribute('role','status');note.setAttribute('aria-live','polite');el.appendChild(note);}
     note.textContent=label(p.event,p.stage);
     // Timers and action handlers continue to use ONL.status='over'; only presentation is prolonged.
-    document.querySelectorAll('#onl .ava').forEach(avatar=>{if(typeof setAvaRing==='function')setAvaRing(avatar,null);});
     document.getElementById('oOver')?.classList.add('hidden');
   }
   function collectionView(event,official){

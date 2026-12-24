@@ -122,7 +122,7 @@
  }
  const prof=id('profile'),overview=id('pfPanelOverview'),rank=id('pfRankProgress'),actions=id('pfProfileActions');
  const title=overview.querySelector('.pfSectionHeading');
- const badge=txt('span','', 'mpLikes');badge.hidden=true;id('pfMeta').append(badge);
+ const badge=txt('span','', 'mpLikes');badge.hidden=true;(id('pfMeta').querySelector('.pfUserLine')||id('pfMeta')).append(badge);
  const dm=click('مراسلة',()=>{const p=viewedProfile;if(!p?.uid)return;openChat();openDM(p.pid,p.name,p.uid,p.ava)},'mpDM');
  const report=()=>id('pfReport')?.click();
  function profile(){
@@ -155,38 +155,7 @@
    if(id('pfReport')?.style.display!=='none')out.push({k:'help',label:'إبلاغ عن الحساب',go:report});
    return out.length?out:items.filter(a=>a.k==='help');
   }
-  return [{k:'preferences',label:'تفضيلات اللعب',go:()=>id('mjModeOpen').click()},...items.filter(a=>['inbox','help'].includes(a.k))];
- }
- const prefKey='mj.table.preferences.v1';
- const rows=[
-  ['format','اتجاه اللعب',[['auto','تلقائي'],['portrait','طولي'],['landscape','عرضي']]],
-  ['paper','لون الورق',[['ivory','عاجي'],['snow','أبيض'],['aged','معتّق']]],
-  ['speed','سرعة الورق',[['0.68','بطيئة'],['1','طبيعية'],['1.55','سريعة']]],
-  ['hands','ظهور اليد عند اللعب',[['true','مفعّل'],['false','متوقف']]]
- ];
- const prefs={format:'auto',speed:'1',paper:'ivory',hands:'true'};
- try{const v=JSON.parse(localStorage.getItem(prefKey));for(const [k,,values] of rows)if(values.some(([s])=>s===v?.[k]))prefs[k]=v[k]}catch(_){}
- function setPref(k,v){
-  if(!rows.find(row=>row[0]===k)?.[2].some(([s])=>s===String(v)))return;
-  prefs[k]=String(v);try{localStorage.setItem(prefKey,JSON.stringify(prefs))}catch(_){}
-  draw();window.dispatchEvent(new CustomEvent('mj-pref-change',{detail:{key:k}}));
- }
- const picker=id('mjModeDialog'),settings=txt('div','','mpPrefs');
- function draw(){
-  settings.hidden=!window.MJReal?.enabled();
-  for(const btn of settings.querySelectorAll('[data-pref]'))btn.setAttribute('aria-pressed',String(prefs[btn.dataset.pref]===btn.value));
-  if(picker){picker.dataset.paper=prefs.paper;picker.dataset.mpView=settings.hidden?'classic':'real';}
- }
- if(picker){
-  id('mjModeTitle').textContent='تفضيلات اللعب';
-  for(const [k,label,options] of rows){
-   const group=txt('div','','mpOptions');group.setAttribute('role','group');group.setAttribute('aria-label',label);
-   for(const [v,t] of options){const b=click(t,()=>setPref(k,v));b.dataset.pref=k;b.value=v;group.append(b)}
-   settings.append(txt('b',label),group);
-  }
-  id('mjCurrentRoom').after(settings);
-  settings.after(click('تم',()=>picker.close(),'mpGold mpDone'));
-  draw();window.addEventListener('mj-real-change',draw);
+ return items.filter(a=>['inbox','help'].includes(a.k));
  }
  function chatMenu(){
   const peer=CHAT_DM;
@@ -201,6 +170,5 @@
   const update=()=>{if(id('chat').dataset.chatMode==='dm'&&!chatCap.contains(btn))chatCap.append(btn)};
   new MutationObserver(update).observe(chatCap,{childList:true});
  }
- window.MajlisUI={ask,profile,feedback,password,openEditor,menu,setPref,prefs};
- window.dispatchEvent(new CustomEvent('mj-pref-change',{detail:{key:'format'}}));
+ window.MajlisUI={ask,profile,feedback,password,openEditor,menu};
 })();

@@ -1,7 +1,7 @@
 /* v320 presentation: reads existing rewards; never grants gold, XP or rank. */
 'use strict';
 const UI_RESULT={online:null,local:null};
-const UI_SHOP={tab:'jokers',preview:null,busy:false};
+const UI_SHOP={tab:'main'};
 let uiArtSerial=0;
 function uiGoldCoin(){return '<img class="uiGoldCoin" src="ui-art/gold-coin.svg" alt="" aria-hidden="true" width="32" height="32">';}
 function uiShopIcon(kind){
@@ -221,85 +221,98 @@ function uiPresentLocalResult(won,draw){
   window.MajabeedTicket?.show('local');
 }
 
-// One catalog and one active theme, including migration of the older local picker.
-function uiMigrateThemeChoice(){
-  uiThemeMigrateDefault();
-  if(localStorage.getItem('wb-theme-catalog-v320'))return;
-  const legacy=localStorage.getItem('wb-ui-table'),equipped=localStorage.getItem('wb-eq-theme');
-  let next=equipped;
-  if(['emerald','midnight','royal'].includes(legacy))next='theme-'+legacy;
-  else if(!legacy&&!equipped)next=UI_FREE_THEME;
-  if(!SHOP_THEMES.some(t=>t.id===next))next=UI_FREE_THEME;
-  localStorage.setItem('wb-eq-theme',next);
-  localStorage.setItem('wb-ui-table','original');
-  localStorage.setItem('wb-theme-catalog-v320','1');
-}
+// Use the same shop routes for top tabs, the gold balance and the main storefront.
+const shopPages = ['jokers','themes','main','gold','plus'];
 function uiOpenShop(tab){
   if(!SHOW_STORE)return;
-  UI_SHOP.tab=['jokers','themes','gold'].includes(tab)?tab:'jokers';
-  uiMigrateThemeChoice();renderShop();renderAdRewardBtn();show('shop');mountNav('shop','shop');
+  KhatfaScenes.reset();
+  uiSelectShopTab(tab);
+  renderAdRewardBtn();
+  show('shop');mountNav('shop','shop');
 }
 function uiSelectShopTab(tab){
   if(!SHOW_STORE)return;
-  UI_SHOP.tab=['jokers','themes','gold'].includes(tab)?tab:'jokers';uiRenderShop();
-}
-function uiRenderThemePreview(){
-  const theme=SHOP_THEMES.find(t=>t.id===UI_SHOP.preview)||SHOP_THEMES.find(t=>t.id===UI_FREE_THEME);
-  const access=uiThemeAccess(theme.id),active=uiThemeResolve()===theme.id;
-  const scene=document.getElementById('uiShopScene');
-  const fullScene=theme.surface==='scene'&&window.MajabeedSessionTheme?.valid(theme.id)===true;
-  scene.classList.toggle('uiIllustratedRoom',fullScene||!!theme.bg&&theme.bg.startsWith('ui-art/rooms-v362/'));
-  window.MajabeedSessionTheme?.applySurface(scene,theme);
-  scene.style.backgroundImage=`linear-gradient(0deg,#071c17aa,transparent 75%),url("${theme.preview||theme.bg}")`;
-  scene.innerHTML=(fullScene?'':'<img class="uiPreviewTable" src="'+(theme.table||'bg/table-center.png'+BGV)+'" alt="">')+'<div class="uiPreviewCards" aria-hidden="true"><i>♦</i><i>♣</i><i>♥</i></div><span class="uiSceneBadge">'+(active?'خلفيتك الحالية':access.source==='free'?(theme.id===UI_FREE_THEME?'المجانية الأساسية':'خلفية مجانية'):access.permanent?'ملكية سابقة':access.active?'جاهزة للتفعيل':'إيجار لمدة 7 أيام')+'</span>';
-  document.getElementById('uiShopSceneName').textContent=theme.name;
-  const note=document.getElementById('uiShopSceneNote');note.dataset.themeRemaining=theme.id;note.textContent=uiThemeAccessText(theme.id);
-  const button=document.getElementById('uiShopActivate');
-  button.disabled=active||UI_SHOP.busy;
-  button.textContent=UI_SHOP.busy?'جارٍ التحقق…':active?'مُفعّلة ✓':access.active?'استخدم الخلفية':'استئجار وتفعيل · 600 ذهب / 7 أيام';
-  button.onclick=()=>uiActivateTheme(theme.id);
+  UI_SHOP.tab=shopPages.includes(tab)?tab:'main';
+  const shop=document.getElementById('shop');
+  shop.querySelector('.uiStoreScroll').scrollTop=0;
+  uiRenderShop();
+  if(UI_SHOP.tab==='plus'){
+    uiBenefitSlide(0);
+    window.VipClient?.refresh().catch(()=>{});
+  }
 }
 function uiRenderShop(){
   if(!SHOW_STORE)return;
-  uiMigrateThemeChoice();
-  const gold=UI_SHOP.tab==='gold',eq=uiThemeResolve();
-  if(!UI_SHOP.preview)UI_SHOP.preview=eq;
+  const shop=document.getElementById('shop'),page=UI_SHOP.tab;
   document.getElementById('shopGold').textContent=toH(ST.n('gold'));
-  for(const name of ['jokers','themes','gold']){
-    const tab=document.getElementById(name==='gold'?'uiGoldTab':name==='jokers'?'uiJokersTab':'uiThemesTab');
-    tab.setAttribute('aria-selected',String(UI_SHOP.tab===name));tab.classList.toggle('active',UI_SHOP.tab===name);
-    tab.onclick=()=>uiSelectShopTab(name);
+  shop.dataset.section=page;
+  for(const tab of shop.querySelectorAll('.uiStoreTabs [data-shop]')){
+    const on=tab.dataset.shop===page;
+    tab.setAttribute('aria-selected',String(on));
+    tab.classList.toggle('active',on);
+    tab.tabIndex=on?0:-1;
+    document.getElementById(tab.getAttribute('aria-controls')).classList.toggle('hidden',!on);
   }
-  document.getElementById('uiJokersPanel').classList.toggle('hidden',UI_SHOP.tab!=='jokers');
-  document.getElementById('uiThemesPanel').classList.toggle('hidden',UI_SHOP.tab!=='themes');
-  window.MajabeedJokers?.render();
-  document.getElementById('uiGoldPanel').classList.toggle('hidden',!gold);
-  const list=document.getElementById('shopList');list.innerHTML='';
-  for(const theme of SHOP_THEMES){
-    const access=uiThemeAccess(theme.id),isEq=eq===theme.id;
-    const card=document.createElement('button');card.type='button';card.className='uiCatalogCard';card.dataset.theme=theme.id;
-    card.setAttribute('aria-pressed',String(UI_SHOP.preview===theme.id));
-    card.innerHTML='<span class="uiCatalogImage" style="background-image:url(\''+(theme.preview||theme.bg)+'\')">'+(theme.table?'<img src="'+esc(theme.table)+'" alt="" aria-hidden="true" loading="lazy" decoding="async">':'')+'<span class="uiCatalogStatus">'+(isEq?'مُفعّلة':access.source==='free'?'مجانية':access.permanent?'ملكية سابقة':access.active?'متاحة':'7 أيام')+'</span></span><span class="uiCatalogName">'+esc(theme.name)+'</span><small data-theme-remaining="'+theme.id+'">'+esc(uiThemeAccessText(theme.id))+'</small>';
-    card.onclick=()=>{UI_SHOP.preview=theme.id;uiRenderShop();document.getElementById('uiShopShowcase').scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
-    list.appendChild(card);
+  if(page==='jokers')window.MajabeedJokers?.render();
+  if(page==='themes')KhatfaScenes.render();
+  if(page==='gold'){
+    const art=shop.querySelector('.mjGoldArt');
+    if(!art.firstElementChild)art.innerHTML=uiGoldArt(4);
+    renderGoldPackages();
   }
-  uiRenderThemePreview();uiThemeRenderStatus();
-  if(gold)renderGoldPackages();
+  if(page==='plus')window.VipClient?.showPlans();
 }
-async function uiActivateTheme(id){
-  if(!SHOW_STORE||UI_SHOP.busy)return;
-  const theme=SHOP_THEMES.find(t=>t.id===id);if(!theme)return;
-  if(FB.user)uiThemeSetAccount(FB.user.uid);
-  const uid=FB.user?.uid||null,generation=UI_THEME_RENTALS.generation;
-  UI_SHOP.busy=true;uiRenderThemePreview();
-  try{
-    if(!uiThemeAccess(id).active&&!(await uiThemeRent(id)))return;
-    localStorage.setItem('wb-eq-theme',id);localStorage.setItem('wb-ui-table','original');
-    uiThemeWrite(uiThemeChoiceKey(),id);
-    try{fbSaveProfile()}catch(_){}
-    applyEquippedTheme();refreshHome();uiThemeRenderStatus();uiThemePlan();toast2('تم تفعيل '+theme.name);
-  }catch(e){if((FB.user?.uid||null)===uid&&UI_THEME_RENTALS.generation===generation){UI_THEME_RENTALS.error=e.message;toast2(e.message||'تعذّر تفعيل الخلفية');}}
-  finally{if(UI_THEME_RENTALS.generation===generation){UI_SHOP.busy=false;uiRenderShop();}}
-}
-
 function uiRenderGoldPackages(){const wrap=document.getElementById('goldPkgList');if(wrap){wrap.replaceChildren();wrap.hidden=true;}}
+
+// The preview controls presentation only. Purchases stay in VipClient's confirmation sheet.
+function uiBenefitSlide(index){
+  const wrap=document.getElementById('mjBenefits');
+  const views=wrap.querySelectorAll('[data-benefit-page]');
+  const current=(index+views.length)%views.length;
+  wrap.dataset.current=String(current);
+  views.forEach((view,i)=>view.hidden=i!==current);
+  wrap.querySelectorAll('.mjSlideDots button').forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===current)));
+}
+(()=>{
+  const shop=document.getElementById('shop');
+  const tabs=shop.querySelector('.uiStoreTabs');
+  const card=document.getElementById('mjBenefits');
+  const advance=n=>uiBenefitSlide(Number(card.dataset.current)+n);
+  shop.addEventListener('click',e=>{
+    const tab=e.target.closest('[data-shop]');
+    if(tab){
+      uiSelectShopTab(tab.dataset.shop);
+      if(!tabs.contains(tab))tabs.querySelector('[aria-selected=true]').focus({preventScroll:true});
+    }
+    const item=e.target.closest('[data-slide]');
+    if(item)uiBenefitSlide(Number(item.dataset.slide));
+    const arrow=e.target.closest('[data-slide-step]');
+    if(arrow)advance(Number(arrow.dataset.slideStep));
+  });
+  tabs.addEventListener('keydown',e=>{
+    const i=shopPages.indexOf(UI_SHOP.tab),n=shopPages.length;
+    const next={Home:0,End:n-1,ArrowRight:(i+n-1)%n,ArrowLeft:(i+1)%n}[e.key];
+    if(next==null)return;
+    e.preventDefault();uiSelectShopTab(shopPages[next]);tabs.querySelector('[aria-selected=true]').focus();
+  });
+  let origin;
+  card.addEventListener('pointerdown',e=>{
+    origin=e.isPrimary?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+  });
+  card.addEventListener('pointercancel',()=>{origin=null});
+  card.addEventListener('pointerup',e=>{
+    if(!origin||e.pointerId!==origin.id)return;
+    const dx=e.clientX-origin.x,dy=e.clientY-origin.y;origin=null;
+    if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4){
+      advance(Math.sign(dx));
+      if(e.isTrusted)SFX.tick();
+      const block=event=>{
+        if(event.isTrusted&&event.detail&&event.pointerId===e.pointerId){
+          event.preventDefault();event.stopImmediatePropagation();
+        }
+      };
+      window.addEventListener('click',block,{capture:true,once:true});
+      setTimeout(()=>window.removeEventListener('click',block,true),100);
+    }
+  });
+})();

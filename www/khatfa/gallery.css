@@ -1,0 +1,65 @@
+#uiThemesPanel .khGallery{color:#fcf2d6;display:grid;gap:13px;direction:rtl;padding:6px 0 18px;isolation:isolate;--khEdge:#ecc682}
+.khGallery .khTitle,.khGallery .khStage{display:flex;align-items:center;justify-content:space-between}
+.khGallery .khTitle h2{font:800 19px/1.65 var(--fb,sans-serif);margin:0}
+.khGallery .khTitle span{font-size:12px;color:#c8d6bf}
+.khGallery button{appearance:none;cursor:pointer;min-width:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;touch-action:manipulation}
+.khGallery button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.khGallery .khStage{position:relative;overflow:hidden;padding:3px 4%;gap:12px;background:radial-gradient(ellipse at 50% 52%,#bd8d4840,transparent 70%)}
+.khGallery figure{position:relative;margin:0;width:min(60%,24vh);aspect-ratio:0.65;overflow:hidden;border:1px solid var(--khEdge);border-radius:21px;box-shadow:0 6px 21px #0007;touch-action:pan-y;background:#15251f}
+.khGallery figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.khGallery figcaption{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#120e09d9);padding:38px 2px 13px;text-align:center;color:#fff8eb;text-shadow:0 2px 6px #000;font-size:18px;font-weight:800;pointer-events:none}
+.khGallery .khStage button{border-radius:50%;height:42px;width:42px;flex:none;display:grid;place-items:center;background:#213b33;border:1px solid #ecce9144;color:#f6d699}
+.khStage button svg{width:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.khStage button:last-child svg{transform:rotate(180deg)}
+.khGallery .khPicks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.khGallery .khPicks button{position:relative;display:grid;gap:5px;align-content:start;justify-items:center;color:#d8dfcc;font-size:11px;font-weight:600;line-height:1.45}
+.khGallery .khPicks img{width:100%;height:clamp(57px,9vh,86px);border:2px solid #fbebca22;opacity:.72;object-fit:cover;border-radius:11px;box-sizing:border-box}
+.khGallery [aria-current=true]::after{content:"✓";position:absolute;top:5px;right:5px;width:18px;line-height:18px;background:#fff0c8;color:#06352b;border-radius:50%;font:bold 13px/18px sans-serif;box-shadow:0 1px 4px #0009}
+.khGallery .khPicks [aria-pressed=true]{color:#ffe2a2}
+.khGallery .khPicks [aria-pressed=true] img{opacity:1;border-color:var(--khEdge)}
+.khGallery button.khEquip{font-size:16px;font-weight:800;min-height:49px;border-radius:15px;background:linear-gradient(#ffdf99,#e5ac54);color:#35210a;box-shadow:inset 0 1px 0 #fff7,0 3px 0 #835724}
+.khGallery button.khEquip:disabled{background:#174638;color:#c8eedc;opacity:1;box-shadow:inset 0 0 0 1px #79c6a845;cursor:default}
+.khGallery button:enabled:active{transform:scale(.97)}
+@media(max-height:700px){#uiThemesPanel .khGallery{gap:9px}.khGallery figure{width:21vh}.khGallery .khPicks img{height:53px}}
+
+.khGallery .khPicks button[data-state]:not([data-state=""])::before{content:attr(data-state);position:absolute;bottom:calc(100% - clamp(57px,9vh,86px));right:0;left:0;padding:3px 0;border-radius:0 0 10px 10px;background:#083328ed;font:bold 10px/1.45 Tahoma;color:#ffdfa2}
+.khGallery .khProblem{color:#ffb695;font-size:13px;text-align:center}
+.khGallery .khProblem:empty{display:none}
+#khRentConfirm{position:fixed;inset:0;margin:auto;background:linear-gradient(155deg,#174b3e,#0b241e);color:#fff2cd;text-align:center;border:1px solid #f2ce89;border-radius:22px;width:min(80vw,320px);padding:19px;box-sizing:border-box;direction:rtl;max-height:92dvh}
+#khRentConfirm::backdrop{background:#020d0bba}
+#khRentConfirm img{display:block;width:auto;height:min(24vh,172px);border-radius:14px;margin:auto}
+#khRentConfirm h3{margin:10px 0 4px}
+#khRentConfirm p{margin:4px 0 15px;line-height:1.65;color:#efdfbd}
+#khRentConfirm button{min-height:46px;display:block;width:100%;font:inherit;font-weight:bold;border:0;border-radius:14px;background:linear-gradient(#ffe6a4,#e1a04d);color:#311d0b}
+#khRentConfirm button[data-back]{background:none;color:#f2e3c3;margin-top:5px}
+@media(max-height:700px){.khGallery .khPicks button[data-state]:not([data-state=""])::before{bottom:calc(100% - 53px)}}
+
+#uiThemesPanel .khGallery{gap:clamp(5px,1dvh,11px)}
+#uiThemesPanel .khGallery figure{width:min(60%,clamp(112px,calc(54dvh - 292px),232px))}
+.khGallery .khPicks{grid-template-columns:repeat(6,minmax(0,1fr));gap:7px 4px}
+.khGallery .khPicks button{font-size:clamp(9px,2.55vw,11px);gap:2px}
+.khGallery .khPicks img{min-width:0;height:clamp(48px,7.3dvh,76px)}
+.khGallery .khPicks button span{min-width:0;text-align:center;line-height:1.4}
+#uiThemesPanel .khGallery figure{aspect-ratio:9/16;width:min(58%,clamp(90px,calc(44dvh - 248px),220px))}
+#uiThemesPanel .khGallery figure img{object-fit:fill}
+#uiThemesPanel .khGallery .khPicks button[data-state]:not([data-state=""])::before{bottom:calc(100% - clamp(48px,7.3dvh,76px));font-size:9px;z-index:1}
+
+/* Use the area remaining after the store header and the software navigation bar.
+   The full gallery remains a single continuous strip on short viewports. */
+#shop .uiStoreScroll:has(#uiThemesPanel:not(.hidden)){container:scene-window / size}
+@container scene-window (min-height:581px){
+ #uiThemesPanel .khGallery figure{width:min(58%,clamp(99px,calc(39cqh - 115px),220px))}
+}
+@container scene-window (max-height:580.99px){
+ #uiThemesPanel .khGallery{gap:6px}
+ #uiThemesPanel .khGallery .khPicks{display:flex;gap:6px;overflow-x:auto;padding:3px 0;scroll-snap-type:x proximity;scrollbar-width:none}
+ #uiThemesPanel .khGallery .khPicks button{flex:0 0 calc(20% - 8px);scroll-snap-align:center}
+ #uiThemesPanel .khGallery figure{width:min(52%,clamp(58px,calc(54cqh - 112px),171px))}
+ #uiThemesPanel .khGallery .khEquip{min-height:42px;font-size:14px}
+}
+@supports not (height:1cqh){
+ #uiThemesPanel .khGallery .khPicks{display:flex;overflow-x:auto;gap:6px;padding-block:3px}
+ #uiThemesPanel .khGallery .khPicks button{flex:0 0 calc(20% - 8px)}
+ #uiThemesPanel .khGallery figure{width:min(44%,19vh)}
+}
+

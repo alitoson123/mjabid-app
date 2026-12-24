@@ -1,3 +1,5 @@
+import {readFileSync as khRead} from 'node:fs';
+import {resolve as khPath} from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -70,7 +72,11 @@ test('poll fallback cannot send a join prepared for a previous account',async()=
 });
 test('fee recovery stays outside the hidden hand hint and clears on confirmation or leave',()=>{
  const f=fixture();let retries=0;f.c.uiRequestWalletSync=()=>retries++;f.node('oHint').style.display='none';f.ONL.paymentPending=true;
- f.c.uiRenderOnlineFeePending();const card=f.nodes.get('uiOnlineFeePending');assert.equal(card.parentNode,f.node('onl'));card.querySelector('button').onclick();assert.equal(retries,1);assert.equal(f.node('oThrow').disabled,true);
+ f.c.uiRenderOnlineFeePending();const card=f.nodes.get('uiOnlineFeePending');assert.equal(card.parentNode,f.node('onl'));card.querySelector('button').onclick();assert.equal(retries,1);const source=khRead(khPath(process.env.MAJABEED_WEB_ROOT||'www','khatfa/table.js'),'utf8');
+ const gate=source.slice(source.indexOf('function allowed(c){'),source.indexOf('const remaining=m=>'));
+ const ctx=vm.createContext({ONL:{stateReady:true,view:{},paymentPending:f.ONL.paymentPending},window:{},uiOnlineCanPlay:()=>true});
+ vm.runInContext(gate,ctx);const seat={member:true,online:true};
+ assert.equal(ctx.allowed(seat),false);ctx.ONL.paymentPending=false;assert.equal(ctx.allowed(seat),true);
  f.ONL.paymentPending=false;f.c.uiRenderOnlineFeePending();assert.equal(f.nodes.has('uiOnlineFeePending'),false);
  f.ONL.paymentPending=true;f.c.uiRenderOnlineFeePending();f.c.oDisconnectTransport();assert.equal(f.nodes.has('uiOnlineFeePending'),false);
 });

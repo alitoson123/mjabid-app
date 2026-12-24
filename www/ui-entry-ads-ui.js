@@ -87,7 +87,7 @@
   isExempt:async()=>{if(!root.VipClient?.checkActive)throw Error('Membership not ready');return root.VipClient.checkActive();},
   exempt:()=>!!root.VipClient?.active?.(),
   chooseEntry,
-  openStore:()=>{goHome();openShop('gold');},
+  openStore:()=>{goHome();openShop('plus');},
   showAd:showEntryAd,
   onCheckUnavailable:(notify=toast2)=>notify('تعذّر التحقق من الاشتراك. تأكد من الاتصال وحاول مرة ثانية.'),
   onAdUnavailable:(notify=toast2)=>{if(!lastAdCancelled)notify('لم تكتمل مشاهدة الإعلان. لم تُضف الفرصتان. حاول مرة ثانية.');},

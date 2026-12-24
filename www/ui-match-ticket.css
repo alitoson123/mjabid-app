@@ -150,8 +150,7 @@ body #frame #quitConfirm .tj-root #quitWarnTxt{margin:0!important;color:var(--te
 body #frame #quitConfirm .tj-root #quitRankCard{background:#f9edce!important;margin:0!important;padding:8px 12px!important;box-shadow:none!important}
 .tj-root .mjr-app .mjr-choices .leave{min-width:0}
 dialog.tj-local::backdrop{background:#011311a8;backdrop-filter:blur(2px)}
-body dialog.tj-root.tj-local[open]{position:fixed!important;inset:50% auto auto 50%!important;transform:translate(-50%,-50%) rotate(var(--mj-turn-angle,0deg))!important;width:100vw!important;height:100dvh!important}
-body.mj-real:has(#mjPortraitHost:not([hidden])[data-mj-turn]) dialog.tj-root.tj-local[open]{width:100dvh!important;height:100vw!important}
+body dialog.tj-root.tj-local[open]{position:fixed!important;inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;width:100vw!important;height:100dvh!important}
 body #frame .tj-root .mjr-app.tj-wide{min-width:636px!important;width:636px!important}
 .tj-root .mjr-app.tj-wide .mjr-panel{display:grid;grid-template-columns:1.1fr 1fr;grid-template-rows:auto auto;gap:9px 19px;width:96%;padding:10px 15px 15px;align-items:center}
 .tj-root .mjr-app.tj-wide [data-head]{align-self:center;grid-column:1;grid-row:1}
@@ -203,7 +202,7 @@ body #frame .tj-root .mjr-app.tj-wide{min-width:636px!important;width:636px!impo
 .tj-root .mjr-app .mjr-single b{white-space:normal}
 .tj-root .mjr-app .mjr-portrait>img{pointer-events:none}
 @media (orientation:landscape) and (max-height:570px){
- body:not(.mj-real) #frame :is(#oOver,#results).mtActive:not(.hidden){position:fixed!important;inset:0!important;max-width:none!important;width:100vw!important;height:100dvh!important;margin:0!important;transform:none!important}
+ body #frame :is(#oOver,#results).mtActive:not(.hidden){position:fixed!important;inset:0!important;max-width:none!important;width:100vw!important;height:100dvh!important;margin:0!important;transform:none!important}
 }
 
 .mtProfileFeedback{padding:14px;border:1px solid #d4bc8144;border-radius:16px;background:#153a2d;color:#f5e6c5;margin:14px 0}

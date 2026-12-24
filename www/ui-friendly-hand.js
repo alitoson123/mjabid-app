@@ -1,12 +1,11 @@
 /* Friendly Majabeed hand size and public session details. Game rules stay on the server. */
 window.MajabeedFriendlyHands=(()=>{
  'use strict';
- const root=document.getElementById('onl'),hand=document.getElementById('oHand');
+ const root=document.getElementById('onl');
  const valid=n=>Number.isInteger(n)&&n>=7&&n<=15;
  const count=n=>valid(n)?n:9;
  const number=n=>toH(n);
  const friendlyLobby=()=>!!ONL.active&&['lobby','waiting'].includes(ONL.status)&&!!ONL.room&&!ONL.room.startsWith('pub-')&&!ONL.cup&&!ONL.league&&!ONL.tournament&&!ONL.lobby?.tier?.fee&&ONL.lobby?.handCardsEditable!==false;
- const friendlyPlay=()=>!!ONL.active&&ONL.status==='playing'&&!!ONL.view&&ONL.view.isFriendly!==false&&!ONL.room?.startsWith('pub-')&&(ONL.view.isFriendlySession===true||(ONL.view.isFriendlySession==null&&ONL.view.isFriendly===true))&&!ONL.cup&&!ONL.league&&!ONL.tournament;
  const editable=()=>friendlyLobby()&&ONL.status==='lobby'&&!!ONL.you&&ONL.lobby?.creator===ONL.you&&ONL.lobby?.handCardsEditable===true&&!ONL.paymentPending&&!UI_SESSION_START.pending&&ONL.lobby?.handCardsLocked!==true;
  const settings=document.createElement('div');settings.id='uiFriendlyHandSettings';settings.hidden=true;
  settings.innerHTML='<div class="uiHandSettingRow"><span>عدد الورق</span><div class="uiHandStepper" role="group" aria-label="عدد أوراق اليد"><button id="uiFriendlyHandLess" type="button" aria-label="تقليل أوراق اليد">−</button><output id="uiFriendlyHandSelect" aria-live="polite"></output><button id="uiFriendlyHandMore" type="button" aria-label="زيادة أوراق اليد">+</button></div></div><p id="uiFriendlyHandHelp"></p>';
@@ -52,33 +51,6 @@ window.MajabeedFriendlyHands=(()=>{
   }
   return summary+'<section class="uiSessionCurrentScore" aria-label="النتيجة الحالية بالنقاط"><span class="uiSessionScoreLabel">النتيجة الحالية</span>'+body+'</section>';
  }
- const originalSpacing=applyHandSpacing;
- function applySpacing(el,n){
-  if(el!==hand||!friendlyPlay()){
-   if(el===hand){el.classList.remove('uiFlexibleHand');el.style.removeProperty('--ui-hand-width');el.style.removeProperty('--ui-hand-height');el.style.removeProperty('--ui-hand-overlap');delete el.dataset.handCards;}
-   return originalSpacing(el,n);
-  }
-  n=Math.max(0,Math.trunc(Number(n)||0));
-  const w=Math.max(54,72-Math.max(0,n-8)*2.25),avail=Math.max(1,(el.clientWidth||root.clientWidth||innerWidth)-16);
-  const step=n>1?Math.min(w+12,(avail-w)/(n-1)):w;
-  el.classList.add('uiFlexibleHand');el.dataset.handCards=String(n);
-  el.style.setProperty('--ui-hand-width',w+'px');el.style.setProperty('--ui-hand-height',(w*101/72)+'px');el.style.setProperty('--ui-hand-overlap',((step-w)/2)+'px');
- }
- applyHandSpacing=applySpacing;
  const lobbyFour=renderLobby;renderLobby=function(){const result=lobbyFour.apply(this,arguments);renderLobbySetting();return result;};
- // Render pipeline hook: friendly-hand.
- window.MajabeedRenderPipeline.registerOnline('friendly-hand',40,next=>function(){
-  const result=next.apply(this,arguments);
-  if(friendlyPlay()){
-   const mode=document.getElementById('uiOnlineMode'),n=count(ONL.view.handCards);
-   if(mode){const label=ONL.view.mode==='team'?'2 ضد 2':'فردي';mode.textContent=label+' · عدد الورق '+number(n+1);mode.title='عدد الورق '+number(n+1);}
-  }else if(!ONL.active||ONL.status!=='playing'){hand.classList.remove('uiFlexibleHand');}
-  renderLobbySetting();return result;
- });
- let lastWidth=0,queued=false;
- if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{
-  if(hand.clientWidth===lastWidth||queued)return;lastWidth=hand.clientWidth;queued=true;
-  requestAnimationFrame(()=>{queued=false;if(friendlyPlay()&&!CardDrag.started)applySpacing(hand,hand.querySelectorAll(':scope > .card').length);});
- }).observe(hand);
- return {renderLobbySetting,sessionDetails,applySpacing};
+ return {renderLobbySetting,sessionDetails};
 })();

@@ -25,7 +25,7 @@ window.MajabeedDeckSettings=(()=>{
   score:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M12 5v15M7 10h1m-1 5h1m8-5h1m-1 5h1"/>'
  }[kind]||'')+'</svg>';
  function summaryChip(kind,value,title,hidden=false){
-  const art=kind==='joker'?'<img src="court_JOKER_v352.png" alt="" aria-hidden="true">':glyph(kind);
+  const art=kind==='joker'?'<img src="court_JOKER_v352.png?v=1e3dfe821204" alt="" aria-hidden="true">':glyph(kind);
   return '<div class="uiDeckInfoChip'+(hidden?' isConcealed':'')+'"><span class="uiDeckChipArt" aria-hidden="true">'+art+'</span><span class="uiDeckChipText"><strong>'+value+'</strong><span>'+title+'</span></span></div>';
  }
  function rankFace(rank){

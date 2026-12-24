@@ -1,13 +1,3 @@
-/* v353 — a single smooth paper edge under aligned bid faces. Loose field cards are untouched. */
-#contested.uiBidStackPaper:not(:empty)::before,
-#oWaqfStack.uiBidStackPaper:not(:empty)::before{
-  width:calc(var(--ui-bid-card-w,54px) - 1px);
-  height:calc(var(--ui-bid-card-h,77px) + var(--ui-bid-stack-depth,0px));
-  top:calc(50% + var(--ui-bid-stack-depth,0px)/2);
-  background:#e5e1d5;
-  border-radius:6px;
-  box-shadow:0 2px 5px rgba(25,20,12,.2);
-}
 /* The price belongs to the creator's existing start button. */
 #onlWait.uiLobbyCompact #lobbyStart{
   display:flex;align-items:center;justify-content:space-between;gap:12px;

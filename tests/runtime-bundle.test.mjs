@@ -17,8 +17,8 @@ test('all removed archive/obsolete module paths stay out of the application bund
 
 test('current avatar, card, rank, audio and theme assets remain available', () => {
   const assets = [
-    'court_JOKER_v352.png', 'bg/majlis-persian.jpg', 'bg/majlis-persian-preview.jpg',
-    'bg/table-center.png', 'ui-art/room-emerald.svg', 'sfx/drop1.wav', 'sfx/drop2.wav',
+    'court_JOKER_v352.png', 'khatfa/assets/deck.webp', 'khatfa/assets/jester.webp',
+    'khatfa/table.js', 'ui-art/room-emerald.svg', 'sfx/drop1.wav', 'sfx/drop2.wav',
     'ui-art/majlis-card-back-v460.webp', 'ui-art/majlis-signature-v455.webp'
   ];
   for (let n=1; n<=12; n++) assets.push(`avatars/avatar_${n}.png`);
@@ -26,10 +26,12 @@ test('current avatar, card, rank, audio and theme assets remain available', () =
   for (const suit of 'CDHS') {
     for (const face of ['2','3','4','5','6','7','8','9','10','J','Q','K','A']) assets.push(`cards/${face}${suit}.png`);
   }
-  for (const name of ['diwaniya','cafe','camp','sadu']) {
-    assets.push(`ui-art/rooms-v362/${name}-room.webp`, `ui-art/rooms-v362/${name}-table.webp`);
+  for(const k of ['majlis','camp','truck','coast','night']) assets.push('khatfa/assets/'+k+'.webp');
+  for(const k of ["seal", "torn", "falcon", "enforcer", "breaker", "grow", "wink", "predator", "hope", "detach", "broom", "vacuum", "wolf", "hand", "burnt", "bisht", "gone", "watch", "dare", "work"]) assets.push('ui-art/jokers-v2/'+k+'.webp');
+  for(const gone of ['ui-art/jokers-v441','real-v12','khatfa/classic.js','ui-table-hud-v389.js','ui-card-motion.js','bg','ui-art/rooms-v362','ui-session-theme.js']){
+    const file=target(gone);
+    if(fs.existsSync(file)) assert.ok(fs.statSync(file).isDirectory() && fs.readdirSync(file).length===0,gone);
   }
-  for (const name of ['hijaz','oasis','flight','najd']) assets.push(`ui-art/rooms-v409/${name}-scene.webp`);
   for (const asset of assets) assert.ok(fs.statSync(target(asset)).size > 0, asset);
 });
 
@@ -55,7 +57,7 @@ test('core extraction preserves synchronous global-script placement and styleshe
   assert.doesNotMatch(html,/ui-six-v/);
   assert.ok(html.indexOf('game-core.css') < html.indexOf('ui-polish.css'));
   assert.ok(html.indexOf('game-core.js') < html.indexOf('ui-render-pipeline.js'));
-  assert.ok(html.indexOf('ui-render-pipeline.js') < html.indexOf('ui-table-hud-v389.js'));
+  assert.ok(html.indexOf('ui-render-pipeline.js') < html.indexOf('khatfa/table.js'));
   assert.equal((coreSource().match(/const APP_VERSION=/g) || []).length, 1);
   new vm.Script(coreSource(), {filename: 'game-core.js'});
 });

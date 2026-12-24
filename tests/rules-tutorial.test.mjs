@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
@@ -104,7 +105,16 @@ test('all 12 steps navigate in order, with bundled original artwork and a final 
  const f=fixture();f.api.open();const ids=[];
  for(let i=0;i<12;i++){
   ids.push(f.node('rules').dataset.step);assert.equal(f.node('rules').dataset.stepIndex,String(i));
-  for(const [,asset]of f.node('rulesList').innerHTML.matchAll(/src="([^"]+)"/g))assert.equal(fs.existsSync(path.join(webRoot,asset)),true,asset);
+  for(const [,asset]of f.node('rulesList').innerHTML.matchAll(/src="([^"]+)"/g)){
+   const [file,version]=asset.split('?');
+   const full=path.join(webRoot,file);
+   assert.equal(fs.existsSync(full),true,asset);
+   if(file==='court_JOKER_v352.png'||version!==undefined){
+    const hash=createHash('sha256').update(fs.readFileSync(full)).digest('hex');
+    assert.equal(asset,file+'?v='+hash.slice(0,12));
+    if(file==='court_JOKER_v352.png')assert.equal(hash,'1e3dfe8212047a35f7347c59c4279c0436656ba00ae30bfe44f474a489def394');
+   }
+  }
   f.node('rulesOk').onclick();
  }
  assert.equal(new Set(ids).size,12);assert.equal(f.opened(),false);

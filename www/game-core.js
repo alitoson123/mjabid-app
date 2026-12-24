@@ -37,7 +37,7 @@ const $=s=>document.querySelector(s);
 // ⚠️ الصق مفاتيح مشروعك هنا (من إعدادات Firebase → تطبيق الويب).
 // هذه المفاتيح آمنة للنشر في كود الواجهة (مصمّمة لذلك).
 // رقم إصدار التطبيق — يُحدَّث يدويًا مع كل نسخة تُرفع للمتاجر (مو نفس رقم كاش الـSW)
-const APP_VERSION='3.0.10';
+const APP_VERSION='3.0.11';
 for(const label of document.querySelectorAll('[data-loading-version]'))label.textContent=APP_VERSION; // V435: result ticket and authenticated match feedback.
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCZZrU2tip4efYEfYhUi9F_DNfuRZ22adU",
@@ -332,7 +332,7 @@ const WBMsg={
   curChat:null,           // معرّف المحادثة الخاصة المفتوحة حالياً
   myUid(){ return FB.user?FB.user.uid:null; },
   myName(){ return localStorage.getItem('wb-name')||'لاعب'; },
-  myAva(){ return localStorage.getItem('wb-avatar')||'😎'; },
+  myAva(){ return localStorage.getItem('wb-avatar')||'avatars/avatar_1.png'; },
   myUser(){ return localStorage.getItem('wb-username')||''; },
   // معرّف محادثة خاصة ثابت بين طرفين (مرتّب أبجدياً)
   dmId(a,b){ return [a,b].sort().join('__'); },
@@ -651,7 +651,11 @@ function swish(dur,freq,vol,when){
 }
 
 const SFX={
-  tick(){tone(1750,1750,0.035,'square',0.06)},                       // اختيار ورقة
+  tick(){
+    // A button can synchronously forward the same gesture to another control.
+    if(UI_AUDIO.buttonTap?.eventPhase)return;
+    tone(1750,1750,0.035,'square',0.06);
+  },                       // اختيار ورقة
   throw(){swish(0.09,900,0.2);tone(240,180,0.06,'sine',0.08,0.02)},  // رمي بالميدان
   eat(){swish(0.08,1600,0.22);swish(0.1,1100,0.2,0.07);tone(520,760,0.09,'triangle',0.1,0.05)}, // أكلة
   steal(){swish(0.07,2000,0.2);tone(880,520,0.12,'triangle',0.1,0.04)}, // سرقة
@@ -779,7 +783,7 @@ class SoundManager {
     for(const source of this.activeSources){try{source.stop();}catch(_){}try{source.disconnect();}catch(_){}}
     this.activeSources=[];
   }
-  playActionSound(options={}){const key=this._dropToggle===0?'drop1':'drop2';this._dropToggle=1-this._dropToggle;return this._playSound(key,{randomPitch:true,capture:options.capture===true,maxAge:options.capture?200:600});}
+  playActionSound(options={}){if(globalThis.MJKhatfa?.active()&&!options.tableLanding)return;const key=this._dropToggle===0?'drop1':'drop2';this._dropToggle=1-this._dropToggle;return this._playSound(key,{randomPitch:true,capture:options.capture===true,maxAge:options.capture?200:600});}
   playRankCall(rank){
     if(!Number.isInteger(rank)||rank<2||rank>14)return;
     this._playSound('rank'+rank,{channel:'rank',maxAge:500,onStart:source=>{
@@ -793,14 +797,14 @@ class SoundManager {
       };
     }});
   }
-  playCardArrive(){return this._playSound('arrive',{randomPitch:false,capture:true,maxAge:200});}
+  playCardArrive(){if(globalThis.MJKhatfa?.active())return;return this._playSound('arrive',{randomPitch:false,capture:true,maxAge:200});}
   captureSoundDelay(){return Math.max(0,this._captureUntil-Date.now());}
-  playDeckSound(kind,options={}){
+  playDeckSound(kind,options={}){if(globalThis.MJKhatfa?.active())return;
     const count=Math.max(1,Math.trunc(options.count)||1),repeat=kind==='refill'&&count<=3?count:1;
     const key=kind==='deal'?'deckDeal':kind==='refill'&&count>3?'deckRefill':'deckSingle';
     return this._playSound(key,{randomPitch:false,maxAge:200,repeat,isCurrent:options.isCurrent,onStart:options.onStart});
   }
-  startTimerTick(isUrgent=false){
+  startTimerTick(isUrgent=false){if(globalThis.MJKhatfa?.active())return;
     this.stopTimerTick();const key=isUrgent&&this.buffers.fastTick?'fastTick':'tick';
     this.currentTimerSource=this._playSound(key,{loop:true});
     if(!this.currentTimerSource)this.timerInterval=setInterval(()=>this._playSound(key),isUrgent?500:1000);
@@ -968,7 +972,7 @@ function uiCardMotion(el,frames,options,removeAfter){
     return animation;
   }catch(_){cleanup();return null}
 }
-function uiSoundButtons(){
+function uiSoundButtons(){window.MJKhatfa?.schedule();
   if(muted)window.MajabeedTicket?.stopSound();
   if(muted){uiCancelAudioEffects();uiStopVoices();}
   for(const id of ['sndBtn','oSnd']){
@@ -977,39 +981,6 @@ function uiSoundButtons(){
     el.setAttribute('aria-label',muted?'تشغيل الصوت':'كتم الصوت');
     el.setAttribute('aria-pressed',String(!muted));
   }
-}
-const UI_HAND_IDS=new WeakMap();
-function uiPresentHand(hand){
-  if(!hand)return;
-  const previous=UI_HAND_IDS.get(hand);
-  const cards=[...hand.querySelectorAll(':scope > .card[data-id]')];
-  let entering=0;
-  cards.forEach(el=>{
-    el.setAttribute('role','button');
-    el.setAttribute('aria-pressed',String(el.classList.contains('sel')));
-    const disabled=el.classList.contains('dimmed-card');
-    el.setAttribute('aria-disabled',String(disabled));el.tabIndex=disabled?-1:0;
-    if(previous&&previous.has(el.dataset.id)||el.classList.contains('sel')||el.classList.contains('waqfPlayable'))return;
-    const animation=uiCardMotion(el,[
-      {opacity:0,transform:'translate(36px,-90px) rotate(12deg) scale(.78)'},
-      {opacity:1,transform:'translate(5px,-10px) rotate(2deg) scale(1.015)',offset:.76},
-      {opacity:1,transform:'translate(0,0) rotate(0deg) scale(1)'}
-    ],{duration:360,delay:Math.min(entering++*32,224),easing:'cubic-bezier(.2,.7,.25,1)',fill:'backwards'});
-    if(animation)el.addEventListener('pointerdown',()=>animation.cancel(),{once:true});
-  });
-  UI_HAND_IDS.set(hand,new Set(cards.map(el=>el.dataset.id)));
-}
-function showEatFx(fieldSelId,points){
-  const fld=$(fieldSelId);if(!fld||document.hidden)return;
-  // A sibling layer survives the next field redraw and never intercepts a card.
-  const host=fld.parentElement||fld;
-  let layer=host.querySelector(':scope > .uiEatLayer');
-  if(!layer){layer=document.createElement('div');layer.className='uiEatLayer';layer.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:310';host.appendChild(layer)}
-  layer.replaceChildren();
-  const pts=document.createElement('div');pts.className='eatFxPts';pts.textContent='+'+toH(points)+' نقطة';
-  layer.appendChild(pts);
-  if(!UI_REDUCED_MOTION.matches){const ring=document.createElement('div');ring.className='eatFxRing';layer.appendChild(ring)}
-  setTimeout(()=>layer.replaceChildren(),950);
 }
 buildChatPanel('chatPanel', ph=>sendQuickPhrase(ph,'chatBubble','chatPanel'));
 buildChatPanel('oChatQuickTab', ph=>sendQuickPhrase(ph,'oChatBubble','oChatPanel')); // FIX — الحاوية المستهدفة صارت التبويب تحديداً، لا الصندوق كاملاً
@@ -1075,7 +1046,7 @@ function appendChatHistory({name,avatar,text,me,fromPid,reportIdentity}){ // Ide
     reportBtn.onclick=()=>reportChatMessage(fromPid,name,text,reportIdentity); // FIX
     body.appendChild(reportBtn); // FIX
   } // FIX
-  row.appendChild(avaWrap); row.appendChild(body); hist.appendChild(row); // FIX
+  row.appendChild(avaWrap); row.appendChild(body); hist.appendChild(row);globalThis.MJKhatfa?.message(row,me,fromPid,text); // FIX
   hist.scrollTop=hist.scrollHeight; // FIX — التمرير التلقائي لآخر رسالة
 } // FIX
 document.getElementById('chatBtn').onclick=()=>toggleChatPanel('chatPanel');
@@ -1086,33 +1057,6 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#oChatWrap'))$('#oChatPanel').classList.add('hidden');
 });
 
-const PIPS={
-  2:[[50,20],[50,80,1]],
-  3:[[50,20],[50,50],[50,80,1]],
-  4:[[29,20],[71,20],[29,80,1],[71,80,1]],
-  5:[[29,20],[71,20],[50,50],[29,80,1],[71,80,1]],
-  6:[[29,20],[71,20],[29,50],[71,50],[29,80,1],[71,80,1]],
-  7:[[29,20],[71,20],[50,35],[29,50],[71,50],[29,80,1],[71,80,1]],
-  8:[[29,20],[71,20],[50,35],[29,50],[71,50],[50,65,1],[29,80,1],[71,80,1]],
-  9:[[29,18],[71,18],[29,39],[71,39],[50,50],[29,61,1],[71,61,1],[29,82,1],[71,82,1]],
-  10:[[29,18],[71,18],[50,28],[29,39],[71,39],[29,61,1],[71,61,1],[50,72,1],[29,82,1],[71,82,1]],
-  14:[[50,50,0,1]]
-};
-const SUIT_CODE={'♠':'S','♥':'H','♦':'D','♣':'C'};
-function cardEl(c,cls){
-  const d=document.createElement('div');
-  if(c===null){d.className='card back '+(cls||'');d.setAttribute('aria-hidden','true');return d}
-  const red=(c.suit==='♥'||c.suit==='♦');
-  d.className='card '+(c.rank===JOKER?'jok':(red?'rd':'bk'))+' '+(cls||'');
-  d.setAttribute('aria-label',c.rank===JOKER?'جوكر':rankAr(c.rank)+' '+({'♠':'بستوني','♥':'قلوب','♦':'ديناري','♣':'سباتي'}[c.suit]||''));
-  d.dataset.id=c.id;d.dataset.rank=c.rank; // NEW CODE — يخدم اكتشاف هدف السحب والإفلات لاحقاً بلا أي تكرار منطق
-  const img=c.rank===JOKER?(window.MajabeedJokers?.face(c)||'court_JOKER_v352.png'):`cards/${rankTxt(c.rank)}${SUIT_CODE[c.suit]}.png`;
-  d.style.backgroundImage=`url('${img}')`;
-  if(c.rank===JOKER&&img!=='court_JOKER_v352.png'){d.classList.add('mjCustomJoker');d.style.setProperty('background-color','transparent','important');d.style.setProperty('border-color','transparent','important');}
-  return d;
-}
-
-/* ================= الحالة ================= */
 let G={timers:[]};
 const BOT_NAMES=['سلطان','أبو فهد','نورة','مشعل','راجح','صقر نجد','فهد','خالد','عبدالله','تركي','بندر','ناصر','عبدالعزيز','راكان','نايف','سعد','ماجد','وليد','طلال','ريان','عبدالرحمن','أبو تركي','أبو راكان','سارة','لطيفة','منيرة','هيا','دانة','فيصل','سعود'];
 // حُذفت BOT_AVAS (إيموجي بوتات قديمة) — استُبدلت بالكامل بالمجموعة الاحترافية الجديدة AV_NEW
@@ -1131,7 +1075,7 @@ function newGame(opts){
   const preparedDeck=buildDeck();
   G={timers:[],opts,phase:'turn',turn:0,lastEater:null,sel:null,busy:false,
      deck:preparedDeck.deck,field:preparedDeck.field,log:'',tierGoal:opts.tierGoal||null};
-  applyEquippedTheme();
+
   G.players=[];
   const humanName=opts.name||'أنت';
   const bots=shuffle(BOT_NAMES.map((n,i)=>({n,a:AV_NEW[i%AV_NEW.length]}))).slice(0,3); // الإصلاح الجوهري: AV_NEW بدل BOT_AVAS القديمة (إيموجي)
@@ -1239,7 +1183,7 @@ async function doEat(pIdx,card,targetRank,stealFrom){
   G.lastEater=pIdx; // لتحديد اتجاه طيران الورق المأكول بالأنيميشن (نحو مقعد الآكل)
   p.hand=p.hand.filter(c=>c.id!==card.id);
   GameSoundManager.playActionSound({capture:true}); // NEW CODE — أكل الميدان أو سرقة الكومة (فردي) — صوت الحركة المتبادل، فوري
-  if(card.rank===JOKER)playVoice('joker');
+  if(card.rank===JOKER){if(pIdx!==0||!globalThis.MJKhatfa?.localStrike?.(card.id))playVoice('joker');}
   else GameSoundManager.playRankCall(card.rank);
   let taken=[],fromField=0;
   if(stealFrom!=null){ // سرقة كل المكشوف المتتالي أعلى الكومة
@@ -1271,7 +1215,7 @@ async function doEat(pIdx,card,targetRank,stealFrom){
   const v=contested.reduce((s,c)=>s+cardVal(c),0);
   G._captureView={contested,capturePiles};
   render();
-  showEatFx('#field',v);
+
   toast(`أكلة ${p.name} — ${toH(v)} نقطة`);
   await sleep(650);
   // نافذة وقّف — مع توضيح المصدر: مين أكل مين
@@ -1306,17 +1250,15 @@ function passTurn(pIdx){
 function drawFromDeck(pIdx){
   if(!G.deck.length)return false;
   G.players[pIdx].hand.push(G.deck.shift());
-  if(!window.UICardFlow?.ownsDeckAudio)SFX.draw(1);
-  const ds=$('#deckStack');ds.classList.remove('pop');void ds.offsetWidth;ds.classList.add('pop');
+
   return true;
 }
 function refill(i){ // تكملة يد اللاعب إلى 13 من الرزمة
   const p=G.players[i];
   let drew=0;
   while(p.hand.length<HAND&&G.deck.length){p.hand.push(G.deck.shift());drew++}
-  if(drew){if(!window.UICardFlow?.ownsDeckAudio)SFX.draw(Math.min(4,drew));
-    const ds=$('#deckStack');ds.classList.remove('pop');void ds.offsetWidth;ds.classList.add('pop');
-    return true;}
+  if(drew)return true;
+
   return false;
 }
 function refillAll(){for(const p of G.players)refill(p.i)}
@@ -1355,7 +1297,30 @@ function eligibleBidders(rank,holder){
 function runWaqf(contested,rank,holder,src,capturePiles=[]){
   return new Promise(resolve=>{
     const st={contested,rank,holder,capturePiles,src:src||'',lastGrab:'',t:5.0,done:false,endgame:isEndgame(),onlyBidder:isEndgame()?(holder+1)%4:null};
+const team=G.opts?.mode==='team'&&G.players.length===4;
+    if(team){
+      st.passed=[];st.grabs=0;
+      st.passBid=(seat,round)=>{
+        if(G.waqf!==st||st.done||st.t<=0||round!==st.grabs||st.holder===seat||
+           !Number.isInteger(seat)||seat<0||seat>=4||st.passed.includes(seat))return false;
+        st.passed.push(seat);
+        if(st.passed.length===3){
+          G.voteReceipt={holder:st.holder,passed:st.passed.slice()};
+          st.done=true;clearInterval(iv);finish();
+        }else renderWaqf();
+        return true;
+      };
+    }
+    function scheduleResponse(q,delay){
+      const round=st.grabs;
+      G.timers.push(setTimeout(()=>{
+        if(G.waqf!==st||st.done||q.i===st.holder||round!==st.grabs)return;
+        if(!st.endgame||q.i===st.onlyBidder)tryBotBid(q.i);
+        if(team&&round===st.grabs&&!st.done)st.passBid(q.i,round);
+      },delay));
+    }
     G.phase='waqf'; G.waqf=st; G._captureView=null;
+
     show('waqf',true); renderWaqf(); // نافذة وقّف تفتح بعد كل أكلة — دائماً
     closeChatPanels(); // NEW CODE — تعارض z-index بين الكروت وصندوق المحادثة المفتوح
     SFX.waqfOpen();
@@ -1363,23 +1328,26 @@ function runWaqf(contested,rank,holder,src,capturePiles=[]){
     const iv=setInterval(()=>{
       if(st.done)return;
       const before=Math.ceil(st.t); st.t-=0.1; const after=Math.ceil(st.t);
-      if(after<before&&after>=1&&after<=3)SFX.turnWarning();
+      if(after<before&&after>=1&&after<=3)if(!globalThis.MJKhatfa?.active())SFX.turnWarning();
       if(st.t<=0){st.done=true;clearInterval(iv);finish()}
-      renderWaqfTimer();
+
     },100);
     G.timers.push(iv);
 
     function planBots(){
       for(const q of G.players){
         if(!q.isBot||q.i===st.holder)continue;
-        if(st.endgame&&q.i!==st.onlyBidder)continue; // الختام: فقط اللاعب التالي
+        if(!team&&st.endgame&&q.i!==st.onlyBidder)continue;
+
         // البوت الذكي يتمهّل للحظة الحرجة: يخطف عندما يتبقّى ثانية إلى ثانيتين من العدّ (من 5ث)
         const delay=3000+Math.random()*1000;
-        G.timers.push(setTimeout(()=>tryBotBid(q.i),delay));
+        scheduleResponse(q,delay);
+
       }
     }
     function tryBotBid(qi){
-      if(st.done||qi===st.holder)return;
+      if(st.done||qi===st.holder||st.passed?.includes(qi))return;
+
       if(st.endgame&&qi!==st.onlyBidder)return; // الختام: فقط اللاعب التالي يخطف
       const q=G.players[qi];
       const nat=q.hand.find(c=>c.rank===st.rank);
@@ -1411,19 +1379,22 @@ function runWaqf(contested,rank,holder,src,capturePiles=[]){
     st.tryBotBid=tryBotBid;
 
     function placeBid(qi,card){
-      if(st.done)return;
+      if(st.done||st.passed&&(G.waqf!==st||qi===st.holder||st.passed.includes(qi)))return;
+
       const q=G.players[qi];
       const prev=G.players[st.holder].name;
       q.hand=q.hand.filter(c=>c.id!==card.id);
       // لا سحب الآن — من زايد بآخر ورقة يسحب بعد نهاية الأكلة (afterMove)
       GameSoundManager.playActionSound(); // NEW CODE — نظام الصوت الجديد
-      if(card.rank===JOKER)playVoice('joker');
+      if(card.rank===JOKER){if(qi!==0||!globalThis.MJKhatfa?.localStrike?.(card.id))playVoice('joker');}
       else if(qi===0)playVoice('waqfTaunt');
       card.by=qi;
       st.contested.push(card);
       const prevTxt=st.holder===0?'منك':`من <b style="color:var(--peach2);font-size:22px">${prev}</b>`;
       st.lastGrab=`«وقّف!» <b style="color:var(--peach2);font-size:22px">${qi===0?'أنت':q.name}</b> ${qi===0?'خطفتها':'خطفها'} ${prevTxt}${card.rank===JOKER?' بالجوكر':''}`;
+      if(team){st.grabs++;st.passed=[];}
       st.holder=qi; st.t=5.0;
+
       toast(`«وقّف!» — ${qi===0?'خطفتها':q.name+' خطفها'} ${prevTxt}${card.rank===JOKER?' بالجوكر':''}`);
       renderWaqf();
       if(st.endgame){
@@ -1436,7 +1407,8 @@ function runWaqf(contested,rank,holder,src,capturePiles=[]){
       // المرحلة العادية: البوتات الأخرى قد تزايد من جديد
       for(const b of G.players){
         if(!b.isBot||b.i===qi)continue;
-        G.timers.push(setTimeout(()=>tryBotBid(b.i),500+Math.random()*3000));
+        scheduleResponse(b,500+Math.random()*3000);
+
       }
     }
     st.placeBid=placeBid;
@@ -1471,7 +1443,8 @@ function runWaqf(contested,rank,holder,src,capturePiles=[]){
 }
 function humanBid(card){
   const st=G.waqf; if(!st||st.done)return;
-  if(st.holder===0)return;
+  if(st.holder===0||st.passed?.includes(0))return;
+
   const me=G.players[0];
   const nat=me.hand.find(c=>c.rank===st.rank);
   const jok=me.hand.find(c=>c.rank===JOKER);
@@ -1487,14 +1460,11 @@ let turnIv=null;
 function startTurnTimer(){
   stopTurnTimer();
   G.turnDL=Date.now()+TURN_SECONDS*1000;
-  const el=$('#turnTimer');el.classList.add('on');el.classList.remove('low');
+
   turnIv=setInterval(()=>{
     if(!G.turnDL){stopTurnTimer();return}
     const left=G.turnDL-Date.now();
-    const pct=Math.max(0,left/(TURN_SECONDS*1000)*100);
-    el.querySelector('.fill').style.width=pct+'%';
-    if(left<=5000)el.classList.add('low');
-    if(left<=5200&&left>0&&Math.ceil(left/1000)!==el._lastTick){el._lastTick=Math.ceil(left/1000);SFX.turnWarning()}
+
     if(left<=0){stopTurnTimer();autoPlayTurn()}
   },150);
   G.timers.push(turnIv);
@@ -1502,7 +1472,7 @@ function startTurnTimer(){
 function stopTurnTimer(){
   if(turnIv){clearInterval(turnIv);turnIv=null}
   G.turnDL=null;
-  const el=$('#turnTimer');el.classList.remove('on','low');
+
 }
 function autoPlayTurn(){ // انتهى وقتك — تُلعب لك أفضل حركة قانونية
   if(G.phase!=='turn'||G.turn!==0||G.busy)return;
@@ -1751,8 +1721,8 @@ function confetti(){
 }
 
 /* ================= الواجهة ================= */
-function show(id,overlay){
-  const seal=document.getElementById('homeInviteSeal'); if(id!=='home'&&seal?.open)seal.close();
+function show(id,overlay){window.MJKhatfa?.schedule();
+  const seal=document.getElementById('homeInviteSeal'); if(seal?.open&&['onl','game','login','signup','welcome','results'].includes(id))hideIncomingInvite();
   window.MajabeedTicket?.route(id);
   window.MajabeedRewardedAd?.cancelPending();
   if(!overlay&&document.getElementById('uiFriendlyEntry'))uiFriendlyEntryCancel(true);
@@ -1761,7 +1731,7 @@ function show(id,overlay){
   else{$('#waqf').classList.add('hidden');$('#results').classList.add('hidden')}
   $('#'+id).classList.remove('hidden');
   if(!overlay&&typeof uiCommunityRoute==='function')uiCommunityRoute(id);
-  if(!overlay&&typeof uiThemeRoute==='function')uiThemeRoute(id);
+
   if(!overlay)window.MajabeedJokers?.route(id);
   if(typeof uiNavRoute==='function')uiNavRoute(id,overlay);
   window.MajabeedScreenAwake?.sync();
@@ -1777,61 +1747,6 @@ function toast(txt){
   el.textContent=txt;el.classList.add('show');
   clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2200);
 }
-function avaRingHTML(){
-  return `<div class="avaRing"></div><span class="avaSec"></span>`; // NEW CODE — بدون SVG، الحلقة نفسها conic-gradient بالكامل عبر CSS
-}
-function setAvaRing(avaEl,pct,secs,urgent){
-  // pct: 0-100 (المتبقي)، secs: النص بالرقم، urgent: تلوين أحمر بالثواني الأخيرة
-  if(!avaEl)return;
-  let ring=avaEl.querySelector('.avaRing'), badge=avaEl.querySelector('.avaSec');
-  if(!ring){avaEl.insertAdjacentHTML('beforeend',avaRingHTML());ring=avaEl.querySelector('.avaRing');badge=avaEl.querySelector('.avaSec')}
-  if(pct==null){ring.classList.remove('on');badge.classList.remove('on');return}
-  ring.classList.add('on');badge.classList.add('on');
-  ring.style.setProperty('--timerPct',Math.max(0,Math.min(100,pct))+'%'); // NEW CODE — بدل strokeDashoffset
-  ring.style.setProperty('--timerColor',urgent?'#e2604a':'#f6c14d'); // NEW CODE — بدل stroke
-  badge.textContent=secs;
-  badge.style.color=urgent?'#c0392b':'#33302c';
-}
-/**
- * يرسم بطاقة مقعد لاعب واحد (الاسم، الأفاتار، توهج الدور، شارة "ماسك وقّف"، وكومته) — مشترك بين الفردي (كان seatHTML) والأونلاين.
- * القطع اللي تختلف فعليًا بين الوضعين (نظام الأفاتار، تسمية الشريك، ومعنى شارة الكومة) تُمرَّر جاهزة من المستدعي:
- * الأونلاين مثلاً ما يوصله كامل مصفوفة كومة الخصم من السيرفر (فقط أعلى ورقة + عددها الكلي)، فما يقدر يحسب "طول سلسلة الرتبة" مثل الفردي —
- * لذا شارة الكومة تُمرَّر HTML جاهز بدل ما تُفرض بمنطق واحد على الوضعين.
- * @param {HTMLElement} el عنصر المقعد
- * @param {Object} opts
- * @param {boolean} opts.turn هل دوره الآن
- * @param {string} opts.holderBadgeHtml HTML شارة قيمة "الماسك" لوقّف الحالية (فارغ لو ما يمسك شي)
- * @param {string} opts.avaHtml HTML الأفاتار الجاهز
- * @param {string} opts.nameHtml HTML الاسم (يتضمن شارة الشريك إن وجدت)
- * @param {number|string} opts.handCount عدد أوراق يده
- * @param {number|string} opts.pts نقاط كومته
- * @param {Object|null} opts.pileTopCard أعلى ورقة بكومته (أو null/undefined لو فاضية)
- * @param {string} [opts.pileBadgeHtml] HTML شارة/شارات الكومة الاختيارية — تُدرج فقط لو فيه ورقة أعلى الكومة
- * @returns {HTMLElement} عنصر .pileBox — يستخدمه المستدعي لأي تفاعل إضافي (مثل السرقة بالأونلاين)
- */
-// أظهر كروت الخصم المصغّرة: تاج نصف دائري فوق رأس الأفاتار (بنفس تصميم ظهر الكرت الرسمي .card.back
-// مصغّراً)، متمركز تماماً (top:-14px;left:50%)، الحواف العلوية فقط ظاهرة (clip-path). يعرض العدد الحقيقي
-// الكامل (حتى 10، أقصى يد باللعبة) لا سقفاً ثابتاً — FIX: سقف 6 القديم كان يخلي المروحة تبين ثابتة تماماً
-// أول أربع رميات (10→9→8→7 كلها تُعرَض كـ6 نفسها)، عكس المطلوب "ينقص حسب ما يتبقى" من أول ورقة تُرمى.
-// التباعد/الميلان يضيقان تلقائياً كل ما زاد العدد فيبقى العرض الكلي ثابتاً تقريباً (±17.5px/±22.5° كحد أقصى
-// دائماً)، فلا تقترب من الاسم أو شارة النقاط مهما كانت يد الخصم كاملة.
-function oppHandFanHTML(handCount){ // FIX
-  const n=Math.max(0,parseInt(handCount,10)||0); // FIX
-  if(!n)return ''; // FIX
-  const shown=Math.min(n,10); // FIX — كانت Math.min(n,6) — العدد الحقيقي كاملاً الآن، لا سقف مصطنع
-  const mid=(shown-1)/2; // FIX
-  const dxStep=shown>1?35/(shown-1):0; // FIX — يضبط نفسه: بستة كروت ×7 كالسابق بالضبط؛ بعشرة كروت أضيق تلقائياً (~3.9)، نفس الاتساع الكلي ±17.5px
-  const rotStep=shown>1?45/(shown-1):0; // FIX — نفس المبدأ للميلان — أقصاه ±22.5° ثابت دائماً بغض النظر عن العدد
-  let html=''; // FIX
-  for(let i=0;i<shown;i++){ // FIX
-    const diff=i-mid; // FIX
-    const dx=diff*dxStep; // FIX
-    const rot=diff*rotStep; // FIX
-    const z=10-Math.abs(diff*2); // FIX — الأوسط يعلو، الأطراف تتوارى خلفه قليلاً — كتاج حقيقي
-    html+=`<div class="mb" style="z-index:${z.toFixed(0)};transform:translate(-50%,0) translate(${dx.toFixed(1)}px,0) rotate(${rot.toFixed(1)}deg)"></div>`; // FIX
-  } // FIX
-  return html; // FIX
-}
 function uiMatchLabels(v){
   const tiers={beginner:'مبتدئ',amateur:'هاوي',pro:'محترف',elite:'نخبة',legend:'أسطورة'};
   const raw=String(v.tierName||'').trim(), key=String(v.tierKey||'').replace(/^session-/,'');
@@ -1845,82 +1760,11 @@ function uiMatchLabels(v){
   const goal=Number(v.tierGoal);
   return {title,detail:mode+(level?' · '+level:'')+' · عدد الورق '+String(cards),goal:Number.isFinite(goal)&&goal>0?'الهدف '+toH(goal):''};
 }
-function uiRenderMatchHeader(v,online){
-  const labels=uiMatchLabels(v);
-  $(online?'#uiOnlineTitle':'#modeTtl').textContent=labels.title;
-  $(online?'#uiOnlineMode':'#uiLocalMode').textContent=labels.detail;
-  const goal=$(online?'#oHeaderGoal':'#uiLocalGoal');
-  goal.textContent=labels.goal;
-  goal.setAttribute('aria-label',labels.goal?labels.goal+' نقطة للفوز':'');
-  goal.classList.toggle('hidden',!labels.goal);
-}
 function uiPlayerName(v,pid){
   const name=String(v.names[pid]||'لاعب');
   return v.autoControlled&&v.autoControlled[pid]?name.replace(/ · تحكم تلقائي$/,''):name;
 }
 // v357 — presentation of disputed piles; authoritative ownership and scoring stay in game state.
-function uiAuctionSources(w){
-  const available=new Set((w?.contested||[]).map(c=>String(c.id))),seen=new Set();
-  return (Array.isArray(w?.capturePiles)?w.capturePiles:[]).flatMap(source=>{
-    if(source?.pid==null||!Array.isArray(source.ids))return [];
-    const ids=source.ids.filter(id=>{const key=String(id);if(!available.has(key)||seen.has(key))return false;seen.add(key);return true;});
-    return ids.length?[{pid:source.pid,ids}]:[];
-  });
-}
-function uiAuctionCards(w){
-  const held=new Set(uiAuctionSources(w).flatMap(source=>source.ids.map(String)));
-  return (w?.contested||[]).filter(c=>!held.has(String(c.id)));
-}
-function uiAuctionPile(w,pid,pile){
-  const source=uiAuctionSources(w).find(source=>String(source.pid)===String(pid));
-  if(!source)return {...pile,pendingCount:0};
-  const top=(w.contested||[]).find(c=>String(c.id)===String(source.ids[0]));
-  return {...pile,count:(pile.count||0)+source.ids.length,top,pendingCount:source.ids.length};
-}
-function uiMarkAuctionPile(el,pile){
-  el.classList.toggle('uiPileTarget',pile.pendingCount>0);
-  if(pile.pendingCount>0){
-    const label=document.createElement('span');label.className='uiAuctionTargetLabel';label.textContent='قيد المزايدة';
-    label.setAttribute('title',String(pile.pendingCount)+' ورقة محل المزايدة');el.appendChild(label);
-  }
-}
-
-// v352 — presentation metrics derived from the authoritative count; never written to game state.
-function uiPileMetrics(total){
-  const value=Number(total),count=Number.isFinite(value)?Math.max(0,Math.floor(value)):0;
-  const depth=count<2?0:Math.min(5,.8+.8*Math.log2(count));
-  const edges=Math.min(5,Math.max(0,count-1)),shadows=[];
-  for(let i=1;i<=edges;i++)shadows.push(`0 ${+(depth*i/edges).toFixed(2)}px 0 ${i%2?'#c8c4b7':'#f5f1e6'}`);
-  shadows.push(`0 ${+(depth+2).toFixed(2)}px 5px rgba(25,20,12,.22)`);
-  return {count,depth:+depth.toFixed(2),shadow:shadows.join(',')};
-}
-function uiPileCountHTML(total,cls='pileCntX'){
-  const {count}=uiPileMetrics(total);
-  return `<span class="${cls} uiPileCount" aria-label="عدد أوراق الكومة: ${count}" title="${count} ورقة"><svg viewBox="0 0 18 20" aria-hidden="true"><path d="M5 2h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/><path d="M1 7v9a3 3 0 0 0 3 3h8M9.5 6 12 9.5l-2.5 3.5L7 9.5Z"/></svg><bdi dir="ltr">${toH(count)}</bdi></span>`;
-}
-function uiPileCard(card,total){
-  const el=cardEl(card,'sm'),metrics=uiPileMetrics(total);
-  el.classList.add('uiPileTop');el.dataset.pileCount=String(metrics.count);
-  el.style.setProperty('--ui-pile-shadow',metrics.shadow);
-  return el;
-}
-
-function renderSeatCard(el,opts){
-  const {turn,holderBadgeHtml,avaHtml,nameHtml,handCount,pts,pct,pileTopCard,pileBadgeHtml,onAvaClick}=opts; // NEW CODE — أضفنا onAvaClick اختياري. FIX — أضفنا pct (نسبة التعبئة نحو هدف النقاط، ٠ لو ما فيه هدف)
-  el.classList.toggle('turnGlow',turn);
-  el.innerHTML=`
-    ${turn?'<div class="bubble">دوره</div>':''}
-    <div class="avaWrap"><div class="oppHandFan">${oppHandFanHTML(handCount)}</div><div class="ava"${onAvaClick?' style="cursor:pointer"':''}>${avaHtml}</div><div class="handCountBadge">${handCount}</div>${opts.autoControlled?'<span class="uiAutoBadge">تحكم تلقائي</span>':''}</div>
-    <div class="nm">${nameHtml}</div>
-    <div class="inf"><span class="pts" aria-label="${pts} نقطة${opts.teamScore?' للفريق':''}"><i class="ptsFill" style="width:${pct||0}%"></i><b>${pts} <small>${opts.teamScore?'للفريق':'نقطة'}</small></b></span></div>
-    <div class="pileBox"></div>`;
-  el.querySelector('.ava').onclick=onAvaClick||null; // NEW CODE — الفردي لا يمرر هذا المعامل إطلاقاً، فسلوكه يبقى كما هو تماماً
-  const pb=el.querySelector('.pileBox');
-  if(pileTopCard){pb.appendChild(uiPileCard(pileTopCard,opts.pileCount)); // REVERT — رجع لقياس .sm الطبيعي (44×62)، بنفس مكان/حجم النسخة المرفقة
-    if(pileBadgeHtml)pb.insertAdjacentHTML('beforeend',pileBadgeHtml);}
-  else pb.innerHTML='<div style="font-size:10px;color:rgba(204,219,178,.5);font-weight:700">كومة فاضية</div>';
-  return pb;
-}
 // NEW CODE — طبقة عرض علوية بحتة فوق المباراة: لا تستدعي show()، لا تُخفي #onl، فحركة الورق والعدّاد يكملون خلفها تلقائياً
 const MiniProfile={
   el:null, current:null, // {uid} — للتحقق من عدم عرض رد متأخر للاعب سابق بعد ما فُتح لاعب آخر
@@ -1987,348 +1831,46 @@ const MiniProfile={
     }
   }
 };
-function renderDeck(){
-  const ds=$('#deckStack');
-  const n=G.deck.length;
-  ds.classList.toggle('empty',n===0);
-  ds.querySelectorAll('.card,.cnt,.lbl').forEach(e=>e.remove());
-  const layers=n===0?0:Math.min(3,Math.ceil(n/34));
-  for(let i=0;i<layers;i++){
-    const b=cardEl(null,'sm');
-    b.style.top=(-i*2.5)+'px'; b.style.right=(i*2)+'px';
-    ds.appendChild(b);
-  }
-  if(!layers){const ph=document.createElement('div');ph.className='card sm';ph.style.opacity='.25';ds.appendChild(ph)}
-  ds.insertAdjacentHTML('beforeend',`<div class="cnt">${toH(n)}</div>`);
-  if(typeof uiScheduleDrawStock==='function')uiScheduleDrawStock(false);
-}
-function renderBoard(){
-  const b=$('#board');
-  if(b.classList.contains('hidden'))return;
-  const goal=G.tierGoal||0;
-  const rows=G.players.map(p=>({p,pts:pilePts(p)})).sort((a,b2)=>b2.pts-a.pts);
-  let h=goal?`<h4>السباق نحو ${toH(goal)} نقطة 🏁</h4>`:'<h4>الصدارة الآن</h4>';
-  rows.forEach((r,i)=>{
-    const pct=goal?Math.min(100,Math.round(r.pts/goal*100)):0;
-    const lead=i===0&&r.pts>0; // المتصدّر = الأقرب للفوز
-    const barColor=lead?'var(--peach2)':'rgba(204,219,178,.5)';
-    h+=`<div class="bRow${r.p.i===0?' me':''}${lead?' lead':''}"><div class="rk">${lead?'👑':toH(i+1)}</div><div class="ava">${r.p.ava}</div>
-        <div class="nm" style="flex:1">${r.p.name}${r.p.team!=null&&r.p.team===G.players[0].team?' 🤝':''}${lead?' <span style="font-size:10px;color:var(--peach2);font-weight:800">الأقرب للفوز</span>':''}
-          ${goal?`<div style="height:5px;border-radius:99px;background:rgba(249,244,237,.12);margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${barColor};border-radius:99px;transition:width .4s"></div></div>`:''}</div>
-        <div class="pt">${toH(r.pts)}${goal?`<span style="display:block;font-size:9px;color:var(--mut);font-weight:700">من ${toH(goal)}</span>`:''}</div></div>`;
-  });
-  if(G.opts.mode==='team'){
-    const t0=rows.filter(r=>r.p.team===0).reduce((a,r)=>a+r.pts,0);
-    const t1=rows.filter(r=>r.p.team===1).reduce((a,r)=>a+r.pts,0);
-    const my=G.players[0].team;
-    h+=`<div class="tLine">فريقك ${toH(my===0?t0:t1)} — ${toH(my===0?t1:t0)} خصومكم</div>`;
-  }
-  b.innerHTML=h;
-}
-// v350 — flat, centered rows inside the existing field container. Presentation only.
-// Up to 6 cards per row; 9 stays 5+4 and 12 stays 6+6 at the normal 286px width.
-// More rows / smaller measured containers adapt without moving the field or player seats.
-function fieldLayout(total,availableWidth=286,availableHeight=234){
-  if(total<=0)return [];
-  const width=Math.max(1,Number(availableWidth)||286),height=Math.max(1,(Number(availableHeight)||234)-20);
-  const columns=Math.max(1,Math.min(6,Math.floor((width+2)/48))),rows=Math.ceil(total/columns);
-  const gapY=Math.min(12,height/(rows*5)),lift=Math.max(0,Math.min(10,gapY-2));
-  const scale=Math.min(1,width/46,(height-(rows-1)*gapY)/(rows*66));
-  const w=46*scale,h=66*scale,base=Math.floor(total/rows),extra=total%rows,out=[];
-  for(let row=0;row<rows;row++){
-    const count=base+(row<extra?1:0),step=count>1?Math.min(w+8,(width-w)/(count-1)):0;
-    for(let col=0;col<count;col++)out.push({x:(col-(count-1)/2)*step,y:(row-(rows-1)/2)*(h+gapY),r:0,scale:1,w,h,lift});
-  }
-  return out;
-}
-// اتجاهات دخول/خروج ورقة الميدان حسب المقعد (0=أنا،1=يمين،2=فوق،3=يسار) — تحاكي "نزولها" من صاحبها و"طيرانها" لمن أكلها.
-// مشتركة بين الفردي والأونلاين (نفس القيم بالضبط) — الفردي يمرر رقم المقعد كما هو، والأونلاين يمرره بعد تدويره بدالة kOf ليصير نسبيًا لمقعد اللاعب.
-const FIELD_DIR_XY={0:{x:0,y:210},1:{x:120,y:-150},2:{x:0,y:-250},3:{x:-120,y:-150}};
-
-/* ====== دوال عرض مشتركة بين الفردي والأونلاين ======
-   وُحّدت هنا بعد ما كانت مكرَّرة حرفيًا بين render()/renderWaqf() (الفردي) و renderOnl() (الأونلاين)،
-   وهو التكرار (DRY violation) اللي كان يسبب أخطاء عند تحديث الأنيميشن أو حجم الميدان في نسخة وتُنسى الثانية.
-   كل فرق سلوك فعلي بين الوضعين يُمرَّر كمعامل (callback) بدل ما يتكرر الكود نفسه. */
-
-/**
- * يرسم أوراق الميدان المبعثرة داخل حاوية (#field أو #oField)، مع أنيميشن دخول (من جهة راميها)
- * وخروج شبَحي (نحو مقعد من أكلها). مطابق تمامًا للسلوك السابق في كلا الوضعين.
- * @param {HTMLElement} container حاوية الميدان
- * @param {Array} fieldArr أوراق الميدان الحالية
- * @param {Object} opts
- * @param {Map|null} opts.prevMap آخر Map محفوظة من نداء سابق (null/undefined بأول رسم)
- * @param {Object|null} opts.sel الورقة المختارة حاليًا
- * @param {boolean} opts.myTurn هل الدور لي الآن
- * @param {(seat:number)=>{x:number,y:number}} opts.dirFor يحوّل رقم مقعد (خام كما وصل بـ by) إلى اتجاه دخول/خروج
- * @param {number|null} opts.lastEaterSeat مقعد آخر لاعب أكل من الميدان (لاتجاه حركة الخروج)
- * @param {(fieldCard:Object)=>void} opts.onMatchClick يُستدعى عند الضغط على ورقة ميدان مطابقة والدور لي
- * @param {string} opts.emptyHtml HTML الميدان الفاضي
- * @returns {Map} خريطة جديدة يجب على المستدعي حفظها لاستخدامها بالنداء القادم
- */
-function renderScatterField(container,fieldArr,opts){
-  const {prevMap,sel,myTurn,dirFor,lastEaterSeat,onMatchClick,emptyHtml}=opts;
-  const curIds=new Set(fieldArr.map(f=>f.id));
-  const existing=new Map([...container.children].filter(el=>el.classList.contains('card')).map(el=>[el.dataset.id,el]));
-  for(const child of [...container.children])if(!child.classList.contains('card')||!curIds.has(Number(child.dataset.id)))child.remove();
-  const newMap=new Map(),counts={};
-  for(const f of fieldArr)counts[f.rank]=(counts[f.rank]||0)+1;
-  const layout=fieldLayout(fieldArr.length,container.clientWidth||286,container.clientHeight||234);
-  fieldArr.forEach((f,i)=>{
-    const el=existing.get(String(f.id))||cardEl(f,'sm');
-    const p=layout[i],match=!!(sel&&(sel.rank===f.rank||sel.rank===JOKER)&&myTurn);
-    uiTableRestingAngles(container).set(String(f.id),p.r);
-    const x=p.x,y=p.y-(match?p.lift:0);
-    el.style.width=p.w+'px';el.style.height=p.h+'px';
-    el.style.position='absolute';el.style.left='50%';el.style.top='50%';
-    el.style.zIndex=match?200:(counts[f.rank]>=2?100+i:i+1);
-    el.classList.toggle('match',match);
-    el.onclick=match?()=>onMatchClick(f):null;
-    const finalT=`translate(-50%,-50%) translate(${x}px,${y}px) rotate(${p.r}deg) scale(${p.scale||1})`;
-    el.style.transform=finalT;
-    if(el.parentElement!==container)container.appendChild(el);
-    newMap.set(f.id,{x,y,r:p.r,w:p.w,h:p.h,card:f});
-    if(!window.UICardFlow&&prevMap&&!prevMap.has(f.id)){
-      const d=dirFor(f.by)||{x:0,y:160};
-      uiCardMotion(el,[
-        {transform:`translate(-50%,-50%) translate(${x+d.x*.6}px,${y+d.y*.6}px) rotate(${p.r-16}deg) scale(.9)`,opacity:.25},
-        {transform:`translate(-50%,-50%) translate(${x+d.x*.18}px,${y+d.y*.18-12}px) rotate(${p.r-3}deg) scale(1.07)`,opacity:1,offset:.66},
-        {transform:finalT,opacity:1}
-      ],{duration:390,easing:'cubic-bezier(.18,.7,.22,1)'});
-    }
-  });
-  if(!fieldArr.length)container.innerHTML=emptyHtml;
-  if(!window.UICardFlow&&prevMap&&!UI_REDUCED_MOTION.matches&&!document.hidden){
-    const parent=container.parentElement;
-    let layer=parent&&parent.querySelector(':scope > .fieldGhostLayer');
-    if(parent&&!layer){layer=document.createElement('div');layer.className='fieldGhostLayer';layer.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:300';parent.appendChild(layer)}
-    const removed=[...prevMap].filter(([id])=>!curIds.has(id));
-    removed.forEach(([id,info],i)=>{
-      const d=dirFor(lastEaterSeat)||{x:0,y:160};
-      const ghost=cardEl(info.card,'sm');
-      ghost.style.cssText+=';position:absolute;left:50%;top:50%;width:'+(info.w||46)+'px;height:'+(info.h||66)+'px;pointer-events:none;z-index:300';
-      (layer||container).appendChild(ghost);
-      uiCardMotion(ghost,[
-        {transform:`translate(-50%,-50%) translate(${info.x}px,${info.y}px) rotate(${info.r}deg)`,opacity:1},
-        {transform:`translate(-50%,-50%) translate(${(i%4)*2}px,${-18+(i%4)*2}px) rotate(${info.r}deg) scale(1.04)`,opacity:1,offset:.38},
-        {transform:`translate(-50%,-50%) translate(${d.x}px,${d.y}px) rotate(${info.r}deg) scale(.45)`,opacity:0}
-      ],{duration:480,delay:Math.min(i*14,84),easing:'cubic-bezier(.35,0,.5,1)',fill:'both'},true);
-    });
-  }
-  return newMap;
-}
-
-// اتجاه دخول كومة "وقّف" حسب مقعد صاحب كل ورقة (وحدة اتجاه فقط) — مشترك بين الفردي والأونلاين
-const STACK_DIR_UNIT={0:{x:0,y:1},1:{x:1,y:0},2:{x:0,y:-1},3:{x:-1,y:0}};
-const STACK_ENTER_DIST=42; // مسافة انطلاق الورقة من جهة صاحبها قبل ما تصل مركز الكومة
-
-/** V416 TABLE 2: each card retains its own resting angle throughout the auction.
- * Only the next two real table cards contribute a small retained contact shift.
- * Rebuilding the same auction reconstructs the same overlap without stored offsets.
- */
-function uiBidPoseHash(card,index){
-  const text=String(card&&card.id!=null?card.id:'')+'|'+Math.max(0,Math.floor(Number(index)||0));
-  let hash=2166136261;
-  for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619)>>>0;
-  hash=Math.imul(hash^(hash>>>16),2246822507)>>>0;
-  return (hash^(hash>>>13))>>>0;
-}
-function uiBidCardPose(card,index,direction={x:0,y:1},cards=[],directionForCard=null){
-  const n=Math.max(0,Math.floor(Number(index)||0)),hash=uiBidPoseHash(card,n);
-  const dx=Number(direction?.x)||0,dy=Number(direction?.y)||0;
-  const side=Math.abs(dx)>Math.abs(dy),sign=(side?dx:dy)<0?-1:1;
-  const tilt=(hash&1?-1:1)*(5+(hash>>>4)%10);
-  const pose=side?{x:sign*3+(hash>>>9)%3-1,y:(hash>>>12)%7-3,angle:(sign<0?90:-90)+tilt}
-    :{x:(hash>>>9)%9-4,y:sign*20+(hash>>>12)%7-3,angle:(sign<0?180:0)+tilt};
-  for(let step=1;step<=2;step++){
-    const next=cards[n+step];if(!next)break;
-    const h=uiBidPoseHash(next,n+step),weight=step===1?1:.45;
-    const axis=(typeof directionForCard==='function'?directionForCard(next):null)||direction||{x:0,y:1};
-    const ax=Number(axis.x)||0,ay=Number(axis.y)||0,length=Math.hypot(ax,ay)||1;
-    const push=1.5+(h>>>5)%5*.12,cross=((h>>>11)%5-2)*.15;
-    pose.x+=(-ax/length*push-ay/length*cross)*weight;
-    pose.y+=(-ay/length*push+ax/length*cross)*weight;
-  }
-  return pose;
-}
-
-// Resting angles are presentation state, scoped to a match rather than its current holder.
-const uiRestingAngles={online:{identity:null,angles:new Map()},local:{identity:null,angles:new Map()}};
-function uiTableRestingAngles(container){
-  const online=container.id==='oField'||container.id==='oWaqfStack';
-  const state=uiRestingAngles[online?'online':'local'];
-  const identity=online?ONL.room+'|'+ONL.you+'|'+(ONL.sessionMatch||''):G;
-  if(state.identity!==identity){state.identity=identity;state.angles.clear();}
-  return state.angles;
-}
-function uiBidRestingPose(container,card,index,direction,cards,directionForCard){
-  const pose=uiBidCardPose(card,index,direction,cards,directionForCard),angles=uiTableRestingAngles(container),id=String(card.id);
-  if(!angles.has(id)){
-    // A cold online snapshot identifies captured field faces before the initial played card.
-    const view=container.id==='oWaqfStack'?(window.MajabeedFinale?.presentation()?.view||ONL.view):null;
-    const grabs=view?.waqf?.grabs,fromField=Number.isInteger(grabs)&&grabs>=0&&index<cards.length-1-grabs;
-    const dx=Number(direction?.x)||0,dy=Number(direction?.y)||0;
-    angles.set(id,fromField||card?.rank===99&&dy<0&&Math.abs(dx)<=Math.abs(dy)?0:pose.angle);
-  }
-  pose.angle=angles.get(id);return pose;
-}
-
-function renderBidStack(container,cards,opts){
-  const {prevIds,dirForCard,size={w:54,h:77}}=opts;
-  const shown=cards.slice(-8),metrics=uiPileMetrics(cards.length),start=cards.length-shown.length;
-  container.classList.add('uiBidStackFlat','uiBidStackPaper','uiBidStackNatural');
-  container.dataset.pileCount=String(metrics.count);
-  container.style.setProperty('--ui-bid-card-w',size.w+'px');
-  container.style.setProperty('--ui-bid-card-h',size.h+'px');
-  container.style.setProperty('--ui-bid-stack-x','0px');
-  container.style.setProperty('--ui-bid-stack-y','0px');
-  container.style.setProperty('--ui-bid-stack-depth','0px');
-  shown.forEach((c,i)=>{
-    const ax=dirForCard(c)||{x:0,y:1},el=cardEl(c,'sm'),pose=uiBidRestingPose(container,c,start+i,ax,cards,dirForCard),dx=pose.x,dy=pose.y;
-    el.style.width=size.w+'px';el.style.height=size.h+'px';
-    el.style.position='absolute';el.style.zIndex=i+1;
-    el.style.transformOrigin='center center';el.style.left='50%';el.style.top='50%';
-    const finalT=`translate(-50%,-50%) translate(${dx}px,${dy}px) rotate(${pose.angle}deg)`;
-    el.style.transform=finalT;el.style.transition='none';
-    if(!window.UICardFlow&&!prevIds.has(c.id)){
-      uiCardMotion(el,[
-        {transform:`translate(-50%,-50%) translate(${dx+ax.x*STACK_ENTER_DIST}px,${dy+ax.y*STACK_ENTER_DIST}px) rotate(${pose.angle}deg) scale(1.06)`,opacity:1},
-        {transform:finalT,opacity:1}
-      ],{duration:300,easing:'cubic-bezier(.22,.7,.26,1)'});
-    }
-    container.appendChild(el);
-  });
-  return new Set(shown.map(c=>c.id));
-}
-
-/** يحسب ويطبّق التباعد الديناميكي بين أوراق اليد بحيث تملأ عرض الشاشة بالكامل (نفس المنطق بين الفردي والأونلاين) */
-// REVERT — رجعنا للتخطيط المسطّح الأصلي بطلب صريح؛ الكرت 72px (كان 64px، صار 76px بجولة سابقة، الآن -5% من الحالي)
-function applyHandSpacing(handEl,count){
-  const cardW=72, avail=(handEl.clientWidth||Math.min(430,window.innerWidth||390))-12;
-  let step=count>1?(avail-cardW)/(count-1):cardW;
-  step=Math.max(26,Math.min(cardW+12,step));
-  handEl.style.setProperty('--ov',((step-cardW)/2)+'px');
-}
-
-function render(){
+function render(){window.MJKhatfa?.schedule();
   window.MajabeedScreenAwake?.sync();
   if(!G.players)return;
-  if(typeof uiPlayerPanelsRoom==='function')uiPlayerPanelsRoom('local');
-  renderDeck(); renderBoard();
-  if(!G.waqf)$('#meWaqfBtn').disabled=true;
-  $('#meWaqfBtn').classList.toggle('hidden',G.opts.mode==='solo');
-  uiRenderMatchHeader({local:true,mode:G.opts.mode,tierKey:G.opts.tierKey,tierGoal:G.tierGoal},false);
-  // المقاعد 1,2,3 (منطق مشترك مع الأونلاين عبر renderSeatCard)
-  for(let i=1;i<4;i++){
-    const p=G.players[i], el=$('#'+SEAT_IDS[i]), turn=G.turn===i&&G.phase==='turn';
-    const isHolder=G.waqf&&!G.waqf.done&&G.waqf.holder===p.i;
-    const holderVal=isHolder?G.waqf.contested.reduce((s,c)=>s+cardVal(c),0):0;
-    const shown=uiAuctionPile(G.waqf||G._captureView,p.i,{top:pileTop(p),count:p.pile.length});
-    const run=shown.pendingCount||topRunLen(p.pile);
-    const pb=renderSeatCard(el,{
-      turn,
-      holderBadgeHtml:isHolder?`<div class="holderVal">${toH(holderVal)}</div>`:'',
-      avaHtml:p.ava,
-      nameHtml:`${p.name}${p.team!=null&&p.team===G.players[0].team?' 🤝':''}`,
-      handCount:toH(p.hand.length),
-      pts:toH(teamPts(p)), // FIX — كان pilePts(p): بالجماعي يعرض الآن مجموع الفريق (يطابق نسبة التعبئة)
-      pct:goalPct(teamPts(p),G.tierGoal), teamScore:G.opts.mode==='team',
-      pileTopCard:shown.top,pileCount:shown.count,
-      pileBadgeHtml:(run>1?`<div class="runB">×${toH(run)}</div>`:'')+uiPileCountHTML(shown.count,'cnt')
-    });
-    uiMarkAuctionPile(pb,shown);
-    if(typeof uiPaintPlayerPanel==='function')uiPaintPlayerPanel(el,{tone:i,bot:true});
-  }
-  // أنا
+  if(!G.waqf&&!G._captureView&&G.phase!=='waqf')uiStopJoker();
+  G.players.forEach((p,i)=>paintTableIdentity(['meIdent','seatR','seatT','seatL'][i],i?p.ava:myAvatar()));
   const me=G.players[0],myTurn=G.turn===0&&G.phase==='turn'&&!G.busy;
-  const id=$('#meIdent');
-  id.classList.toggle('turnGlow',myTurn);
-  const _av=myAvatar();const _avTxt=AV_PRO.find(a=>a.id===_av)?'🛡️':_av;
-  id.innerHTML=`${myTurn?'<div class="bubble">دورك</div>':''}<div class="nm">${me.name}${me.team!=null?' 🤝':''}</div><div class="ava">${_avTxt}</div>`;
-  if(typeof uiPaintPlayerPanel==='function')uiPaintPlayerPanel(id,{tone:0,uid:FB.user?.uid,self:true});
-  const mp=$('#myPile');mp.innerHTML=`<span class="pts"><i class="ptsFill" style="width:${goalPct(teamPts(me),G.tierGoal)}%"></i><b>${toH(teamPts(me))} <small>${G.opts.mode==='team'?'للفريق':'نقطة'}</small></b></span>`; // FIX — كان pilePts(me) بلا تعبئة
-  const shownMine=uiAuctionPile(G.waqf||G._captureView,0,{top:pileTop(me),count:me.pile.length});
-  const mt=shownMine.top;
-  if(mt){const w=document.createElement('div');w.style.position='relative';w.appendChild(uiPileCard(mt,shownMine.count));
-    const myRun=shownMine.pendingCount||topRunLen(me.pile);
-    if(myRun>1)w.insertAdjacentHTML('beforeend',`<div class="runB">×${toH(myRun)}</div>`);
-    w.insertAdjacentHTML('beforeend',uiPileCountHTML(shownMine.count,'cnt'));
-    uiMarkAuctionPile(w,shownMine);mp.appendChild(w)}
-  // الميدان — تدخل الورقة من اتجاه من رماها وتطير بتجاه من أكلها (منطق مشترك مع الأونلاين عبر renderScatterField)
-  const fld=$('#field');
-  const flbl=$('#fieldLbl'); if(flbl)flbl.textContent=G.field.length?`الميدان · ${toH(G.field.length)} ورقة`:'الميدان فاضي';
-  const sel=G.sel;
-  G._lastFieldMap=renderScatterField(fld,G.field,{
-    prevMap:G._lastFieldMap, sel, myTurn,
-    dirFor:seat=>FIELD_DIR_XY[seat!=null?seat:0],
-    lastEaterSeat:G.lastEater,
-    onMatchClick:f=>humanEatField(sel.rank===JOKER?f.rank:sel.rank),
-    emptyHtml:'<div id="fieldEmpty"></div>'
-  });
-  // حالة الدور: متى الأكل إجباري ومتى تُفتح كومة الشريك
   const ts=myTurn?turnState(0):{throwable:[],forced:false,allowPartner:false};
-  // كومات قابلة للسرقة تتوهج، والباقي يخفت (اختبار الثانيتين)
-  for(let i=1;i<4;i++){
-    const pb=$('#'+SEAT_IDS[i]).querySelector('.pileBox');
-    pb.classList.remove('stealable');pb.onclick=null;
-    $('#'+SEAT_IDS[i]).classList.remove('dimmed');
-  }
-  if(sel&&myTurn){
-    const tg=stealTargets(0,sel,ts.allowPartner);
-    for(let i=1;i<4;i++){
-      const seat=$('#'+SEAT_IDS[i]);
-      if(tg.includes(i)){
-        const pb=seat.querySelector('.pileBox');
-        pb.classList.add('stealable');
-        pb.onclick=()=>humanSteal(i);
-      }else if(tg.length) seat.classList.add('dimmed');
-    }
-  }
-  // اليد
-  const hd=$('#hand');hd.innerHTML='';
-  const must=myTurn&&ts.forced;
-  // تباعد ديناميكي: توزيع الأوراق على كامل عرض الشاشة (منطق مشترك مع الأونلاين عبر applyHandSpacing) — REVERT
-  applyHandSpacing(hd,me.hand.length);
-  const handArr=sortHandPriority(me.hand); // جوكر، ثم المتكرر كمجموعة، ثم الفريد تنازليًا — الأكبر يمين (RTL)
-  handArr.forEach((c,i)=>{
-    const el=cardEl(c);
-    el.style.zIndex=handArr.length-i; // البطاقة اليمنى تعلو، فيبين رقمها المقروء لا المقلوب
-    if(sel&&sel.id===c.id)el.classList.add('sel');
-    const canEat=c.rank!==JOKER&&(matchesField(c.rank)||stealTargets(0,c,ts.allowPartner).length)
-              || c.rank===JOKER&&(G.field.length||stealTargets(0,c,ts.allowPartner).length);
-    if(myTurn&&canEat)el.classList.add('eatable');
-    el.onclick=()=>{if(!myTurn)return;SFX.tick();const wasSel=sel&&sel.id===c.id;G.sel=wasSel?null:c;if(!wasSel)closeChatPanels();render()}; // NEW CODE — إغلاق المحادثة عند تحديد ورقة جديدة فقط (.sel يتعارض z-index مع المحادثة المفتوحة)
-    hd.appendChild(el);
-  });
-  uiPresentHand(hd);
-  // مؤقت الدور: يعمل فقط في دور الإنسان
   if(myTurn){ if(!G.turnDL)startTurnTimer(); }
   else stopTurnTimer();
-  // التلميح والأزرار
-  const hint=$('#hint'),tb=$('#throwBtn'),cb=$('#cancelBtn');
-  cb.disabled=!sel;
   if(myTurn){ // محبوس تماماً (جوكرات بلا أي هدف)؟ تجاوز تلقائي
     const anyCap=me.hand.some(c=>canFieldEat(c)||stealTargets(0,c,ts.allowPartner).length||(c.rank===JOKER&&G.field.length));
     const stuck=me.hand.length&&ts.forced&&!anyCap;
     if(stuck&&!G.autoPass){G.autoPass=true;G.timers.push(setTimeout(()=>{G.autoPass=false;passTurn(0)},1300))}
   }
-  if(!myTurn){hint.innerHTML=G.phase==='turn'?`دور <b>${G.players[G.turn].name}</b>...`:'';tb.disabled=true}
-  else if(!sel){
-    hint.innerHTML=must?'<b>الأكل إجباري</b> — كل ورقك ياكل، ما عندك شيء ترميه'+(ts.allowPartner?' <b>(حتى كومة شريكك مفتوحة)</b>':''):'اختر ورقة من يدك';
-    tb.disabled=true;
-  }else{
-    const fMatch=G.field.some(f=>f.rank===sel.rank)||(sel.rank===JOKER&&G.field.length>0);
-    const sMatch=stealTargets(0,sel,ts.allowPartner).length;
-    if(fMatch&&sMatch)hint.innerHTML=`اخترت <b>${rankAr(sel.rank)}</b> — المس الميدان لتاكل أو كومة متوهجة لتسرق كل مكشوفها`;
-    else if(fMatch)hint.innerHTML=`اخترت <b>${rankAr(sel.rank)}</b> — المس المطابقة في الميدان لتاكلها`;
-    else if(sMatch)hint.innerHTML=`اخترت <b>${rankAr(sel.rank)}</b> — المس الكومة المتوهجة لتسرق كل مكشوفها، أو ارمِها`;
-    else if(sel.rank===JOKER)hint.innerHTML=`<b>الجوكر لا يُرمى</b> — يأكل ويوقّف فقط`;
-    else hint.innerHTML=`<b>${rankAr(sel.rank)}</b> ما تطابق شيئاً — تقدر ترميها`;
-    const ta=throwAllowed(0,sel);
-    tb.disabled=!ta.ok;
-    if(!ta.ok&&!fMatch&&!sMatch&&sel.rank!==JOKER)hint.innerHTML=`<b>${ta.why}</b>`;
-    else if(!ta.ok&&fMatch)hint.innerHTML+=` · <b>الرمي مقفول لهذه الورقة</b>`;
-  }
 }
+function paintTableIdentity(id,avatar,uid,name){
+ const node=document.getElementById(id);
+ if(!node)return;
+ const token=JSON.stringify([avatar,uid,name]);
+ if(node._face===token&&node.firstChild)return;
+ node._face=token;
+ const face=document.createElement('div');
+ face.className='ava';face.innerHTML=avatarHTML(avatar,52);
+ if(uid)face.onclick=()=>MiniProfile.open(uid,name,avatar);
+ node.replaceChildren(face);
+}
+const khJokerAudio=(()=>{
+ const seen={identity:null,key:null};
+ function audio(){
+  const v=ONL.view,identity=ONL.active?ONL.room+'|'+ONL.you:null,w=ONL.status==='playing'?v?.waqf:null,c=w?.contested?.at(-1);
+  const key=w&&c?String(c.id)+'|'+String(w.holder)+'|'+String(w.grabs||0):null;
+  if(identity!==seen.identity){uiStopJoker();seen.identity=identity;seen.key=key;return;}
+  if(key===seen.key)return;seen.key=key;uiStopJoker();
+  const strike=v?.khatfa,last=strike?.last;
+  if(c?.rank===99&&strike?.version===1&&last?.id&&last.match===strike.match&&last.pid===w.holder&&last.cardId===c.id)return;
+  if(c?.rank===99)uiPlayJoker(()=>ONL.active&&ONL.room+'|'+ONL.you===identity&&ONL.status==='playing'&&ONL.view?.waqf?.contested?.at(-1)?.id===c.id);
+ }
+
+return audio;
+})();
 function humanEatField(rank){
   const sel=G.sel;if(!sel||G.busy)return;
   if(sel.rank===JOKER&&rank==null){ // جوكر على جوكر فقط
@@ -2342,64 +1884,7 @@ function humanSteal(qi){
 }
 
 /* ---- واجهة وقّف ---- */
-function renderWaqf(){
-  const st=G.waqf;if(!st)return;
-  $('#waqf').classList.add('uiAuctionOverlay');
-  const nmStyle='color:var(--peach2);font-size:22px';
-  const verb=st.holder===0?(st.src||'أكل').replace(/^أكل/,'أكلت'):(st.src||'أكل');
-  const srcLine=st.lastGrab?st.lastGrab:`<b style="${nmStyle}">${G.players[st.holder].name}</b> ${verb}`;
-  const endgameBadge=st.endgame?`<div style="display:inline-block;background:#c0392b;color:#fff7ef;font-weight:800;font-size:13px;border-radius:999px;padding:3px 14px;margin-bottom:6px;box-shadow:0 3px 8px rgba(0,0,0,.4)">⚡ جولة ختامية — فرصة أخيرة</div><br>`:'';
-  $('#waqfWho').innerHTML=`${endgameBadge}${srcLine} — ${rankAr(st.rank)}<br><span style="font-size:14px;opacity:.85">آخر من يقول «وقّف» قبل نهاية العدّ يفوز بها</span>`;
-  const ct=$('#contested');ct.innerHTML='';
-  G._stackJitter=G._stackJitter||new Map(); // إزاحة/ميلان عشوائي ثابت لكل ورقة — يُحسب مرة واحدة فقط عشان الكومة ما تهتز بإعادة الرسم
-  G._lastContestedIds=renderBidStack(ct,uiAuctionCards(st),{
-    jitterMap:G._stackJitter,
-    prevIds:G._lastContestedIds||new Set(),
-    dirForCard:c=>STACK_DIR_UNIT[c.by!=null?c.by:0]
-  });
-  const v=st.contested.reduce((s,c)=>s+cardVal(c),0);
-  $('#waqfVal').innerHTML='<span class="uiBidTotals">'+uiPileCountHTML(st.contested.length)+'<span><bdi>'+toH(v)+'</bdi> نقطة</span></span>';
-  // (شارة خطفة حُذفت بناءً على طلب المستخدم)
-  // زر الإنسان
-  const me=G.players[0];
-  const nat=me.hand.find(c=>c.rank===st.rank),jok=me.hand.find(c=>c.rank===JOKER);
-  const haveCard=(nat||jok);
-  // الطور الختامي: المؤهّل الوحيد هو اللاعب التالي (onlyBidder)
-  const endgameBlocked=st.endgame&&st.onlyBidder!=null&&st.onlyBidder!==0;
-  const can=!st.endgameGrabbed&&st.holder!==0&&haveCard&&!endgameBlocked;
-  $('#waqfBtn').classList.toggle('hidden',!can);
-  $('#waqfNo').classList.add('hidden');
-  $('#waqfNo').textContent='';
-  if(can){
-    const mkCard=c=>{const ce=cardEl(c,'sm');ce.style.width='38px';ce.style.height='54px';ce.style.boxShadow='0 3px 8px rgba(0,0,0,.5)';return ce};
-    const jokSlot=$('#waqfCardJok'),natSlot=$('#waqfCardNat'),box=$('#waqfBtn');
-    jokSlot.innerHTML='';natSlot.innerHTML='';
-    jokSlot.classList.toggle('hidden',!jok);
-    natSlot.classList.toggle('hidden',!nat);
-    if(jok){jokSlot.appendChild(mkCard(jok));jokSlot.onclick=()=>humanBid(jok)}
-    if(nat){natSlot.appendChild(mkCard(nat));natSlot.onclick=()=>humanBid(nat)}
-    $('#waqfBidCnt').textContent=toH(st.contested.length)+' ورقة';
-    const only=(jok&&!nat)?jok:((nat&&!jok)?nat:null);
-    box.style.cursor=only?'pointer':'default';
-    box.onclick=only?(()=>humanBid(only)):null;
-  }
-  $('#meWaqfBtn').disabled=!can;
-  $('#cdWrap').classList.toggle('hidden',!!st.endgameGrabbed);
-  $('#cdNum').classList.toggle('hidden',!!st.endgameGrabbed);
-  if(!st.endgameGrabbed)renderWaqfTimer();
-}
-function renderWaqfTimer(){
-  const st=G.waqf;if(!st)return;
-  const pct=Math.max(0,st.t/5*100);
-  $('#cdBar').style.width=pct+'%';
-  const bar=$('#cdBar'),num=$('#cdNum');
-  if(st.t>3){bar.style.background='linear-gradient(90deg,#3a9d5c,#7bc47f)';num.style.color='#a8e6b8'}
-  else if(st.t>1.5){bar.style.background='linear-gradient(90deg,#d67f48,#f6c14d)';num.style.color='#ffd98f'}
-  else{bar.style.background='linear-gradient(90deg,#c0392b,#e2604a)';num.style.color='#ff8a70'}
-  num.classList.toggle('crit',st.t<=2);
-  $('#cdNum').textContent=toH(Math.max(0,Math.ceil(st.t)))+' ث';
-}
-
+function renderWaqf(){window.MJKhatfa?.schedule()}
 /* ================= الإعداد والتشغيل ================= */
 const opts={mode:'solo',diff:'med',name:''};
 function segWire(id,key,cast){
@@ -2412,10 +1897,6 @@ function segWire(id,key,cast){
 segWire('modeSeg','mode');
 $('#startBtn').onclick=()=>{if(!window.MajabeedContentFilter.allow($('#nameIn').value,'name',toast2))return;ac();opts.name=$('#nameIn').value.trim()||'أنت';try{localStorage.setItem('wb-opts',JSON.stringify(opts))}catch(e){};newGame({...opts})};
 $('#sndBtn').onclick=()=>{muted=!muted;uiSoundButtons();if(!muted){ac();SFX.tick()}};
-$('#throwBtn').onclick=()=>{if(G.sel&&!G.busy&&G.turn===0&&G.phase==='turn'){const ta=throwAllowed(0,G.sel);if(ta.ok)doThrow(0,G.sel)}};
-$('#cancelBtn').onclick=()=>{G.sel=null;render()};
-$('#meWaqfBtn').onclick=()=>{if(!$('#meWaqfBtn').disabled)humanBid()};
-$('#boardBtn').onclick=()=>{const b=$('#board');b.classList.toggle('hidden');renderBoard()};
 $('#rankCard').onclick=()=>{SFX.tick();openRanksModal()};
 $('#ranksClose').onclick=closeRanksModal;
 $('#ranksModal').addEventListener('keydown',ranksModalKeydown);
@@ -2777,6 +2258,7 @@ function oReconnectJoinFailed(message,automatic=true){
   if(retry)ONL.reconnectTimer=setTimeout(()=>{ONL.reconnectTimer=null;reconnect();},delay);
 }
 function oDisconnectTransport(){
+  window.MajabeedFriendlyEditor?.sync();
   if(!ONL.active)window.MajabeedSessionChat?.resetMajabeed?.();
   oReconnectClear();ONL.joinEpoch=(ONL.joinEpoch||0)+1;
   window.MajabeedFriendlyVoice?.disconnect('majabeed');
@@ -2982,7 +2464,7 @@ function uiRenderOnlineFeePending(){
     card.innerHTML='<p style="margin:0 0 12px;line-height:1.7">جارٍ تأكيد رسوم الدخول… لا تبدأ مهلة اللعب حتى اكتمال التأكيد.</p><button type="button" class="btn sm">إعادة التحقق</button>';
     card.querySelector('button').onclick=uiRequestWalletSync;document.getElementById('onl').appendChild(card);
   }
-  $('#oThrow').disabled=true;
+
 }
 function uiOnlineEntryFailed(message){
   if(!ONL.active||ONL.stateReady||ONL.status!==null)return false;
@@ -3007,11 +2489,12 @@ async function oPost(obj){
   const generation=ONL.generation,room=ONL.room,url=oBase()+'?send=1&pid='+encodeURIComponent(ONL.pid)+oWatchQuery();
   const uid=FB.user?.uid,joinEpoch=ONL.joinEpoch,current=()=>oSessionCurrent(generation,room)&&FB.user?.uid===uid&&ONL.joinEpoch===joinEpoch;
   try{
-    if(obj.type==='sessionReturn'||obj.type==='sessionAway')obj=await withIdToken(obj);
+    if(obj.type==='sessionReturn'||obj.type==='sessionAway'||obj.action?.khatfaStrike||obj.type==='strikeShown')obj=await withIdToken(obj);
     const headers=await oMatchHeaders();if(!current())return;
     if(obj.type==='join'&&!obj.spectate&&ONL.friendlyJoinIntent)ONL.friendlyJoinIntent.sent=true;
     const d=await uiOnlineJSON(url,{method:'POST',headers,body:JSON.stringify(obj)});if(!current())return;
-    if(d?.type&&d.type!=='error'){if(d.type==='state')oHandle(d);else uiConnectionMessage(d);}
+    uiWakeBidPoll(obj,d);
+    if(d?.type&&d.type!=='error'){if(d.type==='state'||d.type==='strikeNotice')oHandle(d);else uiConnectionMessage(d);}
     if(d&&d.type==='error'){
       if(window.MajabeedFriendlyLobby?.receive(d))return;
       if(obj.type==='join'&&uiOnlineEntryFailed(d.error))return;
@@ -3025,6 +2508,33 @@ async function oPost(obj){
     return {ok:(d?.ok===true||!!d?.type)&&d.type!=='error'&&d.type!=='sessionReturnRejected',retry:d?.type==='sessionReturnRejected'?false:undefined};
   }catch(e){if(current()&&obj.type==='join'&&uiSpectatorJoinPending())uiFinishSpectatorJoin('تعذّر تأكيد المقعد؛ يمكنك متابعة المشاهدة والمحاولة مجددًا');if(current()&&obj.type==='sessionReturn')window.UISessionReturn?.disconnected('majabeed');if(current()&&obj.type==='start'){uiSessionStartFailed();oToast('تعذّر تأكيد البدء؛ تحقق من الاتصال');}return {ok:false,retry:!/^table-http-(401|403)$/.test(e?.message||'')};}
 }
+// If a POST is accepted while a poll is in flight, fetch its authoritative
+// snapshot before sleeping. Never count an acknowledgement as a vote.
+function uiWakeBidPoll(message,response){
+  if(ONL.transport!=='poll'||message.type!=='action'||!response?.ok||
+     !['eat','steal','bid','bidPass'].includes(message.action?.t))return;
+  const v=ONL.view;
+  if(v?.mode!=='team'||v.seats?.length!==4||document.hidden)return;
+  if(Number.isSafeInteger(response.seq)&&response.seq>ONL.pollSeq){
+    ONL.bidPollSeq=Math.max(ONL.bidPollSeq||0,response.seq);
+    ONL._pollWake?.();
+  }
+}
+function uiBidPollDelay(got){
+  if(document.hidden)return got?250:15000;
+  if(ONL.bidPollSeq>ONL.pollSeq){ONL.bidPollSeq=0;return 65;}
+  if(got)return 250;
+  const v=ONL.view;
+  if(ONL.status==='playing'&&v?.mode==='team'&&v.seats?.length===4&&!ONL.spectateOnly){
+    const left=(v.waqf?.deadline||0)-oNow();
+    if(v.phase==='waqf'&&Array.isArray(v.waqf?.passed)&&left>0)return left>3900?420:800;
+    // A bot can open an auction and receive its first passes in under 2.5 s.
+    const remaining=(v.turnDeadline||0)-oNow();
+    if(v.phase==='turn'&&v.isFriendlySession&&String(v.turn).startsWith('bot-')&&remaining>6200)return 850;
+  }
+  return 2500;
+}
+
 async function oPollLoop(){
   const my=++ONL.pollGen,generation=ONL.generation,room=ONL.room;
   const uid=FB.user?.uid,current=()=>oSessionCurrent(generation,room)&&FB.user?.uid===uid;
@@ -3042,14 +2552,14 @@ async function oPollLoop(){
       const d=await uiOnlineJSON(oBase()+'?poll=1&nowait=1&since='+ONL.pollSeq+'&pid='+encodeURIComponent(ONL.pid)+oWatchQuery(),{headers}); // FIX — أضفنا nowait=1
       if(!current()||ONL.transport!=='poll'||ONL.pollGen!==my)break;
       $('#connDot').classList.remove('off');
-      if(typeof d.seq==='number')ONL.pollSeq=d.seq;
+      if(typeof d.seq==='number'){ONL.pollSeq=d.seq;if(ONL.bidPollSeq<=d.seq)ONL.bidPollSeq=0;}
       if(d.msg){oHandle(d.msg);gotMsg=true;} // FIX
     }catch(e){
       if(!current()||ONL.pollGen!==my)break;
       $('#connDot').classList.add('off');
     }
     if(!(ONL.active&&ONL.transport==='poll'&&ONL.pollGen===my))break; // FIX
-    const delay=gotMsg?250:(document.hidden?15000:2500); // FIX
+    const delay=uiBidPollDelay(gotMsg); // FIX
     await new Promise(res=>{ ONL._pollWake=res; setTimeout(res,delay); }); // FIX — قابل للإيقاظ الفوري عند عودة التبويب
     ONL._pollWake=null; // FIX
   }
@@ -3062,7 +2572,7 @@ async function switchToPoll(){
   window.MajabeedFriendPresence?.bindMajabeed(uid,room,generation);
   ONL.stateReady=false;oArmJoinDeadline(current);
   if(ONL.ws){ONL.ws.onopen=null;ONL.ws.onmessage=null;ONL.ws.onclose=null;try{ONL.ws.close();}catch(_){}ONL.ws=null;}
-  const join=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:window.MJReal?.enabled()?'real':'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
+  const join=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,khatfaStore:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
   if(!current()||ONL.transport!=='poll')return;
   if(FB.user&&!join.idToken){oReconnectJoinFailed('تعذّر تأكيد تسجيل الدخول. تحقق من الاتصال ثم أعد المحاولة.',join.authRetryable!==false);return;}
   const joined=await oPost(join);
@@ -3072,7 +2582,8 @@ async function switchToPoll(){
   oPollLoop();
 }
 function oAction(a){
-  if(['eat','steal','throw','bid','pass','setName','settle','timeout'].includes(a.t)&&(ONL.stateReady===false||ONL.paymentPending||ONL.spectateOnly||!uiOnlineCanPlay()))return false;
+
+  if(['eat','steal','throw','bid','bidPass','pass','setName','settle','timeout'].includes(a.t)&&(ONL.stateReady===false||ONL.paymentPending||ONL.spectateOnly||!uiOnlineCanPlay()))return false;
   ONL.lastSent=a.t;oSend({type:'action',action:a});
 }
 function enterOnline({restore=false}={}){
@@ -3103,8 +2614,8 @@ function enterOnline({restore=false}={}){
   ONL.spectatorAdmission=null;
   ONL.paymentPending=false;ONL.reward=null;ONL.wallet=null;ONL.competitiveMatchId=null;ONL.friendlyMatchId=ONL.friendlyJoinIntent?.matchId||null;ONL.friendlyEconomy=ONL.friendlyJoinIntent?.policy||null;ONL.friendlyParticipationId=ONL.friendlyJoinIntent?.participationId||null;
   window.UISessionReturn?.reset('majabeed');ONL.sessionToken=window.UISessionReturn?.token();ONL.sessionMatch=null;ONL.connections={};
-  ONL.room=room; ONL.active=true; ONL.sel=null; ONL.namedSent=false; ONL.transport='ws'; ONL.wsFails=0; ONL.queue=[]; ONL.pollSeq=0; ONL.status=null; ONL.view=null; ONL.sessionTheme=null; ONL.friendlyChatEnabled=true; ONL.you=null; if(!existingRoom&&!restore&&!ONL.pendingTier)window.MajabeedSessionPreferences?.beginMajabeed(room);
-  if(typeof uiPlayerPanelsRoom==='function')uiPlayerPanelsRoom('online:'+room);
+  ONL.room=room; ONL.active=true; ONL.sel=null; ONL.namedSent=false; ONL.transport='ws'; ONL.wsFails=0; ONL.queue=[]; ONL.pollSeq=0; ONL.bidPollSeq=0; ONL.status=null; ONL.view=null;  ONL.friendlyChatEnabled=true; ONL.you=null; if(!existingRoom&&!restore&&!ONL.pendingTier)window.MajabeedSessionPreferences?.beginMajabeed(room);
+
   if(typeof uiSyncOnlineAudience==='function')uiSyncOnlineAudience();
   uiSessionStartReset();
   ONL.spectateOnly=params.get('spectate')==='1';
@@ -3123,9 +2634,9 @@ function enterOnline({restore=false}={}){
   uiOnlineEntryBegin(generation,room);
   show('onl');
   uiLobbySetTab('seats');$('#onlWait').classList.add('uiLobbyCompact');
-  applyEquippedTheme();
+
   $('#onlWait').classList.add('hidden'); // A lobby is shown only after an authoritative state arrives.
-  $('#oWaqf').classList.add('hidden');$('#oOver').classList.add('hidden');
+  $('#oOver').classList.add('hidden');
   oConnect();
   if(ONL.iv)clearInterval(ONL.iv);
   ONL.iv=setInterval(oTick,180);
@@ -3199,7 +2710,7 @@ function uiWatchIcon(){return '<svg class="uiWatchIcon" viewBox="0 0 24 24" widt
 function sessionCardHTML(roomId,d){return window.MajabeedSessionsCatalog.card({...d,id:roomId},'majabeed',FB.user?.uid);}
 function renderSessionsList(){
   window.MajabeedSessionsCatalog?.render({game:'majabeed',rows:ACTIVE_SESSIONS_STATUS==='loading'?null:ACTIVE_SESSIONS,error:ACTIVE_SESSIONS_STATUS==='error',uid:FB.user?.uid,
-    onJoin:uiJoinListedSession,onRefresh:()=>startActiveSessionsListener(true),
+    onJoin:uiJoinListedSession,onCode:window.MajabeedFriendlyLobby?.openCode,onRefresh:()=>startActiveSessionsListener(true),
     onCreate:()=>{document.getElementById('sessionsClose').click();document.getElementById('hGroup').click();}});
 }
 async function uiJoinListedSession(roomId,spectate){
@@ -3246,12 +2757,19 @@ function joinActiveSession(roomId,spectate){ // NEW CODE — spectate=true تح�
   enterOnline(); // NEW CODE
 } // NEW CODE
 // The list consumes one shared entry only when it actually opens.
-// Play in the original gesture, before tutorial or ad gates can defer or replay navigation.
+// Capture the original gesture, including buttons inside the Khatfa shadow root.
+// Card actions and spoken shortcuts already have their own sound paths.
 window.addEventListener('click',event=>{
-  if(!event.isTrusted)return;
-  const button=event.target.closest?.('#hOnl,#hGroup,#hSessions,#hFace,#hTournament,#duelFormat [data-format]');
-  if(button&&!button.disabled)SFX.tick();
+  if(!event.isTrusted||uiAudioBlocked())return;
+  const path=event.composedPath();
+  const button=path.find(el=>el?.matches?.('button,[role="button"],[role="tab"],a[href],summary,input[type="checkbox"],input[type="radio"],[data-cmd]'));
+  if(!button||button.matches(':disabled,[aria-disabled="true"],[hidden],#oSnd,#sndBtn,[data-cmd="sound"],[data-cmd="strike"],[data-cmd="throw"],[data-cmd="cancel"],[data-phrase],.playing,.card'))return;
+  if(path.some(el=>el?.matches?.('[inert],#oChatQuickTab,.handCards')))return;
+  SFX.tick();
+  UI_AUDIO.buttonTap=event;
+  setTimeout(()=>{if(UI_AUDIO.buttonTap===event)UI_AUDIO.buttonTap=null},0);
 },true);
+
 $('#hSessions').onclick=async()=>{
   const current=()=>!!FB.user&&!window.MajabeedEntryGate.busy&&$('#frame').dataset.majabeedGame!=='baloot'&&$('#sessionsModal').classList.contains('hidden')&&!ONL.active&&!MATCH.on&&$('#game').classList.contains('hidden');
   if(!current())return false;
@@ -3296,7 +2814,7 @@ window.MajabeedFriendlyVoice?.disconnect('majabeed');
   ONL.room=null;ONL.you=null;ONL.queue=[];ONL.sessionMatch=null;ONL.sessionToken=null;
   MATCH.on=false;QUICK_SEARCH.wanted=false;QUICK_SEARCH.tier=null;QUICK_SEARCH.assigned=false;QUICK_SEARCH.botAssigned=false;quickClose();
   if(typeof uiSyncOnlineAudience==='function')uiSyncOnlineAudience();
-  if(typeof uiPlayerPanelsRoom==='function')uiPlayerPanelsRoom('');
+
   if(ONL.hbIv){clearInterval(ONL.hbIv);ONL.hbIv=null} // NEW CODE — إيقاف النبضة عند مغادرة الطاولة فعلياً
   if(window.MajabeedFriendPresence)window.MajabeedFriendPresence.sync();
   else if(FB.ready&&FB.user){ try{ FB.db.collection('players').doc(FB.user.uid).set({activeRoom:null},{merge:true}); }catch(e){} }
@@ -3350,6 +2868,7 @@ let UI_SESSION_RETURN_HOME=false;
 function uiSessionBackground(source){
 if(window.MajabeedFriendlyVoice?.deferLifecycle(source))return;
 window.MajabeedFriendlyVoice?.suspend();
+  if(window.MajabeedFriendlyLobby?.shareBackground?.())return;
   uiSessionReturnConfigure();if(window.UISessionReturn?.background('majabeed'))return;
   // Native ads may hide the app before admission. There is no seat to detach then.
   if(!ONL.active&&!MATCH.on)return;
@@ -3365,10 +2884,11 @@ window.MajabeedFriendlyVoice?.suspend();
   ONL.pendingTier=null;ONL.pendingMode=null;ONL.queue=[];ONL.room=null;ONL.view=null;ONL.status=null;
   ONL.you=null;ONL.transport='ws';
   if(typeof uiSyncOnlineAudience==='function')uiSyncOnlineAudience();
-  if(typeof uiPlayerPanelsRoom==='function')uiPlayerPanelsRoom('');
+
   for(const id of ['onl','match','quitConfirm','specNotice','pageLoader'])document.getElementById(id)?.classList.add('hidden');
 }
 function uiSessionForeground(){
+  if(window.MajabeedFriendlyLobby?.shareForeground?.()){UI_SESSION_RETURN_HOME=false;return;}
   uiSessionReturnConfigure();if(window.UISessionReturn?.foreground('majabeed'))return;
   if(document.hidden||!UI_SESSION_RETURN_HOME)return;
   UI_SESSION_RETURN_HOME=false;
@@ -3397,7 +2917,7 @@ function uiNewCaptureCard(previous,current){
   if(previous.lastSettle?.cards?.some(old=>old.id===card.id))return null;
   return card;
 }
-function oHandle(msg){
+function oHandle(msg){if(msg?.type==='strikeNotice'){if(msg.wallet)uiReceiveWallet(msg.wallet);if(msg.notice)toast2(msg.notice);window.MJKhatfa?.schedule();return;}if(msg?.type==='error')window.MJKhatfa?.reject();
   if(msg.type!=='state'){uiConnectionMessage(msg);return;}
   if(ONL.status===null&&['lobby','waiting'].includes(msg.status)&&(!Array.isArray(msg.seats)||!msg.seats.length)){uiOnlineEntryFailed('هذه الطاولة لم تعد متاحة. ارجع إلى الجلسات واختر طاولة أخرى.');return;}
   uiOnlineEntryClear();
@@ -3421,9 +2941,9 @@ function oHandle(msg){
   ONL.friendlyJoinIntent=null;
   if(msg.wallet)uiReceiveWallet(msg.wallet);
   ONL.jokerCosmetics=msg.jokerCosmetics===1;ONL.jokerStyle=msg.jokerStyle||null;if(window.MajabeedJokers)queueMicrotask(()=>window.MajabeedJokers?.publish());
-  document.getElementById('onl').dataset.tournament=msg.tournament?'true':'false';ONL.tournament=msg.tournament||null;ONL.status=msg.status;ONL.seats=msg.seats||[];ONL.you=msg.you;ONL.view=msg.view;ONL.result=msg.result;ONL.lobby=msg.lobby||null;ONL.sessionTheme=typeof msg.sessionTheme==='string'?msg.sessionTheme:null;ONL.friendlyChatEnabled=msg.friendlyChatEnabled!==false;ONL.spectators=msg.spectators||0;
+  document.getElementById('onl').dataset.tournament=msg.tournament?'true':'false';ONL.tournament=msg.tournament||null;ONL.status=msg.status;ONL.seats=msg.seats||[];ONL.you=msg.you;ONL.view=msg.view;ONL.result=msg.result;ONL.lobby=msg.lobby||null;ONL.friendlyChatEnabled=msg.friendlyChatEnabled!==false;ONL.spectators=msg.spectators||0;
   window.MajabeedFriendPresence?.acceptMajabeed();
-  ONL.uids=msg.uids||{}; window.MajabeedSessionPreferences?.syncMajabeed(ONL,message=>oSend(message));
+  ONL.uids=msg.uids||{}; window.MajabeedFriendlyEditor?.sync();window.MajabeedSessionPreferences?.syncMajabeed(ONL,message=>oSend(message));
   uiSyncSpectatorJoin();
   // FIX — إصلاح جذري: السيرفر يرسل uids كحقل شقيق لـview (server.js: uids:this._safeUidsMap())، لكن هنا كنا
   // نسند ONL.view=msg.view مباشرة بلا دمج uids فيها إطلاقاً — يعني ONL.view.uids كانت undefined دائماً بكل
@@ -3459,7 +2979,7 @@ function oConnect(){
   ws.onopen=async()=>{
     if(!current())return;
     $('#connDot').classList.remove('off');
-    const joinMsg=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:window.MJReal?.enabled()?'real':'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
+    const joinMsg=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,khatfaStore:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
     if(!current()||ws.readyState!==1)return;
     if(FB.user&&!joinMsg.idToken){oReconnectJoinFailed('تعذّر تأكيد تسجيل الدخول. تحقق من الاتصال ثم أعد المحاولة.',joinMsg.authRetryable!==false);return;}
     ws.send(JSON.stringify(joinMsg));if(!joinMsg.spectate&&ONL.friendlyJoinIntent)ONL.friendlyJoinIntent.sent=true;
@@ -3501,7 +3021,7 @@ function oReceiveChat(msg){
   if(!isText&&!ph)return;
   // Local quick-send already played once; its authoritative echo is not a preview.
   if(msg.from===ONL.you)return;
-  const displayText=isText?msg.text:ph.t; // FIX
+  const displayText=isText?msg.text:ph.t;if(!isText&&globalThis.MJKhatfa?.active())appendChatHistory({name:msg.name||v.names?.[msg.from]||'لاعب',avatar:msg.avatar,text:displayText,me:false,fromPid:msg.from,reportIdentity:uiChatReportIdentity(msg.from)}); // FIX
   if(!isText){
     const stamp=msg.id??msg.ts;
     playVoice(ph.v,{eventId:stamp==null?undefined:'majabeed:'+ONL.room+':'+msg.from+':'+stamp});
@@ -3604,7 +3124,7 @@ function oReceiveReact(msg){
   if(window.MajabeedSessionChat?.allowsReactions('majabeed',ONL)===false)return;
   const r=EXPRESSIONS.find(x=>x.id===msg.reactId)||REACTIONS.find(x=>x.id===msg.reactId); if(!r)return;
   const v=ONL.view; if(!v)return;
-  if(msg.targetPid&&Number.isInteger(r.sprite)){receiveTargetExpression(msg,r);return;}
+  if(globalThis.MJKhatfa?.reaction(msg,r))return;if(msg.targetPid&&Number.isInteger(r.sprite)){receiveTargetExpression(msg,r);return;}
   const myIdx=v.seats.indexOf(ONL.you)>=0?v.seats.indexOf(ONL.you):0;
   const seatAt=k=>(v.seats.length===2?UIFriendlyDuel.at(v.seats,myIdx,k):v.seats[(myIdx+k)%4]);
   let bubbleId=null;
@@ -3649,10 +3169,6 @@ function receiveTargetExpression(msg,r){
   TARGET_EXPRESSIONS.set(msg.targetPid,e);
   e.timer=setTimeout(()=>{if(TARGET_EXPRESSIONS.get(msg.targetPid)===e){TARGET_EXPRESSIONS.delete(msg.targetPid);syncTargetExpressions();}},20000);
   const from=expressionAvatar(msg.from),to=expressionAvatar(msg.targetPid);
-  if(window.MJRealReaction&&!document.getElementById('mjPortraitHost')?.hidden){
-    syncTargetExpressions();
-    if(window.MJRealReaction(msg))return;
-  }
   if(from&&to&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
     const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
     const fly=document.createElement('span');fly.className='expressionFlight';fly.innerHTML=expressionArt(r);
@@ -3673,35 +3189,6 @@ function oToastFromLog(log){ // NEW CODE — إشعار مرئي بالأعلى 
 function oSfxFromLog(log){
   if(!log||log===ONL.lastLog)return;ONL.lastLog=log;
   oToastFromLog(log); // NEW CODE — إشعار مرئي بارز لأحداث الدخول/المغادرة تحديداً (باقي الأحداث لها أصلاً تأثيراتها الخاصة أسفل)
-  if(log.includes('استقرّت')||log.includes('الأكلة عند'))return; // الاستقرار له مساره الموثوق (lastSettle.seq) — لا نكرر الصوت هنا
-  if(log.startsWith('أكلة')){GameSoundManager.playActionSound({capture:true}); const m=log.match(/(\d+)\s*نقطة/); if(m)showEatFx('#oField',parseInt(m[1],10));} // NEW CODE — الأكل العادي من الميدان: صوت الحركة المتبادل، فوري
-  else if(log.includes('«وقّف!»'))GameSoundManager.playActionSound(); // NEW CODE — المزايدة: فورية (نظام الصوت الجديد)
-  else if(log.includes('أكل'))GameSoundManager.playActionSound({capture:true}); // NEW CODE — سرقة كومة أحد: صوت الحركة المتبادل، فوري
-  else if(log.includes('سحب')){if(!window.UICardFlow?.ownsDeckAudio)SFX.draw(3);}
-  else if(log.includes('انقلبت'))SFX.draw(1);
-}
-// حُذفت botAvatarFor بالكامل — كل نقاط استخدامها استُبدلت بـavatarHTML(v.avatars&&v.avatars[pid]) الموحّدة
-// === NEW CODE — سحب وإفلات أوراق اليد (Pointer Events: يغطي اللمس والفأرة معاً)، يعمل جنب النقر التقليدي ولا يلغيه ===
-// المبدأ: نكتشف هدف الإفلات فقط، ثم نُطلق click() على نفس عنصر الميدان/الكومة/زر الرمي الموجود أصلاً —
-// صفر تكرار لمنطق الأكل أو السرقة أو الرمي. لمسة/ضغطة سريعة بلا حركة (<10px) لا تُعدّ سحباً وتُترك لمعالج onclick المعتاد.
-const CardDrag={pid:null,started:false,card:null,el:null,ox:0,oy:0,origT:'',hoverEl:null};
-const DRAG_START_PX=4;   // NEW CODE — كانت 10: استجابة أسرع لبدء السحب
-const DROP_SNAP_PX=34;   // NEW CODE — نصف قطر التقاط الهدف حول الإصبع: الورقة "تروح" للهدف القريب بدل اشتراط الإصبع فوقه بالضبط
-// NEW CODE — يجد أقرب هدف صالح (.match/.stealable) ضمن نصف القطر، وإلا العنصر تحت الإصبع مباشرة
-function findDropTarget(x,y,dragEl){
-  dragEl.style.pointerEvents='none';
-  let under=document.elementFromPoint(x,y);
-  let tgt=under&&under.closest('.match,.stealable');
-  if(!tgt){
-    let bestD=DROP_SNAP_PX+1;
-    for(const el of document.querySelectorAll('#oField .match,#onl .stealable')){
-      const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-      const d=Math.hypot(cx-x,cy-y)-Math.max(r.width,r.height)/2;
-      if(d<bestD){bestD=d;tgt=el;}
-    }
-  }
-  dragEl.style.pointerEvents='';
-  return {under,tgt};
 }
 // NEW CODE — سحب وإفلات مقعدك بشاشة اللوبي الجماعي: يحرّك كل لاعب مقعده هو بس، والإفلات فوق لاعب آخر يبدّل مكانيهما
 function attachSeatDrag(container){
@@ -3755,101 +3242,15 @@ function attachSeatDrag(container){
   mine.addEventListener('pointerup',finish);
   mine.addEventListener('pointercancel',finish);
 }
-function attachHandCardDrag(el,c,isMyTurnNow,opts){
-  const waqfBid=!!(opts&&opts.waqfBid);
-  el.addEventListener('pointerdown',e=>{
-    if(!isMyTurnNow()||e.button>0)return;
-    CardDrag.pid=e.pointerId;CardDrag.card=c;CardDrag.el=el;CardDrag.started=false;
-    CardDrag.ox=e.clientX;CardDrag.oy=e.clientY;
-    try{el.setPointerCapture(e.pointerId)}catch(_){}
-  });
-  el.addEventListener('pointermove',e=>{
-    if(CardDrag.pid!==e.pointerId||CardDrag.card!==c)return;
-    const dx=e.clientX-CardDrag.ox,dy=e.clientY-CardDrag.oy;
-    if(!CardDrag.started){
-      if(Math.hypot(dx,dy)<DRAG_START_PX)return; // NEW CODE
-      CardDrag.started=true;
-      playVoice('dragSound');
-      // نحدد الورقة الآن (نفس أثر الضغط) لتنكشف علامات match/stealable الحقيقية بالميدان والكوم — إلا بوضع وقّف (لا تحديد، الهدف واحد: الميدان)
-      if(!waqfBid&&(!ONL.sel||ONL.sel.id!==c.id)){ONL.sel=c;closeChatPanels();renderOnl(); // NEW CODE — نفس إغلاق المحادثة، مسار التحديد ببدء السحب
-        const fresh=document.querySelector('#oHand [data-id="'+c.id+'"]');
-        if(fresh){try{fresh.setPointerCapture(e.pointerId)}catch(_){} CardDrag.el=fresh;}
-      }
-      CardDrag.el.classList.add('dragging');
-      CardDrag.origT=CardDrag.el.style.transform||'';
-    }
-    e.preventDefault();
-    const drEl=CardDrag.el;
-    const tilt=Math.max(-10,Math.min(10,dx/10));
-    drEl.style.transform=`translate3d(${dx}px,${dy}px,0) scale(1.12) rotate(${tilt}deg)`;
-    const {tgt}=findDropTarget(e.clientX,e.clientY,drEl); // NEW CODE — التقاط بنصف قطر
-    if(tgt!==CardDrag.hoverEl){
-      if(CardDrag.hoverEl)CardDrag.hoverEl.classList.remove('dropHighlight');
-      if(tgt)tgt.classList.add('dropHighlight');
-      CardDrag.hoverEl=tgt;
-    }
-  });
-  const finish=e=>{
-    if(CardDrag.pid!==e.pointerId)return;
-    const wasStarted=CardDrag.started;
-    CardDrag.pid=null;CardDrag.started=false;
-    if(!wasStarted)return; // نقرة/لمسة سريعة بلا حركة — onclick يتكفّل بها
-    const drEl=CardDrag.el;
-    drEl.classList.remove('dragging');
-    if(CardDrag.hoverEl)CardDrag.hoverEl.classList.remove('dropHighlight');
-    const {under,tgt}=findDropTarget(e.clientX,e.clientY,drEl); // NEW CODE — التقاط بنصف قطر
-    CardDrag.hoverEl=null;
-    const inField=under&&under.closest('#oField,#oWaqf,#oWaqfStack');
-    if(waqfBid){ // NEW CODE — وضع وقّف: الإفلات فوق الميدان أو أوراق الأكلة = مزايدة بهذه الورقة
-      // FIX — كانت تشترط وقوع الإصبع بالضبط داخل هالحاويات الثلاث (inField)، فأي إفلات قريب لكن خارجها
-      // بدقّة (حرف واحد فوق حافة الصندوق مثلاً) يُرفَض وترجع الورقة — رغم إنه بوضع وقّف ما فيه أصلاً أي هدف
-      // ثانٍ ممكن (السحب نحو المزايدة = مزايدة، نقطة واحدة لا اختيار)، فلا داعي لدقة بكسل. صار يتساهل بمسافة
-      // ٦٠px عن أقرب حافة لأي من الحاويات ذات الصلة (تضمنّت #oBidBtn نفسه أيضاً)، نفس فلسفة findDropTarget
-      // بالأعلى (أقرب هدف صالح ضمن نصف قطر) لكن مطبَّقة هنا صراحة لأن وقّف ما تمر أصلاً بـfindDropTarget.
-      let ok=!!inField; // FIX
-      if(!ok){ // FIX
-        for(const sel of ['#oField','#oWaqf','#oWaqfStack','#oBidBtn']){ // FIX
-          const zEl=document.querySelector(sel); if(!zEl)continue; // FIX
-          const r=zEl.getBoundingClientRect(); // FIX
-          const cx=Math.max(r.left,Math.min(e.clientX,r.right)), cy=Math.max(r.top,Math.min(e.clientY,r.bottom)); // FIX — أقرب نقطة داخل المستطيل للإصبع (صفر لو الإصبع أصلاً بداخله)
-          if(Math.hypot(cx-e.clientX,cy-e.clientY)<=60){ok=true;break;} // FIX
-        } // FIX
-      } // FIX
-      if(ok&&e.type==='pointerup'){SFX.tick();oAction({t:'bid',cardId:c.id});return} // FIX — ok بدل inField مباشرة
-    }else{
-      if(tgt&&e.type==='pointerup'){tgt.click();return}
-      const tb=$('#oThrow');
-      // FIX — نفس علّة وقّف بالضبط، بالفرع الثاني هذا: رمي ورقة لا تطابق شي (لا tgt) كان يشترط inField
-      // بالضبط أيضاً — سحبها للميدان وإفلاتها قريباً منه لكن خارج حدوده بدقّة كان يُرفَض بصمت، فتبين
-      // "الورقة ما تنزل". نفس التساهل بمسافة 60px عن #oField تحديداً (الهدف الوحيد هنا، بخلاف وقّف ما فيه
-      // زر مقابل نرجع له، فقط الميدان نفسه).
-      let okThrow=!!inField; // FIX
-      if(!okThrow){ // FIX
-        const fEl=document.querySelector('#oField'); // FIX
-        if(fEl){ // FIX
-          const r=fEl.getBoundingClientRect(); // FIX
-          const cx=Math.max(r.left,Math.min(e.clientX,r.right)), cy=Math.max(r.top,Math.min(e.clientY,r.bottom)); // FIX
-          if(Math.hypot(cx-e.clientX,cy-e.clientY)<=60)okThrow=true; // FIX
-        } // FIX
-      } // FIX
-      if(okThrow&&tb&&!tb.disabled&&e.type==='pointerup'){tb.click();return} // FIX — okThrow بدل inField مباشرة
-    }
-    // إفلات غير صالح أو إلغاء — تراجع مرن لمكانها الأصلي
-    drEl.style.transition='transform .3s cubic-bezier(.34,1.56,.64,1)';
-    drEl.style.transform=CardDrag.origT;
-    drEl.addEventListener('transitionend',()=>{drEl.style.transition=''},{once:true});
-  };
-  el.addEventListener('pointerup',finish);
-  el.addEventListener('pointercancel',finish);
-}
-function renderOnl(){
+function renderOnl(){window.MJKhatfa?.schedule();
   window.MajabeedScreenAwake?.sync();
-  window.MajabeedSessionTheme?.syncMajabeed(ONL);
+  khJokerAudio();
+
   window.MajabeedSessionChat?.syncMajabeed(ONL);window.MajabeedFriendlyVoice?.syncMajabeed(ONL);
-  window.MajabeedSessionTheme?.applyMajabeed(ONL);
+
   if(typeof uiSyncOnlineAudience==='function')uiSyncOnlineAudience();
   if(!ONL.active)return;
-  if(typeof uiPlayerPanelsRoom==='function')uiPlayerPanelsRoom('online:'+ONL.room);
+
   const finale=window.MajabeedFinale?.presentation();
   const st=finale?'playing':ONL.status;
   if(st==='lobby'||st==='waiting'){renderLobby();return}
@@ -3865,304 +3266,33 @@ function renderOnl(){
   // (v.me فارغة تحديداً لغير المقعودين حسب viewFor بالسيرفر) لا يراها إطلاقاً، بغض النظر عن نوع الجلسة —
   // كان الصندوق يظهر له بالخطأ رغم إن السيرفر يرفض أي رسالة منه أصلاً ("المتفرج لا يتكلم")، فيكتب ويرسل بلا أي نتيجة ظاهرة له
   const chatWrapEl=$('#oChatWrap'); if(chatWrapEl)chatWrapEl.style.display=(v.isFriendly&&!!v.me)?'':'none'; // FIX
-  // أي استقرار وقّف: مسكة قصيرة جدًا بس عشان حركة "استقامة الورق بتجاه الفائز" تكمل، بدون تعليق طويل
-  // نعتمد على lastSettle من السيرفر مباشرة (مو استنتاج من تتابع اللقطات) — لأن التسوية بالجولة الختامية تصير لحظيًا ضمن نفس حركة المزايدة، فما يوصل العميل أي لقطة وسيطة تُظهر آخر حائز قبل التسوية
-  if(v.lastSettle&&v.lastSettle.seq!==ONL._lastSettleSeq){
-    const firstSighting=ONL._lastSettleSeq===undefined; // FIX — أول ما نشوف أي seq بعد دخول/إعادة اتصال/جولة جديدة: نتبنّاه بصمت بلا أي صوت أو طيران — كان غياب هذا الحارس يجعل أول رسالة تحمل استقراراً قديماً (بعد انضمام أو بداية جولة) تُشغّل الكتلة كاملة زوراً — غالباً فور رمية اللاعب نفسه غير المرتبطة، بكروت قديمة وباتجاه حائز قديم — هذا بالضبط "يتطاير له وهو ما أكل، فقط لأنه لعب"
-    ONL._lastSettleSeq=v.lastSettle.seq;
-    if(!firstSighting&&!window.UICardFlow){ // v329: the measured visual layer owns settlement; no synthetic phase hold.
-    ONL._holdUntil=Date.now()+380;
-    GameSoundManager.playCardArrive(); // NEW CODE — صوت حقيقي بدل الكشط المبرمج: استقرار المزايدة (الأونلاين، عبر lastSettle.seq الموثوق)
-    const holder=v.lastSettle.holder;
-    // FIX — أُعيد بناء الطيران من *بيانات* الاستقرار (v.lastSettle.cards) لا من استنساخ DOM الكومة:
-    // (١) الاستنساخ كان يلتقط كومة الإطار السابق — والخطفة الختامية تُحسم ضمن نفس الحركة، فالمستنسخ يعرض
-    // الكومة *قبل* ورقة الخاطف — "ليست نفس آخر أكلة". البيانات تحمل الكروت النهائية الفعلية دائماً.
-    // (٢) cssText كانت تمسح background-image (وجه الورقة inline) — "الورقة فارغة". cardEl يبنيها بوجهها الصحيح.
-    // (٣) fill:'forwards' + صمام حذف احتياطي — يستحيل يبقى شبح عالق بالطاولة مهما صار (كالورقة البيضاء بلقطتك).
-    try{ // FIX
-      const myI=Math.max(0,v.seats.indexOf(ONL.you)); // FIX
-      const rel=UIFriendlyDuel.pos(v.seats,myI,v.seats.indexOf(holder)); // FIX — نفس حساب kOf (يُعرَّف لاحقاً بالدالة، فنحسبه محلياً)
-      const u=STACK_DIR_UNIT[rel]||{x:0,y:1}; // FIX
-      const wrap=$('#oWaqfStack')||$('#oField'); // FIX — مركز الانطلاق: موضع الكومة الفعلي على الشاشة
-      const wr=wrap?wrap.getBoundingClientRect():{left:innerWidth/2-40,top:innerHeight/2-60,width:80,height:120}; // FIX
-      const cx=wr.left+wr.width/2, cy=wr.top+wr.height/2-18; // FIX — رُفعت ١٨px إضافية بطلبك: تطابق مكان الكومة المرئي بدقة أكبر
-      const cardsArr=(v.lastSettle.cards||[]).slice(-6); // FIX — آخر ٦ تكفي بصرياً لأكبر كومة
-      cardsArr.forEach((c,i)=>{ // FIX
-        const j=i-(cardsArr.length-1)/2; // FIX — تروّس خفيف حول المركز
-        const g=cardEl(c,'sm'); // FIX — وجه الورقة الحقيقي (background-image من cardEl نفسها)
-        g.style.position='fixed'; g.style.left=(cx-25+j*7)+'px'; g.style.top=(cy-36)+'px'; // FIX
-        g.style.width='51px'; g.style.height='72px'; g.style.zIndex='400'; g.style.pointerEvents='none'; // FIX — نفس قياس ورق الكومة
-        g.style.transform='rotate('+(j*4)+'deg)'; // FIX
-        document.body.appendChild(g); // FIX — مثبّتة على مستوى الصفحة: محصّنة من أي إعادة رسم
-        const anim=uiCardMotion(g,[ // FIX
-          {transform:'translate(0,0) rotate('+(j*4)+'deg) scale(1)',opacity:1}, // FIX
-          {transform:'translate('+(u.x*240)+'px,'+(u.y*240)+'px) rotate('+(j*4)+'deg) scale(.55)',opacity:0} // FIX
-        ],{duration:360,easing:'cubic-bezier(.4,0,.7,1)',fill:'forwards'},true); // FIX — forwards: تبقى مختفية حتى الحذف، بلا ومضة رجوع
-        if(anim)anim.onfinish=()=>{try{g.remove()}catch(_){}}; // FIX
-        setTimeout(()=>{try{g.remove()}catch(_){}} ,800); // FIX — صمام الأمان
-      }); // FIX
-    }catch(e){} // FIX
-    ONL._settleInfo={holder,name:v.names[holder]||'لاعب',pts:v.lastSettle.pts};
-    ONL._settleWaqf={contested:v.lastSettle.cards||[],rank:v.lastSettle.rank,holder:v.lastSettle.holder,endgame:v.lastSettle.endgame};
-    setTimeout(()=>{ if(ONL._holdUntil&&Date.now()>=ONL._holdUntil){ONL._holdUntil=0;ONL._settleInfo=null;ONL._settleWaqf=null;renderOnl();} },400);
-    } // FIX — إغلاق حارس firstSighting
-  }
-  if(ONL._holdUntil&&Date.now()<ONL._holdUntil){
-    v={...v,phase:'waqf',waqf:ONL._settleWaqf}; // لسه بفترة المسك — نعرض شكل الكومة النهائي الموثوق وهو "يستقر"
-  }else if(ONL._holdUntil){
-    ONL._holdUntil=0; // خلصت المهلة، ارجع للحالة الحقيقية الحالية
-  }
   const seated=uiOnlineCanPlay();
   uiRenderSpectatorStatus(v,seated);
   ONL.viaInviteJoin=false;
   oSfxFromLog(v.log);
-  uiRenderMatchHeader(v,true);
-  const specEl=$('#oSpecCount');
-  if(ONL.spectators>0){ $('#oSpecN').textContent=ONL.spectators; specEl.classList.remove('hidden'); }
-  else specEl.classList.add('hidden');
-  $('#oGoalBanner').classList.add('hidden'); // الهدف صار شارة بجانب العنوان فوق، ما نحتاج شريط منفصل تحته
-  const me=ONL.you;
-  const myTurn=!ONL.paymentPending&&seated&&v.phase==='turn'&&v.turn===me&&st==='playing';
-  const myIdx=v.seats.indexOf(me)>=0?v.seats.indexOf(me):0;
-  const seatAt=k=>(v.seats.length===2?UIFriendlyDuel.at(v.seats,myIdx,k):v.seats[(myIdx+k)%4]); // 1=يمين 2=أعلى 3=يسار (عكس عقارب الساعة)
-  const seatEls={1:$('#oSeatR'),2:$('#oSeat'),3:$('#oSeatL')};
-  const isBot=pid=>v.humans.indexOf(pid)<0;
-  const teamOf=pid=>v.seats.indexOf(pid)%2;
-  const teamCombinedPts=pid=>v.mode==='team'?v.seats.filter(q=>teamOf(q)===teamOf(pid)).reduce((s,q)=>s+(v.piles[q]?v.piles[q].points:0),0):v.piles[pid].points; // NEW CODE — بالجماعي: مجموع نقاط الفريق كامل (نفس معادلة انتهاء الجولة بـgameLogic.js)؛ بالفردي: نقطتي لحالي
-  // مقاعد الخصوم الثلاثة (منطق مشترك مع الفردي عبر renderSeatCard)
-  for(const k of [1,2,3]){
-    const pid=seatAt(k), el=seatEls[k];
-    if(!pid)continue;
-    const p=uiAuctionPile(v.waqf,pid,v.piles[pid]);
-    const hisTurn=v.phase==='turn'&&v.turn===pid;
-    const mate=seated&&(v.mode==='team'&&teamOf(pid)===teamOf(me));
-    const isHolder=v.phase==='waqf'&&v.waqf&&v.waqf.holder===pid;
-    const holderVal=isHolder?v.waqf.contested.reduce((s,c)=>s+cardVal(c),0):0;
-    const seatUid=isBot(pid)?null:(v.uids&&v.uids[pid]); // NEW CODE — نحلّه وقت البناء، لا وقت النقر لاحقاً (نفس نمط addFriendBtnHTML الحالي)
-    const seatName=uiPlayerName(v,pid), seatAva=v.avatars&&v.avatars[pid];
-    const pb=renderSeatCard(el,{
-      turn:hisTurn,
-      holderBadgeHtml:isHolder?`<div class="holderVal">${toH(holderVal)}</div>`:'',
-      avaHtml:avatarHTML(v.avatars&&v.avatars[pid],52), // الإصلاح الجوهري: كانت isBot(pid)?botAvatarFor(pid):... — botAvatarFor دالة منفصلة قديمة تتجاهل v.avatars كلياً (تعتمد فقط على رقم البوت)، فصور البوتات الجديدة من السيرفر ما كانت تظهر إطلاقاً
-      nameHtml:`${esc(seatName)}${mate?' <span style="color:var(--peach2)">(شريكك)</span>':''}`,
-      autoControlled:!!(v.autoControlled&&v.autoControlled[pid]),teamScore:!window.UITableHUD?.active()&&v.mode==='team',
-      handCount:v.handCounts[pid],
-      pts:toH(window.UITableHUD?.active()?(v.piles[pid]?.points||0):teamCombinedPts(pid)), // Individual pile points beside each player.
-      pct:goalPct(window.UITableHUD?.active()?(v.piles[pid]?.points||0):teamCombinedPts(pid),v.tierGoal),
-      pileTopCard:p.top,pileCount:p.count,
-      pileBadgeHtml:uiPileCountHTML(p.count),
-      onAvaClick:seatUid?(()=>MiniProfile.open(seatUid,seatName,seatAva)):null // NEW CODE — بوت أو بلا uid موثّق = بلا تفاعل إطلاقاً
-    });
-    uiMarkAuctionPile(pb,p);
-    if(typeof uiPaintPlayerPanel==='function')uiPaintPlayerPanel(el,{tone:v.seats.indexOf(pid),uid:seatUid,bot:isBot(pid),self:pid===ONL.you});
-    // سرقة هذه الكومة؟
-    pb.classList.remove('stealable');pb.onclick=null;
-    if(myTurn&&ONL.sel&&p.top){
-      const t=p.top, opp=(v.mode!=='team')||teamOf(pid)!==teamOf(me);
-      const match=(ONL.sel.rank===JOKER||t.rank===ONL.sel.rank);
-      if(match&&(opp||v.allowPartner)){
-        pb.classList.add('stealable');
-        pb.onclick=()=>{oAction({t:'steal',cardId:ONL.sel.id,from:pid});ONL.sel=null};
-      }
-    }
-  }
-  // الرزمة
-  const ds=$('#oDeckStack');ds.classList.toggle('empty',v.deckCount===0);
-  ds.querySelectorAll('.card,.cnt,.lbl').forEach(e=>e.remove());
-  const layers=v.deckCount===0?0:Math.min(3,Math.ceil(v.deckCount/34));
-  for(let i=0;i<layers;i++){const bk=cardEl(null,'sm');bk.style.position='absolute';bk.style.top=(-i*2.5)+'px';bk.style.right=(i*2)+'px';ds.appendChild(bk)}
-  if(!layers){const ph=document.createElement('div');ph.className='card sm';ph.style.opacity='.25';ds.appendChild(ph)}
-  ds.insertAdjacentHTML('beforeend',`<div class="cnt">${v.deckCount}</div>`);
-  if(typeof uiScheduleDrawStock==='function')uiScheduleDrawStock(true);
-  // الميدان — أثناء معركة وقّف نعرض التكديس بدل الأوراق المبعثرة العادية
-  const fld=$('#oField');
-  const waqfActive=v.phase==='waqf'&&v.waqf;
-  $('#oWaqfStack').classList.toggle('hidden',!waqfActive);
-  $('#oWaqfValR').classList.add('hidden'); // ما نحتاج رقم القيمة تحت الورق نهائيًا
-  $('#oWaqfCntL').classList.toggle('hidden',!waqfActive);
-  $('#oWaqfBanner').classList.toggle('hidden',!waqfActive);
-  if(!waqfActive)ONL._lastWaqfBannerTxt=null; // NEW CODE — نصفّرها عند الإخفاء، يضمن الحدث التالي يُعامل كجديد حتى لو نصه مطابق لحدث سابق
-  $('#oWaqfActionWrap').classList.add('hidden'); // NEW CODE — صندوق "وقّف" أُلغي كلياً: الورقة الصالحة نفسها بيد اللاعب هي أداة المزايدة (نقرة أو سحب للميدان)
-  const kOf=pid=>{const idx=v.seats.indexOf(pid);return idx<0?0:UIFriendlyDuel.pos(v.seats,myIdx,idx)}; // 0=أنا 1=يمين 2=أعلى 3=يسار
-  if(waqfActive){
-    // FIX — هذا بالضبط سبب "الورقة تتجه لمن أكلها والمزاد ما انتهى": كان لسا يستدعي renderScatterField هنا
-    // بمعلومة lastEaterSeat، فيطلق شبحاً طائراً نحو صاحب الكومة الحالي *لحظة كل أكلة* (حتى لو النافذة لسا
-    // مفتوحة وممكن تُخطَف). هذا خطأ تصميمي: ما فيه أي داعٍ لحركة "نحو لاعب" هنا إطلاقاً — الحركة الوحيدة
-    // المطلوبة نحو لاعب معيّن هي حركة الاستقرار النهائي (مربوطة حصراً بـv.lastSettle.seq أعلى الدالة، تنتظر
-    // تأكيد السيرفر الفعلي إن النافذة انتهت). الميدان هنا يُفرَّغ ببساطة — أوراقه تظهر كومة وقّف بحركة دخولها
-    // الخاصة (من جهة كل لاعب رمى/أكل، لا نحو أحد) عبر renderBidStack أدناه، بلا أي طيران مسبق لغير مكانه.
-    fld.innerHTML=''; // FIX
-    fld.style.visibility='hidden'; // FIX
-    clearTimeout(ONL._fieldHideTimeout); // FIX
-    ONL._lastFieldMap=new Map(); // FIX
-    const stk=$('#oWaqfStack');stk.innerHTML='';
-    const all=uiAuctionCards(v.waqf); // v357 — targeted pile cards remain at their owners until settlement.
-    ONL._stackJitter=ONL._stackJitter||new Map(); // إزاحة/ميلان عشوائي لكل ورقة يُحسب مرة واحدة فقط ويُحفظ — بدونه كانت الكومة ستهتز بعشوائية جديدة بكل رسم
-    // v350 — نفس حجم الكومة المسطحة في المحلي والأونلاين، مع حفظ اتجاه المزايدة والحسم.
-    ONL._lastStackIds=renderBidStack(stk,all,{
-      jitterMap:ONL._stackJitter,
-      prevIds:ONL._lastStackIds||new Set(),
-      size:{w:54,h:77}, // v350 — حجم الكومة المعتمد في المعاينة
-      dirForCard:c=>{
-        const targetPid=c.by!=null?c.by:v.waqf.holder;
-        return STACK_DIR_UNIT[kOf(targetPid)];
-      }
-    });
-  }else{
-  fld.style.visibility='visible';
-  // الميدان — مواقع دخول/خروج الورقة حسب اتجاه صاحبها (منطق مشترك مع الفردي عبر renderScatterField)
-  ONL._lastFieldMap=renderScatterField(fld,v.field,{
-    prevMap:ONL._lastFieldMap, sel:ONL.sel, myTurn,
-    dirFor:seat=>FIELD_DIR_XY[kOf(seat)]||FIELD_DIR_XY[0],
-    lastEaterSeat:v.lastEater,
-    onMatchClick:f=>{const r=ONL.sel.rank===JOKER?(f.rank!==JOKER?f.rank:((v.field.find(x=>x.rank!==JOKER)||{rank:JOKER}).rank)):ONL.sel.rank;
-      oAction({t:'eat',cardId:ONL.sel.id,rank:r});ONL.sel=null},
-    emptyHtml:'<div id="fieldEmpty"></div>'
+  $('#oOver').classList.add('hidden');
+  const myIdx=Math.max(0,v.seats.indexOf(ONL.you));
+  ['oIdent','oSeatR','oSeat','oSeatL'].forEach((id,k)=>{
+    const pid=v.seats.length===2?UIFriendlyDuel.at(v.seats,myIdx,k):v.seats[(myIdx+k)%4];
+    if(pid==null){document.getElementById(id).replaceChildren();return;}
+    const uid=v.humans?.includes(pid)&&v.uids?.[pid];
+    paintTableIdentity(id,!k&&seated?myAvatar():v.avatars?.[pid],uid,uiPlayerName(v,pid));
   });
+  const resume=seated&&v.autoControlled?.[ONL.you]&&v.canResumeControl===true;
+  document.getElementById('uiResumeControl')?.remove();
+  if(resume){
+    const b=document.createElement('button');b.id='uiResumeControl';b.type='button';b.textContent='استعادة التحكم';
+    document.getElementById('oIdent').append(b);
   }
-  // أنا (أو، لو أنا مشاهد، أعرض أول لاعب فعلي بدل بيانات فارغة باسم "أنت")
-  const bottomPid=seatAt(0); // v365 — preserve the same perspective as card motion, expressions and timer rings.
-  const id=$('#oIdent');
-  const bottomTurn=v.phase==='turn'&&v.turn===bottomPid;
-  id.classList.toggle('turnGlow',bottomTurn);
-  const auto=!!(v.autoControlled&&v.autoControlled[bottomPid]);
-  const resume=seated&&auto&&v.canResumeControl===true;
-  id.innerHTML=`${bottomTurn?'<div class="bubble">'+(seated?'دورك':'دوره')+'</div>':''}<div class="uiSelfName"><div class="nm">${esc(uiPlayerName(v,bottomPid))}</div>${resume?'<button id="uiResumeControl" type="button" title="إلغاء التحكم التلقائي والعودة للعب اليدوي">أستعيد التحكم</button>':auto?'<span class="uiAutoText">تحكم تلقائي</span>':''}</div><div class="ava">${seated?avatarHTML(myAvatar(),52):avatarHTML(v.avatars&&v.avatars[bottomPid],52)}</div>`;
-  if(typeof uiPaintPlayerPanel==='function')uiPaintPlayerPanel(id,{tone:v.seats.indexOf(bottomPid),uid:v.uids&&v.uids[bottomPid],bot:isBot(bottomPid),self:seated});
-  syncTargetExpressions();
   if(resume)$('#uiResumeControl').onclick=()=>{
     if(ONL.transport!=='poll'&&(!ONL.ws||ONL.ws.readyState!==1)){oToast('انتظر عودة الاتصال لاستعادة التحكم');return;}
     oSend({type:'resume-control'});
     $('#uiResumeControl').textContent='جارٍ الاستعادة…';
   };
-  const myPile=uiAuctionPile(v.waqf,bottomPid,v.piles[bottomPid]||{points:0,count:0,top:null});
-  const myDisplayPts=window.UITableHUD?.active()?(v.piles[bottomPid]?.points||0):(v.piles[bottomPid]?teamCombinedPts(bottomPid):0);
-  const mp=$('#oMyPile');mp.innerHTML=`<span class="pts"><i class="ptsFill" style="width:${goalPct(myDisplayPts,v.tierGoal)}%"></i><b>${toH(myDisplayPts)} <small>${v.mode==='team'&&!window.UITableHUD?.active()?'للفريق':'نقطة'}</small></b></span>`;
-  if(myPile.top){const w2=document.createElement('div');w2.style.cssText='display:flex;align-items:center;gap:4px';w2.appendChild(uiPileCard(myPile.top,myPile.count));
-    w2.insertAdjacentHTML('beforeend',uiPileCountHTML(myPile.count));uiMarkAuctionPile(w2,myPile);mp.appendChild(w2)}
-  // يدي — تباعد ديناميكي يملأ الشاشة (نفس الفردي)
-  const hd=$('#oHand');
-  const anyTop=k=>{const pid=seatAt(k);const t=v.piles[pid]?.top;if(!t)return false;
-    const opp=(v.mode!=='team')||teamOf(pid)!==teamOf(me);return (opp||v.allowPartner)?t:false}; // FIX — نُقلت خارج الشرط أدناه: تُستخدم لاحقاً بقسم التلميح (سطر ~4030) اللي يكمل الاشتغال حتى أثناء السحب، فتعريفها لازم غير مشروط
-  // FIX — الإصلاح الجذري لعلة "أسحب الورقة وأطقها وما تنزل": أي تحديث حالة يصل أثناء سحب فعلي جارٍ (حركة لاعب
-  // آخر، نبضة حضور، أي شي يستدعي renderOnl) كان يعيد بناء #oHand بالكامل — العنصر الممسوك حالياً (وعليه
-  // setPointerCapture) يُحذف من DOM ضمن hd.innerHTML=''، فيسحب المتصفح التقاط المؤشر عنه صامتاً. حدث
-  // pointerup اللي يطلقه المستخدم فعلياً بعدها ما يصل لأي مستمع سحب مسجَّل — لا شيء يُنفَّذ، والورقة تبقى
-  // بصرياً بمكانها (تبدو "ما نزلت"). الحل: تخطَّ إعادة بناء اليد بالكامل ما دام سحب جارٍ فعلاً — العنصر
-  // الممسوك وكل مستمعاته يبقون سليمين حتى ينتهي السحب (نقرة/إفلات)، فيعاود الرسم الطبيعي بعدها مباشرة.
-  if(!(CardDrag.started&&CardDrag.pid!=null)){ // FIX
-  hd.innerHTML='';
-  // NEW CODE — أهداف الورقة الفعلية: رتب مطابقة بالميدان + كوم قابلة للسرقة. لو هدف واحد فقط → النقرة الأولى تنفّذه مباشرة بلا خطوة تحديد
-  const cardTargets=c=>{
-    const out=[];
-    if(c.rank!==JOKER){ if(v.field.some(f=>f.rank===c.rank))out.push({t:'eat',cardId:c.id,rank:c.rank}); }
-    else{ const rs=[...new Set(v.field.filter(f=>f.rank!==JOKER).map(f=>f.rank))]; for(const r of rs)out.push({t:'eat',cardId:c.id,rank:r}); if(!rs.length&&v.field.length)out.push({t:'eat',cardId:c.id,rank:JOKER}); }
-    for(let k=1;k<=3;k++){const t=anyTop(k);if(t&&(c.rank===JOKER||t.rank===c.rank))out.push({t:'steal',cardId:c.id,from:seatAt(k)});}
-    return out;
-  };
-  if(seated){ // v365 — spectator has a dedicated viewing footer, never a participant hand.
-  const mh=sortHandPriority(v.myHand||[]); // نفس منطق الفردي: جوكر، متكرر كمجموعة، ثم فريد
-  applyHandSpacing(hd,mh.length); // REVERT
-  for(const [i,c] of mh.entries()){
-    const el=cardEl(c);
-    el.style.zIndex=mh.length-i;
-    if(ONL.sel&&ONL.sel.id===c.id)el.classList.add('sel');
-    let canEat=false;
-    if(c.rank===JOKER)canEat=v.field.length>0||[1,2,3].some(k=>anyTop(k));
-    else{
-      canEat=v.field.some(f=>f.rank===c.rank)
-        ||[1,2,3].some(k=>{const t=anyTop(k);return t&&t.rank===c.rank});
-    }
-    if(myTurn&&canEat)el.classList.add('eatable');
-    // NEW CODE — مرحلة وقّف: إبراز الأوراق الصالحة للمزايدة (الرقم المطلوب أو الجوكر) وتعتيم/تعطيل الباقي — فقط عندما يحق لي المزايدة
-    if(v.phase==='waqf'&&v.waqf&&seated&&v.canBid){
-      const ok=c.rank===v.waqf.rank||c.rank===JOKER;
-      el.classList.add(ok?'waqfPlayable':'dimmed-card');
-      if(ok){
-        el.onclick=()=>{SFX.tick();oAction({t:'bid',cardId:c.id})}; // نقرة على الورقة الصالحة = مزايدة مباشرة
-        attachHandCardDrag(el,c,()=>true,{waqfBid:true}); // NEW CODE — أو سحبها للميدان = نفس المزايدة
-      }
-      else{hd.appendChild(el);continue}
-    }else{
-      el.onclick=()=>{
-        if(!myTurn)return;SFX.tick();
-        const tg=cardTargets(c);
-        if(tg.length===1&&!(ONL.sel&&ONL.sel.id===c.id)){ONL.sel=null;oAction(tg[0]);return} // NEW CODE — هدف وحيد: الورقة تروح لهدفها مباشرة بنقرة واحدة
-        const wasSel=ONL.sel&&ONL.sel.id===c.id;
-        ONL.sel=wasSel?null:c;
-        if(!wasSel)closeChatPanels(); // NEW CODE — إغلاق المحادثة عند تحديد ورقة جديدة فقط (.sel يتعارض z-index مع المحادثة المفتوحة)
-        renderOnl(); // أكثر من هدف (أو لا هدف): تحديد كالمعتاد ليختار اللاعب/يرمي
-      };
-      attachHandCardDrag(el,c,()=>myTurn); // سحب وإفلات، يعمل جنب النقر أعلاه دون أي تعارض
-    }
-    hd.appendChild(el);
-  }
-  }
-  uiPresentHand(hd);
-  } // FIX — إغلاق شرط "لا سحب جارٍ" — التلميح/الأزرار تحتها تكمل تحدّثها الطبيعي حتى أثناء السحب (لا تمس عناصر اليد)
-  // التلميح والأزرار
-  const hint=$('#oHint'),tb=$('#oThrow'),pb2=$('#oPass');
-  pb2.style.display=(myTurn&&v.canPass)?'block':'none';
-  pb2.onclick=()=>oAction({t:'pass'});
-  $('#oOver').classList.add('hidden');
-  if(!seated){hint.innerHTML='';tb.disabled=true}
-  else if(!myTurn){hint.innerHTML=v.phase==='waqf'?'':'دور <b>'+(v.names[v.turn]||'لاعب')+'</b>...';tb.disabled=true}
-  else if(!ONL.sel){
-    hint.innerHTML=v.forced?'<b>الأكل إجباري</b> — كل ورقك ياكل':'اختر ورقة من يدك';
-    tb.disabled=true;
-  }else{
-    const fM=v.field.some(f=>f.rank===ONL.sel.rank)||(ONL.sel.rank===JOKER&&v.field.length>0);
-    const sM=[1,2,3].some(k=>{const t=anyTop(k);return t&&(ONL.sel.rank===JOKER||t.rank===ONL.sel.rank)});
-    if(fM&&sM)hint.innerHTML='المس الميدان لتاكل أو كومة مضيئة لتسرق كل مكشوفها';
-    else if(fM)hint.innerHTML='المس المطابقة في الميدان لتاكلها';
-    else if(sM)hint.innerHTML='المس الكومة المضيئة لتسرق كل مكشوفها';
-    else if(ONL.sel.rank===JOKER)hint.innerHTML='<b>الجوكر لا يُرمى</b> — يأكل ويوقّف فقط';
-    else hint.innerHTML='ما تطابق شيئاً — تقدر ترميها';
-    const canThrow=ONL.sel.rank!==JOKER&&!fM&&!sM;
-    tb.disabled=!canThrow;
-    if((fM||sM)&&ONL.sel.rank!==JOKER)hint.innerHTML+=' · <b>الرمي مقفول لهذه الورقة</b>';
-  }
-  tb.onclick=()=>{if(ONL.sel&&!tb.disabled){oAction({t:'throw',cardId:ONL.sel.id});ONL.sel=null}};
-  // معركة وقّف على الطاولة — مين أكل مين
-  const w=v.waqf;
-  const settling=!!ONL._settleInfo;
-  const bidAnchor=window.UITableHUD?.centeredFour()?'-50%':'-52%';
-  $('#oSettleBanner').classList.add('hidden'); // ما نحتاج شارة "استقرت عند" نهائيًا
-  if(v.phase==='waqf'&&w){
-    $('#oWaqf').classList.remove('hidden');
-    if(settling){
-      $('#oWaqfBanner').classList.add('hidden');
-      ONL._lastWaqfBannerTxt=null; // يضمن الحدث التالي يُعامل كجديد حتى لو نصه مطابق لحدث سابق
-      $('#oWaqfActionWrap').classList.add('hidden');
-      $('#oWaqfValR').classList.add('hidden');
-      $('#oWaqfCntL').classList.add('hidden');
-      $('#oWaqfStack').style.transition='opacity .2s,transform .35s';
-      $('#oWaqfStack').style.opacity='0'; /* FIX — كانت .35: نسخة باهتة تبقى بمكانها تزامناً مع المستنسخات الطائرة للفائز = ازدواج بصري. صارت تختفي فوراً — الطيران وحده هو مشهد الاستقرار الآن */
-      $('#oWaqfStack').style.transform=`translate(-50%,${bidAnchor}) scale(.82)`;
-      return;
-    }
-    $('#oWaqfStack').style.opacity='1';
-    $('#oWaqfStack').style.transform=`translate(-50%,${bidAnchor}) scale(1)`;
-    const hn=v.names[w.holder]||'لاعب';
-    const nmStyle='font-family:var(--fh);font-weight:400;font-size:19px;color:#ffe9b8;text-shadow:0 2px 0 rgba(0,0,0,.35);unicode-bidi:isolate'; // NEW CODE — أضفنا unicode-bidi:isolate لمنع تداخل اسم إنجليزي مع النص العربي المحيط
-    let srcTxt;
-    if(w.grabs>0&&w.prevHolder)srcTxt=`<b style="${nmStyle}">${hn}</b> خطفها من <b style="${nmStyle}">${v.names[w.prevHolder]||'لاعب'}</b>`;
-    else if(w.src==='pile')srcTxt=`<b style="${nmStyle}">${hn}</b> أكل كومة <b style="${nmStyle}">${(w.fromPids||[]).map(p=>v.names[p]).join(' و')||'خصمه'}</b>`;
-    else if(w.src==='both')srcTxt=`<b style="${nmStyle}">${hn}</b> أكل من الميدان ومعها كومة <b style="${nmStyle}">${(w.fromPids||[]).map(p=>v.names[p]).join(' و')}</b>`;
-    else srcTxt=`<b style="${nmStyle}">${hn}</b> أكل من الميدان`;
-    if(w.endgame)srcTxt=`<div style="display:inline-block;background:#c0392b;color:#fff7ef;font-weight:800;font-size:12px;border-radius:999px;padding:2px 12px;margin-left:8px;box-shadow:0 2px 6px rgba(0,0,0,.4)">⚡ جولة ختامية</div>${srcTxt}`;
-    if(srcTxt!==ONL._lastWaqfBannerTxt){ // منع إعادة رسم بلا داعٍ لنفس النص بالضبط (renderOnl تُستدعى بكثرة)
-      ONL._lastWaqfBannerTxt=srcTxt;
-      $('#oWaqfBannerTxt').innerHTML=srcTxt;
-    }
-    $('#oWaqfCntL').innerHTML=uiPileCountHTML(w.contested.length);
-    // NEW CODE — لا صندوق ولا رسالة تغطي اليد: التوجيه يظهر بشريط التلميح فقط، والورقة الصالحة نفسها تُنقَر أو تُسحب للميدان للمزايدة
-    const canB=seated&&v.canBid;
-    hint.innerHTML=canB?'<b>وقّف!</b> — انقر أو اسحب ورقتك المُضاءة للميدان':'';
-  }else $('#oWaqf').classList.add('hidden');
+  syncTargetExpressions();
 }
-// v351 — local presentation only: no game-state fields, storage or network requests.
 function uiLobbySetTab(tab){
+  if(tab==='settings'&&window.MajabeedFriendlyEditor?.open())return;
   const selected=tab==='settings'?'settings':'seats';
   $('#onlWait').dataset.lobbyTab=selected;
   document.querySelectorAll('#uiLobbyTabs [data-lobby-tab]').forEach(button=>{
@@ -4247,7 +3377,7 @@ function uiSessionStart(){
   uiSessionRenderStart(ONL.lobby);
   const friendlyEconomyVersion=uiFriendlyEconomy(ONL.lobby?.friendlyEconomy||ONL.friendlyEconomy)?.version;
   if(friendlyEconomyVersion)ONL.friendlyEconomyVersion=friendlyEconomyVersion;
-  try{oSend({type:'start',...(friendlyEconomyVersion?{friendlyEconomyVersion}:{})});UI_SESSION_START.requested=!!friendlyEconomyVersion;}catch(_){uiSessionStartFailed();oToast('تعذّر إرسال البدء؛ حاول مرة أخرى');}
+  try{oSend({type:'start',...(ONL.lobby?.mode==='team'&&ONL.lobby?.tableFormat!=='duel'?{features:{bidPass:1}}:{}),...(friendlyEconomyVersion?{friendlyEconomyVersion}:{})});UI_SESSION_START.requested=!!friendlyEconomyVersion;}catch(_){uiSessionStartFailed();oToast('تعذّر إرسال البدء؛ حاول مرة أخرى');}
 }
 function uiSessionStartFailed(){
   uiSessionClearDebit();
@@ -4293,10 +3423,10 @@ document.addEventListener('pause',()=>uiSessionClearDebit());
 window.addEventListener('pagehide',()=>uiSessionClearDebit());
 
 function renderLobby(){
-  window.MajabeedSessionTheme?.syncMajabeed(ONL);
+
   window.MajabeedSessionChat?.syncMajabeed(ONL);window.MajabeedFriendlyVoice?.syncMajabeed(ONL);
   $('#onlWait').classList.remove('hidden');
-  $('#oOver').classList.add('hidden');$('#oWaqf').classList.add('hidden');
+  $('#oOver').classList.add('hidden');
   const wait=$('#onlWait');wait.classList.toggle('uiLobbyCompact',!ONL.cup);
   const paidNotice=document.getElementById('uiFriendlyLobbyEconomy');if(paidNotice)paidNotice.hidden=true;
   if(ONL.cup&&typeof uiCupLobby==='function'){$('#lobbyPlayers')._uiSeatFingerprint='';uiLobbySetTab('seats');uiCupLobby(ONL);return;}
@@ -4391,13 +3521,13 @@ $('#lobbyName').addEventListener('input',()=>{
     if(!window.MajabeedContentFilter.allow(nm,'name',toast2))return;
     localStorage.setItem('wb-name',nm);
     try{fbSaveProfile()}catch(e){} // FIX — تغيير الاسم من اللوبي كان يوصل السيرفر (الطاولة) بس ما يوصل السحابة، فيرجع القديم بعد إعادة الدخول
-    oSend({type:'join',duelProtocol:1,rankedProtocol:1,tableView:window.MJReal?.enabled()?'real':'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:nm,avatar:myAvatar(),friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
+    oSend({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,khatfaStore:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:nm,avatar:myAvatar(),friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
   },450);
 });
 function renderOver(){
   if(window.MajabeedFinale?.presentation())return;
   const v=ONL.view,r=ONL.result;if(!r)return;
-  $('#oWaqf').classList.add('hidden');
+  
   const me=ONL.you;
   const seated=!!(r.scores&&r.scores[me]);
   const competitive=!ONL.cup&&!ONL.league&&!ONL.tournament&&!!(r.tier&&r.tier.fee); // الطور التنافسي: أي طبقة عندها رسوم دخول فعلية
@@ -4511,50 +3641,15 @@ function oTick(){
   if(Date.now()-(ONL._connectionPaintAt||0)>5000){ONL._connectionPaintAt=Date.now();uiConnectionPaint();}
   if(!ONL.active||!ONL.view||ONL.status!=='playing'||ONL.paymentPending)return;
   const v=ONL.view;
-  // خريطة لاعب → عنصر الصورة الشخصية (لتحديث الحلقة الدائرية)
-  const myIdxT=v.seats.indexOf(ONL.you)>=0?v.seats.indexOf(ONL.you):0;
-  const avaElFor=pid=>{
-    if(pid===ONL.you)return $('#oIdent .ava');
-    const rel=(v.seats.length===2?UIFriendlyDuel.pos(v.seats,myIdxT,v.seats.indexOf(pid)):((v.seats.indexOf(pid)-myIdxT)%4+4)%4);
-    return {1:$('#oSeatR .ava'),2:$('#oSeat .ava'),3:$('#oSeatL .ava')}[rel]||null;
-  };
-  const allAvas=[$('#oIdent .ava'),$('#oSeatR .ava'),$('#oSeat .ava'),$('#oSeatL .ava')];
-  let activePid=null,activeDeadline=null,activeTotal=10000;
-  if(v.phase==='waqf'&&v.waqf){activePid=v.waqf.holder;activeDeadline=v.waqf.deadline-1000;activeTotal=5000} // نعرض 5 ث بس والسيرفر فعليًا يمهل 6 — هامش أمان لآخر لحظة
-  else if(v.phase==='turn'){activePid=v.turn;activeDeadline=v.turnDeadline;activeTotal=10000}
-  const activeEl=activePid?avaElFor(activePid):null;
-  for(const a of allAvas)if(a&&a!==activeEl)setAvaRing(a,null);
-  if(activePid&&activeEl){
-    const left=activeDeadline-oNow();
-    const pct=Math.max(0,Math.min(100,left/activeTotal*100));
-    const secs=Math.max(0,Math.ceil(left/1000));
-    setAvaRing(activeEl,pct,secs,left<=activeTotal*0.3);
-  }
-  // عدّ وقّف — العدّاد المرئي صار على الصورة الشخصية للحائز مباشرة (الحلقة)، هذا فقط لتأثير الصوت
   if(v.phase==='waqf'&&v.waqf){
-    const left=v.waqf.deadline-oNow();
-    if(left<=3200&&left>0){const s2=Math.ceil(left/1000);if(oTick._w!==s2){oTick._w=s2;SFX.turnWarning()}}
-    if(left<=-150&&ONL.lastAuto.settle!==v.waqf.deadline){
+    if(v.waqf.deadline-oNow()<=-150&&ONL.lastAuto.settle!==v.waqf.deadline){
       if(oAction({t:'settle'})!==false)ONL.lastAuto.settle=v.waqf.deadline;
     }
+  }else if(v.phase==='turn'&&v.turnDeadline-oNow()<=-250&&ONL.lastAuto.timeout!==v.turnDeadline){
+    if(oAction({t:'timeout'})!==false)ONL.lastAuto.timeout=v.turnDeadline;
   }
-  // مؤقت الدور
-  const myTurn=v.phase==='turn'&&v.turn===ONL.you;
-  const tl=v.turnDeadline-oNow();
-  const pct=Math.max(0,tl/10000*100);
-  const bar=myTurn?$('#oTimer'):$('#oTimerTop');
-  const off=myTurn?$('#oTimerTop'):$('#oTimer');
-  off.classList.remove('on');off.style.opacity=0;
-  if(v.phase==='turn'){
-    bar.classList.add('on');bar.style.opacity=1;
-    bar.querySelector('.fill').style.width=pct+'%';
-    bar.querySelector('.fill').style.background=tl<=3000?'var(--red)':'var(--clay3)';
-    if(myTurn&&tl<=5200&&tl>0){const s2=Math.ceil(tl/1000);if(oTick._t!==s2){oTick._t=s2;SFX.turnWarning()}}
-    if(tl<=-250&&ONL.lastAuto.timeout!==v.turnDeadline){
-      if(oAction({t:'timeout'})!==false)ONL.lastAuto.timeout=v.turnDeadline;
-    }
-  }else{bar.classList.remove('on');bar.style.opacity=0}
 }
+
 $('#onlBtn').onclick=enterOnline;
 function showQuitConfirm(){
   const isTiered=!!G_TIER;
@@ -4596,31 +3691,6 @@ $('#oSnd').onclick=()=>{muted=!muted;uiSoundButtons();if(!muted){ac();SFX.tick()
 /* ================= المتجر ================= */
 /* ================= المتجر ================= */
 // طاولات: تغيّر تدرّج خلفية الطاولة. ظهر الورق: يغيّر تدرّج ظهر البطاقة.
-const BGV='?v64'; // FIX — استبدلت صورة ثيم المجلس الشعبي بالصورة المتّفق عليها فعلياً (كانت الموقعة تعرض صورة أقدم من قبل هذا الاتفاق) // FIX — كسر كاش صورة المجلس الشعبي: أُعيدت بدقتها الأصلية بلا تكبير مصطنع (كان يسبب بكسلة/تنعيماً) // FIX — صورة المجلس الشعبي الجديدة (بالنوافذ الظاهرة) // كسر كاش الصور — حدّثه مع كل تغيير لملفات bg
-const SHOP_THEMES=[
-  {id:'theme-emerald',name:'ديوانية الرفاق',price:600,bg:'ui-art/rooms-v362/diwaniya-room.webp',preview:'ui-art/rooms-v362/diwaniya-room.webp',table:'ui-art/rooms-v362/diwaniya-table.webp'},
-  {id:'theme-midnight',name:'قهوة الأولين',price:0,bg:'ui-art/rooms-v362/cafe-room.webp',preview:'ui-art/rooms-v362/cafe-room.webp',table:'ui-art/rooms-v362/cafe-table.webp'},
-  {id:'theme-royal',name:'كشتة البر',price:600,bg:'ui-art/rooms-v362/camp-room.webp',preview:'ui-art/rooms-v362/camp-room.webp',table:'ui-art/rooms-v362/camp-table.webp'},
-  {id:'theme-popular', name:'بيت الشعر', icon:'🏺', price:600, grad:'radial-gradient(130% 90% at 50% 30%, #6e3a20 0%, #3a2012 85%)', bg:'ui-art/rooms-v362/sadu-room.webp', preview:'ui-art/rooms-v362/sadu-room.webp', table:'ui-art/rooms-v362/sadu-table.webp'},
-  {id:'theme-persian',name:'السجّاد الفارسي', icon:'🪆', price:0, grad:'radial-gradient(130% 90% at 50% 30%, #6b2a22 0%, #2a1010 85%)', bg:'bg/majlis-persian.jpg'+BGV, preview:'bg/majlis-persian-preview.jpg'+BGV, table:'ui-art/rooms-v362/cafe-table.webp'},
-  {"id":"theme-hijaz","name":"حارة الحجاز","price":600,"bg":"ui-art/rooms-v409/hijaz-scene.webp","preview":"ui-art/rooms-v409/hijaz-scene.webp","surface":"scene"},
-  {"id":"theme-flight","name":"رحلة السحاب","price":600,"bg":"ui-art/rooms-v409/flight-scene.webp","preview":"ui-art/rooms-v409/flight-scene.webp","surface":"scene"},
-  {"id":"theme-oasis","name":"ظل النخيل","price":600,"bg":"ui-art/rooms-v409/oasis-scene.webp","preview":"ui-art/rooms-v409/oasis-scene.webp","surface":"scene"},
-  {"id":"theme-najd","name":"مجلس نجد","price":600,"bg":"ui-art/rooms-v409/najd-scene.webp","preview":"ui-art/rooms-v409/najd-scene.webp","surface":"scene"},
-];
-// NEW CODE — حُذفت مصفوفة SHOP_BACKS بالكامل (كانت هنا) — قسم "ظهر الورق" أُلغي نهائياً من المتجر
-// حُذفت مصفوفة SHOP_EFFECTS (كانت هنا) — نظام تأثيرات الإشعارات أُلغي بالكامل
-function shopOwned(){
-  return SHOP_THEMES.filter(t=>uiThemeAccess(t.id).active).map(t=>t.id);
-}
-
-function shopEquipped(kind){
-  const dflt=kind==='theme'?'theme-persian':'back-default';
-  try{return localStorage.getItem('wb-eq-'+kind)||dflt}catch(e){return dflt}
-}
-// NEW CODE (توحيد نسخة آيفون) — علم إظهار المتجر: كان ثابتاً يدوياً (SHOW_STORE=false) بنسخة آيفون فقط لإخفاء المتجر (باقات Paymob
-// + الثيمات) عن App Store، لأن آبل تمنع أي دفع خارجي لعناصر داخل التطبيق وتشترط IAP الرسمي. بملف واحد للمنصات كلها يصير
-// العلم بالمنصة: ظاهر على الويب/أندرويد، مخفي على iOS تلقائياً — بلا أي تعديل يدوي عند كل رفعة.
 const SHOW_STORE=true; // V382: themes, Plus and rewards remain available.
 const SHOW_GOLD_PURCHASES=false;
 function openShop(tab){uiOpenShop(tab);}
@@ -4633,27 +3703,7 @@ function renderGoldPackages(){uiRenderGoldPackages();}
 function buyGoldPackage(){return false;}
 function checkPaymentReturn(){return;}
 // تطبيق الطاولة المفعّلة على شاشتي اللعب
-function applyEquippedTheme(uiThemeOverride){
-  try{
-    uiMigrateThemeChoice();
-    let th=SHOP_THEMES.find(t=>t.id===uiThemeResolve());
-    if(!th){ th=SHOP_THEMES.find(t=>t.id==='theme-persian'); try{localStorage.setItem('wb-eq-theme','theme-persian');}catch(e){} }
-    if(!th)return;
-    const bgVal=th.bg?`url('${th.bg}') center/cover no-repeat`:th.grad;
-    const g=$('#game'),o=$('#onl');
-    const illustratedRoom=!!th.bg&&th.bg.startsWith('ui-art/rooms-v362/');
-    for(const el of [g,o]){
-      if(!el)continue;
-      el.style.background=bgVal;
-      // v362 — keep the selected room paired with its table during league matches too.
-      if(illustratedRoom)el.style.setProperty('background-image',`url('${th.bg}')`,'important');
-      window.MajabeedSessionTheme?.applySurface(el,th);
-    }
-    const tableUrl=th.table||'bg/table-center.png'+(typeof BGV!=='undefined'?BGV:''); // NEW CODE — طاولة الثيم الخاصة، أو الافتراضية
-    document.querySelectorAll('.tableWood').forEach(el=>{el.style.backgroundImage=`url('${tableUrl}')`;el.classList.toggle('uiPersianTable',th.id==='theme-persian');});
-    window.MajabeedSessionTheme?.applyMajabeed(typeof ONL!=='undefined'?ONL:null);
-  }catch(e){}
-}
+
 /* ================= الصدارة ================= */
 let viewedProfile=null;
 let uiProfileReturn='home';
@@ -5389,7 +4439,7 @@ document.querySelectorAll('.lbTab').forEach(b=>b.onclick=()=>openBoard(b.dataset
 // ربط نقر .shopTab محذوف — شريط التبويبات نفسه اتحذف من الـHTML
 $('#hGroup').onclick=()=>{ // FIX — تحقق الذهب قبل الدخول للوبي أصلاً (كان يدخل بحرّية ويُرفض لاحقاً لحظة الضغط على "ابدأ" فقط)
   if(!FB.user){toast2('سجّل الدخول لإنشاء الجلسة');return;} // The lobby quotes the server's frozen session price before Start.
-  UIFriendlyDuel.choose(()=>{history.replaceState(null,'',location.pathname);ONL.pendingTier=null;ONL.pendingMode=null;if(enterOnline())window.UITableHUD?.chooseFour();});
+  UIFriendlyDuel.choose(()=>{history.replaceState(null,'',location.pathname);ONL.pendingTier=null;ONL.pendingMode=null;enterOnline();});
 };
 
 /* ---- QUICK-MATCH: بحث حقيقي تدفع تحديثاته أحداث WebSocket فقط ---- */
@@ -5596,7 +4646,7 @@ function enterMatch(tierKey,mode){
 function renderMatch(){
   if(!MATCH.on)return;
   if(QUICK_SEARCH.assigned&&(ONL.status==='playing'||ONL.status==='over')){
-    MATCH.on=false;QUICK_SEARCH.assigned=false;applyEquippedTheme();show('onl');renderOnl();return;
+
   }
   const tb=$('#mTierBadge'),tier=ONL.pendingTier;
   if(tier){
@@ -5678,8 +4728,8 @@ async function afterAuth(user,isNewAccount=false){
   }
   window.VipClient?.refresh().catch(()=>{});
   uiHomeWalletAccount(user.uid);
-  if(typeof uiThemeSetAccount==='function')uiThemeSetAccount(user.uid);
-  window.MajabeedJokers?.account(user.uid);window.MajabeedJokers?.sync(true);
+
+  window.KhatfaScenes?.sync();window.MajabeedJokers?.account(user.uid);window.MajabeedJokers?.sync(true);
   // اسم مبدئي من البريد أو حساب Google
   let nm=localStorage.getItem('wb-name');
   if(!nm){ nm=(user.displayName||(user.email||'لاعب').split('@')[0]).slice(0,14); localStorage.setItem('wb-name',nm); }
@@ -5710,7 +4760,7 @@ async function afterAuth(user,isNewAccount=false){
     fbSaveProfile();
   }
   // v363 — no recurring reads: refresh cosmetic entitlements once after this profile load.
-  if(typeof uiThemeSync==='function'){if(cloud)uiThemeSync(true);else fbSaveProfile(true).then(()=>uiThemeSync(true));}
+
   // NEW CODE — منحة الترحيب (300 ذهب، سيرفرية، مرة واحدة بالعمر): تُطلب بكل دخول والسيرفر يحسم؛
   // لا ننتظرها — لو مُنحت فعلاً يتحدّث الرصيد ويظهر احتفال بسيط
   (async()=>{ try{
@@ -5741,7 +4791,7 @@ async function afterAuth(user,isNewAccount=false){
   // Cloud presence describes friends' activity; it never authorizes automatic room entry.
   // إن لم يكن للمستخدم اسم مستخدم بعد (حساب Google جديد مثلاً) → شاشة الإكمال
   if(!localStorage.getItem('wb-username')){
-    GC_AV=localStorage.getItem('wb-avatar')||'😎';
+    GC_AV=localStorage.getItem('wb-avatar')||AV_NEW[0];
     const gcOnPick=e=>{GC_AV=e; $('#gcUploadBtn').innerHTML='📷 أو ارفع صورتك من جهازك';};
     fillAvGrid('gcAvGrid', GC_AV, gcOnPick);
     const gcUpBtn=$('#gcUploadBtn'), gcUpInput=$('#gcUploadInput');
@@ -6107,8 +5157,8 @@ async function runDiag(){
 bindTap('lgDiag', runDiag);
 
 /* ================= شاشة التسجيل الجديدة (هوية اللاعب) ================= */
-let SU_AV='😎';   // الأفاتار المختار في التسجيل
-let GC_AV='😎';   // أفاتار إكمال Google
+let SU_AV='avatars/avatar_1.png';   // الأفاتار المختار في التسجيل
+let GC_AV='avatars/avatar_1.png';   // أفاتار إكمال Google
 let SU_PHOTO_BLOB=null; // صورة مُعالَجة تنتظر الرفع بعد إنشاء الحساب (ما نقدر نرفع قبل ما نعرف uid)
 function fillAvGrid(gridId, selected, onPick){
   const g=$('#'+gridId); if(!g)return; g.innerHTML='';
@@ -6137,7 +5187,7 @@ async function reserveUsername(u, uid){
 
 // فتح شاشة التسجيل
 function openSignup(){
-  SU_AV=localStorage.getItem('wb-avatar')||'😎';
+  SU_AV=localStorage.getItem('wb-avatar')||AV_NEW[0];
   SU_PHOTO_BLOB=null;
   const suOnPick=e=>{SU_AV=e; SU_PHOTO_BLOB=null; $('#suUploadBtn').innerHTML='📷 أو ارفع صورتك من جهازك';};
   fillAvGrid('suAvGrid', SU_AV, suOnPick);
@@ -6383,7 +5433,7 @@ function avatarSVG(pro,size){
   }[s.type]||'';
   return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" style="display:block"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.c1}"/><stop offset="1" stop-color="${s.c2}"/></linearGradient></defs>${inner}</svg>`;
 }
-function myAvatar(){ return localStorage.getItem('wb-avatar')||'😎'; }
+function myAvatar(){ return localStorage.getItem('wb-avatar')||'avatars/avatar_1.png'; }
 function avatarHTML(av,size){
   size=size||46;
   if(av&&typeof av==='string'&&(av.startsWith('http://')||av.startsWith('https://')||av.startsWith('data:image')||av.startsWith('avatars/'))){
@@ -6680,7 +5730,7 @@ function inviteBubble(m){
   const mode=UIFriendlyDuel.room(m.room)?'1 ضد 1':m.mode==='team'?'2 ضد 2':'فردي';
   const settings=m.settings||{},facts=[];
   if(Number.isInteger(settings.basras)&&settings.basras>=5&&settings.basras<=32)facts.push('<span><i aria-hidden="true">▱</i><bdi>'+settings.basras+'</bdi> '+(settings.basras<=10?'بواصر':'باصرة')+'</span>');
-  if(Number.isInteger(settings.jokers)&&settings.jokers>=0&&settings.jokers<=100)facts.push('<span><img src="court_JOKER_v352.png" alt=""><bdi>'+settings.jokers+'</bdi> جوكر</span>');
+  if(Number.isInteger(settings.jokers)&&settings.jokers>=0&&settings.jokers<=100)facts.push('<span><img src="court_JOKER_v352.png?v=1e3dfe821204" alt=""><bdi>'+settings.jokers+'</bdi> جوكر</span>');
   const voice=settings.voice===true?'الصوت مسموح':settings.voice===false?'الصوت مغلق':'';
   const action=expired?'disabled':'data-room="'+esc(m.room)+'" data-ts="'+ts+'"';
   return `<div class="inviteMsgRow"><article class="saduPublicInvite" dir="rtl">
@@ -6706,6 +5756,14 @@ function uiFriendlyStateContext(msg){
   if(admission&&participationId===admission.participationId&&typeof msg.friendlyMatchId==='string')admission.matchId=msg.friendlyMatchId;
   ONL.friendlyMatchId=admission?.matchId||(typeof msg.friendlyMatchId==='string'?msg.friendlyMatchId:null);
   ONL.friendlyParticipationId=admission?.participationId||participationId;
+  // Creation has no entry quote. Bind the server's zero-fee visit before the host
+  // leaves for WhatsApp, even if Start has never been tapped.
+  const policy=ONL.friendlyEconomy;
+  if(!admission&&policy?.freeParticipation===true&&policy.creatorFee===0&&policy.entryFee===0&&policy.winGold===0&&
+     msg.status==='lobby'&&msg.you&&msg.lobby?.creator===msg.you&&participationId&&msg.friendlyMatchId&&
+     ONL.active&&!ONL.spectateOnly&&ONL.room&&FB.user?.uid&&msg.uids?.[msg.you]===FB.user.uid){
+    ONL.friendlyEconomyVersion=policy.version;
+  }
 }
 function uiSpectatorJoinPending(){
   const pending=ONL.spectatorJoin;
@@ -6728,7 +5786,7 @@ async function uiRequestSpectatorSeat(approval){
   const current=()=>ONL.spectatorJoin===pending&&uiSpectatorJoinPending();
   pending.timer=setTimeout(()=>{if(current())uiFinishSpectatorJoin('لم يتأكد المقعد بعد؛ يمكنك متابعة المشاهدة والمحاولة مجددًا');},20000);
   try{
-    const payload=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:window.MJReal?.enabled()?'real':'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1},sessionToken:ONL.sessionToken,playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),spectate:false,friendlyEconomyVersion:approval.version||undefined,friendlyParticipationId:approval.participationId||undefined});
+    const payload=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,khatfaStore:1},sessionToken:ONL.sessionToken,playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),spectate:false,friendlyEconomyVersion:approval.version||undefined,friendlyParticipationId:approval.participationId||undefined});
     if(!current())return false;
     if(!uiSpectatorCanJoin()){uiFinishSpectatorJoin('المقعد غير متاح الآن؛ يمكنك متابعة المشاهدة والمحاولة عند توفره');return false;}
     if(!payload.idToken||ONL.transport!=='poll'&&ONL.ws?.readyState!==1){uiFinishSpectatorJoin('تعذّر تأكيد المقعد؛ يمكنك متابعة المشاهدة والمحاولة مجددًا');return false;}
@@ -7102,7 +6160,7 @@ function hideIncomingInvite(){
   INV_TIMER=null;
   INV=null;
   $('#inviteBar').classList.add('hidden');
-  if(inviteSeal.open)inviteSeal.close();
+  if(inviteSeal.open)inviteSeal.close?.();inviteSeal.removeAttribute('open');
 }
 function respondToInvite(accept){
   const invite=INV;
@@ -7126,32 +6184,39 @@ function updateInviteClock(){
   $('#invYes').textContent='قبول ('+seconds+')';
   $('#sealCountdown').textContent='متبقي '+seconds+' ثانية';
 }
-function presentIncomingInvite(invite,sender){
-  const home=$('#home'), portrait=$('#hProfBtn').getBoundingClientRect();
-  // The lobby can remain mounted underneath the store, matchmaking or a native dialog.
-  const onHome=inviteSeal.open||(!document.hidden&&!home.classList.contains('hidden')&&
-    home.contains(document.elementFromPoint(portrait.x+portrait.width/2,portrait.y+portrait.height/2)));
+
+function revealInvite(){
+  if(!INV||document.hidden||inviteSeal.open||INV.tutorial)return;
+  if(INV.expiresAt&&INV.expiresAt<=Date.now()){respondToInvite(false);return;}
+  if(ONL.active){hideIncomingInvite();return;}
+  if(typeof inviteSeal.showModal==='function')inviteSeal.showModal();
+  else inviteSeal.setAttribute('open','');
+}
+function presentIncomingInvite(invite,sender,photo){
+  if(ONL.active)return;
   clearInterval(INV_TIMER);
   INV_TIMER=null;
   INV=invite;
   $('#invFrom').textContent=sender+' يدعوك للعب';
   $('#invYes').textContent='قبول';
   $('#inviteBar').classList.remove('hidden');
-  $('#sealCountdown').hidden=!invite.expiresAt;
-  if(invite.expiresAt){updateInviteClock();INV_TIMER=setInterval(updateInviteClock,1000);}
-  if(onHome){
-    const name=$('#hName').textContent.trim();
-    $('#sealGreeting').textContent=name?'حيّاك يا '+name:'حيّاك في المجلس';
-    $('#sealSender').textContent=sender+' يدعوك للعب مجابيد';
-    if(!inviteSeal.open&&typeof inviteSeal.showModal==='function')inviteSeal.showModal();
-  }
+  $('#sealExpiry').hidden=!invite.expiresAt;
+  $('#sealGreeting').textContent=invite.from||'صديق';
+  $('#sealSender').textContent='يدعوك للعب مجابيد';
+  const picture=$('#sealPhoto');
+  picture.textContent=Array.from(invite.from||'م')[0];
+  const av=photo||(invite.fromUid&&FR.list().find(x=>x.uid===invite.fromUid)?.ava);
+  if(typeof av==='string'&&(/^(https:\/\/|avatars\/)/.test(av)||AV_PRO.some(x=>x.id===av)))picture.innerHTML=avatarHTML(av,76);
+  else if(typeof av==='string'&&/\p{Extended_Pictographic}/u.test(av)&&av.length<=10)picture.textContent=av;
+  if(invite.expiresAt){updateInviteClock();if(INV)INV_TIMER=setInterval(updateInviteClock,1000);}
+  revealInvite();
   try{SFX.bid();}catch(e){}
 }
 function showFbInvite(d){
   if(d.mode==='baloot'||d.mode==='sakka')return;
   const from=d.fromName||'صديق';
   presentIncomingInvite({room:d.room,from,fromUid:d.fromUid,mode:d.mode,expiresAt:Date.now()+20000},
-    from+(d.fromUser?' @'+d.fromUser:''));
+    from+(d.fromUser?' @'+d.fromUser:''),d.fromAvatar||d.ava);
 }
 function showInvite(room,from){
   presentIncomingInvite({room,from,fromUid:null},from||'صديق');
@@ -7159,10 +6224,10 @@ function showInvite(room,from){
 $('#invYes').onclick=()=>respondToInvite(true);
 $('#invNo').onclick=()=>respondToInvite(false);
 // Forward acceptance through the original button, including its first-time tutorial gate.
-$('#sealAccept').onclick=()=>{inviteSeal.close();$('#invYes').click();};
+$('#sealAccept').onclick=()=>{if(!INV)return;INV.tutorial=true;inviteSeal.close?.();inviteSeal.removeAttribute('open');$('#invYes').click();};
 $('#sealDecline').onclick=()=>respondToInvite(false);
 inviteSeal.addEventListener('cancel',event=>{event.preventDefault();respondToInvite(false);});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateInviteClock();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateInviteClock();revealInvite();}});
 /* قناة موحدة لبريد صديق: هويتي ثابتة iv-<رمزي> فلا أشغل إلا مقعداً واحداً */
 function inbSend(friendPid,payload,okMsg,failCopy){
   const ws=new WebSocket(inbUrl('inb-'+friendPid));
@@ -7700,7 +6765,7 @@ async function bootTo(){
       window.VipClient?.refresh().catch(()=>{});
     }else{
       uiCostReset(null);FB.user=null;
-      if(typeof uiThemeSetAccount==='function')uiThemeSetAccount(null);
+
       window.MajabeedJokers?.account(null);
       _appleHandledUid=null;
       if(GLOGIN){ if(_redirectChecked)showGloginPrompt(); return; } // FIX — بوضع الربط: شاشة الربط فقط (بعد حسم العودة)، لا ترحيب عادي ولا أي إطلاق تلقائي
@@ -7729,7 +6794,8 @@ else window.addEventListener('load',bootTo);
   const h=$('#hero');
   const demo=[{rank:14,suit:'♥'},{rank:JOKER,suit:'★'},{rank:10,suit:'♠'},{rank:13,suit:'♦'},{rank:7,suit:'♣'}];
   demo.forEach((c,i)=>{
-    const el=cardEl(c,'mini');
+    const el=document.createElement('div');el.className='card mini';
+    el.style.backgroundImage="url('"+['cards/AH.png','court_JOKER_v352.png?v=1e3dfe821204','cards/10S.png','cards/KD.png','cards/7C.png'][i]+"')";
     el.style.transform=`translateX(${(i-2)*-40}px) rotate(${(i-2)*9}deg)`;
     el.style.transformOrigin='bottom center';
     h.appendChild(el);

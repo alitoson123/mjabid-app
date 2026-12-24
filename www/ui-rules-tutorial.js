@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const modal=document.getElementById('rules');if(!modal)return;
- const card=(name,label,kind='')=>'<img class="mjLessonCard '+kind+'" src="'+(name==='JOKER'?'court_JOKER_v352.png':'cards/'+name+'.png')+'" alt="'+label+'" draggable="false" width="84" height="120">';
+ const card=(name,label,kind='')=>'<img class="mjLessonCard '+kind+'" src="'+(name==='JOKER'?'court_JOKER_v352.png?v=1e3dfe821204':'cards/'+name+'.png')+'" alt="'+label+'" draggable="false" width="84" height="120">';
  const cards=(items,kind='')=>'<div class="mjLessonCards '+kind+'">'+items.map(x=>card(...x)).join('')+'</div>';
  const label=(text,kind='')=>'<span class="mjLessonLabel '+kind+'">'+text+'</span>';
  const arrow='<span class="mjLessonArrow" aria-hidden="true">←</span>';

@@ -12,17 +12,7 @@
   if(typeof m.voiceEnabled!=='boolean')return '';
   return '<span class="scVoiceStatus '+(m.voiceEnabled?'isAllowed':'isBlocked')+'">'+icon(m.voiceEnabled?'voice':'voiceOff')+'<span>'+(m.voiceEnabled?'المحادثة الصوتية مسموحة':'المحادثة الصوتية غير مسموحة')+'</span></span>';
  }
- const themes=Object.freeze({
-  'theme-persian':{name:'السجّاد الفارسي',tone:'persian',image:'bg/majlis-persian-preview.jpg'},
-  'theme-midnight':{name:'قهوة الأولين',tone:'cafe',image:'ui-art/rooms-v362/cafe-room.webp'},
-  'theme-emerald':{name:'ديوانية الرفاق',tone:'diwaniya',image:'ui-art/rooms-v362/diwaniya-room.webp'},
-  'theme-royal':{name:'كشتة البر',tone:'camp',image:'ui-art/rooms-v362/camp-room.webp'},
-  'theme-popular':{name:'بيت الشعر',tone:'sadu',image:'ui-art/rooms-v362/sadu-room.webp'},
-  'theme-hijaz':{name:'حارة الحجاز',tone:'hijaz',image:'ui-art/rooms-v409/hijaz-scene.webp'},
-  'theme-flight':{name:'رحلة السحاب',tone:'flight',image:'ui-art/rooms-v409/flight-scene.webp'},
-  'theme-oasis':{name:'ظل النخيل',tone:'oasis',image:'ui-art/rooms-v409/oasis-scene.webp'},
-  'theme-najd':{name:'مجلس نجد',tone:'najd',image:'ui-art/rooms-v409/najd-scene.webp'}
- });
+ const themes=Object.freeze({});
  const layout={fixed:'رص معتمد',custom:'رص مخصص',random:'خلط عشوائي'};
  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
  function model(row,game,uid){
@@ -38,7 +28,7 @@
   const score=sakka?row.scores:row.currentScore?.teams?.map(p=>p.points);
   const scores=hidden?null:Array.isArray(score)&&score.length===2?score.map(v=>Number.isFinite(v)&&v>=0?Math.trunc(v):null):null;
   return {id:String(row.id||''),name:String(row.name||'جلسة الربع'),sakka,duel,seats,humans,count,joinable,playing,hidden,team,us,scores,
-   private:row.isPublic===false||row.public===false,chatEnabled:row.friendlyChatEnabled!==false,voiceEnabled:typeof row.friendlyVoiceEnabled==='boolean'?row.friendlyVoiceEnabled:null,theme:themes[row.sessionTheme]||null,
+   private:row.isPublic===false||row.public===false,chatEnabled:row.friendlyChatEnabled!==false,voiceEnabled:typeof row.friendlyVoiceEnabled==='boolean'?row.friendlyVoiceEnabled:null,theme:null,
    basras:integer(order?.basraCount,5,32)?order.basraCount:order?32:null,jokers:integer(order?.jokerCount,0,100)?order.jokerCount:null,
    hand:integer(row.handCards,7,15)?row.handCards:null,order:layout[order?.mode]||'رص الجلسة',mode:order?.mode,
    solo:hidden?[]:Array.isArray(row.currentScore?.players)?row.currentScore.players:[],economy:row.friendlyEconomy,raw:row};
@@ -60,7 +50,7 @@
   return '<div class="scSeat '+(!p?'isEmpty':'')+'">'+avatar(p)+'<span title="'+E(name)+'">'+E(name)+'</span>'+(Number.isFinite(points)?'<small>'+N(points)+' نقطة</small>':'')+'</div>';
  }
  function chip(kind,value,label,extra=''){
-  const art=kind==='joker'?'<img src="court_JOKER_v352.png" class="scJoker" alt="" loading="lazy">':icon(kind);
+  const art=kind==='joker'?'<img src="court_JOKER_v352.png?v=1e3dfe821204" class="scJoker" alt="" loading="lazy">':icon(kind);
   return '<span class="scChip '+extra+'">'+art+'<span><b>'+E(value)+'</b><small>'+E(label)+'</small></span></span>';
  }
  function chips(m,compact=false){
@@ -118,8 +108,8 @@
   const actions=(m.joinable?'<button type="button" class="scJoin" data-sc-action="join" data-room="'+E(m.id)+'">'+(compact?'انضم':'انضم للجلسة <span>←</span>')+'</button>':'')+'<button type="button" class="scWatch" data-sc-action="watch" data-room="'+E(m.id)+'" '+(!m.playing?'disabled':'')+'>'+icon('eye')+'<span>شاهد</span></button>';
   const info='<button type="button" class="scDetails" data-sc-action="details" data-room="'+E(m.id)+'" aria-label="تفاصيل '+E(m.name)+'"><svg class="scIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6m0-10v.6" stroke-linecap="round"/></svg></button>';
   if(compact)return compactCard(m,actions,info);
-  const badge=t?'<span class="scThemeSeal"><img src="'+t.image+'" alt=""><span>'+t.name+'</span></span>':'<span class="scThemeSeal scThemeFallback">'+icon('cards')+'<span>مجلس الربع</span></span>';
-  return '<article class="scCard" data-tone="'+(t?.tone||'classic')+'" data-session-id="'+E(m.id)+'"><header class="scCardHead"><div class="scRoomIdentity"><h3>'+E(m.name)+'</h3><span>'+icon(m.private?'lock':'open')+(m.private?'خاصة':'عامة')+' · '+(m.duel?'1 ضد 1':N(m.count)+' لاعبين')+'</span></div>'+badge+'</header><div class="scCardBody">'+matchMarkup(m)+'<div class="scChips">'+chips(m)+'</div><div class="scRoomMeta"><span class="scStatus '+(m.playing?'isPlaying':'')+'"><i></i>'+(m.playing?'يلعبون الآن':m.duel?(m.joinable?'بانتظار المنافس':'اكتمل العدد'):'بانتظار الربع')+'</span>'+(!m.sakka?'<span>'+icon('order')+E(m.order)+'</span>':'<span>صكة · ودية</span>')+'<span class="scChatStatus">'+icon('chat')+(m.chatEnabled?'الشات مفتوح':'الشات مغلق')+'</span>'+voiceStatus(m)+'</div><footer>'+feeMarkup(m)+'<div class="scActions">'+actions+info+'</div></footer></div></article>';
+  const badge=t?'<span class="scThemeSeal"><img src="'+t.image+'" alt=""><span>'+t.name+'</span></span>':'<span class="scThemeSeal scThemeFallback">'+icon('cards')+'<span>الخطفة</span></span>';
+  return '<article class="scCard" data-tone="'+(t?.tone||'khatfa')+'" data-session-id="'+E(m.id)+'"><header class="scCardHead"><div class="scRoomIdentity"><h3>'+E(m.name)+'</h3><span>'+icon(m.private?'lock':'open')+(m.private?'خاصة':'عامة')+' · '+(m.duel?'1 ضد 1':N(m.count)+' لاعبين')+'</span></div>'+badge+'</header><div class="scCardBody">'+matchMarkup(m)+'<div class="scChips">'+chips(m)+'</div><div class="scRoomMeta"><span class="scStatus '+(m.playing?'isPlaying':'')+'"><i></i>'+(m.playing?'يلعبون الآن':m.duel?(m.joinable?'بانتظار المنافس':'اكتمل العدد'):'بانتظار الربع')+'</span>'+(!m.sakka?'<span>'+icon('order')+E(m.order)+'</span>':'<span>صكة · ودية</span>')+'<span class="scChatStatus">'+icon('chat')+(m.chatEnabled?'الشات مفتوح':'الشات مغلق')+'</span>'+voiceStatus(m)+'</div><footer>'+feeMarkup(m)+'<div class="scActions">'+actions+info+'</div></footer></div></article>';
  }
  const filters={majabeed:{status:'all'},baloot:{status:'all'}};
  let context=null,returnFocus=null,detail=null;
@@ -171,7 +161,7 @@
  }
  function details(m){
   const ranks=m.raw.deckOrder?.ranks,valid=Array.isArray(ranks)&&ranks.length===13&&new Set(ranks).size===13&&ranks.every(r=>integer(r,2,14));
-  return '<div class="scDetailHero" data-tone="'+(m.theme?.tone||'classic')+'">'+(m.theme?'<img src="'+m.theme.image+'" alt="">':'')+'<span>'+E(m.theme?.name||'مجلس الربع')+'</span></div><h2>'+E(m.name)+(m.duel?' · 1 ضد 1':'')+'</h2>'+(layali()&&!m.sakka?matchMarkup(m)+feeMarkup(m):'')+'<div class="scChips">'+chips(m)+'</div>'+(!m.sakka?'<h3>'+E(m.order)+'</h3>'+(!valid||m.mode==='random'?'<p>'+(m.mode==='random'?'تتوزع الأوراق بخلط عشوائي.':'تفاصيل الرص غير متاحة لهذه الجلسة.')+'</p>':'<ol class="scPattern">'+ranks.map((r,i)=>'<li aria-label="الموضع '+N(i+1)+': '+(r>=10?'صورة':N(r))+'"><small>'+N(i+1)+'</small>'+(r>=10?'<span>♠<b>صورة</b></span>':'<img src="cards/'+r+'D.png" alt="'+N(r)+'">')+'</li>').join('')+'</ol><p>خانة الصورة تتبدل بين العشرة والولد والبنت والشايب والآكة. الجواكر موزعة تلقائيًا.</p>'):'<p>صكة جماعية · لاعبان في كل فريق.</p>')+'<p>'+(m.hidden?'النتيجة مخفية أثناء اللعب وتظهر عند نهاية الجولة.':'النتيجة ظاهرة أثناء اللعب.')+'</p><p class="scChatStatus">'+icon('chat')+(m.chatEnabled?'الشات مفتوح: المحادثة والاختصارات متاحة.':'الشات مغلق: أصوات اللعب والإعلانات مستمرة.')+'</p>'+voiceStatus(m)+'<p class="scPrivacyNote">'+(m.private?'جلسة خاصة: الدخول بالرابط أو الرمز.':'جلسة عامة: تظهر في قائمة الجلسات.')+'</p>';
+  return '<div class="scDetailHero" data-tone="'+(m.theme?.tone||'khatfa')+'">'+(m.theme?'<img src="'+m.theme.image+'" alt="">':'')+'<span>'+E(m.theme?.name||'الخطفة')+'</span></div><h2>'+E(m.name)+(m.duel?' · 1 ضد 1':'')+'</h2>'+(layali()&&!m.sakka?matchMarkup(m)+feeMarkup(m):'')+'<div class="scChips">'+chips(m)+'</div>'+(!m.sakka?'<h3>'+E(m.order)+'</h3>'+(!valid||m.mode==='random'?'<p>'+(m.mode==='random'?'تتوزع الأوراق بخلط عشوائي.':'تفاصيل الرص غير متاحة لهذه الجلسة.')+'</p>':'<ol class="scPattern">'+ranks.map((r,i)=>'<li aria-label="الموضع '+N(i+1)+': '+(r>=10?'صورة':N(r))+'"><small>'+N(i+1)+'</small>'+(r>=10?'<span>♠<b>صورة</b></span>':'<img src="cards/'+r+'D.png" alt="'+N(r)+'">')+'</li>').join('')+'</ol><p>خانة الصورة تتبدل بين العشرة والولد والبنت والشايب والآكة. الجواكر موزعة تلقائيًا.</p>'):'<p>صكة جماعية · لاعبان في كل فريق.</p>')+'<p>'+(m.hidden?'النتيجة مخفية أثناء اللعب وتظهر عند نهاية الجولة.':'النتيجة ظاهرة أثناء اللعب.')+'</p><p class="scChatStatus">'+icon('chat')+(m.chatEnabled?'الشات مفتوح: المحادثة والاختصارات متاحة.':'الشات مغلق: أصوات اللعب والإعلانات مستمرة.')+'</p>'+voiceStatus(m)+'<p class="scPrivacyNote">'+(m.private?'جلسة خاصة: الدخول بالرابط أو الرمز.':'جلسة عامة: تظهر في قائمة الجلسات.')+'</p>';
  }
  function closeDetails(){if(!detail)return;detail.remove();detail=null;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;}
  function openDetails(id,button){

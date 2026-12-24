@@ -599,14 +599,6 @@
   if(ok)reportDraft=null;else{draft.submitting=false;draft.error='تعذّر إرسال البلاغ؛ احتفظنا بالسبب لتعيد المحاولة.';}
   paint(controller.snapshot());
  }
- function openTablePanel(anchor){
-  if(!controller||!toolbar?.isConnected||!anchor?.isConnected||!root.MJReal?.enabled())return;
-  const s=controller.snapshot();
-  if(!visible(s)||s.context.game!=='majabeed'||toolbar.dataset.inline!=='true')return;
-  selectedPlayer=null;opened=true;lastFocus=anchor;captureFee(s);paint(s);
-  panel?.querySelector('button')?.focus({preventScroll:true});
- }
- function closeTablePanel(){if(panel?.dataset.tableVoice==='true')closePanel();}
  function voiceButtons(s,joined){
  if(!s.enabled||!s.accepted&&consentAction)return '';
  const lock=s.pending||s.phase==='reconnecting';
@@ -707,9 +699,7 @@
   toolbar.dataset.live=String(s.microphone);toolbar.dataset.connected=String(joined);paintSpeakers(s);
   if(!opened)return;
   if(!panel?.isConnected){
-   panel=document.createElement('section');panel.id='mjVoicePanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','mjVoiceTitle');panel.addEventListener('click',handle);panel.addEventListener('change',changeReport);panel.addEventListener('change',prefChanged);panel.addEventListener('input',volumePreview);if(root.MJReal?.enabled()&&document.querySelector('#mjPortraitHost:not([hidden])')){
-    panel.dataset.tableVoice='true';document.body.append(panel);
-   }else (document.getElementById('frame')||document.body).append(panel);
+   panel=document.createElement('section');panel.id='mjVoicePanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','mjVoiceTitle');panel.addEventListener('click',handle);panel.addEventListener('change',changeReport);panel.addEventListener('change',prefChanged);panel.addEventListener('input',volumePreview);(document.getElementById('frame')||document.body).append(panel);
    panel.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel();if(e.key==='Tab'){const list=[...panel.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled)')],first=list[0],end=list.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();end?.focus();}else if(!e.shiftKey&&document.activeElement===end){e.preventDefault();first?.focus();}}});
   }
    const nextPanel=JSON.stringify({...s,speaking:[],context:key(s.context),reportDraft,feeDraft,selectedPlayer,consentAction});
@@ -717,7 +707,7 @@
   const active=document.activeElement,focus=active&&panel.contains(active)?{action:active.dataset.voice,player:active.dataset.player,reason:active.matches?.('[data-voice-reason]')}:null,scroll=panel.querySelector('.mjVoiceCard')?.scrollTop||0;
   panel.innerHTML='<div class="mjVoiceCard"><header><div><small>مع لاعبي طاولتك</small><h2 id="mjVoiceTitle">المجموعة الصوتية</h2></div>'+button('إغلاق','close')+'</header><p class="mjVoiceHelp">اضغط على اللاعب لملفه وخيارات الكتم والحظر والإبلاغ. الكتم يغيّر ما تسمعه أنت فقط.</p>'+(s.canManage&&(!pricedVoice(s)||s.voiceFee.paid)?'<div class="mjVoiceSetting"><div><b>السماح بالمحادثة الصوتية</b><small>'+(s.voiceFee?.paid?'رسوم الجلسة الصوتية مدفوعة · دون رسوم إضافية':'أنت منشئ الجلسة')+'</small></div>'+button(s.enabled?'إيقاف':'السماح','settings','',s.pending,s.enabled)+'</div>':feeHTML(s))+
    (!s.accepted&&consentAction?'<div class="mjVoiceConsent"><p>تسري سياسة مجابيد على المحادثة الصوتية: تُمنع الإساءة والتهديد والكراهية وكشف المعلومات الخاصة. يمكنك كتم أي لاعب وحظر التواصل الصوتي معه والإبلاغ بسبب محدد. يبدأ المايك مكتومًا ولا يفتح إلا باختيارك. <a href="terms.html" target="_blank" rel="noopener">شروط الاستخدام</a></p>'+button('أوافق وأتابع','accept')+'</div>':'')+
-   (panel.dataset.tableVoice==='true'||s.modern?voiceButtons(s,joined):'')+preferencesHTML(s)+'<p class="mjVoiceStatus" role="status">'+E(s.error||(s.microphone?audience(s):'')||s.notice||(s.phase==='reconnecting'?'إعادة الاتصال بالصوت…':!s.enabled?'المجموعة الصوتية غير مفعّلة.':joined?(s.microphone?'المايك يعمل.':'المايك مكتوم.'):'شغّل السماعة أو المايك من الأزرار.'))+'</p><div class="mjVoicePeople">'+s.participants.map(p=>personHTML(s,p,joined)).join('')+'</div></div>';
+   (s.modern?voiceButtons(s,joined):'')+preferencesHTML(s)+'<p class="mjVoiceStatus" role="status">'+E(s.error||(s.microphone?audience(s):'')||s.notice||(s.phase==='reconnecting'?'إعادة الاتصال بالصوت…':!s.enabled?'المجموعة الصوتية غير مفعّلة.':joined?(s.microphone?'المايك يعمل.':'المايك مكتوم.'):'شغّل السماعة أو المايك من الأزرار.'))+'</p><div class="mjVoicePeople">'+s.participants.map(p=>personHTML(s,p,joined)).join('')+'</div></div>';
 
   if(focus?.reason)panel.querySelector('[data-voice-reason]')?.focus({preventScroll:true});
   else if(focus?.action)for(const el of panel.querySelectorAll('[data-voice]'))if(el.dataset.voice===focus.action&&el.dataset.player===focus.player){el.focus({preventScroll:true});break;}
@@ -757,5 +747,5 @@
    }
   }
  }
- root.MajabeedFriendlyVoice=Object.freeze({direct,icon,badge,mark,audience,syncMajabeed,syncSakka,mountPlayerActions,openTablePanel,closeTablePanel,disconnect:game=>{if(!controller)return;const s=controller.snapshot();if(!game||s.context?.game===game)controller.setContext(null);},suspend:()=>controller?.suspend(),deferLifecycle:source=>controller?.deferLifecycle(source)===true,resumeLifecycle:()=>controller?.resumeLifecycle(),getController:()=>controller});
+ root.MajabeedFriendlyVoice=Object.freeze({direct,icon,badge,mark,audience,syncMajabeed,syncSakka,mountPlayerActions,disconnect:game=>{if(!controller)return;const s=controller.snapshot();if(!game||s.context?.game===game)controller.setContext(null);},suspend:()=>controller?.suspend(),deferLifecycle:source=>controller?.deferLifecycle(source)===true,resumeLifecycle:()=>controller?.resumeLifecycle(),getController:()=>controller});
 })(typeof window==='object'?window:globalThis);

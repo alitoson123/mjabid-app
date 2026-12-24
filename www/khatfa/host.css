@@ -1,0 +1,20 @@
+@font-face{font-family:KhatfaReadex;src:url('assets/readex-pro-arabic-wght-normal.woff2') format('woff2');font-weight:100 800;font-display:swap}
+@font-face{font-family:KhatfaReadex;src:url('assets/readex-pro-latin-wght-normal.woff2') format('woff2');font-weight:100 800;font-display:swap;unicode-range:U+0000-00FF}
+/* The shell keeps the network state, native overlays and accessibility dialogs. */
+#khatfa-table { position:absolute!important; inset:0!important; z-index:40!important; overflow:hidden; pointer-events:auto; isolation:isolate; display:block; }
+.hidden #khatfa-table{display:none!important}
+body:has(#game.kh-table) #waqf{visibility:hidden!important;pointer-events:none!important}
+#onl.kh-table :is(#oChatBubble,#oChatBubbleL,#oChatBubbleR,#oChatBubbleT,#oToast,#uiSpectatorBar){z-index:48!important}
+#onl.kh-table #reactBackdrop{z-index:96!important}
+#onl.kh-table #uiSpectatorBar{bottom:calc(10% + env(safe-area-inset-bottom,0px))!important}
+#onl.kh-table #oToast{pointer-events:none!important;top:24%!important}
+#onl.kh-table #quitConfirm{z-index:105!important}
+#onl.kh-table :is(#oSeat,#oSeatL,#oSeatR,#oIdent,#oMeTop){pointer-events:none!important}
+
+#onl.kh-table :is(#oChatPanel,#oChatBubble,#oChatBubbleL,#oChatBubbleR,#oChatBubbleT){display:none!important}
+
+/* Chat, audio and profile actions are forwarded from the visible rail. Keep
+   the backing controls from enlarging the scroll area when focus changes. */
+#onl #me2{overflow:hidden!important;overflow:clip!important}
+#onl.kh-table:not([data-lg-can-seat="true"]) #me2{pointer-events:none!important}
+#onl.kh-table[data-lg-can-seat="true"] #me2{height:auto!important;bottom:10%!important;z-index:48!important}

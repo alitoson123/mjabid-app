@@ -27,7 +27,7 @@ window.VipClient=(()=>{
   paintHomeSubscription();
   document.body.classList.toggle('vipNoAds',active());
   const member=el('pfMembership');if(member&&!member.hidden&&current&&FB.user?.uid===userId)el('pfMemberStatus').textContent=summary();
-  const note=el('uiPlusStoreStatus');if(note)note.textContent=active()?summary():'يومي، شهري أو سنوي من رصيد الذهب';
+  const note=el('uiPlusStoreStatus');if(note)note.textContent=active()?summary():'مزايا الاشتراك';
   clearTimeout(expiryTimer);
   if(active())expiryTimer=setTimeout(()=>{paintState();if(dialog)draw();},Math.min(2147483647,Math.max(1,current.expiresAt-now())));
  }
@@ -36,7 +36,7 @@ window.VipClient=(()=>{
   current=data;userId=uid;homeConfirmed=data.active===false||(data.active===true&&Number.isFinite(data.expiresAt));if(Number.isFinite(data.serverTime))offset=data.serverTime-Date.now();until=Date.now()+45000;paintState();return true;
  }
  function close(){if(dialog){const {wrap,prior}=dialog;dialog=null;wrap.remove();prior?.focus?.();}selected=null;}
- function reset(){homeConfirmed=false;paintHomeSubscription();epoch++;statusSerial++;profileEpoch++;current=null;userId=null;until=0;flight=null;busy=false;offset=0;clearTimeout(expiryTimer);close();el('pfAva')?.classList.remove('vipAvatar');for(const b of document.querySelectorAll('[data-vip-badge]'))b.remove();el('vipProfile')?.remove();const row=el('pfMembership');if(row)row.hidden=true;document.body.classList.remove('vipNoAds');}
+ function reset(){const note=el('uiPlusStoreStatus');if(note)note.textContent='مزايا الاشتراك';homeConfirmed=false;paintHomeSubscription();epoch++;statusSerial++;profileEpoch++;current=null;userId=null;until=0;flight=null;busy=false;offset=0;clearTimeout(expiryTimer);close();el('pfAva')?.classList.remove('vipAvatar');for(const b of document.querySelectorAll('[data-vip-badge]'))b.remove();el('vipProfile')?.remove();const row=el('pfMembership');if(row)row.hidden=true;document.body.classList.remove('vipNoAds');}
  async function api(path,body,user){
   const controller=new AbortController();let timer;
   const operation=(async()=>{const token=await user.getIdToken();if(controller.signal.aborted||FB.user?.uid!==user.uid)throw Error('تغيّر الحساب');
@@ -125,11 +125,24 @@ window.VipClient=(()=>{
   }catch(e){if(gen===epoch&&FB.user?.uid===user.uid)draw(e.message||'تعذّر التأكيد؛ أعد التحقق من الطلب نفسه');}
   finally{if(gen===epoch){busy=false;if(dialog)draw(dialog.wrap.querySelector('.vipStatus').textContent);}}
  }
- async function open(){
+ // Read the existing price table. Only the existing modal can submit a transaction.
+ function showPlans(){
+  const host=el('mjStorePlans');if(!host||host.firstElementChild)return;
+  for(const plan of plans){
+   const b=document.createElement('button');b.type='button';b.dataset.duration=plan.key;
+   b.setAttribute('aria-haspopup','dialog');
+   b.innerHTML='<strong>'+plan.title+'</strong><small>'+plan.days+' '+(plan.days===1?'يوم':'يومًا')+'</small><span><img src="icons/gold-coin.png" alt="ذهب"><bdi>'+num(plan.gold)+'</bdi></span>';
+   b.onclick=()=>open(plan.key);host.append(b);
+  }
+  const info=el('uiPlusPanel').querySelector('.mjPlanMore');info.onclick=()=>open();
+ }
+ async function open(preview){
   if(!FB.user){toast2('سجّل دخولك لعرض البلس');return;}
   if(userId!==FB.user.uid){reset();userId=FB.user.uid;}
-  close();const wrap=document.createElement('div');wrap.id='vipDialog';wrap.className='vipOverlay';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-labelledby','vipTitle');
-  wrap.innerHTML='<section class="vipDialog"><button class="vipClose" aria-label="إغلاق">×</button><div class="vipEmblem" aria-hidden="true">♛</div><small>مجابيد بلس</small><h2 id="vipTitle">مجلسك، بمزايا أكثر</h2><ul class="vipBenefits"><li>بدون إعلانات بينية</li><li>تفاعلات مجانية</li><li>شارة بلس وإطار ذهبي</li></ul><p class="vipStatus" role="status" aria-live="polite">جارٍ التحقق من الاشتراك…</p><div class="vipPlans"></div><button class="vipConfirm" type="button"></button><button class="vipReload" type="button">تحديث حالة الاشتراك</button><p class="vipTerms"></p><small class="vipFoot">إعلان المكافأة اختياري ومتاح للمشتركين. الجلسات الودية مجانية. تظهر رسوم المنافسات في كل طور قبل المشاركة. يبقى الفاصل بين التفاعلات لمنع الإزعاج.</small></section>';
+  close();
+  if(plans.some(p=>p.key===preview)&&!active()&&!validPending(pending(userId)))selected=preview;
+  const wrap=document.createElement('div');wrap.id='vipDialog';wrap.className='vipOverlay';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-labelledby','vipTitle');
+  wrap.innerHTML='<section class="vipDialog"><button class="vipClose" aria-label="إغلاق">×</button><div class="vipEmblem" aria-hidden="true">♛</div><small>مجابيد بلس</small><h2 id="vipTitle">مزايا البلس الحالية</h2><ul class="vipBenefits"><li>بدون إعلانات بينية</li><li>تفاعلات مجانية</li><li>شارة بلس وإطار ذهبي</li></ul><p class="vipStatus" role="status" aria-live="polite">جارٍ التحقق من الاشتراك…</p><div class="vipPlans"></div><button class="vipConfirm" type="button"></button><button class="vipReload" type="button">تحديث حالة الاشتراك</button><p class="vipTerms"></p><small class="vipFoot">إعلان المكافأة اختياري ومتاح للمشتركين. الجلسات الودية مجانية. تظهر رسوم المنافسات في كل طور قبل المشاركة. يبقى الفاصل بين التفاعلات لمنع الإزعاج.</small></section>';
   const session={wrap,prior:document.activeElement};dialog=session;document.body.append(wrap);wrap.querySelector('.vipClose').onclick=close;wrap.querySelector('.vipConfirm').onclick=purchase;
   const reload=async()=>{try{await refresh(true);if(dialog===session)draw();}catch(_){if(dialog===session)draw('تعذّر تحميل الاشتراك؛ اضغط تحديث الحالة للمحاولة');}};
   wrap.querySelector('.vipReload').onclick=reload;
@@ -138,5 +151,5 @@ window.VipClient=(()=>{
  }
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(()=>{});});
  const homeBtn=el('hSubscriptionBtn');if(homeBtn)homeBtn.onclick=open;
- return {refresh,reset,active,checkActive,profile,open};
+ return {refresh,reset,active,checkActive,profile,open,showPlans};
 })();

@@ -66,13 +66,5 @@
       if(typeof chatListNearBottom==='function'&&chatListNearBottom(chatList)){UI_CHAT_STATE.pending=0;newMessages.classList.add('hidden');}
     },{passive:true});
   }
-  if(typeof applyEquippedTheme==='function')applyEquippedTheme();
   const toast=document.querySelector('#toastG span');if(toast){toast.setAttribute('role','status');toast.setAttribute('aria-live','polite');}
-  // Keyboard activation mirrors the existing click handler, including its guards.
-  document.addEventListener('keydown',event=>{
-    if(event.key!=='Enter'&&event.key!==' ')return;
-    const card=event.target.closest?.('#hand .card[role="button"],#oHand .card[role="button"]');
-    if(!card||card.getAttribute('aria-disabled')==='true')return;
-    event.preventDefault();card.click();
-  });
 })();

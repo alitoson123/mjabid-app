@@ -32,7 +32,7 @@ body.mj-layali :is(#profile #pfTabs,#chat #chTabs,#lboard #lbTabs,#shop .uiStore
 body.mj-layali #friends .frFilters button[aria-pressed=true],
 body.mj-layali #friends #frAdd,body.mj-layali #addfr .afAction:not(:disabled),
 body.mj-layali #friends [data-facc]:not(:disabled),body.mj-layali #chat #chSend,
-body.mj-layali #shop :is(#uiJokerActivate,#uiShopActivate):not(:disabled),
+body.mj-layali #shop :is(#uiJokerActivate):not(:disabled),
 body.mj-layali #profile #pfResetPassword:not(:disabled) {
   color:#38260c!important;background:var(--lyc-pill)!important;border-color:#ffe8a7;
   border-radius:25px;box-shadow:inset 0 -1.5px #a36c28,0 3px 6px #0004;text-shadow:none
@@ -263,12 +263,8 @@ body.mj-layali #shop>[data-navholder]>div:first-child>span:last-of-type {backgro
 body.mj-layali #shop :is(.uiStoreIntro h2,.uiCatalogHeading h3,.mjJokerCopy h3) {color:var(--lyc-ivory)}
 body.mj-layali #shop :is(.uiCatalogHeading span,.uiStoreIntro p,.mjJokerCopy p,.mjJokerFootnote) {color:var(--lyc-pale)}
 body.mj-layali #shop #uiJokerShowcase {background:radial-gradient(ellipse at 22% 42%,#286c58,#0c342e 75%);border-color:var(--lyc-stroke)}
-body.mj-layali #shop .uiSceneDetails {background:var(--lyc-raised)}
-body.mj-layali #shop #uiShopSceneName {color:var(--lyc-ivory)}
-body.mj-layali #shop :is(#uiShopSceneNote,.uiRentalTerms) {color:var(--lyc-pale)}
-body.mj-layali #shop #uiShopActivate:disabled {background:#0a332bbc;color:var(--lyc-pale);border-color:#d2b37045}
-body.mj-layali #shop :is(.mjJokerTile,#shopList>.uiCatalogCard) {background:#0c322f;border-color:#e2be724a}
-body.mj-layali #shop :is(.mjJokerTile,#shopList>.uiCatalogCard)[aria-pressed=true] {background:#1a5045;border-color:var(--lyc-gold);box-shadow:inset 0 0 0 1px var(--lyc-gold)}
+body.mj-layali #shop :is(.mjJokerTile) {background:#0c322f;border-color:#e2be724a}
+body.mj-layali #shop :is(.mjJokerTile)[aria-pressed=true] {background:#1a5045;border-color:var(--lyc-gold);box-shadow:inset 0 0 0 1px var(--lyc-gold)}
 @media(max-width:340px) {
   body.mj-layali #shop .uiStoreTabs>button {gap:3px;padding-inline:4px}
 }

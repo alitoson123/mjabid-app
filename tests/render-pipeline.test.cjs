@@ -8,10 +8,7 @@ const vm = require('node:vm');
 const webRoot = process.env.MAJABEED_WEB_ROOT || path.resolve(__dirname, '../www');
 const helper = fs.readFileSync(path.join(webRoot, 'ui-render-pipeline.js'), 'utf8');
 const files = [
-  'ui-table-hud-v389.js',
-  'ui-card-motion.js',
   'ui-majabeed-finale.js',
-  'ui-friendly-hand.js',
   'ui-deck-order.js',
   'ui-friendly-session.js',
   'ui-session-details.js'
@@ -38,33 +35,8 @@ function integration(options = {}) {
     return token;
   });
   const onl = { active: true, status: 'playing', view: { mode: 'team', handCards: 9, seats: ['a','b','c','d'] } };
-  const mode = {};
   const dependencies = [
-    { prepare() { trace.push('hud:before'); }, finish() { trace.push('hud:after'); } },
-    {
-      online: Symbol('online-reader'),
-      around(kind, reader, next, self, nextArgs) {
-        assert.equal(kind, 'online');
-        assert.equal(reader, dependencies[1].online);
-        trace.push('motion:before');
-        try {
-          const result = next.apply(self, nextArgs);
-          trace.push('motion:after');
-          return result;
-        } catch (error) {
-          trace.push('motion:cleanup');
-          throw error;
-        }
-      }
-    },
     { paint() { trace.push('finale:paint'); } },
-    {
-      friendlyPlay() { return options.friendly !== false; },
-      document: { getElementById() { return mode; } },
-      count(value) { return value; }, number(value) { return String(value); }, ONL: onl,
-      hand: { classList: { remove() { trace.push('hand:clear'); } } },
-      renderLobbySetting() { trace.push('hand:settings'); }
-    },
     { render() { trace.push('deck:render'); } },
     { refresh() { trace.push('friendly:visibility'); } },
     {
@@ -92,8 +64,8 @@ function integration(options = {}) {
     const keys = Object.keys(dependencies[index]).join(',');
     vm.runInContext('(function(){const {' + keys + '}=fixture;\n' + block[0] + '\n})();', context, { filename: files[index] });
   }
-  for (const i of options.order || [0,1,2,3,4,5,6]) install(i);
-  return { context, trace, token, receiver, args, fault, mode, install, onl };
+  for (const i of options.order || [0,1,2,3]) install(i);
+  return { context, trace, token, receiver, args, fault, install, onl };
 }
 
 test('base rendering preserves this, arguments and the exact return object', () => {
@@ -108,29 +80,27 @@ test('base rendering preserves this, arguments and the exact return object', () 
   assert.equal(context.renderOnl.call(receiver, 7, value), value);
 });
 
-test('seven actual feature hooks retain established preparation and presentation order', () => {
+test('four actual feature hooks retain established preparation and presentation order', () => {
   const fixture = integration();
   assert.equal(fixture.context.renderOnl.apply(fixture.receiver, fixture.args), fixture.token);
   assert.deepEqual(fixture.trace, [
-    'friendly:visibility','motion:before','hud:before','base','hud:after','motion:after',
-    'finale:paint','hand:settings','deck:render','friendly:visibility','details:refresh','network:paint'
+    'friendly:visibility','base',
+    'finale:paint','deck:render','friendly:visibility','details:refresh','network:paint'
   ]);
-  assert.equal(fixture.mode.textContent, '2 ضد 2 · عدد الورق 10');
-  assert.equal(fixture.mode.title, 'عدد الورق 10');
 });
 
 test('explicit feature orders are stable when registration order changes', () => {
   const normal = integration();
-  const reversed = integration({ order: [6,5,4,3,2,1,0] });
+  const reversed = integration({ order: [3,2,1,0] });
   normal.context.renderOnl.apply(normal.receiver, normal.args);
   reversed.context.renderOnl.apply(reversed.receiver, reversed.args);
   assert.deepEqual(reversed.trace, normal.trace);
 });
 
-test('base exceptions keep motion cleanup and do not run success-only presentation', () => {
+test('base exceptions do not run success-only presentation', () => {
   const fixture = integration({ throwBase: true });
   assert.throws(() => fixture.context.renderOnl.apply(fixture.receiver, fixture.args), error => error === fixture.fault);
-  assert.deepEqual(fixture.trace, ['friendly:visibility','motion:before','hud:before','base','motion:cleanup']);
+  assert.deepEqual(fixture.trace, ['friendly:visibility','base']);
 });
 
 test('inactive connection state skips the network painter while retaining details refresh', () => {
@@ -140,12 +110,12 @@ test('inactive connection state skips the network painter while retaining detail
   assert.equal(fixture.trace.includes('network:paint'), false);
 });
 
-test('non-playing hand cleanup still follows the base and precedes deck settings', () => {
+test('non-playing visibility and deck settings refresh in order', () => {
   const fixture = integration({ friendly: false });
   fixture.onl.status = 'lobby';
   fixture.context.renderOnl.apply(fixture.receiver, fixture.args);
-  assert.ok(fixture.trace.indexOf('hand:clear') > fixture.trace.indexOf('base'));
-  assert.ok(fixture.trace.indexOf('hand:clear') < fixture.trace.indexOf('deck:render'));
+  assert.ok(fixture.trace.indexOf('finale:paint') > fixture.trace.indexOf('base'));
+  assert.ok(fixture.trace.indexOf('finale:paint') < fixture.trace.indexOf('deck:render'));
 });
 
 test('duplicate feature installation cannot register a second render layer', () => {
@@ -154,7 +124,7 @@ test('duplicate feature installation cannot register a second render layer', () 
   for (let i = 0; i < files.length; i++) fixture.install(i);
   fixture.context.renderOnl.apply(fixture.receiver, fixture.args);
   assert.equal(fixture.context.renderOnl, dispatcher);
-  assert.equal(fixture.context.MajabeedRenderPipeline.onlineLayers().length, 7);
+  assert.equal(fixture.context.MajabeedRenderPipeline.onlineLayers().length, 4);
   assert.equal(fixture.trace.filter(event => event === 'base').length, 1);
   assert.equal(fixture.trace.filter(event => event === 'details:refresh').length, 1);
 });
@@ -166,7 +136,7 @@ test('re-evaluating the helper preserves an installed pipeline and dispatcher', 
   vm.runInContext(helper, fixture.context);
   assert.equal(fixture.context.MajabeedRenderPipeline, pipeline);
   assert.equal(fixture.context.renderOnl, renderer);
-  assert.equal(pipeline.onlineLayers().length, 7);
+  assert.equal(pipeline.onlineLayers().length, 4);
 });
 
 test('failed registration leaves the existing renderer operational', () => {
@@ -222,7 +192,7 @@ test('reentrant rendering keeps each call frame and arguments independent', () =
   assert.deepEqual(calls, ['before:2','base:2','before:1','base:1','before:0','base:0','after:0','after:1','after:2']);
 });
 
-test('the seven feature modules no longer assign the online renderer', () => {
+test('the four feature modules no longer assign the online renderer', () => {
   for (const file of files) {
     const source = fs.readFileSync(path.join(webRoot, file), 'utf8');
     assert.doesNotMatch(source, /\brenderOnl\s*=(?!=)/, file);

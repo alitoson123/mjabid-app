@@ -40,3 +40,22 @@
 
 /* Keep the transparent edges of rental artwork clear on hands, bids, piles and flights. */
 .card.mjCustomJoker:not(.back)::before{background:none!important;box-shadow:none!important}
+
+.jokerPrint{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:5/7;container-type:inline-size;overflow:hidden;border-radius:6%/4.3%;filter:drop-shadow(0 4px 5px #0005)}
+#uiJokersPanel .jokerPrint img{display:block;width:100%;height:auto;filter:none}
+.whiteJoker{background:#fffefb}
+#uiJokersPanel .mjJokerShowcase{grid-template-columns:min(39%,128px) minmax(0,1fr);padding:12px;gap:13px}
+#uiJokersPanel .mjJokerCopy h3{font-size:clamp(18px,5vw,23px);line-height:1.48}
+#uiJokersPanel .mjJokerCopy p{margin-bottom:5px}
+#uiJokersPanel .mjJokerDuration{margin-bottom:6px}
+#uiJokersPanel .mjJokerGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 6px}
+#uiJokersPanel .mjJokerTile{padding:5px 5px 8px;align-items:center;min-width:0;border-radius:13px}
+#uiJokersPanel .mjJokerTileArt{height:auto;margin-bottom:4px;background:none;display:block}
+#uiJokersPanel .mjJokerTile strong{font-size:clamp(11px,3.05vw,14px);line-height:1.65}
+#uiJokersPanel .mjJokerTile small{font-size:clamp(9px,2.45vw,11px);color:#f4d69f;line-height:1.5}
+#uiJokersPanel .mjJokerBadge{top:-3px;right:-3px;padding:2px 5px;background:#ffdf99;color:#18372f;line-height:1.55}
+#uiJokersPanel .mjJokerBadge:empty{display:none}
+#uiJokersPanel .uiCatalogHeading bdi,.khGallery .khTitle bdi{font:700 12px/1.4 var(--fb);color:#f0cc87;margin-inline-start:3px}
+#uiJokerConfirm img{height:auto;width:min(136px,21dvh);border-radius:7px}
+@media(max-width:350px){#uiJokersPanel .mjJokerGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#uiJokersPanel .mjJokerShowcase{padding:9px;gap:8px}#uiJokersPanel .mjJokerPrimary{padding-inline:2px}}
+

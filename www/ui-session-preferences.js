@@ -1,7 +1,7 @@
 /* Last accepted friendly-room choices, local to this account and device. */
 (function(root){
  'use strict';
- const PREFIX='mj-session-preferences:v1:',FIXED=[5,12,8,3,11,2,14,9,10,4,6,13,7],THEMES=new Set(['theme-persian','theme-midnight','theme-emerald','theme-royal','theme-popular','theme-hijaz','theme-flight','theme-oasis','theme-najd']);
+ const PREFIX='mj-session-preferences:v1:',FIXED=[5,12,8,3,11,2,14,9,10,4,6,13,7];
  const gameName=g=>g==='sakka'?'baloot':g;
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
  const integer=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
@@ -9,7 +9,7 @@
  function sanitize(game,value){
   game=gameName(game);const out={};if(!value||typeof value!=='object'||Array.isArray(value)||!['majabeed','baloot'].includes(game))return out;
   for(const k of ['friendlyChatEnabled','voiceAllowed',game==='majabeed'?'isPublic':'public'])if(typeof value[k]==='boolean')out[k]=value[k];
-  if(THEMES.has(value.sessionTheme))out.sessionTheme=value.sessionTheme;
+  if(typeof value.sessionTheme==='string'&&/^theme-[a-z]{1,32}$/.test(value.sessionTheme))out.sessionTheme=value.sessionTheme;
   if(game==='majabeed'){
    if(['solo','team'].includes(value.mode))out.mode=value.mode;
    if(integer(value.handCards,7,15))out.handCards=value.handCards;
@@ -36,8 +36,8 @@
    if(!r?.newRoom||r.initialized||r.voiceStarted||r.setupFormat||!['four','duel'].includes(format))return false;
    const setup=sanitize('majabeed',settings);
    r.saved={...r.saved,...setup};
-   // The format chooser already owns the initial team/duel mode. Do not restore a prior solo selection.
-   delete r.saved.mode;
+   // Only an explicit four-seat selection may set the team mode.
+   if(format!=='four'||!own(setup,'mode'))delete r.saved.mode;
    if(!own(setup,'voiceAllowed'))delete r.saved.voiceAllowed;
    r.setupFormat=format;r.offerQuote=setup.voiceAllowed===true&&typeof offerQuote==='function'?offerQuote:null;
    return true;
@@ -94,6 +94,6 @@
   return Object.freeze({read,beginMajabeed,stageMajabeed,noteMajabeed,syncMajabeed,restoringTheme,prepareSakka,assignedSakka,noteSakka,syncSakka,noteVoice,syncVoice,sanitize,buildMajabeed});
  }
  let storage=null;try{storage=root.localStorage;}catch(_){}
- const controller=createPreferences({storage,account:()=>typeof FB!=='undefined'?FB.user?.uid:null,themeAllowed:id=>['theme-persian','theme-midnight'].includes(id)||(typeof uiThemeAccess==='function'&&uiThemeAccess(id)?.active===true)});
+ const controller=createPreferences({storage,account:()=>typeof FB!=='undefined'?FB.user?.uid:null,themeAllowed:()=>false});
  root.MajabeedSessionPreferences=Object.freeze({...controller,createPreferences,sanitize});
 })(typeof window==='undefined'?globalThis:window);

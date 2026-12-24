@@ -56,20 +56,26 @@ body.mj-layali #duelFormat button[data-format=duel]:after {background-image:url(
 body.mj-layali #duelFormat button[data-format] b {font:800 21px/1.4 var(--fb);color:var(--ll-gold)}
 body.mj-layali #duelFormat button[data-format] span {font:600 12px/1.6 var(--fb);color:var(--ll-dim);white-space:normal}
 body.mj-layali #duelFormat button[data-format]:active {border-color:var(--ll-gold);background:#23594a}
-/* The existing exit, help and sound controls also serve the realistic waiting room. */
 body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) > #topbar {
   opacity:1!important;pointer-events:auto!important;
+  display:flex;align-items:center;gap:7px;direction:rtl;box-sizing:border-box;
+  width:100%;min-width:0;height:calc(60px + var(--ui-safe-top,env(safe-area-inset-top,0px)));
+  padding:calc(8px + var(--ui-safe-top,env(safe-area-inset-top,0px))) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));
 }
 body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) #topbar > button {
+  flex:0 0 auto;min-width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;margin:0;
   border:1px solid #c99759ab!important;border-radius:22px!important;
   background:linear-gradient(#22453ee0,#0a2927)!important;color:#ffe2a3!important;
   text-decoration:none!important;box-shadow:0 2px 4px #0005;
 }
 body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) #topbar #oHeaderTtl {
-  background:url('../ui-art/majlis-signature-v455.webp') center/auto 100% no-repeat;min-height:44px
+  flex:1 1 0;min-width:0;display:flex;align-items:center;
+  background:url('../ui-art/majlis-signature-v455.webp') center/contain no-repeat;height:44px
 }
 body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) :is(#uiOnlineTitle,#uiOnlineMode,#oHeaderGoal) {display:none!important}
 body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) .uiMatchWords {margin-inline-end:auto}
+body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) #topbar > button[hidden]{display:none!important}
+body.mj-layali #onl:has(>#onlWait.uiLobbyCompact:not(.hidden)) #oExit{padding:0 14px;font:700 13px var(--fb)}
 body.mj-layali #onlWait.uiLobbyCompact {
   --ll-sky-h:calc(141px + var(--ui-safe-top,env(safe-area-inset-top,0px)));
   background:linear-gradient(180deg,#011c2088,#082b277d 60%,#061e1e) center top/100% var(--ll-sky-h) no-repeat,
@@ -306,3 +312,26 @@ body.mj-layali #duelFormat.lcPage:not([open]),body.mj-layali #duelFormat.lcPage 
 @media(max-height:495px){
  #duelFormat.lcPage #lcDetails {overflow:visible}
 }
+
+#mjJoinCode{width:min(354px,92vw);box-sizing:border-box;margin:auto;padding:20px 17px;border:1px solid #d3b374;border-radius:21px;background:linear-gradient(135deg,#185547,#062b26);color:#fff0cc;text-align:center;font:600 15px/1.5 var(--fb);box-shadow:0 12px 36px #0008,inset 0 0 0 4px #082c29}
+#mjJoinCode::backdrop{background:#021717b5}
+#mjJoinCode h2{font:800 22px var(--fb);margin:0 0 10px;color:#ffda89}
+#mjJoinCode input{display:block;width:100%;background:#06201f88;color:white;border:1px solid #b5c9af;border-radius:12px;padding:8px;box-sizing:border-box;min-height:46px;text-align:center;font:600 16px var(--fb);margin:10px auto}
+#mjJoinCode [role=alert]{color:#ffc5ae;font-size:13px}
+#mjJoinCode footer{display:grid;grid-template-columns:1.6fr 1fr;gap:8px;margin-top:15px}
+#mjJoinCode button{font:inherit;background:transparent;border-radius:14px;border:1px solid #c9a868;color:#ffda89;min-height:44px}
+#mjJoinCode button[type=submit]{background:linear-gradient(135deg,#ffedb6,#e4b25c);color:#34200d}
+
+/* Host actions in one row, including the two existing invitation paths. */
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyInvites:has(#lobbyWhatsApp:not([hidden])){grid-template-columns:1fr 1fr 1fr;gap:6px}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyInvites:has(#lobbyWhatsApp:not([hidden])) button{padding:4px;gap:4px;line-height:1.25;font-size:clamp(11px,3.15vw,14px);min-height:44px}
+body.mj-layali #onlWait.uiLobbyCompact .uiLobbyInvites #lobbyWhatsApp{color:white;border-color:#63c493;background:linear-gradient(155deg,#16865d,#075344)}
+#onlWait.uiLobbyCompact .uiLobbyInvites #lobbyWhatsApp[hidden]{display:none!important}
+#onlWait.uiLobbyCompact .uiLobbyInvites #lobbyWhatsApp svg{width:20px;height:20px;flex:none;stroke:none;fill:currentColor}
+@media(max-width:365px){body.mj-layali #onlWait.uiLobbyCompact .uiLobbyInvites:has(#lobbyWhatsApp:not([hidden])) #onlineFriendsBtn svg{display:none}}
+
+/* Both entry points use the same frame. The lobby returns to the seats, without root navigation. */
+#duelFormat.lcPage.lcLive .lcFrame {--lc-nav:var(--lc-bottom)}
+#duelFormat.lcPage.lcLive .lcBar button:disabled:not([aria-pressed=true]) {opacity:.42}
+#duelFormat.lcPage.lcLive .lcBar select:disabled {opacity:.8}
+#duelFormat.lcPage.lcLive .lcBody {padding-bottom:clamp(12px,3.4dvh,28px)}

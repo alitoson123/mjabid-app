@@ -46,7 +46,6 @@
 #profile #pfRankProgress>div:nth-child(2){height:5px!important;background:#ffffff12!important}
 #profile #pfRankRemain{font-size:11px!important;line-height:1.8;color:#c0cfb9!important}
 #profile #pfRankDemote{color:#f1b09d!important;line-height:1.6}
-#profile #uiThemeStatus{display:none}
 #profile #blProfileRank{margin:0 0 12px;padding:15px;border-radius:18px;background:linear-gradient(120deg,#334c32,#17382c);border-color:#d8b96d5e;box-shadow:inset 0 1px #f2dda60c}
 #profile .blRankHeading{gap:12px}
 #profile .blRankHeading h2{font-size:23px;margin:0}
@@ -77,8 +76,6 @@
 #onl .avaWrap:has(> .handCountBadge) .targetExpression{bottom:22px}
 #onl .avaWrap:has(> .handCountBadge) .targetExpression .expressionArt{width:44px;height:44px}
 #onl .targetExpression>span{display:block;max-width:106px;margin:-2px 0 0;padding:3px 8px;border:1px solid #d4b570;border-radius:9px;background:#fff0cc;color:#173c2b;box-shadow:0 3px 8px #0005;font:800 11px/16px var(--fb);white-space:normal;text-align:center;text-wrap:balance;overflow-wrap:break-word}
-#onl #oSeatR .targetExpression{right:0;left:auto;transform:none}
-#onl #oSeatL .targetExpression{left:0;right:auto;transform:none}
 #onl .expressionAvatarActive{z-index:35;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 @media(max-width:360px){
  #profile #pfHead{padding-inline:16px}.pfIdentity{gap:13px}#profile #pfName{font-size:25px}#profile #pfAva{width:66px;height:66px;flex-basis:66px;border-radius:20px}

@@ -424,7 +424,6 @@ function sparks(m,gold){
  }
  function protocolResult(value){if(!value?.match)return;protocols.set((user()?.uid||'')+'|'+value.match,{...value});while(protocols.size>8)protocols.delete(protocols.keys().next().value);if(slots.online&&ONL.cup?.match===value.match)update('online');}
  function route(id){if(id!=='game')dismissLocal();stopSound();profileSerial++;for(const m of Object.values(slots)){if(m?.frame){cancelAnimationFrame(m.frame);m.frame=0;const pay=m.el?.querySelector('.mjr-pay');if(pay)pay._tajHTML=null;}if(m?.el)m.el.classList.remove('mtEnter');}if(id==='onl'||id==='results')requestAnimationFrame(()=>{const m=slots[id==='onl'?'online':'local'];if(visible(m))render(m);});}
- window.addEventListener('mj-result-layout',relayout);
  window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(relayout);});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSound();});window.addEventListener('pagehide',stopSound);
  window.MajabeedTicket={show:make,prepareQuit,askLocal,update,profile,protocolResult,route,stopSound,resetHomeFeedback,refreshHomeFeedback};

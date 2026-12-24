@@ -288,11 +288,11 @@
   return {body,footer};
  }
 
- function rankedLobby(d){const t=d.tier,p=d.profile,progress=t.next?Math.max(0,Math.min(100,100*(p.rank-t.min)/(t.next-t.min))):100;return '<div class="mj-rank-hero">'+nightMedallion(d,false)+'<div class="ly-rank-title"><img class="mj-real-crest" src="ui-art/rank-'+num(t.index)+'.svg" alt=""><h2 class="mj-rank-name">'+esc(t.name)+'</h2></div><div class="mj-rank-caption">'+esc(p.name)+' · <bdi>'+num(p.rank)+'</bdi> نقطة</div></div><div class="mj-rank-progress"><div class="mj-progress-label"><span>'+(t.next?'طريقك إلى <b>'+esc(ranks[t.index+1]||t.nextName||'الرتبة التالية')+'</b>':'أعلى رتبة')+'</span><bdi>'+(t.next?num(t.next-p.rank)+' نقطة متبقية':'واصل المنافسة')+'</bdi></div><div class="mj-track" role="progressbar" aria-label="التقدم إلى الرتبة التالية" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(progress)+'"><span style="width:'+progress+'%"></span></div></div><div class="mj-stakes"><div class="mj-fee"><span>رسوم الدخول</span><strong><bdi>'+num(t.fee)+'</bdi><small>ذهب</small></strong></div><div class="mj-profit"><span>صافي ربح الفوز</span><strong><bdi>+'+num(t.win-t.fee)+'</bdi><small>ذهب</small></strong></div><div class="mj-rank-deltas"><span>نقاط الفوز <bdi class="mj-positive">+'+num(t.rankWin)+'</bdi></span><span>نقاط الخسارة <bdi>−'+num(t.rankLoss)+'</bdi></span></div></div><details class="mj-details"><summary>تفاصيل المكافآت</summary><div>عند الفوز يُضاف '+num(t.win)+' ذهب. الصافي بعد رسوم الدخول '+num(t.win-t.fee)+' ذهب. عند الخسارة لا تعود رسوم الدخول. التعادل يعيد رسوم الدخول دون تغيير نقاط التصنيف. رتبتك عند الدخول تحدد مكافأة هذه المباراة.</div></details>';}
+ function rankedLobby(d){const t=d.tier,p=d.profile,progress=t.next?Math.max(0,Math.min(100,100*(p.rank-t.min)/(t.next-t.min))):100;return '<div class="mj-rank-hero">'+nightMedallion(d,false)+'<div class="ly-rank-title"><img class="mj-rank-crest" src="ui-art/rank-'+num(t.index)+'.svg" alt=""><h2 class="mj-rank-name">'+esc(t.name)+'</h2></div><div class="mj-rank-caption">'+esc(p.name)+' · <bdi>'+num(p.rank)+'</bdi> نقطة</div></div><div class="mj-rank-progress"><div class="mj-progress-label"><span>'+(t.next?'طريقك إلى <b>'+esc(ranks[t.index+1]||t.nextName||'الرتبة التالية')+'</b>':'أعلى رتبة')+'</span><bdi>'+(t.next?num(t.next-p.rank)+' نقطة متبقية':'واصل المنافسة')+'</bdi></div><div class="mj-track" role="progressbar" aria-label="التقدم إلى الرتبة التالية" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(progress)+'"><span style="width:'+progress+'%"></span></div></div><div class="mj-stakes"><div class="mj-fee"><span>رسوم الدخول</span><strong><bdi>'+num(t.fee)+'</bdi><small>ذهب</small></strong></div><div class="mj-profit"><span>صافي ربح الفوز</span><strong><bdi>+'+num(t.win-t.fee)+'</bdi><small>ذهب</small></strong></div><div class="mj-rank-deltas"><span>نقاط الفوز <bdi class="mj-positive">+'+num(t.rankWin)+'</bdi></span><span>نقاط الخسارة <bdi>−'+num(t.rankLoss)+'</bdi></span></div></div><details class="mj-details"><summary>تفاصيل المكافآت</summary><div>عند الفوز يُضاف '+num(t.win)+' ذهب. الصافي بعد رسوم الدخول '+num(t.win-t.fee)+' ذهب. عند الخسارة لا تعود رسوم الدخول. التعادل يعيد رسوم الدخول دون تغيير نقاط التصنيف. رتبتك عند الدخول تحدد مكافأة هذه المباراة.</div></details>';}
  function botChoice(d){
-  if(d.botFillSupported!==true||d.assignment)return '';
+  if(d.botFillSupported!==true||d.assignment||d.face)return '';
   const checked=d.search?d.search.allowBots===true:R.allowBots;
-  return '<button type="button" class="mj-bot-choice" data-rk="bots" role="switch" aria-checked="'+checked+'"'+(R.busy||R.loading||R.error?' disabled':'')+'><span class="mj-bot-switch" aria-hidden="true"></span><span><strong>السماح بإكمال نقص اللاعبين بالبوتات</strong><small>'+(checked?'بعد 60 ثانية من انتظار أقدم لاعب موافق، مع أولوية للاعبين الحقيقيين':'البحث عن لاعبين حقيقيين فقط')+'</small></span></button>';
+  return '<button type="button" class="mj-bot-choice nqBot" data-rk="bots" role="switch" aria-checked="'+checked+'"'+(R.busy||R.loading||R.error?' disabled':'')+'><span class="nqBotIcon"><svg width="27" height="27" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M16 5v5m-5 0h10q6 0 6 6v5q0 6-6 6H11q-6 0-6-6v-5q0-6 6-6ZM2 16v5m28-5v5"/><circle fill="currentColor" cx="16" cy="4" r="1.5"/><path stroke-width="3" d="M11.5 16v2m9-2v2"/><path d="M13 22q3 2 6 0"/></svg></span><span class="nqBotCopy"><b>إكمال العدد بالبوت</b><small>'+(checked?'بعد دقيقة من انتظار أقدم لاعب موافق':'ننتظر لاعبين حقيقيين فقط')+'</small></span><span class="nqSwitch" aria-hidden="true"></span></button>';
  }
  async function changeBots(){
   if(R.busy||R.loading||R.error||R.exit||!R.open||!R.data?.botFillSupported||R.data.assignment)return;
@@ -312,7 +312,7 @@
    const disabled=R.busy||R.loading||!d.enabled;
    if(R.tab==='face-details'&&!R.requestId)return '<div class="mj-screen faceDetails"><div class="faceCaption"><h2>تفاصيل المواجهة</h2><span class="mj-wallet"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#nCoinArt"></use></svg><bdi>'+MajabeedFace.number(d.profile.gold)+'</bdi></span></div>'+MajabeedFace.matchPreview(d.face,d.facePresence?.[R.mode])+
     '<div class="mj-action-area">'+button('join','ابحث عن خصم بـ '+MajabeedFace.number(d.face.fee)+' ذهب',true,disabled)+
-    button('face-back','العودة للفئات',false,R.busy)+'<p>'+(d.face.matchRules===2?'بعد 5 ثوانٍ قد تقابل فئة أخرى. جائزتك ضعف دخولك.':'يُخصم الدخول عند تأكيد حضور اللاعبين.')+'</p></div></div>';
+    button('face-back','العودة للفئات',false,R.busy)+'<p>'+(d.face.matchRules===2?'تواجه خصمًا من فئتك. جائزتك ضعف دخولك.':'يُخصم الدخول عند تأكيد حضور اللاعبين.')+'</p></div></div>';
    const rows=d.faceTiers.filter(t=>face(t.mode)).map(t=>MajabeedFace.tier(t,t.mode===R.mode,d.facePresence?.[t.mode])).join('');
    return '<div class="mj-screen faceLobby"><div class="faceCaption"><h2>اختر فئة التحدي</h2><span class="mj-wallet"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#nCoinArt"></use></svg><bdi>'+MajabeedFace.number(d.profile.gold)+'</bdi></span></div><div class="mj-face-tiers">'+rows+'</div><div class="mj-action-area">'+
     (R.requestId?button('cancel','إلغاء البحث'):button('face-next','التالي · '+MajabeedFace.number(d.face.fee)+' ذهب',true,disabled))+'</div></div>';
@@ -338,33 +338,68 @@
   return '<div><span class="ly-stat-mark" aria-hidden="true">'+icon+'</span><strong>'+value+'</strong><small>'+label+'</small></div>';
  }
  function nightStats(d,cup){
-  const real=typeof window.MJReal?.enabled==='function'&&window.MJReal.enabled();
   const coin='<img src="ui-art/gold-coin.svg" alt="">';
   const team='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="13" cy="7" r="4"/><path d="M5 21v-2a8 6 0 0 1 16 0v2M7 3a4 4 0 0 0 0 8M2 21v-2q0-4 4-5"/></svg>';
   const point='<img alt="" src="ui-art/rank-'+num(d.tier?.index??0)+'.svg">';
-  const cards=real?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="9" rx="10" ry="6"/><ellipse cx="12" cy="9" rx="4" ry="2"/><path d="M2 9v5a10 6 0 0 0 20 0V9"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 2h12v18H10zM7 6l-5 1 4 15h6M16 7l2 4-2 3-2-3z"/></svg>';
+ const cards='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 2h12v18H10zM7 6l-5 1 4 15h6M16 7l2 4-2 3-2-3z"/></svg>';
+
   const fmt=n=>'<bdi>'+Number(n).toLocaleString('en-US')+'</bdi>';
   const entry=d.entry,active=entry?.continuation===true||d.progress?.status==='active';
   let cells;
   if(d.face)cells=nightStat(coin,fmt(d.face.win)+' ذهب','جائزة الفوز')+nightStat(team,'1 ضد 1','اللاعبون');
   else if(cup)cells=nightStat(team,'2 ضد 2','اللعب')+nightStat(point,active?'مستمرة':entry?.freeAvailable===true?'1 / 1':entry?.price===0?'مجانية':entry?.price>0?fmt(entry.price)+' ذهب':'—','المحاولة');
-  else cells=nightStat(point,Number.isFinite(d.profile?.rank)?fmt(d.profile.rank):'—','نقاطك التنافسية')+nightStat(cards,real?'واقعي':'كلاسيكي','أسلوب اللعب');
+  else cells=nightStat(point,Number.isFinite(d.profile?.rank)?fmt(d.profile.rank):'—','نقاطك التنافسية')+nightStat(cards,'الخطفة','أسلوب اللعب');
   return '<div class="ly-stats">'+cells+'</div>';
  }
+ const journeyNames=['الأولى','الثانية','الثالثة'];
+ function journey(d){
+  const p=d.progress||{},rules=d.rules||{},active=p.status==='active';
+  const stage=active?Math.min(2,Math.max(0,Number(p.stage)|0)):0;
+  const goals=[2,3,4].map((n,i)=>Number.isSafeInteger(rules.stages?.[i])&&rules.stages[i]>0?rules.stages[i]:n);
+  const wins=active?Math.max(0,Math.min(goals[stage],Number(p.wins)|0)):0;
+  const total=Math.max(1,Math.min(10,Number(rules.lossesPerAttempt||rules.lossesPerStage)|0||3));
+  const lost=active?Math.max(0,Math.min(total,Number(p.losses)|0)):0,left=total-lost;
+  const steps=goals.map((goal,i)=>{
+   const done=i<stage,now=i===stage;
+   return '<div class="nqStep'+(done?' done':'')+'"'+(now?' aria-current="step"':'')+'><i>'+(done?'✓':i+1)+'</i><b>'+journeyNames[i]+'</b><small>'+(done?'مكتملة':now?wins+' من '+goal:goal+' انتصارات')+'</small></div>';
+  }).join('');
+  const need=goals[stage]-wins;
+  const next=need?'باقي '+(need===1?'فوز':need===2?'فوزين':need+' انتصارات')+(stage===2?' وتحقق الكأس':' وتتأهل للمرحلة '+journeyNames[stage+1]):'اكتملت المرحلة';
+  return {stage:journeyNames[stage],html:'<section class="nqJourney" aria-label="رحلة بطولة مجابيد"><div class="nqBoxLine"><strong>رحلتك في الكأس</strong><div class="nqLives"><span>الفرص</span><b dir="ltr" aria-label="المتبقي '+left+' من '+total+' فرص">'+'♥'.repeat(left)+'♡'.repeat(lost)+'</b></div></div><div class="nqSteps">'+steps+'</div><div class="nqNext">'+next+'</div></section>'};
+ }
+ function searchFacts(d){
+  const fmt=n=>Number.isSafeInteger(n)?n.toLocaleString('en-US'):'—';
+  const f=d.face,t=d.tier||{},rank=d.profile?.rank;
+  if(f)return '<section class="nqFace"><div class="nqBoxLine"><strong>تحدي الذهب</strong><small>'+(f.matchRules===2?'جولة كاملة':fmt(f.goal)+' نقطة')+'</small></div>'+
+   '<div class="nqPot"><div>دخولك<bdi>'+fmt(f.fee)+'</bdi>ذهب</div><i class="nqCoin"></i><div>جائزة الفوز<bdi>'+fmt(f.win)+'</bdi>ذهب</div></div><div class="nqNext">نبحث عن خصم من فئتك نفسها</div></section>';
+  const level=t.next>t.min?Math.max(0,Math.min(100,100*(rank-t.min)/(t.next-t.min))):100;
+  return '<section class="nqRank"><div class="nqBoxLine"><strong><span class="nqBadge">♠</span> '+esc(t.name||'التنافسي')+'</strong><b><bdi>'+fmt(rank)+'</bdi> نقطة</b></div>'+
+   '<div class="nqLevel"><i style="width:'+(level||0)+'%"></i></div><div class="nqBoxLine"><small>'+(t.next?'باقي <bdi>'+fmt(Math.max(0,t.next-rank))+'</bdi> نقطة':'أعلى رتبة')+'</small><small>'+esc(t.next?(ranks[t.index+1]||t.nextName||'الرتبة التالية'):'')+'</small></div>'+
+   '<div class="nqFacts"><div><i class="nqCoin"></i><b>'+fmt(t.fee)+'</b> الدخول</div><div><i class="nqCoin"></i><b>'+fmt(t.win)+'</b> جائزة الفوز</div></div></section>';
+ }
  function nightSearch(d,cup,old=false){
-  const duel=!!d.face,players=d.search?.players||[];
-  const title=duel?'جارٍ البحث عن خصم':'جارٍ البحث عن لاعبين';
-  const desc=duel?'وجه لوجه · '+MajabeedFace.number(d.face.fee)+' ذهب · '+(d.face.matchRules===2?'جولة كاملة':MajabeedFace.number(d.face.goal)+' نقطة'):(cup?'بطولة مجابيد':'مباراة تنافسية')+' · 2 ضد 2';
+  const duel=!!d.face,players=(d.search?.players||[]).filter(Boolean),me=d.profile||{};
+  const mine=players.find(p=>p.uid&&p.uid===me.uid)||players[0];
+  const seats=[{...mine,...me},...players.filter(p=>p!==mine)].slice(0,duel?2:4);
+  function seat(i){
+   const p=seats[i];
+   if(!p)return '<div class="nqOpponent"><i></i><span>'+(duel?'خصمك':'بانتظار لاعب')+'</span></div>';
+   return '<div class="nqSlot '+(i?'nqPeer':'nqSelf')+'"><div class="nqPhoto">'+avatar(p)+'</div><b>'+esc(i?p.name||'لاعب':'أنت')+'</b><small>'+esc(p.rankName||(!i&&d.tier?.name)||'')+'</small></div>';
+  }
+  const badge=i=>seats[i]?'<div aria-label="'+esc(seats[i].name||'لاعب')+'">'+avatar(seats[i])+'</div>':'<span aria-label="مقعد شاغر"></span>';
+  const route=cup?journey(d):null;
   const info=old?'<span class="mj-search-count"><bdi>'+num(Math.max(1,Number(d.search?.humanCount)||1))+'</bdi> في قائمة البحث</span>':
-    '<bdi id="mjTimer" class="mj-timer">00:00</bdi>'+(cup?'<span class="mj-search-count"><bdi>'+num(players.length)+' / 4</bdi> لاعبين في البحث</span>':'');
-  return '<section class="ly-search-body">'+nightMedallion(d,true)+'<h2 role="status">'+title+'</h2><div class="ly-desc">'+desc+'</div>'+nightStats(d,false)+
-    '<div class="ly-search-info">'+info+(old?'<span>محاولتك مستمرة</span>':duel?'':'<span>كل لاعب ورتبته</span>')+'</div></section>';
+   cup?'<span class="mj-search-count"><bdi dir="ltr">'+seats.length+' / 4</bdi> لاعبين</span>':duel?'وجه لوجه · 1 ضد 1':'مباراة تنافسية · 2 ضد 2';
+  const timer=old?'':'<span class="nqTime"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="13" r="8.5"/><path d="M9 1h6m-3 0v3m0 4v5l3 2m3-9 2-2"/></svg><bdi id="mjTimer" class="mj-timer">00:00</bdi></span>';
+  return '<section class="nqMain"><div class="nqTop"><div class="nqLine"><h3 role="status">'+(duel?'نبحث عن خصم':'نبحث عن لاعبين')+'</h3>'+timer+'</div><p class="nqStatus">'+info+(cup?' · المرحلة '+route.stage:'')+'</p></div>'+
+   '<div class="nqArena"><div class="nqRing" aria-hidden="true"></div>'+(duel?'<div class="nqDuel" aria-hidden="true"></div>':'<div class="nqFan" aria-hidden="true"><i></i><i></i><i></i></div><div class="nqVacant">'+badge(2)+'<i></i>'+badge(3)+'</div>')+seat(0)+seat(1)+'</div>'+
+   (cup?route.html:searchFacts(d))+'</section>';
  }
  function search(d){
   const cup=R.mode==='cup',content=nightSearch(d,cup);
   const note=d.face?'لم يُخصم ذهب الدخول':cup?cupEntryNote(d,true):'لم تُخصم رسوم الدخول بعد';
-  return '<div class="mj-screen mj-search ly-queue">'+(cup?cupContent(content):content)+'<div class="mj-action-area">'+
-    (d.face?'':botChoice(d))+button('cancel','إلغاء البحث',false,R.busy)+'<p>'+note+'</p></div></div>';
+  return '<div class="mj-screen mj-search ly-queue nqSearch">'+(cup?cupContent(content):content)+'<div class="mj-action-area nqFoot">'+
+    (d.face?'':botChoice(d))+button('cancel','إلغاء البحث',false,R.busy)+'<p class="nqFee">'+note+'</p></div></div>';
  }
 
  // Only the existing server deadline can release the manual fallback.

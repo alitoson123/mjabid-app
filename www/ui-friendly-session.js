@@ -7,10 +7,6 @@ window.MajabeedFriendlySession=(()=>{
  const anchor=document.getElementById('oHeaderGoal');if(anchor)anchor.after(notice);
  function refresh(){
   const on=hidden();root.classList.toggle('uiFriendlyScoreHidden',on);notice.hidden=!on;
-  root.querySelectorAll('.seat .pts,#oMyPile>.pts').forEach(el=>{
-   if(on){el.setAttribute('aria-hidden','true');el.dataset.uiHiddenScore='1';}
-   else if(el.dataset.uiHiddenScore){el.removeAttribute('aria-hidden');delete el.dataset.uiHiddenScore;}
-  });
  }
  // Render pipeline hook: friendly-session.
  window.MajabeedRenderPipeline.registerOnline('friendly-session',60,next=>function(){

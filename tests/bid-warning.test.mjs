@@ -34,12 +34,24 @@ function onlineFixture(){
  vm.runInContext(sfx+cut(core,'function oTick(){',"$('#onlBtn').onclick="),c);
  return {c,tones,actions,tick(left){c.ONL.view.waqf.deadline=now+left;c.oTick();},turn(left){c.ONL.view.phase='turn';c.ONL.view.turnDeadline=now+left;c.oTick();}};
 }
-test('four-seat bidding preserves threshold, per-second deduplication and authoritative settle deadline',()=>{
+
+test('the transport only requests settlement after grace and only once',()=>{
  const f=onlineFixture();
- for(const left of [5000,3201])f.tick(left);assert.equal(f.tones.length,0);
- for(const left of [3200,3199,3000,2999,2000,1999,1000,999,0])f.tick(left);
- assert.deepEqual(f.tones,[soft,soft,soft,soft]);assert.deepEqual(f.actions,[]);
- f.tick(-149);assert.equal(f.actions.length,0);f.tick(-150);f.tick(-150);assert.deepEqual(f.actions,[{t:'settle'}]);
- f.turn(5201);assert.equal(f.tones.length,4);f.turn(5200);f.turn(5199);assert.deepEqual(f.tones,[soft,soft,soft,soft,soft]);
- assert.equal(f.c.ONL.view.waqf.deadline,9850);
+ for(const left of [6000,3500,1500,0,-149])f.tick(left);
+ assert.deepEqual(f.actions,[]);
+ f.tick(-150);f.tick(-150);assert.deepEqual(f.actions,[{t:'settle'}]);
+ f.turn(-249);assert.equal(f.actions.length,1);f.turn(-250);f.turn(-250);
+ assert.deepEqual(f.actions,[{t:'settle'},{t:'timeout'}]);assert.deepEqual(f.tones,[]);
+});
+test('the one visible timer warns five or three times without repeating a second',()=>{
+ const table=webSource('khatfa/table.js'),ticks=cut(table,'function tick(){','function unmount(){');
+ const tones=[],node={style:{setProperty(){}},classList:{toggle(){}},firstChild:{}};
+ const c=vm.createContext({document:{hidden:false},tone:(...v)=>tones.push(v),$:()=>node,
+ state:{member:true,ownTurn:true,ticket:1},lastTick:'',muted:false,remaining:()=>c.left,expired:true});
+ vm.runInContext(sfx+ticks,c);
+ for(const bid of [null,{passed:[]}]){
+  c.state.ticket++;c.state.bid=bid;tones.length=0;
+  for(let i=10000;i>=0;i-=50){c.left=i;c.tick()}
+  assert.deepEqual(tones,Array(bid?3:5).fill(soft));assert.equal(node.firstChild.textContent,'…');
+ }
 });

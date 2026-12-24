@@ -97,12 +97,12 @@
 .mjLoadDiamonds i{display:block;width:7px;height:7px;background:#e8c58b;transform:rotate(45deg)}
 .mjLoadDiamonds i:nth-child(2){opacity:.65}.mjLoadDiamonds i:last-child{opacity:.35}
 #pageLoader[data-scene="diwaniya"],#uiFriendlyEntry,#sessionsModal .scLoading{
- background:linear-gradient(#11201b11,#0c21194d 46%,#091c16a3),url("ui-art/rooms-v362/diwaniya-room.webp") center / cover no-repeat,#10291f;
+ background:linear-gradient(#11201b11,#0c21194d 46%,#091c16a3),url("khatfa/assets/majlis.webp") center / cover no-repeat,#10291f;
 }
 #pageLoader[data-scene="diwaniya"]::before{display:none}
 #pageLoader[data-scene="diwaniya"] .mjLoadMark{width:min(63vw,350px,58vh);filter:drop-shadow(0 3px 8px #0007)}
 #pageLoader[data-scene="diwaniya"] .mjLoadStatus{bottom:25%}
-#uiFriendlyEntry{background-image:linear-gradient(#0c211944,#091c1699),url("ui-art/rooms-v362/diwaniya-room.webp")!important;background-size:cover!important;background-position:center!important}
+#uiFriendlyEntry{background-image:linear-gradient(#0c211944,#091c1699),url("khatfa/assets/majlis.webp")!important;background-size:cover!important;background-position:center!important}
 #sessionsModal .scLoading{min-height:clamp(180px,36vh,320px);border-radius:16px;color:#fcf1d6;flex-direction:column}
 #sessionsModal .scLoading::before{content:"";width:126px;height:77px;background:url("ui-art/majlis-signature-v455.webp") center / contain no-repeat}
 @media(prefers-reduced-motion:no-preference){

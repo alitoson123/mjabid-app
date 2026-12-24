@@ -25,11 +25,8 @@
  function onCreated(draft,previous){
   const room=ONL.room,uid=draft.uid;
   if(!room||previous===room||!ONL.active||FB.user?.uid!==uid||window.UIFriendlyDuel.room(room)!==(draft.format==='duel'))return;
-  const options={deckOrder:{...draft.order,basraCount:draft.basras,jokerCount:draft.jokers}};
+  const options=values(draft);
   if(draft.voice!=null)options.voiceAllowed=draft.voice;
-  if(draft.advanced){
-   for(const key of ['handCards','hideScore','isPublic','friendlyChatEnabled'])options[key]=draft[key];
-  }
   // Only open the existing confirmation screen for an unpaid voice quote. Never accept it here.
   const offerQuote=()=>{
    const s=ONL,v=window.MajabeedFriendlyVoice?.getController()?.snapshot(),c=v?.context;
@@ -42,22 +39,94 @@
   };
   window.MajabeedSessionPreferences.stageMajabeed(room,draft.format,options,offerQuote);
  }
- function decorate(dialog){
+ // The lobby reuses the creation dialog. Only authoritative room values are editable here.
+ const friendly=()=>ONL.active&&ONL.status==='lobby'&&ONL.room&&!/^(pub-|lg-|cup-|cm-|tourn|f6-)/.test(ONL.room)&&
+  !ONL.cup&&!ONL.league&&!ONL.tournament&&!ONL.lobby?.tier?.fee&&!ONL.pendingTier;
+ function owner(){
+  return friendly()&&FB.user?.uid&&ONL.you&&ONL.you===ONL.lobby?.creator&&ONL.uids?.[ONL.you]===FB.user.uid&&!ONL.spectateOnly;
+ }
+ function ready(){return owner()&&ONL.stateReady&&!ONL.paymentPending&&!UI_SESSION_START.pending;}
+ function liveVoice(){
+  const s=window.MajabeedFriendlyVoice?.getController()?.snapshot(),c=s?.context;
+  if(c?.game==='majabeed'&&c.roomId===ONL.room&&c.playerId===ONL.you&&c.accountId===FB.user?.uid&&s.canManage&&s.available&&s.capability)return s;
+  return null;
+ }
+ function snapshot(){
+  const l=ONL.lobby,deck=window.MajabeedDeckSettings.settingsOf(l.deckOrder),voice=liveVoice();
+  return {format:l.tableFormat==='duel'?'duel':'four',mode:l.mode==='solo'?'solo':'team',handCards:l.handCards??9,
+   hideScore:l.hideScore===true,isPublic:l.isPublic===true,friendlyChatEnabled:(l.friendlyChatEnabled??ONL.friendlyChatEnabled)!==false,
+   deckOrder:{...deck,basraCount:deck.basraCount??32},voiceAllowed:voice?voice.enabled:null};
+ }
+ function access(){
+  const l=ONL.lobby,v=liveVoice();
+  return {hand:l.handCardsEditable===true&&!l.handCardsLocked,deck:l.deckOrderEditable===true&&!l.deckOrderLocked&&!!l.deckOrder,
+   score:l.hideScoreEditable===true,chat:l.friendlyChatEditable===true,voice:!!v&&!v.pending};
+ }
+ function values(draft){
+  const out={deckOrder:{mode:draft.order.mode,ranks:draft.order.ranks.slice(),jokerCount:draft.jokers,basraCount:draft.basras}};
+  if(draft.format==='four')out.mode=draft.mode;
+  for(const key of ['handCards','hideScore','isPublic','friendlyChatEnabled'])out[key]=draft[key];
+  return out;
+ }
+ function applyLive(dialog,draft,live){
+  if(!live.current()){dialog.close();return;}
+  const warn=message=>{const e=by('lcError');e.hidden=false;e.textContent=message;};
+  if(!ready())return warn('انتظر اكتمال الاتصال قبل الحفظ.');
+  const fields=values(draft),changes={},now=snapshot();
+  for(const key of Object.keys(fields)){
+   if(JSON.stringify(fields[key])===JSON.stringify(live.saved[key]))continue;
+   if(JSON.stringify(now[key])!==JSON.stringify(live.saved[key]))return warn('تغيّرت الإعدادات. ارجع للطاولة وافتحها من جديد.');
+   changes[key]=fields[key];
+  }
+  const valid=window.MajabeedSessionPreferences.buildMajabeed(ONL,changes);
+  if(Object.keys(changes).some(k=>!(k in valid)))return warn('تعذّر تطبيق التعديل. تحقق من الرزمة وحالة الجلسة.');
+  const voiceChange=draft.voice!==live.saved.voiceAllowed;
+  const toggle=by('onlWait').querySelector('#mjFriendlyVoice [data-voice=settings]');
+  if(voiceChange&&(!access().voice||now.voiceAllowed!==live.saved.voiceAllowed||!toggle||toggle.disabled))
+   return warn('تغيّرت حالة الصوت. ارجع للطاولة وافتح الإعدادات من جديد.');
+  if(Object.keys(valid).length)oSend({type:'config',...valid});
+  dialog.close();
+  // Use the existing voice consent and fee prompt. Saving does not approve a fee.
+  if(voiceChange&&live.current()&&ready())toggle.click();
+ }
+ let activeEditor=null;
+ window.MajabeedFriendlyEditor={
+  open(){
+   if(!friendly())return false;
+   if(!owner()||by('duelFormat'))return true;
+   if(!ready()){oToast('انتظر اكتمال الاتصال قبل تعديل الجلسة');return true;}
+   const {room,generation,you}=ONL,uid=FB.user.uid;
+   const d=document.createElement('dialog');d.dir='rtl';d.id='duelFormat';d.className='lcLive';
+   const current=()=>owner()&&ONL.room===room&&ONL.generation===generation&&ONL.you===you&&FB.user?.uid===uid;
+   const live={saved:snapshot(),current};
+   activeEditor={d,current};
+   d.addEventListener('close',()=>{
+    if(activeEditor?.d===d)activeEditor=null;
+    d.remove();if(current())by('uiLobbySettingsTab')?.focus({preventScroll:true});
+   },{once:true});
+   decorate(d,live);
+   document.body.append(d);d.showModal();
+   return true;
+  },
+  sync(){if(activeEditor&&!activeEditor.current())activeEditor.d.close();}
+ };
+
+ function decorate(dialog,live=null){
   const native=dialog.querySelector('section'),uid=FB.user?.uid;
-  if(!uid||!native||dialog.classList.contains('lcPage'))return;
-  const saved=window.MajabeedSessionPreferences.read('majabeed'),capable=hasVoice();
-  const draft={uid,format:'four',voice:capable?(saved.voiceAllowed??true):null,
+  if(!uid||(!live&&!native)||dialog.classList.contains('lcPage'))return;
+  const saved=live?.saved||window.MajabeedSessionPreferences.read('majabeed'),capable=live?access().voice:hasVoice();
+  const draft={uid,format:live?saved.format:'four',mode:live?saved.mode:'team',voice:live?saved.voiceAllowed:(capable?(saved.voiceAllowed??true):null),
    order:window.MajabeedDeckSettings.settingsOf(saved.deckOrder),handCards:saved.handCards??9,
    hideScore:saved.hideScore??false,isPublic:saved.isPublic??false,friendlyChatEnabled:saved.friendlyChatEnabled??true};
   let advanced=false,moveFrom=null;
   const panel=document.createElement('div');panel.className='lcFrame';
   panel.innerHTML='<header><button type="button" class="lcBack" aria-label="رجوع">'+icon('back')+'</button><img alt="مجابيد" src="ui-art/majlis-signature-v455.webp"><h2 id="lcTitle">أنشئ جلسة</h2><button type="button" class="lcHome" aria-label="الرئيسية">'+icon('home')+'</button></header>'+
    '<div class="lcBody"><div class="lcOptions"><div class="lcCards" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" alt=""><img src="ui-art/majlis-card-back-v460.webp" alt=""></div>'+
-   cat('friends','عدد اللاعبين')+pills('عدد اللاعبين','table',[['four','2 ضد 2'],['duel','1 ضد 1']])+
+   cat('friends','نوع الجلسة')+pills('نوع الجلسة','table',[['four','2 ضد 2'],['solo','فردي'],['duel','1 ضد 1']])+
    '<div class="lcOptionsRow"><div>'+cat('cards','الرزم')+count('lcBasras','عدد البواصر',5,32,saved.deckOrder?.basraCount??10)+'</div><div>'+
    cat('spade','الجواكر')+count('lcJokers','عدد الجواكر',0,100,saved.deckOrder?.jokerCount??27)+'</div></div>'+
    cat('mic','صوت الجلسة')+pills('صوت الجلسة','audio',[[1,'بالصوت'],[0,'بدون صوت']])+
-   '<button type="button" id="lcMore" aria-controls="lcDetails">'+icon('gear')+'إعدادات الجلسة'+icon('back')+'</button><small id="mpSessionSummary"></small></div>'+
+   '<button type="button" id="lcMore" aria-controls="lcDetails">'+icon('gear')+'خيارات اللعب'+icon('back')+'</button><small id="mpSessionSummary"></small></div>'+
    '<div id="lcDetails" class="lcOptions" hidden>'+
    cat('cards','عدد الورق')+count('lcHand','عدد الورق عند تجدد اليد',8,16,draft.handCards+1)+'<small id="lcHandHint"></small>'+
    cat('spade','طريقة الرص')+pills('طريقة الرص','order',[['fixed','المعتمد'],['custom','مخصص'],['random','عشوائي']])+
@@ -66,13 +135,12 @@
    cat('friends','خصوصية الجلسة')+pills('خصوصية الجلسة','is-public',[[0,'خاصة بالرابط'],[1,'جلسة عامة']])+
    cat('chat','شات الجلسة')+pills('شات الجلسة','friendly-chat-enabled',[[1,'مفتوح'],[0,'مغلق']])+
    '<small id="lcExtraHint"></small></div>'+
-   '<div id="lcError" role="status" hidden></div><button type="button" id="lcSubmit">إنشاء الجلسة</button></div>'+navHTML(null);
+   '<div id="lcError" role="status" hidden></div><button type="button" id="lcSubmit">إنشاء الجلسة</button></div>'+(live?'':navHTML(null));
   const q=s=>panel.querySelector(s);
   function details(show){
    advanced=show;
-   if(show)draft.advanced=true;
-   q('#lcTitle').textContent=show?'إعدادات الجلسة':'أنشئ جلسة';
-   q('#lcSubmit').textContent=show?'العودة إلى الإنشاء':'إنشاء الجلسة';
+   q('#lcTitle').textContent=show?'خيارات اللعب':live?'إعدادات الجلسة':'أنشئ جلسة';
+   q('#lcSubmit').textContent=show?'العودة للإعدادات':live?'حفظ الإعدادات':'إنشاء الجلسة';
    q('.lcOptions').hidden=show;q('#lcDetails').hidden=!show;
    q('#lcDetails').scrollTop=0;paint();
    (show?q('#lcHand'):q('#lcMore')).focus({preventScroll:true});
@@ -89,9 +157,13 @@
    }));
   }
   function paint(){
-   for(const b of panel.querySelectorAll('[data-table]'))b.setAttribute('aria-pressed',String(b.dataset.table===draft.format));
+   const mode=draft.format==='duel'?'duel':draft.mode==='solo'?'solo':'four';
+   for(const b of panel.querySelectorAll('[data-table]')){
+    b.setAttribute('aria-pressed',String(b.dataset.table===mode));
+    b.disabled=!!live&&((b.dataset.table==='duel')!==(live.saved.format==='duel'));
+   }
    for(const b of panel.querySelectorAll('[data-audio]')){
-    b.disabled=!capable&&b.dataset.audio==='1';b.setAttribute('aria-pressed',String((b.dataset.audio==='1')===!!draft.voice));
+    b.disabled=!capable&&(!!live||b.dataset.audio==='1');b.setAttribute('aria-pressed',String((b.dataset.audio==='1')===!!draft.voice));
    }
    for(const b of panel.querySelectorAll('[data-step]')){
     const select=b.parentNode.querySelector('select');b.disabled=!select.options[select.selectedIndex+Number(b.dataset.step)];
@@ -100,7 +172,17 @@
    draft.handCards=Number(q('#lcHand').value)-1;
    q('#mpSessionSummary').textContent=[draft.isPublic?'عامة':'خاصة بالرابط',draft.hideScore?'النتيجة مخفية':'النتيجة ظاهرة',draft.friendlyChatEnabled?'المحادثة مفتوحة':'المحادثة مغلقة'].join(' · ');
    q('#lcHandHint').textContent='تبدأ بـ '+draft.handCards+(draft.handCards>10?' ورقة':' أوراق')+' وتتجدد يدك إلى '+(draft.handCards+1)+' في دورك.';
-   q('#lcExtraHint').textContent='من إعدادات الطاولة بعد الإنشاء، يمكنك تغيير الثيم'+(draft.format==='four'?' واختيار اللعب الفردي أو الجماعي.':'.');
+   q('#lcExtraHint').textContent=live?'يسري التعديل عند حفظ الإعدادات.':'تقدر تعدّل الخيارات من اللوبي قبل بدء المباراة.';
+   if(live){
+    const allowed=access();
+    for(const [selector,permitted] of [['#lcHand',allowed.hand],['#lcBasras,#lcJokers,[data-order],[data-position]',allowed.deck],
+     ['[data-hide-score]',allowed.score],['[data-friendly-chat-enabled]',allowed.chat]]){
+     for(const control of panel.querySelectorAll(selector)){
+      control.disabled=!permitted;
+      if(!permitted&&control.tagName==='SELECT')for(const step of control.parentElement.querySelectorAll('button'))step.disabled=true;
+     }
+    }
+   }
    for(const b of panel.querySelectorAll('[data-order]'))b.setAttribute('aria-pressed',String(b.dataset.order===draft.order.mode));
    for(const b of panel.querySelectorAll('[data-hide-score],[data-is-public],[data-friendly-chat-enabled]')){
     const k=Object.keys(b.dataset)[0];b.setAttribute('aria-pressed',String(draft[k]===(b.dataset[k]==='1')));
@@ -122,7 +204,10 @@
     if(target&&target!=='home')by('home').querySelector('.navBtn[data-nav="'+target+'"]')?.click();
     return;
    }
-   if(button.dataset.table)draft.format=button.dataset.table;
+   if(button.dataset.table){
+    draft.format=button.dataset.table==='duel'?'duel':'four';
+    draft.mode=button.dataset.table==='four'?'team':'solo';
+   }
    if(button.dataset.audio)draft.voice=button.dataset.audio==='1';
    for(const k of ['hideScore','isPublic','friendlyChatEnabled'])if(k in button.dataset)draft[k]=button.dataset[k]==='1';
    if(button.dataset.order){
@@ -139,6 +224,7 @@
    if(button.dataset.step)button.parentNode.querySelector('select').selectedIndex+=Number(button.dataset.step);
    if(button.id==='lcSubmit'){
     if(FB.user?.uid!==uid){dialog.close();return;}
+    if(live)return applyLive(dialog,draft,live);
     button.disabled=true;
     const previous=ONL.active?ONL.room:null;
     native.querySelector('[data-format="'+draft.format+'"]').click();
@@ -147,8 +233,15 @@
    }
    paint();
   };
-  native.hidden=true;dialog.classList.add('lcPage');dialog.setAttribute('aria-labelledby','lcTitle');dialog.append(panel);
-  paint();paintOrder();uiNavRefreshBadges();q('.lcBack').focus({preventScroll:true});
+  if(native)native.hidden=true;
+  if(live){
+   q('.lcHome').remove();
+   q('#lcTitle').textContent='إعدادات الجلسة';
+   q('#lcSubmit').textContent='حفظ الإعدادات';
+   dialog.addEventListener('cancel',e=>{if(advanced){e.preventDefault();details(false);}});
+  }
+  dialog.classList.add('lcPage');dialog.setAttribute('aria-labelledby','lcTitle');dialog.append(panel);
+  paintOrder();paint();if(!live)uiNavRefreshBadges();q('.lcBack').focus({preventScroll:true});
  }
  new MutationObserver(changes=>{
   for(const change of changes)for(const el of change.addedNodes)if(el.id==='duelFormat'&&el.isConnected&&document.body.classList.contains('mj-layali'))decorate(el);

@@ -23,7 +23,7 @@
  }
  const same=(a,b)=>!!a&&!!b&&['account','target','other','selection','game'].every(k=>a[k]===b[k]);
  const validTime=value=>typeof value==='number'&&Number.isFinite(value)&&value>0&&Number.isFinite(new Date(value).getTime())?value:null;
- function date(value,monthOnly=false){const at=validTime(value);if(!at)return '';try{return new Date(at).toLocaleDateString('ar-SA-u-ca-gregory',{...(monthOnly?{}:{day:'numeric'}),month:'long',year:'numeric'});}catch(_){return '';}}
+ function date(value,monthOnly=false){const at=validTime(value);if(!at)return '';try{return new Date(at).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{...(monthOnly?{}:{day:'numeric'}),month:'long',year:'numeric'});}catch(_){return '';}}
  function period(value,group){
   const pattern=group==='weekly'?/^\d{4}-\d{2}-\d{2}$/:/^\d{4}-\d{2}$/;
   if(typeof value!=='string'||!pattern.test(value))return '';
@@ -56,6 +56,26 @@
   if(T.root!==el){T.root=el;el.addEventListener('click',event=>{if(event.target?.closest?.('[data-trophies-retry]'))retry();});}
   el.classList.add('ptGallery');el.hidden=false;return el;
  }
+ // Keep each confirmed award exactly once. Group by competition, not by row index.
+ function trophyShelf(earned,group){
+  const items=earned.filter(t=>t.group===group);
+  if(!items.length)return '';
+  const cup=group==='cup',title=cup?'كأس مجابيد':items[0].detail;
+  const cards=items.map(t=>{
+   const value='<bdi dir="ltr">'+t.count.toLocaleString('en-US')+'</bdi>';
+   const label=t.count===2?'مرتان':t.count>=3&&t.count<=10?'مرات':'مرة';
+   const when=t.lastEarnedAt?'<p class="ptDate"><span>آخر تتويج</span> '+esc(date(t.lastEarnedAt))+'</p>':'';
+   const position=t.id.endsWith('-gold')?'الأول':t.id.endsWith('-silver')?'الثاني':'الثالث';
+   const size=cup?88:58;
+   return '<li class="ptCard'+(cup?' ptCup':'')+'" data-trophy="'+t.id+'">'+
+     '<div class="ptArt"><img src="ui-art/trophies-v419/'+t.id+'.png" width="'+size+'" height="'+size+'" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false"></div>'+
+     '<div class="ptCardCopy"><h4>'+(cup?t.title:position)+'</h4>'+when+'</div>'+
+     '<div class="ptCount" aria-label="عدد التتويجات '+t.count+'">'+(cup?value+'<span>الألقاب</span>':t.count===2?'<bdi>'+label+'</bdi>':value+'<span>'+label+'</span>')+'</div></li>';
+  }).join('');
+  return '<section class="ptShelf" data-series="'+group+'">'+(cup?'':'<h3>'+title+'</h3>')+
+   '<ul class="ptGrid" aria-label="'+title+'">'+cards+'</ul></section>';
+ }
+
  function markup(){
   const heading='<div class="ptHeading"><div><span class="ptEyebrow">مجابيد</span><h3>البطولات</h3></div><span class="ptHeadingMark" aria-hidden="true">✦</span></div>';
   if(T.state==='loading')return heading+'<div class="ptState ptLoading" role="status"><span class="ptLoadingMark" aria-hidden="true"></span><strong>جارٍ تحميل البطولات…</strong><p>نراجع سجل هذا اللاعب</p></div>';
@@ -63,11 +83,11 @@
   if(T.state==='missing')return heading+'<div class="ptState" role="status"><strong>سجل البطولات غير متاح لهذا اللاعب</strong></div>';
   if(T.state==='error')return heading+'<div class="ptState ptError" role="status"><strong>تعذّر تحميل البطولات الآن</strong><p>أعد المحاولة للتحقق من السجل.</p><button type="button" data-trophies-retry>إعادة المحاولة</button></div>';
   const d=T.data,earned=d.trophies.filter(t=>t.count>0);
-  const cards=earned.map(t=>'<li class="ptCard'+(t.id==='cup'?' ptCup':'')+'" data-trophy="'+t.id+'"><div class="ptArt"><img src="ui-art/trophies-v419/'+t.id+'.png" width="112" height="112" alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false"></div><div class="ptCardCopy"><small>'+t.detail+'</small><h4>'+t.title+'</h4><div class="ptCount"><bdi>'+t.count.toLocaleString('en-US')+'</bdi><span>'+(t.count===1?'مرة واحدة':'مرات التتويج')+'</span></div>'+(t.lastEarnedAt?'<p class="ptDate">آخر تتويج · '+esc(date(t.lastEarnedAt))+'</p>':'')+'</div></li>').join('');
-  const empty='<div class="ptState ptEmpty"><span aria-hidden="true">✧</span><strong>لا توجد بطولات مسجلة بعد</strong><p>'+(T.context.other?'تظهر هنا البطولات التي حققها اللاعب.':'أولى بطولاتك تنتظرك. تظهر هنا كؤوسك ومراكزك في الصدارة.')+'</p></div>';
+  const cards=['cup','weekly','monthly'].map(group=>trophyShelf(earned,group)).join('');
+   const empty='<div class="ptState ptEmpty"><span aria-hidden="true">✧</span><strong>لا توجد بطولات مسجلة بعد</strong><p>'+(T.context.other?'تظهر هنا البطولات التي حققها اللاعب.':'أولى بطولاتك تنتظرك. تظهر هنا كؤوسك ومراكزك في الصدارة.')+'</p></div>';
   const legacy=d.legacy?'<aside class="ptLegacy"><span class="ptLegacyMark" aria-hidden="true">✦</span><div><small>إنجاز سابق</small><strong>'+esc(d.legacy.name)+'</strong><p>في الصدارة الأسبوعية'+(d.legacy.date?' · '+esc(date(d.legacy.date)):'')+'</p></div></aside>':'';
   const coverage=['weekly','monthly'].filter(group=>earned.some(t=>t.group===group)).map(group=>'<span>'+(group==='weekly'?'سجل الأسبوعية':'سجل الشهرية')+(d.coverage[group]?' منذ '+esc(d.coverage[group]):' بحسب السجلات المحفوظة')+'</span>').join('');
-  return heading+(earned.length?'<ul class="ptGrid" aria-label="البطولات المحققة">'+cards+'</ul>':empty)+legacy+(coverage?'<p class="ptCoverage">'+coverage+'</p>':'');
+  return heading+(earned.length?cards:empty)+legacy+(coverage?'<p class="ptCoverage">'+coverage+'</p>':'');
  }
  function paint(){const el=root();if(!el||T.state==='hidden')return;el.setAttribute('aria-busy',String(T.state==='loading'));if(T.context?.target)el.dataset.trophyTarget=T.context.target;el.innerHTML=markup();}
  async function load(){

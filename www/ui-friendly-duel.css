@@ -8,7 +8,7 @@
 #duelFormat .sixCreateNote{font-size:12px;margin-bottom:0}
 #duelFormat section{box-sizing:border-box;max-height:100%;overflow:auto}
 #duelFormat::backdrop{background:transparent}
-#onl.friendlyDuel :is(#oSeatR,#oSeatL,#lobbyMode){display:none!important}
+#onl.friendlyDuel #lobbyMode{display:none!important}
 #hFace,.mjFaceSadu,.faceSaduTable{
   --face-fill:linear-gradient(115deg,#512332,#81424d);
   --sadu-weave:repeating-linear-gradient(45deg,transparent 0 4px,#edc59c 4px 6px,transparent 6px 12px),repeating-linear-gradient(-45deg,transparent 0 4px,#bf8268 4px 6px,transparent 6px 12px);

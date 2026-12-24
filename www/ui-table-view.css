@@ -1,8 +1,8 @@
 /* v365 — spectator presentation is separate from participant controls.
  * The server-authorized league join button keeps its existing DOM and gating. */
-#onl.uiSpectating #oThrow,#onl.uiSpectating #oPass,#onl.uiSpectating #oReactBtn,
-#onl.uiSpectating #oChatWrap,#onl.uiSpectating #oHand,#onl.uiSpectating #oHint,
-#onl.uiSpectating #oTimer,#onl.uiSpectating #oWaqfActionWrap,
+#onl.uiSpectating #oReactBtn,
+#onl.uiSpectating #oChatWrap,#onl.uiSpectating #oHint,
+
 #onl.uiSpectating #uiResumeControl{display:none!important}
 #onl.uiSpectating #oThumb{display:none!important}
 #onl.uiSpectating[data-lg-can-seat="true"] #oThumb{display:flex!important;height:auto;min-height:0;padding-top:0;background:none}
@@ -14,4 +14,3 @@
 #onl.uiSpectating[data-lg-can-seat="true"] #uiSpectatorBar{bottom:calc(82px + var(--ui-safe-bottom))}
 /* On an impossibly small viewport keep the stock's accessible count, rather
  * than leaving its previous position over a player's cards after a resize. */
-#deckStack.uiStockHidden,#oDeckStack.uiStockHidden{clip-path:inset(50%);width:1px;height:1px;overflow:hidden;pointer-events:none}

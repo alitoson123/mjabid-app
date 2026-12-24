@@ -1,0 +1,148 @@
+/* Five sections share one header and one safe scrolling area. */
+#shop {--cut:#12382e;--store-gold:linear-gradient(168deg,#fff9d8,#ffd880 47%,#d4943c);--store-ink:#482608;--store-pad:clamp(10px,3.8vw,19px)}
+#shop .mjShopHead{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;padding:calc(10px + var(--ui-safe-top,0px)) var(--store-pad) 0;min-width:0}
+#shop .mjShopHead strong{font:800 clamp(17px,5.2vw,24px)/1.6 var(--fb);color:#fff4dd;text-shadow:0 2px 5px #0007;white-space:nowrap}
+#shop .mjShopHead>button{min-width:0;margin:0;padding:0;display:flex;align-items:center;justify-content:center;height:42px;cursor:pointer;touch-action:manipulation}
+#shop #shopBack{width:42px}
+#shop #shopBack svg{width:23px;transform:rotate(180deg)}
+#shop .mjShopHead .mjPurse{color:#ffda84;border:1px solid #cc9f5566;border-radius:22px;background:linear-gradient(#021d1a,#0a3227);box-shadow:inset 0 2px 4px #0006,0 1px 1px #fdda821f;gap:4px;padding:0 8px;max-width:100%;justify-self:end;min-height:36px;height:36px;font:800 clamp(11px,3.4vw,15px)/1.2 var(--fb)}
+#shop .mjPurse img{width:19px;flex:none}
+#shop .mjPurse bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr}
+body.mj-layali #shop>[data-navholder]>.uiStoreTabs{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:8px var(--store-pad) 0;gap:1px;padding:4px;
+  border-radius:20px!important;background:linear-gradient(170deg,#0b332e,#05211e)!important;
+  box-shadow:inset 0 2px 5px #0007,0 3px 9px #00191466!important}
+body.mj-layali #shop .uiStoreTabs[role] button[data-shop]{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:60px;height:auto;
+  padding:6px 0;line-height:1.45;font:700 clamp(10px,3.03vw,14px)/1.5 var(--fb);
+  color:#ead8b3!important;border:0;border-radius:15px!important;cursor:pointer}
+#shop .uiStoreTabs button[data-shop] svg{width:clamp(25px,7.6vw,34px);height:clamp(25px,7.6vw,34px);filter:drop-shadow(0 2px 1px #0005)}
+body.mj-layali #shop .uiStoreTabs[role] button[data-shop][aria-selected=true]{
+  --cut:#ffdf94;color:#39210c!important;background:linear-gradient(165deg,#fffde7 0%,#ffe6a9 48%,#e8ad5e)!important;
+  box-shadow:0 2px 4px #001a1680,inset 0 1px 1px white}
+#shop .uiStoreTabs button[aria-selected=true] svg{filter:drop-shadow(0 1px 0 #fff9)}
+#shop .uiStoreScroll{padding:clamp(10px,1.7dvh,18px) var(--store-pad) calc(98px + var(--ui-safe-bottom,0px));scrollbar-width:none;overflow-x:hidden}
+#shop .uiStoreScroll::-webkit-scrollbar{display:none}
+#shop button:enabled:active{filter:brightness(.92)}
+#shop :is(#uiMainPanel,#uiPlusPanel,#uiGoldPanel) button{font-family:var(--fb);cursor:pointer;touch-action:manipulation}
+#shop :is(#uiMainPanel,#uiPlusPanel,#uiGoldPanel) button:disabled{cursor:default}
+#shop #uiMainPanel:not(.hidden){display:grid;gap:clamp(10px,1.8dvh,20px);height:100%;min-height:342px;grid-template-rows:1.26fr 1.1fr .75fr}
+#shop .mjWindow{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  border:1px solid #e9bd78af;border-radius:24px;box-shadow:0 6px 12px #01181377,inset 0 0 0 3px #0002;color:#fff3d5;text-align:start;padding:9px 5.5%;margin:0}
+#shop .mjWindow:after{content:"";position:absolute;inset:4px;border:1px solid #ffe3a832;border-radius:20px;pointer-events:none}
+#shop .mjWindowRooms{background:linear-gradient(90deg,#08090806,#260c0670 40%,#361306eb 78%),url('../khatfa/assets/mashab.webp') 30% 10%/cover no-repeat}
+#shop .mjWindowText{z-index:2;display:grid;justify-items:start;gap:clamp(5px,1.3dvh,16px);text-shadow:0 2px 5px #000b}
+#shop .mjWindowText small{font-size:13px;font-weight:700;color:#ffe5a5}
+#shop .mjWindowText strong{font-size:clamp(17px,5.6vw,24px);line-height:1.5;font-weight:800}
+#shop .mjWindowText>span{font-weight:800;display:flex;gap:6px;align-items:center;font-size:13px;color:#412305;text-shadow:none;padding:8px 13px;background:var(--store-gold);box-shadow:inset 0 1px 0 #fff7,0 2px #90561d;border-radius:22px}
+#shop .mjWindowText svg,#shop .mjPlanMore svg,#shop .mjGoldPlus svg:last-child{width:14px;height:14px}
+#shop .mjWindowJokers{background:radial-gradient(ellipse at 22% 55%,#558779,#174a42 46%,#052521 97%)}
+#shop .mjShopFan{height:93%;position:absolute;left:2.5%;width:46%;bottom:4%;display:flex;justify-content:center;align-items:center}
+#shop .mjShopFan img{position:absolute;max-width:49%;max-height:78%;border-radius:7%;box-shadow:0 3px 9px #0008}
+#shop .mjShopFan img:nth-child(1){transform:rotate(-16deg) translate(-37%,5%)}
+#shop .mjShopFan img:nth-child(2){transform:rotate(16deg) translate(37%,5%)}
+#shop .mjWindowPlus{background:radial-gradient(ellipse at 25% 52%,#ffedab,#efb655 55%,#e3a34d);border-color:#ffedbc}
+#shop .mjWindowPlus .mjWindowText{color:var(--store-ink);text-shadow:0 1px #fff6}
+#shop .mjWindowPlus .mjWindowText span{background:linear-gradient(#1c5646,#0a302a);color:#ffefc1;box-shadow:0 2px #03251e}
+#shop .mjMedal{display:grid;place-items:center;position:relative;width:65px;aspect-ratio:1;flex:none;border-radius:50%;
+  background:linear-gradient(140deg,#fffae6 4%,#e59c28 35%,#fff3af 65%,#99510e 100%);box-shadow:0 3px #95560e,0 6px 12px #7b3b0c55}
+#shop .mjMedal:before{content:"";position:absolute;inset:6%;border-radius:50%;background:linear-gradient(130deg,#17584b,#082923);border:2px solid #fff2bf}
+#shop .mjMedal svg{z-index:1;width:62%;color:#ffda7e;filter:drop-shadow(0 2px 1px #0007)}
+#shop .mjWindowPlus .mjMedal{width:clamp(62px,10dvh,100px);margin-left:9%;transform:rotate(-11deg)}
+#shop .mjWindowPlus:before{content:"";position:absolute;left:-24%;width:94%;aspect-ratio:1;background:repeating-conic-gradient(from 6deg,#fffdcd80 0 8deg,transparent 8deg 20deg);mask-image:radial-gradient(black,transparent 67%)}
+/* Subscription preview and existing gold-priced plans. */
+#shop #uiPlusPanel{--cut:#fbe8bf;color:#492b14;text-align:center}
+#shop .mjBrochure{border:1px solid #ffe2af;border-radius:24px;padding:clamp(9px,1.9dvh,20px) 3% 25px;
+  background:radial-gradient(ellipse at center,#fff6e3dd,#fbe8c3a8),url('weave.svg') center/95px,#efd6a8;
+  box-shadow:inset 0 1px 2px #fff9,0 4px 12px #0004}
+#shop .mjPlusHeading{display:flex;align-items:center;gap:14px;text-align:start;justify-content:center;padding-bottom:9px;border-bottom:1px solid #b680344a}
+#shop .mjPlusHeading h2{font:800 clamp(19px,5vw,25px)/1.45 var(--fb);margin:0;color:#472813}
+#shop #uiPlusStoreStatus{font:700 12px/1.55 var(--fb);display:block}
+#shop .mjPlusHeading .mjMedal{width:clamp(42px,7dvh,64px);--cut:#13362f}
+#shop #mjBenefits{touch-action:pan-y}
+#shop .mjSlideBody{display:grid;align-items:center;min-height:clamp(144px,24dvh,245px);margin:6px 0}
+#shop .mjBenefitList:not([hidden]){display:grid;grid-template-columns:repeat(6,1fr);row-gap:clamp(6px,1.6dvh,17px)}
+#shop .mjBenefitList button{display:flex;align-items:center;flex-direction:column;justify-content:flex-start;gap:5px;grid-column:span 2;min-width:0;background:none;border:none;color:#482711;padding:2px;font-weight:800;font-size:clamp(11px,3.42vw,15px);line-height:1.45}
+#shop .mjBenefitList button:nth-child(4){grid-column:2/span 2}
+#shop .mjBenefitList svg,#shop .mjBenefitDetail svg{color:#12604d;filter:drop-shadow(0 1px 0 #fff);width:clamp(32px,5dvh,48px);height:clamp(32px,5dvh,48px)}
+#shop .mjBenefitDetail svg{width:60px;height:60px}
+#shop .mjBenefitDetail h3{font:800 18px/1.5 var(--fb);margin:8px 0}
+#shop .mjBenefitDetail p{font:600 14px/1.7 var(--fb);margin:0 12px}
+#shop .mjSlideNav,#shop .mjSlideDots{display:flex;align-items:center;justify-content:center}
+#shop .mjSlideNav button{display:grid;place-items:center;min-height:36px;width:clamp(30px,8vw,38px);padding:0;border:none;background:transparent;color:#6b4018}
+#shop .mjSlideNav svg{width:18px}
+#shop .mjSlideNav button[data-slide-step="-1"] svg{transform:rotate(180deg)}
+#shop .mjSlideDots button:before{content:"";width:8px;height:8px;border-radius:8px;background:#75491444}
+#shop .mjSlideDots button[aria-pressed=true]:before{width:19px;background:#125444}
+#shop .mjSoon{font-size:13px;line-height:1.65;font-weight:700;color:#754112;margin:0 0 14px}
+#shop .mjSubscriptions{position:relative;isolation:isolate;margin-top:-14px;background:linear-gradient(130deg,#194e41,#062c27);border-radius:24px;border:1px solid #efc77f;box-shadow:0 5px 14px #00191266;padding:24px 10px 9px}
+#shop .mjSubscriptions h3{position:absolute;right:50%;top:0;transform:translate(50%,-65%);border:1px solid #efc77f;border-bottom:none;border-radius:23px 23px 0 0;background:#124337;margin:0;padding:5px 28px;color:#fff0ca;font:800 15px/1.6 var(--fb)}
+#shop #mjStorePlans{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:clamp(6px,2.3vw,14px);align-items:center}
+#shop #mjStorePlans button{display:grid;gap:1px;align-content:center;padding:8px 5px 6px;background:var(--store-gold);border:1px solid #fff0a9;box-shadow:inset 0 1px 1px #fff9,0 3px #80521c,0 6px 8px #0002;border-radius:16px;color:#4b2606;min-width:0}
+#shop #mjStorePlans button:nth-child(2){padding-block:13px;background:linear-gradient(145deg,#fff7ad,#ffc64c,#f79c32)}
+#shop #mjStorePlans strong{font:800 clamp(15px,4.6vw,20px)/1.4 var(--fb)}
+#shop #mjStorePlans small{font:600 11px/1.55 var(--fb)}
+#shop #mjStorePlans span{display:flex;align-items:center;justify-content:center;gap:4px;font:800 clamp(12px,3.4vw,16px)/1.5 var(--fb);padding:5px 1px;margin-top:4px;color:#fff5d8;background:#57320f;box-shadow:inset 0 2px 4px #38170066;border-radius:10px}
+#shop #mjStorePlans img{width:16px}
+#shop .mjPlanMore,#shop .mjGoldPlus{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:13px;min-height:42px;color:#ffe3a7;border:none;background:none;margin-top:7px}
+#shop .mjPlanNote{font:600 12px/1.6 var(--fb);margin:10px 5px 0;color:#d2ded2}
+#shop #uiGoldPanel{text-align:center;color:#ffefc4;padding-block:clamp(14px,11dvh,120px) 18px}
+#shop .mjGoldArt{background:radial-gradient(ellipse closest-side,#e8b44623,transparent);padding-block:12px}
+#shop .mjGoldArt .uiGoldArt{display:block;width:clamp(116px,22dvh,204px);height:auto;margin:0 auto;filter:drop-shadow(0 8px 8px #03191488)}
+#shop #uiGoldPanel h2{font:850 26px/1.5 var(--fb);margin:0}
+#shop #uiGoldPanel p{display:flex;align-items:center;justify-content:center;gap:12px;font:700 18px/1.6 var(--fb);margin:6px auto;color:#f8d085}
+#shop #uiGoldPanel p:before,#shop #uiGoldPanel p:after{content:"";width:56px;height:1px;background:linear-gradient(90deg,#d6ac66,transparent)}
+#shop #uiGoldPanel p:after{transform:rotate(180deg)}
+@media(max-height:730px){
+  #shop .mjShopHead{padding-top:calc(5px + var(--ui-safe-top,0px))}
+  body.mj-layali #shop .uiStoreTabs[role] button[data-shop]{padding-block:2px;min-height:46px}
+  #shop .uiStoreTabs button[data-shop] svg{height:23px;width:23px}
+}
+#shop[data-section=plus] .uiStoreScroll{container:plus-window / size;margin-bottom:calc(85px + var(--ui-safe-bottom,0px));padding-bottom:13px}
+@container plus-window (max-height:605px){
+  #shop .mjSlideBody{min-height:clamp(147px,calc(100cqh - 352px),190px);margin:3px 0}
+  #shop .mjBenefitList{row-gap:9px}
+  #shop .mjBenefitList svg{height:35px;width:35px}
+  #shop .mjBrochure{padding-block:9px 20px}
+  #shop .mjPlusHeading{padding-bottom:5px}
+  #shop .mjPlusHeading .mjMedal{width:46px}
+  #shop .mjSoon{margin-bottom:14px}
+  #shop .mjSubscriptions{padding:17px 8px 4px}
+  #shop .mjPlanMore{min-height:38px;margin:3px auto 0}
+  #shop .mjPlanNote{margin-top:6px;font-size:11px}
+}
+@container plus-window (max-height:485px){
+  #shop .mjSlideBody{min-height:138px}
+  #shop .mjBenefitList svg{height:29px;width:29px}
+  #shop .mjBenefitList{row-gap:5px}
+  #shop .mjSubscriptions{padding:15px 6px 2px}
+  #shop .mjSubscriptions h3{padding:3px 20px;font-size:13px}
+  #shop .mjBrochure{padding-block:7px 18px}
+  #shop .mjPlusHeading{padding-bottom:5px}
+  #shop .mjSoon{margin-bottom:14px}
+  #shop .mjSlideNav button{min-height:32px}
+  #shop .mjPlanMore{min-height:37px}
+}
+@container plus-window (max-height:439px){
+  #shop .mjPlusHeading{display:none}
+  #shop .mjSlideBody{margin:0;min-height:126px}
+  #shop #mjStorePlans button{padding-block:5px}
+  #shop #mjStorePlans button:nth-child(2){padding-block:8px}
+  #shop .mjBenefitList button{font-size:11px;gap:2px}
+  #shop .mjBenefitDetail svg{width:37px;height:37px}
+  #shop .mjBenefitDetail h3{font-size:15px;margin:3px}
+  #shop .mjBenefitDetail p{font-size:12px}
+  #shop .mjSoon{font-size:11px}
+  #shop #mjStorePlans small{display:none}
+  #shop .mjPlanMore{min-height:35px;margin:4px auto 0}
+  #shop .mjSlideNav button{min-height:30px}
+  #shop .mjPlanNote{font-size:11px}
+}
+@media(max-width:355px){
+  #shop .mjShopHead .mjPurse{padding-inline:4px;gap:2px}
+  #shop .mjPurse img{width:15px}
+  #shop .mjWindow .mjWindowText{gap:4px}
+  #shop .mjWindowText>span{padding:6px 9px;font-size:12px}
+  #shop .mjWindowPlus .mjMedal{margin-left:5%}
+}
+

@@ -205,7 +205,7 @@ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby:not(:has(.mj-cup-conten
 body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-rank-hero{padding:4px 0 0;background:none;text-align:center}
 body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-rank-hero .ly-orbit{--ly-orbit:clamp(104px,21dvh,185px)}
 body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-rank-title{display:flex;align-items:center;justify-content:center;gap:5px}
-body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-rank-title .mj-real-crest{width:31px;height:31px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-rank-title .mj-rank-crest{width:31px;height:31px}
 body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .ly-rank-title h2.mj-rank-name{font-size:23px;line-height:1.4;margin:0;color:#ffe5a8}
 body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-rank-caption{font-size:13px;margin-top:1px}
 body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .mj-rank-progress{margin:8px 0 12px}
@@ -292,7 +292,7 @@ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-screen.mj-found{padding-botto
 body.mj-layali #mjRanked:not([hidden]) #mjBody :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area .mj-primary{padding-block:7px}
 body.mj-layali #mjRanked:not([hidden]) #mjBody :where(.mj-lobby,.ly-queue,.mj-found) .mj-action-area .mj-bot-choice>span:last-child{white-space:normal}
 body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-orbit .mj-avatar{isolation:isolate}
-body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-rank-title .mj-real-crest{height:31px;width:31px}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .ly-rank-title .mj-rank-crest{height:31px;width:31px}
 @container night-room (max-height:485px) and (min-height:310px){
  body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-search-body{display:grid;grid-template-columns:41% 1fr;grid-template-rows:auto auto auto auto;align-items:center;gap:2px;justify-items:center;flex-shrink:0}
  body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue .ly-orbit{grid-row:1/4;--ly-orbit:clamp(78px,28cqh,123px);margin-block:7px}
@@ -393,3 +393,136 @@ body.mj-layali #mjRanked.mjOpenDuel #mjBody .mj-found .faceTerms{padding-block:c
 body.mj-layali #mjRanked.mjOpenDuel #mjBody .mj-found .mj-countdown{font-size:18px;margin:0;color:#ffdc92}
 body.mj-layali #mjRanked.mjOpenDuel #mjBody .mj-found p{margin:0 0 auto;color:#f6dece}
 body.mj-layali #mjRanked.mjLockedMatch #mjBody .mj-found .mj-action-area:empty{display:none}
+
+
+/* Live matchmaking. Progress and preferences come from the current ticket. */
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app :is(.nqMain,.nqBot,.nqFoot){--iv:#fff4d9;--g:#ffda89;--light:#ffeab6;--felt:#164f42;--ink:var(--ly-bg);--dim:var(--ly-dim);--edge:#d6a75865;--metal:linear-gradient(160deg,#ffeec3,#dea454 42%,#ffe698 64%,#a76422);--gold:linear-gradient(160deg,#fff2b5,#f9d27d 64%,#d89c44);--cardart:url(../ui-art/majlis-card-back-v460.webp);color:var(--iv);text-align:center;font:700 15px/1.42 var(--fb);}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain :is(h3,p,small,b,strong){font:inherit;color:inherit;margin:0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqTop{display:grid;gap:3px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqLine{display:flex;justify-content:center;align-items:center;gap:12px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqLine h3{font-size:6.1cqw}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqTime{display:inline-flex;gap:5px;color:var(--g);align-items:center;background:#0d151563;font-size:16px;padding:2px 10px;border-radius:22px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqStatus,body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain small{font-size:13px;color:var(--dim)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqArena{position:relative;height:46cqw;flex:none;display:grid;place-items:center;isolation:isolate}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqRing{width:47cqw;height:47cqw;position:absolute;z-index:-1;background:radial-gradient(circle,#ffdb7842,#ffe29914 57%,transparent 58%);filter:drop-shadow(0 0 5px #ffbf484a);animation:nqSpin 55s linear infinite}
+@keyframes nqSpin{to{transform:rotate(1turn)}}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFan{position:relative;width:15cqw;height:22cqw;transform:translateY(-1.7cqw)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFan i{position:absolute;inset:0;background:var(--cardart) 50% 50%/contain no-repeat;filter:drop-shadow(1px 4px 4px #100401a6);transform-origin:50% 92%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFan i:first-child{transform:rotate(-25deg) translateX(-12%)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFan i:nth-child(2){transform:rotate(25deg) translateX(12%)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFan i:last-child{transform:translateY(-6%)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSlot,body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqOpponent{width:25%;position:absolute;top:50%;transform:translateY(-50%);display:grid;justify-items:center;line-height:1.22;gap:2px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSlot b{font-size:16px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSlot small{color:var(--g);font-size:12px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSelf{right:0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqPeer,body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqOpponent{left:0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqPhoto{width:16cqw;aspect-ratio:1;position:relative;isolation:isolate;background:var(--metal);border-radius:50%;box-shadow:0 3px 10px #110d0a8c,0 0 0 2px #120f0577,0 0 0 3px #cc9d4a9c;margin-bottom:6px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqVacant{position:absolute;bottom:0;display:flex;align-items:center;gap:5px;padding:4px 9px;background:var(--ink);border:1px solid var(--edge);border-radius:22px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqVacant span,body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqOpponent i{border:1px dashed var(--dim);border-radius:50%;width:21px;height:21px;background:radial-gradient(circle at 50% 36%,currentColor 0 17%,transparent 18%),radial-gradient(ellipse 34% 29% at 50% 84%,currentColor 93%,transparent 96%);color:var(--dim)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqVacant i{width:4px;height:4px;background:var(--g);transform:rotate(45deg)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqDuel{width:41cqw;position:absolute;height:37cqw}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqOpponent i{width:14cqw;height:14cqw;margin:0 auto 5px;border:1px dashed var(--g);box-shadow:0 0 0 4px #f3c46d15;opacity:.83;background-color:var(--ink)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqOpponent span{font-size:14px;color:var(--dim)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app :is(.nqJourney,.nqRank,.nqFace){padding:11px 13px;border:1px solid var(--edge);border-radius:19px;background:linear-gradient(125deg,#fff6d50b,#ffffff04),#07161663;box-shadow:0 3px 14px #00000019,inset 0 1px 0 #ffdc8512}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBoxLine{display:flex;align-items:center;justify-content:space-between;font-size:16px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBoxLine>b{color:var(--g)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqLives{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:12px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqLives b{font:22px/1 Arial;color:#ff7b7b;letter-spacing:1px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSteps{display:flex;position:relative;align-items:stretch;margin:8px -5px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSteps .nqStep{flex:1;position:relative;display:flex;align-items:center;flex-direction:column;gap:1px;isolation:isolate}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSteps .nqStep:not(:last-child):after{content:"";position:absolute;right:calc(50% + 18px);width:calc(100% - 36px);top:16px;background:repeating-linear-gradient(90deg,var(--edge) 0 5px,transparent 5px 9px);height:2px;pointer-events:none}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSteps .nqStep.done:after{background:var(--metal)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSteps i{height:34px;width:34px;border-radius:50%;display:grid;place-items:center;color:var(--dim);background:var(--ink);border:1px solid var(--edge);font:700 16px/1 var(--fb),Arial;margin-bottom:4px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSteps .done i{background:#205849;color:#f5e1a0;border-color:#ad974e}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSteps [aria-current=step] i{background:var(--gold);color:#442205;box-shadow:0 0 0 2px #402704,0 0 0 3px #ffe29c9e,0 0 17px #ffcc5457}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSteps b{font-size:14px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSteps small{font-size:12px;white-space:nowrap}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSteps [aria-current=step] :is(small,b){color:var(--g)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqNext{border-top:1px solid var(--edge);color:var(--g);font-size:14px;padding-top:8px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqNext:before,body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqNext:after{content:'◆';font:9px Arial;vertical-align:middle;margin:0 9px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqRank{display:grid;gap:10px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBadge{color:#a6e1fc;margin-left:3px;font:19px Georgia}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqLevel{height:7px;border-radius:10px;background:#031d1b99;overflow:hidden}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqLevel i{height:100%;background:var(--gold);border-radius:10px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFacts{display:flex;justify-content:space-evenly;gap:8px;border-top:1px solid var(--edge);padding:11px 0 3px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFacts div{display:flex;align-items:center;gap:5px;font-size:13px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFacts b{font-size:17px;color:var(--g)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqPot{display:flex;align-items:center;justify-content:space-evenly;font-size:13px;padding:12px 0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqPot bdi{display:block;font-size:27px;color:var(--g);line-height:1.2}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqPot i{width:41px;height:41px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFoot{display:grid;gap:8px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBot{display:flex;align-items:center;gap:10px;text-align:right;padding:10px 12px;min-height:63px;border:1px solid #ffffff28;border-radius:16px;background:#070f1442}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBot[aria-checked=true]{border-color:#e7bf6869;background:linear-gradient(110deg,#d4a24f13,#04322591),#0b2826}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBotIcon{color:var(--g)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBotCopy{display:grid;gap:2px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBotCopy b{font-size:15px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBotCopy small{font-size:12px;line-height:1.4}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSwitch{display:block;flex:none;width:47px;height:27px;margin-right:auto;background:#ffffff22;box-shadow:inset 0 1px 3px #0004;border:1px solid #fff4;border-radius:24px;position:relative}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSwitch:before{content:"";position:absolute;inset:3px auto auto 3px;background:#e3e6df;width:19px;height:19px;border-radius:50%;box-shadow:0 1px 4px #0004;transition:transform .23s}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBot[aria-checked=true] .nqSwitch{background:#168465;border-color:#64cfac}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBot[aria-checked=true] .nqSwitch:before{transform:translateX(20px);background:var(--gold)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBot[aria-checked=true] .nqSwitch:after{position:absolute;left:6px;top:5px;content:'✓';font:700 13px Arial;color:#fffbd4}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFoot [data-rk=cancel]{border-radius:16px;min-height:46px;font-size:17px;line-height:1.2}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFoot [data-rk=cancel]{border:1px solid #f0d2a06b;color:var(--light);background:#0002}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqFee{color:var(--dim);font-size:12px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqCoin{background:url(../ui-art/gold-coin.svg) center/contain no-repeat;width:18px;height:18px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain{flex:1 0 auto;min-width:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:clamp(5px,1.6cqh,13px);padding:10px 0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain i{display:block;font-style:normal}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqSteps i{display:grid}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqTime .mj-timer,body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqStatus .mj-search-count{font:inherit;line-height:inherit;color:inherit;letter-spacing:normal;background:transparent;border:none;padding:0;display:inline;box-shadow:none}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqLine h3{font-size:clamp(18px,6cqw,27px);line-height:1.3}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqTime bdi{font-variant-numeric:tabular-nums}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .nqMain .nqStatus .mj-search-count{display:inline;padding:0}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqArena{flex:1 0 clamp(127px,23cqh,180px);max-height:270px;height:auto}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqRing{width:min(50cqw,31cqh,236px);height:auto;aspect-ratio:1;background:url(halo.svg) center/contain no-repeat,radial-gradient(circle,#ffdb7842,#ffe29914 57%,transparent 58%)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqDuel{background:url(duel-art.svg) center/contain no-repeat;height:min(90%,40cqw);width:46%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqFan{width:min(15cqw,9.4cqh);height:min(22cqw,13.8cqh);transform:translateY(-10px)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqSlot{grid-template-columns:minmax(0,1fr)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSlot :is(b,small){overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqPhoto{width:min(16cqw,11cqh,76px);padding:2px}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .mj-avatar{display:grid;place-items:center;position:relative;min-width:0;width:100%;height:100%;border:0;border-radius:50%;overflow:hidden;background:#1b322c;color:var(--g)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .mj-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqVacant>div{height:24px;width:24px;border:1px solid var(--g);border-radius:50%}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqVacant .mj-avatar span{background:none;border:none}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBot .nqBotIcon svg{display:block}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBot .nqBotCopy{flex:1}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBot .nqBotCopy small{color:var(--dim)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBot .nqSwitch{box-sizing:border-box}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqBot[aria-checked=true] .nqSwitch:before{transform:translateX(20px)}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqNext{line-height:1.45}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqLevel i{display:block}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqLives b{font:22px/1 Arial}
+body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSearch .nqFoot [data-rk=cancel]{width:100%;border:1px solid #f0d2a06b;color:var(--light);background:#0002;min-height:46px;border-radius:16px;font-size:17px}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-screen.ly-queue.nqSearch{height:100%;min-height:0;overflow:auto;gap:0;justify-content:flex-start}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue.nqSearch>:is(.mj-cup-content,.nqMain){flex:1 0 auto;display:flex;flex-direction:column;overflow:visible;padding-inline:0;width:100%;height:auto;max-height:none}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue.nqSearch>.mj-cup-content{margin:0;padding:0}
+body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue.nqSearch .nqFoot{position:static;flex:none;padding:2px 0 23px;border:0;gap:8px;background:none;display:grid;grid-template-columns:100%}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-action-area .mj-bot-choice.nqBot{width:100%;margin:0;display:flex;text-align:right;justify-content:flex-start;gap:10px;border-radius:16px;padding:7px 11px;line-height:1.3}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-action-area .mj-bot-choice.nqBot[aria-checked=true]{border-color:#e7bf6869;background:linear-gradient(110deg,#d4a24f13,#04322591),#0b2826}
+@container night-room (max-height:570px){
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain{gap:5px;padding:5px 0}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqArena{flex-basis:111px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain :is(.nqJourney,.nqRank,.nqFace){padding:6px 10px;gap:4px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqSteps{margin:4px 0}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqNext{padding-top:4px;font-size:13px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqPot{padding:5px 0}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqFacts{padding:6px 0 0}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqFacts div{font-size:12px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqFacts b{font-size:14px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.ly-queue.nqSearch .nqFoot{gap:4px;padding-bottom:14px}
+}
+@container night-room (max-height:470px){
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqRing{width:min(36cqw,23cqh)}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqArena{flex-basis:90px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqTop{gap:0}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqSteps .nqStep{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:4px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqSteps .nqStep:after{display:none}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqSteps small{grid-column:1/-1}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqSteps i{margin:0;width:22px;height:22px;font-size:13px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqVacant{padding:1px 5px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqSlot b{font-size:13px}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqFan{transform:translateY(-9px)}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqNext:before,body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqMain .nqNext:after{display:none}
+ body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSearch .nqFoot [data-rk=cancel]{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqRing{animation:none}}

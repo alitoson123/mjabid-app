@@ -16,7 +16,7 @@ test('lobby, queue and spectator do not acquire active-game grace',()=>{const f=
 test('first departure keeps a fixed sixty-second deadline; duplicate lifecycle events never extend it',()=>{const f=fixture();f.away();f.advance(12000);f.away();f.foreground();assert.equal(f.calls.away.length,1);assert.equal(f.calls.deadline,160000);assert.equal(f.api.resumeFields('test',f.identity.token,f.identity.match).remainingMs,48000);});
 test('Return waits for authenticated state, lease and explicit acknowledgement',()=>{const f=fixture();f.away();f.advance(15000);f.foreground();f.calls.prompt.onReturn();assert.equal(f.calls.returned.length,0);assert.equal(f.api.blocked('test'),true);f.ready=true;f.api.handle('test',f.lease());assert.equal(f.calls.returned.length,1);assert.equal(f.api.blocked('test'),true);f.ack();assert.equal(f.calls.resumed,1);assert.equal(f.api.blocked('test'),false);});
 test('stale token, match or lease acknowledgements cannot restore a seat',()=>{const f=fixture();f.away();f.foreground();f.ready=true;f.api.handle('test',f.lease());f.calls.prompt.onReturn();const m=f.calls.returned[0];for(const bad of [{token:'wrong'},{match:'other'},{awayId:'old'}])f.api.handle('test',{...m,...bad,type:'sessionReturned'});assert.equal(f.calls.resumed,0);f.ack();assert.equal(f.calls.resumed,1);});
-test('another background while Return acknowledgement is pending resets send guard without extending time',()=>{const f=fixture();f.away();f.foreground();f.ready=true;f.api.handle('test',f.lease());f.calls.prompt.onReturn();assert.equal(f.calls.returned.length,1);f.advance(10000);f.away();f.foreground();f.ready=true;f.api.handle('test',f.lease());f.calls.prompt.onReturn();assert.equal(f.calls.returned.length,2);assert.equal(f.calls.deadline,160000);});
+test('another background while Return acknowledgement is pending resets send guard without extending time',()=>{const f=fixture();f.away();f.foreground();f.ready=true;f.api.handle('test',f.lease());f.calls.prompt.onReturn();assert.equal(f.calls.returned.length,1);f.advance(10000);assert.equal(f.calls.returned.length,2);assert.deepEqual(f.calls.returned[0],f.calls.returned[1]);f.away();f.advance(6000);assert.equal(f.calls.returned.length,2);f.foreground();f.ready=true;f.api.handle('test',f.lease());f.calls.prompt.onReturn();assert.equal(f.calls.returned.length,3);assert.equal(f.calls.deadline,160000);});
 test('expired hidden timer relinquishes once and no subsequent foreground rejoins',()=>{const f=fixture();f.away();f.advance(60000);assert.equal(f.calls.expired.length,1);assert.equal(f.foreground(),false);assert.equal(f.calls.connected,0);});
 test('OS timer suspension is resolved from wall clock before any reconnect',()=>{const f=fixture();f.away();f.advance(70000,false);assert.equal(f.foreground(),true);assert.equal(f.calls.expired.length,1);assert.equal(f.calls.connected,0);});
 test('remaining lease only shortens deadline and updates visible countdown',()=>{const f=fixture();f.away();f.foreground();f.api.handle('test',f.lease({until:145000}));assert.equal(f.calls.deadline,145000);f.api.handle('test',f.lease({until:999999}));assert.equal(f.calls.deadline,145000);f.advance(45000);assert.equal(f.calls.expired.length,1);});
@@ -43,4 +43,27 @@ test('a healthy WebSocket leave needs no duplicate HTTP departure',()=>{
  const source=coreSource(),start=source.indexOf('function uiOnlineLeaveFallback('),end=source.indexOf('function leaveOnline(){',start);
  const ctx={ONL:{active:true,transport:'ws',ws:{readyState:1}},FB:{user:{uid:'alice'}},uiBoundedIdToken:()=>{throw Error('unnecessary token fetch');}};
  vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);assert.equal(ctx.uiOnlineLeaveFallback({type:'leave'}),undefined);
+});
+
+test('one explicit return retransmits the same authenticated departure until confirmation',()=>{
+ const f=fixture();f.away();f.foreground();f.ready=true;f.api.handle('test',f.lease());f.calls.prompt.onReturn();
+ f.advance(3100);assert.equal(f.calls.returned.length,2);assert.deepEqual(f.calls.returned[0],f.calls.returned[1]);
+ f.ack();f.ack();f.advance(60000);assert.equal(f.calls.resumed,1);assert.equal(f.calls.expired.length,0);assert.equal(f.calls.returned.length,2);
+});
+test('no acknowledgement restores the manual retry button without releasing control or prolonging the lease',()=>{
+ const f=fixture();f.away();f.foreground();f.ready=true;f.api.handle('test',f.lease());f.calls.prompt.onReturn();
+ f.advance(3000);f.advance(5000);f.advance(7500);assert.equal(f.calls.pending,false);assert.equal(f.calls.resumed,0);
+ assert.equal(f.calls.deadline,160000);assert.equal(f.calls.returned.length,3);assert.equal(f.api.blocked('test'),true);
+ f.calls.prompt.onReturn();f.ack();assert.equal(f.calls.resumed,1);
+});
+test('return timers never send into another account or room',()=>{
+ const f=fixture();f.away();f.foreground();f.ready=true;f.api.handle('test',f.lease());f.calls.prompt.onReturn();
+ f.identity={...f.identity,room:'other'};f.advance(5000);assert.equal(f.calls.returned.length,1);
+});
+test('an authoritative result dismisses a pending return for the same match only',()=>{
+ const f=fixture();f.away();f.foreground();f.calls.prompt.onReturn();
+ const over={type:'state',status:'over',result:{winnerTeam:0},sessionMatch:'another'};
+ f.api.handle('test',over);assert.equal(f.api.blocked('test'),true);
+ assert.equal(f.api.handle('test',{...over,sessionMatch:f.identity.match}),false);
+ assert.equal(f.api.blocked('test'),false);f.advance(70000);assert.equal(f.calls.expired.length,0);assert.equal(f.calls.resumed,0);
 });

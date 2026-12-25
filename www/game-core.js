@@ -37,7 +37,7 @@ const $=s=>document.querySelector(s);
 // ⚠️ الصق مفاتيح مشروعك هنا (من إعدادات Firebase → تطبيق الويب).
 // هذه المفاتيح آمنة للنشر في كود الواجهة (مصمّمة لذلك).
 // رقم إصدار التطبيق — يُحدَّث يدويًا مع كل نسخة تُرفع للمتاجر (مو نفس رقم كاش الـSW)
-const APP_VERSION='3.0.11';
+const APP_VERSION='3.0.12';
 for(const label of document.querySelectorAll('[data-loading-version]'))label.textContent=APP_VERSION; // V435: result ticket and authenticated match feedback.
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCZZrU2tip4efYEfYhUi9F_DNfuRZ22adU",
@@ -3317,7 +3317,7 @@ function uiLobbySeatsHTML(lb,seats,you){
     if(!pid)return `<div class="lobbyRow uiLobbyEmptySeat" data-seat="${index}"><div class="lr-ava" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><div class="lr-nm">مقعد متاح</div><div class="lr-tag">بانتظار لاعب</div></div>`;
     // Names are escaped once by oHandle. Avatars use the same cached renderer as gameplay.
     const name=bot?'بوت':(lb.names&&lb.names[pid])||(mine?'أنت':'لاعب '+(index+1));
-    const avatar=(lb.avatars&&lb.avatars[pid])||(mine?myAvatar():bot?'🤖':'🎭');
+    const avatar=(lb.avatars&&lb.avatars[pid])||(mine?myAvatar():bot?'mj-bot':'🎭');
     return `<div class="lobbyRow${mine?' uiLobbyOwnSeat':''}${mine&&lb.mode==='team'?' draggableRow':''}" data-seat="${index}"><div class="lr-ava">${avatarHTML(avatar,52)}</div><div class="lr-nm">${name}${mine?'<small>أنت</small>':''}</div><div class="lr-tag">${pid===lb.creator?'منشئ الجلسة':bot?'بوت':'في الطاولة'}</div></div>`;
   };
   if(lb.mode!=='team')return `<div class="uiLobbySoloSeats">${(lb.tableFormat==="duel"?[0,1]:[0,1,2,3]).map(seatRow).join('')}</div>`;
@@ -5434,7 +5434,20 @@ function avatarSVG(pro,size){
   return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" style="display:block"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.c1}"/><stop offset="1" stop-color="${s.c2}"/></linearGradient></defs>${inner}</svg>`;
 }
 function myAvatar(){ return localStorage.getItem('wb-avatar')||'avatars/avatar_1.png'; }
+// The server can send a robot emoji in existing rooms. Use a card badge on
+// this client only, leaving human profile images and account data intact.
+const mjBotBadge='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
+ '<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">'+
+ '<defs><linearGradient id="g" x2="0.8" y2="1"><stop stop-color="#327362"/><stop offset="1" stop-color="#0c2925"/></linearGradient></defs>'+
+ '<circle cx="72" cy="72" r="72" fill="url(#g)"/><circle cx="72" cy="72" r="67" fill="none" stroke="#e7bd72" stroke-width="3"/>'+
+ '<g transform="rotate(-16 52 73)"><rect x="31" y="35" width="49" height="73" rx="7" fill="#9a302b" stroke="#f8dfae" stroke-width="4"/>'+
+ '<path d="M42 46h27v50H42z M55 56l10 15-10 14-10-14z" fill="none" stroke="#efb867" stroke-width="3"/></g>'+
+ '<g transform="rotate(14 88 75)"><rect x="59" y="33" width="55" height="79" rx="8" fill="#fff3d3" stroke="#322820" stroke-width="3"/>'+
+ '<path d="M87 50l15 22-15 22-15-22z" fill="#ad352e"/><path d="M69 41l4 6-4 6-4-6zM104 92l4 6-4 6-4-6z" fill="#ad352e"/></g></svg>');
+
+
 function avatarHTML(av,size){
+  if(typeof av==='string'&&/^(?:mj-bot|\u{1f916}|\u{1f4bb}|\u{1f5a5})\ufe0f?$/u.test(av))av=mjBotBadge;
   size=size||46;
   if(av&&typeof av==='string'&&(av.startsWith('http://')||av.startsWith('https://')||av.startsWith('data:image')||av.startsWith('avatars/'))){
     const url=window.MajabeedImages?MajabeedImages.source(av,size):av;

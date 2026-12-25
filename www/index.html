@@ -26,9 +26,9 @@
 <script defer src="ui-results-store.js?v=516-mj-shop"></script>
 <link rel="stylesheet" href="ui-joker-store.css?v=518-sadu-art">
 <script defer src="ui-joker-store.js?v=522-white"></script>
-<link rel="stylesheet" href="ui-match-ticket.css?v=510-khatfa-only">
+<link rel="stylesheet" href="ui-match-ticket.css?v=523-return">
 <script src="ui-face-sadu.js?v=497-duel"></script>
-<script defer src="ui-match-ticket.js?v=510-khatfa-only"></script>
+<script defer src="ui-match-ticket.js?v=523-return"></script>
 <script defer src="ui-polish.js?v=510-khatfa-only"></script>
 <script defer src="ui-navigation.js?v=502-majlis"></script>
 <script defer src="ui-player-panels.js?v=510-khatfa-only"></script>
@@ -796,14 +796,14 @@
 <script src="ui-content-filter.js?v=425-play-safety-1"></script>
 <script src="ui-public-chat-moderation.js?v=475"></script>
 <script src="ui-section-motion.js?v=481-majlis-motion"></script>
-<script src="game-core.js?v=522-white"></script>
+<script src="game-core.js?v=523-return"></script>
 <script src="ui-friend-presence.js?v=457-quick-friends-1"></script>
 <script src="ui-friends-quick.js?v=457-quick-friends-1"></script>
 <script src="ui-rules-tutorial.js?v=522-white"></script>
 <script>
 if('serviceWorker' in navigator&&location.protocol==='https:'){
-  navigator.serviceWorker.register('sw.js?v=522-white').catch(()=>{});
-  fetch('sw.js?v=522-white',{cache:'no-store'}).then(r=>r.text()).then(t=>{
+  navigator.serviceWorker.register('sw.js?v=523-return').catch(()=>{});
+  fetch('sw.js?v=523-return',{cache:'no-store'}).then(r=>r.text()).then(t=>{
     const m=t.match(/waggif-v(\d+)/); const bt=document.getElementById('buildTag');
     if(m&&bt)bt.textContent='build v'+m[1];
   }).catch(()=>{});
@@ -852,7 +852,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 </script>
 <link rel="stylesheet" href="ui-connection-quality.css?v=465-friendly-duel-1">
 <script src="ui-connection-quality.js?v=465-friendly-duel-1"></script>
-<script src="ui-session-return.js?v=490-live-turn"></script>
+<script src="ui-session-return.js?v=523-return"></script>
 <script src="ui-render-pipeline.js?v=465-friendly-duel-1"></script>
 
 
@@ -954,7 +954,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <link rel="stylesheet" href="layali/majlis.css?v=510-khatfa-only">
 <script defer src="layali/majlis.js?v=510-khatfa-only"></script>
 <link rel="stylesheet" href="khatfa/host.css?v=510-khatfa-only">
-<script defer src="khatfa/table.js?v=522-white"></script>
+<script defer src="khatfa/table.js?v=523-return"></script>
 <link rel="stylesheet" href="layali/store.css?v=521-friendly">
 </body>
 </html>

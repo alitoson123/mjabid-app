@@ -104,6 +104,28 @@
  function side(name,value,first){
   return '<div class="mjr-side '+(first?'winner':'')+'"><span dir="auto">'+escape(name)+'</span>'+number(value)+'</div>';
  }
+ // Explain an official cup tiebreak only if the complete score agrees
+ // with the winner supplied by the server. Never settle from the browser.
+ function cupTiebreak(m,r){
+  if(m.mode!=='cup'||m.scope!=='online'||!ONL.cup||isFace(m)||r?.mode!=='team'||r.forfeit||r.forfeited||r.cancelled||m.protocol?.forfeited)return null;
+  if(!Array.isArray(r.teamPoints)||r.teamPoints.length!==2||!Number.isFinite(r.teamPoints[0])||r.teamPoints[0]!==r.teamPoints[1])return null;
+  if(!Array.isArray(r.teams)||r.teams.length!==2||r.teams.some(t=>!Array.isArray(t)||t.length!==2)||new Set(r.teams.flat()).size!==4)return null;
+  const totals=[0,0];
+  for(const [side,team] of r.teams.entries()){
+   for(const pid of team){
+    const value=r.scores?.[pid]?.cards;
+    if(!Number.isSafeInteger(value)||value<0)return null;
+    totals[side]+=value;
+   }
+  }
+  if(totals[0]===totals[1]){
+   if(!m.draw)return null;
+   return {totals,text:m.watching?'تعادل الفريقان بالنقاط وعدد الأوراق':'تعادل بالنقاط والأوراق · لم تُخصم فرصة'};
+  }
+  if(m.draw||![0,1].includes(r.winnerTeam)||totals[r.winnerTeam]<=totals[1-r.winnerTeam])return null;
+  return {totals,text:'تساوت النقاط · حُسم الفوز بأكثر عدد من الأوراق'};
+ }
+
  function scoreboard(m){
   const online=m.scope==='online',r=online?ONL.result:null;
   const two=(a,p,b,q)=>'<div class="mjr-score">'+side(a,p,p>q)+'<div class="mjr-versus">'+svg('mjrGem')+'</div>'+side(b,q,q>p)+'</div>';
@@ -113,7 +135,11 @@
   }
   if(r?.mode==='team'){
    const a=Math.max(0,r.teams.findIndex(t=>t.includes(ONL.you)));
-   return two(m.watching?'الفريق الأول':'فريقك',r.teamPoints[a],m.watching?'الفريق الثاني':'الخصم',r.teamPoints[1-a]);
+   const tie=cupTiebreak(m,r);
+   const teamName=i=>m.watching?(i?'الفريق الثاني':'الفريق الأول'):(i===a?'فريقك':'الخصم');
+   if(!tie)return two(teamName(a),r.teamPoints[a],teamName(1-a),r.teamPoints[1-a]);
+   const column=i=>'<div class="mjr-side'+(r.winnerTeam===i?' winner':'')+'"><span>'+teamName(i)+'</span>'+number(r.teamPoints[i])+'<span class="tj-cards">'+n(tie.totals[i])+' ورقة</span></div>';
+   return '<div class="mjr-score">'+column(a)+'<div class="mjr-versus">'+svg('mjrGem')+'</div>'+column(1-a)+'</div><p class="tj-tiebreak">'+tie.text+'</p>';
   }
   if(!online&&G.opts.mode==='team'){
    const sum=t=>G.players.filter(p=>p.team===t).reduce((s,p)=>s+pilePts(p),0),team=G.players[0].team;
@@ -127,7 +153,7 @@
   return b?two(a.mine?'أنت':a.name,a.points,b.name,b.points):'<div class="mjr-score">'+side(a.name,a.points,true)+'</div>';
  }
  function portrait(p){
-  return '<span class="mjr-portrait">'+avatarHTML(p.avatar||'😎',46)+'</span>';
+  return '<span class="mjr-portrait">'+avatarHTML(p.avatar||(p.bot?'mj-bot':'😎'),46)+'</span>';
  }
  function scoreSummary(m){
   const r=ONL.result,me=r?.scores?.[ONL.you];

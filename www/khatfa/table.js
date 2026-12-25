@@ -807,7 +807,7 @@ function accountSurface(){
 const menuItem=(cmd,label,k)=>'<button data-cmd="'+cmd+'">'+icon(k)+'<span>'+label+'</span>'+icon('next')+'</button>';
 function showSheet(kind){
  modal=kind;$('#modal').hidden=false;
- $('#heading').textContent=({menu:'قائمة اللعب',scenes:'خلفية الخطفة',details:'تفاصيل المباراة'})[kind];
+ $('#heading').textContent=({menu:'قائمة اللعب',scenes:'خلفيات الجلسة',details:'تفاصيل المباراة'})[kind];
  let content='';
  if(kind==='menu'){
   content=menuItem('details','تفاصيل المباراة','cards')+menuItem('scenes','الخلفية','scenes')+menuItem('sound',muted?'تشغيل الصوت':'كتم الصوت',muted?'mute':'sound')+menuItem('leave','الخروج','close');

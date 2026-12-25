@@ -211,3 +211,6 @@ body #frame .tj-root .mjr-app.tj-wide{min-width:636px!important;width:636px!impo
 .mtProfileFeedback strong{display:block;font:700 26px Arial;color:#f4d598}
 .mtProfileFeedback small,.mtProfileFeedback p{font-size:12px;line-height:1.5;color:#e4e5d6;margin:6px 0 0}
 .mtProfileFeedback button{margin-top:8px;min-height:40px;padding:6px 14px;background:#e5c78d;color:#234a38;border:0;border-radius:9px}
+
+.tj-root .mjr-app .mjr-side .tj-cards{font-size:13px;line-height:1.4;font-weight:650;color:inherit}
+.tj-root .mjr-app .tj-tiebreak{font-size:13px;text-align:center;font-weight:650;line-height:1.5;color:var(--honey);margin:5px 0 0;max-width:100%;padding:3px 6px;border-radius:9px;background:#e9b55515}

@@ -7,12 +7,12 @@
  const hidden=()=>document.hidden;
  function same(a,b){return !!a&&!!b&&a.uid===b.uid&&a.room===b.room&&a.match===b.match&&a.token===b.token;}
  function current(kind,record){return same(record,adapters.get(kind)?.identity());}
- function reset(kind){const r=records.get(kind);if(r)clearTimeout(r.timer);records.delete(kind);automatic.delete(kind);if(r?.shown)ui()?.hideReturnPrompt();}
+ function reset(kind){const r=records.get(kind);if(r){clearTimeout(r.timer);stopRetry(r);}records.delete(kind);automatic.delete(kind);if(r?.shown)ui()?.hideReturnPrompt();}
  function expire(kind,reason){const r=records.get(kind),adapter=adapters.get(kind);if(!r)return;const valid=current(kind,r);reset(kind);if(valid)adapter.expire(reason||'انتهت مهلة العودة');}
  function arm(kind,r){clearTimeout(r.timer);r.timer=setTimeout(()=>{if(records.get(kind)!==r)return;if(Date.now()<r.deadline){arm(kind,r);return;}expire(kind);},Math.max(0,r.deadline-Date.now()));}
  function background(kind){
   const adapter=adapters.get(kind),old=records.get(kind);
-  if(old){if(current(kind,old)){old.shown=false;old.sent=false;old.requested=false;ui()?.hideReturnPrompt();adapter.suspend();return true;}reset(kind);}
+  if(old){if(current(kind,old)){stopRetry(old);old.shown=false;old.sent=false;old.requested=false;ui()?.hideReturnPrompt();adapter.suspend();return true;}reset(kind);}
   const identity=adapter?.identity();if(!identity?.uid||!identity.room||!identity.match||!identity.token||!adapter.eligible())return false;
   const r={...identity,awayId:random(),deadline:Date.now()+GRACE_MS,lease:null,requested:false,sent:false,shown:false,timer:null};
   records.set(kind,r);automatic.delete(kind);arm(kind,r);
@@ -21,10 +21,48 @@
  function sendConfirmation(kind,r){
   if(!r.requested||!r.lease||r.sent||hidden()||!current(kind,r))return;
   if(Date.now()>=r.deadline){expire(kind);return;}
-  r.sent=adapters.get(kind).sendReturn({type:'sessionReturn',token:r.token,match:r.match,awayId:r.lease.awayId})===true;
+  try{r.sent=adapters.get(kind).sendReturn({type:'sessionReturn',token:r.token,match:r.match,awayId:r.lease.awayId})===true;}catch(_){r.sent=false;}
   ui()?.setReturnPending(r.sent,r.sent?'جارٍ تأكيد عودتك إلى الطاولة…':'ننتظر الاتصال بالطاولة؛ المهلة مستمرة.');
  }
- function request(kind){const r=records.get(kind);if(!r)return;if(!current(kind,r)){reset(kind);return;}if(Date.now()>=r.deadline){expire(kind);return;}r.requested=true;ui()?.setReturnPending(true,'جارٍ الاتصال بالطاولة…');adapters.get(kind).reconnect();sendConfirmation(kind,r);}
+ // Only retry an explicit return. A repeated sessionReturn for the same lease
+ // is acknowledged by the server even if its first reply went missing.
+ function stopRetry(r){clearTimeout(r.retryTimer);r.retryTimer=null;}
+ function watchReturn(kind,r,step=0){
+  stopRetry(r);
+  const delay=[3000,5000,7500][step];
+  if(!r.requested||hidden()||Date.now()+delay>=r.deadline){
+   if(r.requested&&r.shown&&Date.now()<r.deadline)ui()?.setReturnPending(false,'تأخّر الاتصال. حاول العودة قبل انتهاء المهلة.');
+   return;
+  }
+  r.retryTimer=setTimeout(()=>{
+   r.retryTimer=null;
+   if(records.get(kind)!==r||!r.requested||hidden()||!current(kind,r))return;
+   if(Date.now()>=r.deadline){expire(kind);return;}
+   if(step===2){
+    r.sent=false;r.requested=false;
+    if(r.shown)ui()?.setReturnPending(false,'تعذّر تأكيد العودة. اضغط للعودة من جديد.');
+    return;
+   }
+   const adapter=adapters.get(kind);
+   r.sent=false;
+   // Reopen a stalled connection at most once. Do not change the match,
+   // entry, departure identifier, or original sixty-second deadline.
+   try{
+    if(step===1)adapter.retryReturn?.();
+    adapter.reconnect();sendConfirmation(kind,r);
+   }catch(_){r.sent=false;}
+   if(records.get(kind)===r&&r.requested)watchReturn(kind,r,step+1);
+  },delay);
+ }
+ function request(kind){
+  const r=records.get(kind);if(!r)return;
+  if(!current(kind,r)){reset(kind);return;}
+  if(Date.now()>=r.deadline){expire(kind);return;}
+  r.requested=true;ui()?.setReturnPending(true,'جارٍ الاتصال بالطاولة…');
+  watchReturn(kind,r);
+  try{adapters.get(kind).reconnect();sendConfirmation(kind,r);}
+  catch(_){disconnected(kind);}
+ }
  function show(kind,r){
   if(hidden())return;r.shown=true;
   ui()?.showReturnPrompt({deadline:r.deadline,onReturn:()=>request(kind),onLeave:()=>expire(kind,'غادرت الجلسة'),onExpire:()=>expire(kind)});
@@ -51,7 +89,7 @@
    if(msg.type==='sessionReturnRejected'&&r&&adapter.retryReturn&&Date.now()<r.deadline){
     // A rejected handshake is not proof of expiry. Keep the original timer,
     // discard the rejected transport, require a new authenticated lease + ack.
-    r.requested=false;r.sent=false;r.lease=null;
+    stopRetry(r);r.requested=false;r.sent=false;r.lease=null;
     adapter.retryReturn();
     if(r.shown)ui()?.setReturnPending(false,'تعذّر تأكيد العودة. اضغط العودة للمحاولة من جديد.');
     return true;
@@ -70,6 +108,8 @@
   if(msg.type!=='state')return false;
   const lease=msg.sessionReturn;
   if(r&&!current(kind,r)){reset(kind);adapter.invalidated?.();return true;}
+  // A finished match no longer needs permission to resume a seat.
+  if(r&&msg.status==='over'&&msg.result&&msg.sessionMatch===r.match){reset(kind);return false;}
   if(!lease||lease.token!==identity.token||lease.match!==identity.match||typeof lease.awayId!=='string')return false;
   if(r){
    const remaining=Number(lease.until)-Number(lease.serverNow||msg.now);

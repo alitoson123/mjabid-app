@@ -82,7 +82,7 @@
  }
  function exitView(){return '<div class="mj-screen mj-empty-state"><h2>جارٍ تأكيد الانسحاب</h2><p>نؤكد نتيجة المباراة السابقة قبل بدء بحث جديد. لن نعيدك إلى الطاولة التي غادرتها.</p>'+button('refresh',R.exitBusy?'جارٍ التأكيد…':'إعادة التحقق',true,R.exitBusy)+'</div>';}
  function game(){return window.MajabeedBaloot?.state?.selected||$('frame')?.dataset.majabeedGame||'majabeed';}
- function hide(restore=true){attendance=null;stopLeaders();R.retries=0;R.cancelling=null;R.gate?.controller?.abort();R.open=false;R.view++;R.seq++;R.controller?.abort();R.controller=null;R.loading=false;R.busy=false;R.gate=null;R.autoEnterRequest=null;clearTimeout(R.gateTimer);clearTimeout(R.timer);clearInterval(R.tick);$('mjRanked')?.setAttribute('hidden','');document.documentElement.classList.remove('mjRankedLocked');document.body.classList.remove('mjRankedLocked');if(restore)R.focus?.focus?.({preventScroll:true});if(restore&&H.active)refreshCount();}
+ function hide(restore=true){clearSeatAttempt();attendance=null;stopLeaders();R.retries=0;R.cancelling=null;R.gate?.controller?.abort();R.open=false;R.view++;R.seq++;R.controller?.abort();R.controller=null;R.loading=false;R.busy=false;R.gate=null;R.autoEnterRequest=null;clearTimeout(R.gateTimer);clearTimeout(R.timer);clearInterval(R.tick);$('mjRanked')?.setAttribute('hidden','');document.documentElement.classList.remove('mjRankedLocked');document.body.classList.remove('mjRankedLocked');if(restore)R.focus?.focus?.({preventScroll:true});if(restore&&H.active)refreshCount();}
  function account(uid=user()?.uid||null){if(uid===R.uid)return;clearResultRead();R.exitSeq++;R.exitController?.abort();R.exitController=null;clearTimeout(R.exitTimer);R.exitBusy=false;resetCount();hide(false);Object.assign(L,{rows:null,cursor:null,legacy:null,error:'',expired:false,returnTo:null});clearTimeout(R.resultTimer);clearTimeout(R.connectTimer);R.resultSeq++;Object.assign(R,{allowBots:false,uid,data:null,error:'',requestId:null,connecting:null,match:null,result:null,resultBusy:false,tab:'journey',legacyResolved:null});R.requestId=stored();R.unconfirmed=restoreIntent();R.exit=storedExit();$('rankedResult')?.remove();}
  async function api(route,body,signal,cursor=null,modeOverride=null){
   const u=user(),mode=modeOverride||R.mode;if(!u)throw Error('سجّل الدخول للعب');const controller=new AbortController();let reject;
@@ -121,10 +121,21 @@
   if(R.tab==='face-details'&&(d.search||d.assignment))R.tab='journey';
   if(d.botFillSupported!==true)R.allowBots=false;else if(d.search)R.allowBots=d.search.allowBots===true;
   const prior=R.data?.assignment;
-  if(prior?.locked&&d.search?.requestId===prior.requestId){
+  // A polling response sent before the socket confirmed this seat can arrive
+  // after startAt. Do not go back to attendance on the very same assignment.
+  if(prior?.room&&prior.locked&&prior.startAt&&sameSeat(prior,d.assignment)&&
+     ['starting','playing'].includes(prior.status)&&['waiting','preparing','committing'].includes(d.assignment.status)&&!d.assignment.startAt){
+   d={...d,assignment:{...d.assignment,status:prior.status,startAt:prior.startAt,locked:true}};
+  }
+  // A coordinator can replace a room within the same search between two reads.
+  // Detach only our superseded pregame seat. Never post a voluntary leave.
+  if(prior?.locked&&exitSnapshot(d)&&d.profile?.uid===R.uid&&R.uid===user()?.uid&&
+     (!d.assignment||d.assignment.status==='cancelled'||d.assignment.locked&&validSeat(d.assignment)&&!sameSeat(prior,d.assignment))){
+   clearSeatAttempt();
+   if(attendance?.seat&&sameSeat(attendance.seat,prior))attendance=null;
    const o=on();
-   if(o?.active&&o.room===prior.room&&['lobby','waiting','closed'].includes(o.status))leaveOnline();
-   if(R.connecting===prior.room){clearTimeout(R.connectTimer);R.connecting=null;}
+   if(o?.active&&o.room===prior.room&&o.pid===prior.playerId&&!watching()&&
+      [null,'lobby','waiting','closed'].includes(o.status)&&typeof uiFinishOnlineSession==='function')uiFinishOnlineSession(true);
   }
   R.data=d;R.mode=d.mode;R.offset=d.serverNow-Date.now();
   remember(d.search?.requestId||d.assignment?.requestId||null);
@@ -188,7 +199,12 @@
    if(d.mode==='cup'&&(cup||d.legacyCup)){
     const previous=cup||await api('legacy-state',null,controller.signal);
     if(seq!==R.seq||uid!==user()?.uid||!R.open||document.hidden)return;
-    const resolved=reconcileCup(d,previous);if(resolved===null)return;d=resolved;
+    const resolved=reconcileCup(d,previous);if(resolved===null)return;
+    // On re-entry an idle legacy snapshot can lag an active V2 assignment.
+    // Keep the coordinator's journey for the VS screen only.
+    d=d.assignment&&!d.legacyCup&&d.progress?.rulesVersion===2&&d.progress.status==='active'&&
+      previous.progress?.status==='idle'&&resolved.progress?.status==='idle'?
+      {...resolved,introProgress:d.progress}:resolved;
    }
    accept(d);autoEnter(d);
   }catch(e){if(seq===R.seq&&uid===user()?.uid&&!controller.signal.aborted){controller.abort();recover(e);}}
@@ -348,15 +364,19 @@
   let cells;
   if(d.face)cells=nightStat(coin,fmt(d.face.win)+' ذهب','جائزة الفوز')+nightStat(team,'1 ضد 1','اللاعبون');
   else if(cup)cells=nightStat(team,'2 ضد 2','اللعب')+nightStat(point,active?'مستمرة':entry?.freeAvailable===true?'1 / 1':entry?.price===0?'مجانية':entry?.price>0?fmt(entry.price)+' ذهب':'—','المحاولة');
-  else cells=nightStat(point,Number.isFinite(d.profile?.rank)?fmt(d.profile.rank):'—','نقاطك التنافسية')+nightStat(cards,'الخطفة','أسلوب اللعب');
+  else cells=nightStat(point,Number.isFinite(d.profile?.rank)?fmt(d.profile.rank):'—','نقاطك التنافسية')+nightStat(cards,'الكلاسيكي','أسلوب اللعب');
   return '<div class="ly-stats">'+cells+'</div>';
  }
  const journeyNames=['الأولى','الثانية','الثالثة'];
- function journey(d){
+ function journeyProgress(d){
   const p=d.progress||{},rules=d.rules||{},active=p.status==='active';
   const stage=active?Math.min(2,Math.max(0,Number(p.stage)|0)):0;
   const goals=[2,3,4].map((n,i)=>Number.isSafeInteger(rules.stages?.[i])&&rules.stages[i]>0?rules.stages[i]:n);
   const wins=active?Math.max(0,Math.min(goals[stage],Number(p.wins)|0)):0;
+  return {stage,wins,goals,p,rules,active};
+ }
+ function journey(d){
+  const {stage,wins,goals,p,rules,active}=journeyProgress(d);
   const total=Math.max(1,Math.min(10,Number(rules.lossesPerAttempt||rules.lossesPerStage)|0||3));
   const lost=active?Math.max(0,Math.min(total,Number(p.losses)|0)):0,left=total-lost;
   const steps=goals.map((goal,i)=>{
@@ -407,7 +427,7 @@
   if(!a||!['starting','playing'].includes(a.status))return false;
   if(a.startAt?now<a.startAt:a.status!=='playing')return false;
   const o=on();
-  return !(o?.active&&o.room===a.room&&['playing','over'].includes(o.status));
+  return !!$('onl')?.classList.contains('hidden')||!(liveSeat(a)&&['playing','over'].includes(o.status));
  }
  function assignmentActions(a){
   if(!['preparing','waiting'].includes(a.status)){
@@ -419,25 +439,107 @@
    const ready=liveSeat(a);
    if(ready)return '<p class="mp-arrived" role="status">تم حضورك · بانتظار بقية اللاعبين</p>';
    if(a.arrivalAt&&Date.now()+R.offset>=a.arrivalAt)return '<p role="status">نحدّث حالة الحضور…</p>';
+   if(currentAttempt(a)&&!seatAttempt.failed&&R.connecting===a.room&&!R.error)return '<p class="mp-arrived" role="status">نتصل بمقعدك…</p>';
    if(held||!on()?.active||on().room!==a.room||!on().joinTimer&&!on().stateReady||R.error)return button('resume','الدخول إلى الطاولة',true,R.busy);
    return '<p class="mp-arrived" role="status">نتصل بمقعدك…</p>';
   }
   return (held?button('resume','الدخول إلى الطاولة',true,R.busy):'')+button('cancel','إلغاء البحث',false,R.busy);
  }
- function found(d){
-  const a=d.assignment,players=a.players||[],me=players.findIndex(p=>p.pid===a.playerId),team=me<0?0:me%2,isCup=R.mode==='cup',player=p=>'<div class="mj-player">'+avatar(p)+'<strong>'+esc(p.name)+(p.pid===a.playerId?' <small>أنت</small>':'')+'</strong><span>'+esc(p.rankName||'')+'</span></div>';
-  if(d.face){
-   const me=players.find(p=>p.pid===a.playerId),rival=players.find(p=>p.pid!==a.playerId);
-   const controls=assignmentActions(a);
-   return '<div class="mj-screen mj-found"><h2>اكتملت المواجهة</h2>'+MajabeedFace.matchup(me?player(me):'',rival?player(rival):'')+
-    MajabeedFace.terms(d.face)+'<div id="mjCountdown" class="mj-countdown" aria-live="polite"></div><p>'+
-    (a.status==='settling'?'جارٍ تأكيد النتيجة':a.startAt?'تم تأكيد دخول اللاعبين':a.locked?'يُخصم الدخول عند اكتمال الحضور':'بانتظار حضور اللاعبين')+'</p>'+controls+'</div>';
+ // The roster belongs to the assigned match. Never use the search preview to
+ // infer opponents, team membership, the opponent's mode or entry price.
+ function introPortrait(p,bot){
+  const av=p.avatar;
+  if(typeof avatarHTML==='function'){
+   if(bot)return avatarHTML('mj-bot',128);
+   if(typeof av==='string'&&(/^(?:https:\/\/|avatars\/)/.test(av)||
+      (typeof AV_PRO!=='undefined'&&AV_PRO.some(item=>item.id===av))))return avatarHTML(av,128);
   }
-  const content='<div class="mj-found-heading"><h2>'+(d.face?'خصمك جاهز':'فريقك جاهز')+'</h2></div><div class="mj-versus-board">'+[team,1-team].map((t,i)=>(i?'<div class="mj-versus"><span></span><b>ضد</b><span></span></div>':'')+'<div class="mj-team '+(i?'mj-other-team':'mj-your-team')+'"><div class="mj-team-label">'+(d.face?(i?'خصمك':'أنت'):(i?'الفريق المنافس':'فريقك'))+'</div><div class="mj-team-pair">'+players.filter((p,k)=>k%2===t).map(player).join('')+'</div></div>').join('')+'</div><div class="mj-found-footer"><div id="mjCountdown" class="mj-countdown" aria-live="polite"></div><p>'+(a.status==='settling'?'جارٍ تأكيد نتيجة المباراة':a.startAt?(isCup?'تم تأكيد المشاركة في بطولة مجابيد':'تم تأكيد رسوم الدخول'):'ننتظر اتصال الجميع لتأكيد المباراة')+'</p></div>';
-  const action=assignmentActions(a);
-  return '<div class="mj-screen mj-found">'+(isCup?cupContent(content)+'<div class="mj-action-area">'+action+'</div>':content+action)+'</div>';
+  return typeof av==='string'&&/^(?:https:\/\/|avatars\/|ui-art\/)/.test(av)?
+   '<img alt="" referrerpolicy="no-referrer" src="'+esc(av)+'">':'';
  }
- function tick(){if(!R.open||!R.data)return;const now=Date.now()+R.offset,s=R.data.search,a=R.data.assignment,t=$('mjTimer'),c=$('mjCountdown');if(t&&s){const n=Math.max(0,Math.floor((now-s.joinedAt)/1000));t.textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}if(c&&a){const seconds=a.startAt?Math.max(0,Math.ceil((a.startAt-now)/1000)):null;const attendance=a.locked&&a.arrivalAt&&a.status==='waiting'?Math.ceil((a.arrivalAt-now)/1000):0;c.textContent=seconds===null?(attendance>0?'مهلة الحضور · '+attendance+' ث':'جارٍ تجهيز المباراة…'):seconds?'تبدأ خلال '+seconds:'جارٍ فتح الطاولة…';
+ function introPlayer(p,a,i,duel){
+  const self=p.pid===a.playerId,bot=/^bot-cup-/.test(String(p.pid));
+  const name=String(p.name||'').trim()||(bot?'بوت':'لاعب');
+  const points=typeof uiPlayerPanelRank==='function'?uiPlayerPanelRank(p.rank):p.rank;
+  const ranks=typeof PLAYER_RANKS==='undefined'?[]:PLAYER_RANKS;
+  const tier=bot?null:Number.isSafeInteger(points)&&points>=0&&typeof rankFor==='function'?rankFor(points):ranks.find(level=>level.name===p.rankName);
+  const index=tier?ranks.indexOf(tier):-1;
+  const rankName=bot?'':tier?.name||p.rankName||'';
+  const crown=index>=0&&index===ranks.length-1?'<svg class="mi-crown" aria-hidden="true" viewBox="0 0 40 25" fill="#ffce69" stroke="#35200c" stroke-width="1.4" stroke-linejoin="round"><path d="M5 18 2 5l10 6 8-10 8 10 10-6-3 13z"/><path d="M5 19h30v4H5z" fill="#fff0aa"/><path d="m20 7 3 5-3 4-3-4z" fill="#291811" stroke="none"/></svg>':'';
+  return '<div class="mi-player'+(!duel&&i%2?' mi-second':'')+'" style="--t:'+(duel&&i===2?210:[20,150,290,420][i])+'ms">'+
+   '<div class="mi-avatar" aria-hidden="true"><div class="mi-photo"><span>'+esc(bot?'ب':Array.from(name)[0])+'</span>'+introPortrait(p,bot)+'</div>'+crown+'</div>'+
+   '<div class="mi-identity"><div class="mi-name"><bdi dir="auto">'+esc(name)+'</bdi>'+(self?'<small>أنت</small>':'')+'</div>'+
+   (rankName?'<div class="mi-rank">'+(index>=0?'<img alt="" src="ui-art/rank-'+index+'.svg">':'')+esc(rankName)+'</div>':'')+'</div>'+
+   '<div class="mi-fan" aria-hidden="true"><i></i><i></i></div></div>';
+ }
+ function introSub(d,mode){
+  if(mode==='cup'){
+   const {stage,wins,goals}=journeyProgress(d.introProgress?{...d,progress:d.introProgress}:d);
+   return 'مرحلتك '+journeyNames[stage]+' <span>·</span> '+(wins===1?'فوز واحد':wins===2?'فوزان':wins===0?'0':wins+' انتصارات')+' من '+goals[stage];
+  }
+  if(mode==='face'){
+   const win=d.face?.win;
+   return Number.isSafeInteger(win)&&win>0?'جائزة الفوز <bdi>'+win.toLocaleString('en-US')+'</bdi><img src="ui-art/gold-coin.svg" alt="ذهب">':'1 ضد 1';
+  }
+  return '2 ضد 2';
+ }
+ function found(d){
+  const a=d.assignment,players=Array.isArray(a.players)?a.players:[],me=players.findIndex(p=>p&&p.pid===a.playerId);
+  const mode=d.face||face(R.mode)?'face':R.mode==='cup'?'cup':'team',duel=mode==='face';
+  const [title,pic]=duel?['وجه لوجه','majlis-card-back-v460.webp']:mode==='cup'?['كأس مجابيد','majabeed-cup.svg']:['التنافسي','rank-8.svg'];
+  const own=me<0?[]:[players[me],...players.filter((p,k)=>p&&!duel&&k!==me&&k%2===me%2)];
+  const other=me<0?[]:players.filter((p,k)=>p&&(duel?k!==me:k%2!==me%2));
+  const group=(list,us)=>'<div class="mi-team '+(us?'mi-own':'mi-other')+'"><div class="mi-label">'+
+    (duel?(us?'بطاقتك':'خصمك'):(us?'فريقك':'الفريق المنافس'))+'</div>'+
+    list.slice(0,duel?1:2).map((p,i)=>introPlayer(p,a,i+(us?0:2),duel)).join('')+'</div>';
+  const lineup=own.length&&other.length?group(own,true)+'<div class="mi-vs"><b>ضد</b><i aria-hidden="true"></i></div>'+group(other,false):
+   '<div class="mi-pending">'+(a.status==='settling'?'انتهت المباراة':a.status==='cancelled'?'أُلغيت المباراة':'جارٍ تحميل بطاقات اللاعبين…')+'</div>';
+  const text=a.startAt?(duel?'تم تأكيد دخول اللاعبين':mode==='cup'?'تم تأكيد المشاركة في بطولة مجابيد':'تم تأكيد رسوم الدخول'):'';
+  const actions=['settling','cancelled'].includes(a.status)?button('close','العودة'):assignmentActions(a);
+  return '<div class="mj-screen mj-found mi-intro" data-mode="'+mode+'">'+
+   '<div class="mi-frame" aria-hidden="true"></div><div class="mi-heading"><div role="heading" aria-level="2" class="mi-title"><img alt="" src="ui-art/'+pic+'">'+title+'</div>'+
+   '<div class="mi-sub">'+introSub(d,mode)+'</div></div>'+lineup+
+   '<div class="mi-footer"><div id="mjCountdown" role="status" aria-live="polite" aria-atomic="true"></div>'+
+   (text?'<span class="mi-confirm">'+text+'</span>':'')+
+   '<div class="mi-actions">'+actions+'</div></div></div>';
+ }
+ function updateIntroClock(c,a,seconds,attendance){
+  const settling=a.status==='settling',cancelled=a.status==='cancelled';
+  const count=!settling&&!cancelled&&seconds>0;
+  const text=settling?'جارٍ تأكيد النتيجة…':cancelled?'تم إلغاء المواجهة':count?'تبدأ خلال '+seconds:
+   seconds!==null||a.status==='playing'?'جارٍ فتح الطاولة…':attendance>0?'مهلة الحضور · '+attendance+' ث':'جارٍ تجهيز المباراة…';
+  if(c.textContent===text)return;
+  if(count){
+   c.innerHTML='<span>تبدأ خلال </span><bdi class="mi-timer">'+num(seconds)+'</bdi>';
+  }else c.textContent=text;
+ }
+ // Preserve the animation phase through roster refreshes and the first startAt
+ // event. The server countdown never waits for the end of an animation.
+ function mountIntro(host,a,now){
+  const previous=host._intro;
+  if(!sameSeat(previous,a)||previous.account!==R.uid){
+   const elapsed=a.startAt?Math.max(0,3000-(a.startAt-now)):0;
+   host._intro={account:R.uid,room:a.room,requestId:a.requestId,playerId:a.playerId,at:Date.now()-elapsed};
+  }
+  const elapsed=Math.max(0,Date.now()-host._intro.at);
+  const node=host.firstElementChild;
+  if(!node)return;
+  if(elapsed>1650||document.hidden||['playing','settling','cancelled'].includes(a.status))node.classList.add('mi-still');
+  else node.style.setProperty('--mi-elapsed',elapsed+'ms');
+  const intro=host._intro,view=R.view;
+  const current=()=>R.open&&R.view===view&&host._intro===intro&&R.uid===intro.account&&R.uid===user()?.uid&&
+   !document.hidden&&!R.exit&&!R.cancelling&&sameSeat(intro,R.data?.assignment)&&
+   ['preparing','waiting','committing','starting'].includes(R.data.assignment.status);
+  // Only the initial reveal from this search. Network refreshes, return to
+  // a saved match and delayed roster updates must not replay the cue.
+  if(!intro.soundChecked&&node.querySelector?.('.mi-vs')){
+   intro.soundChecked=true;
+   if(R.autoEnterRequest===a.requestId&&elapsed<300&&current()&&typeof uiMatchIntroSound==='function'){
+    try{uiMatchIntroSound(current);}catch(_){}
+   }
+  }
+ }
+ function tick(){if(!R.open||!R.data)return;const now=Date.now()+R.offset,s=R.data.search,a=R.data.assignment,t=$('mjTimer'),c=$('mjCountdown');if(t&&s){const n=Math.max(0,Math.floor((now-s.joinedAt)/1000));t.textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}if(c&&a){const seconds=a.startAt?Math.max(0,Math.ceil((a.startAt-now)/1000)):null;const attendance=a.locked&&a.arrivalAt&&a.status==='waiting'?Math.ceil((a.arrivalAt-now)/1000):0;updateIntroClock(c,a,seconds,attendance);
    const fallback=$('mjDelayedReturn');
    if(fallback){
     const show=tableReturnReady(a,now);
@@ -449,7 +551,45 @@
   }
  }
 // Keep a confirmed seat across a short app switch, never create or pay for a new search.
- var attendance;
+ var attendance,seatAttempt;
+ function validSeat(a){
+  return !!a&&/^cm-[a-zA-Z0-9-]+$/.test(a.room)&&/^cp-[a-zA-Z0-9-]{1,60}$/.test(a.playerId);
+ }
+ function clearSeatAttempt(){
+  clearTimeout(R.connectTimer);R.connectTimer=0;R.connecting=null;seatAttempt=null;
+ }
+ function currentAttempt(a){
+  return seatAttempt&&seatAttempt.uid===R.uid&&seatAttempt.view===R.view&&sameSeat(seatAttempt.seat,a);
+ }
+ // One automatic transport retry, only after another authenticated ownership read.
+ // No new ranked admission, paid action or replay of the previous room's token.
+ function armSeat(a){
+  const retry=currentAttempt(a)&&seatAttempt.failed;
+  const attempt=seatAttempt={seat:a,uid:R.uid,view:R.view,tries:retry?seatAttempt.tries+1:1,failed:false};
+  R.connecting=a.room;clearTimeout(R.connectTimer);
+  R.connectTimer=setTimeout(()=>{
+   if(seatAttempt!==attempt||R.connecting!==a.room||!R.open||R.uid!==user()?.uid||R.view!==attempt.view)return;
+   if(liveSeat(a)){clearSeatAttempt();return;}
+   if(a.locked&&entryFailed(a.room,a.playerId))return;
+   clearSeatAttempt();R.error='تعذّر الاتصال بالطاولة. حدّث الحالة للعودة.';render();
+  },a.locked?10000:15000);
+ }
+ function entryFailed(room,pid){
+  const a=R.data?.assignment,o=on();
+  if(!a?.locked||!currentAttempt(a)||!R.open||R.exit||R.cancelling||R.uid!==user()?.uid||
+     a.room!==room||a.playerId!==pid||!o?.active||o.room!==room||o.pid!==pid||watching())return false;
+  clearTimeout(R.connectTimer);R.connectTimer=0;R.connecting=null;
+  seatAttempt.failed=true;
+  if(!document.hidden){
+   render();
+   if(seatAttempt.tries<2&&!R.controller&&!R.busy)refresh();
+  }
+  return true;
+ }
+ function retryPrompt(){
+  const a=R.data?.assignment;
+  return currentAttempt(a)&&seatAttempt.failed&&seatAttempt.tries>=2&&seatOpen(a)&&!liveSeat(a);
+ }
  function sameSeat(a,b){
   return !!a&&!!b&&a.room===b.room&&a.playerId===b.playerId&&a.requestId===b.requestId;
  }
@@ -473,21 +613,22 @@
  function returnSeat(a,manual=false){
   const t=attendance;
   if(!manual&&(!t||t.uid!==R.uid||t.view!==R.view||a?.requestId!==t.id||t.seat&&!sameSeat(a,t.seat)))return false;
-  if(!seatOpen(a)||R.exit||R.cancelling||!R.open||document.hidden||R.uid!==user()?.uid)return false;
+  if(!validSeat(a)||!seatOpen(a)||R.exit||R.cancelling||!R.open||document.hidden||R.uid!==user()?.uid)return false;
   const o=on();
   if(o?.active&&o.room!==a.room&&!['over','closed'].includes(o.status))return false;
   if(o?.active&&o.room===a.room&&(o.pid&&o.pid!==a.playerId||o.spectateOnly))return false;
-  if(liveSeat(a)){
-   if(['playing','over'].includes(o.status)){hide(false);if(typeof show==='function')show('onl');}
-
+  if(liveSeat(a)&&!(manual&&['lobby','waiting'].includes(o.status)&&tableReturnReady(a,Date.now()+R.offset))){
+   clearSeatAttempt();
+   if(['playing','over'].includes(o.status)){hide(false);if(typeof show==='function')show('onl');return true;}
   }else{
-   if(R.connecting===a.room&&o?.active&&o.room===a.room&&o.joinTimer&&o.ws?.readyState<=1)return true;
+   if(R.connecting===a.room&&o?.active&&o.room===a.room&&(o.entryTimer||o.joinTimer||o.reconnectTimer))return true;
    R.connecting=null;clearTimeout(R.connectTimer);
-   if(o?.active&&o.room===a.room&&o.pid===a.playerId&&typeof oConnect==='function'&&typeof oDisconnectTransport==='function'){
+   if(o?.active&&o.room===a.room&&o.pid===a.playerId){
+    if(typeof oConnect!=='function'||typeof oDisconnectTransport!=='function')return false;
     oDisconnectTransport();o.transport='ws';o.wsFails=0;
     if(typeof uiOnlineEntryBegin==='function'&&o.status===null)uiOnlineEntryBegin(o.generation,a.room);
-    oConnect();R.connecting=a.room;
-    R.connectTimer=setTimeout(()=>{if(R.connecting===a.room){R.connecting=null;render();}},4000);
+    armSeat(a);
+    try{oConnect();}catch(_){entryFailed(a.room,a.playerId);}
    }else enter(a);
   }
   attendance=null;R.autoEnterRequest=a.requestId;
@@ -508,7 +649,14 @@
    if(R.uid!==attendance.uid||R.view!==attendance.view||attendance.id!==(d.assignment||d.search)?.requestId||['cancelled','settling'].includes(d.assignment?.status))attendance=null;
   }
   const a=d.assignment;
-  if(a?.locked&&on()?.active&&on().room===a.room&&on().status==='lobby'&&on().cup?.match===a.room&&on().stateReady!==false)return;
+  // The first game snapshot may lag the coordinator clock. A healthy lobby
+  // stays attached until a manual return or a confirmed state transition.
+  if(a?.locked&&['lobby','waiting'].includes(on()?.status)&&
+     (liveSeat(a)||on().active&&on().room===a.room&&!on().pid&&on().cup?.match===a.room&&on().stateReady!==false))return;
+  if(a?.locked&&currentAttempt(a)&&seatAttempt.failed){
+   if(R.autoEnterRequest===a.requestId&&seatAttempt.tries<2&&seatOpen(a))returnSeat(a,true);
+   return;
+  }
   if(a?.locked&&['preparing','waiting'].includes(a.status)&&!seatOpen(a))return;
   if(!document.hidden&&R.open&&R.uid===user()?.uid&&R.autoEnterRequest&&a?.requestId===R.autoEnterRequest&&!R.cancelling&&!['cancelled','settling'].includes(a.status))enter(a,{freshMatch:true});
  }
@@ -525,10 +673,14 @@
   root.classList.toggle('mjLockedMatch',!!R.data?.assignment?.locked&&!['cancelled','settling'].includes(R.data.assignment.status)&&!R.exit);
   root.classList.toggle('mjOpenDuel',R.data?.face?.matchRules===2);
   root.classList.toggle('mjFaceSadu',face(R.mode));root.classList.toggle('mjCupPage',R.mode==='cup');root.querySelector('.mj-app').classList.toggle('mj-cup',R.mode==='cup');$('mjSubtitle').textContent=face(R.mode)?'وجه لوجه':R.mode==='cup'?'كأس مجابيد':'اللعب التنافسي';$('mjGold').textContent=R.data?num(R.data.profile.gold):'—';
-  const message=R.error||(!R.busy&&R.data?.notice)||'',host=$('mjMessage');host.hidden=!message||!!(R.error&&!R.data&&!R.exit&&!R.gate&&!R.unconfirmed&&!R.cancelling&&R.tab!=='leaders');host.innerHTML=esc(message)+(R.error?button('refresh','تحديث الحالة',false,R.busy||R.loading):'');
+  const retry=retryPrompt(),message=R.error||(retry?'تعذّر الاتصال بالطاولة. حدّث الحالة لإعادة الاتصال.':'')||(!R.busy&&R.data?.notice)||'',host=$('mjMessage');host.hidden=!message||!!(R.error&&!R.data&&!R.exit&&!R.gate&&!R.unconfirmed&&!R.cancelling&&R.tab!=='leaders');host.innerHTML=esc(message)+(R.error||retry?button('refresh','تحديث الحالة',false,R.busy||R.loading):'');
   const content=R.exit?exitView():R.mode==='cup'&&R.tab==='leaders'?leadersView():R.gate||R.cancelling||R.unconfirmed||!R.data?pendingView():R.data.assignment?found(R.data):R.data.search?search(R.data):lobby(R.data);
-  if($('mjBody')._markup!==content){const host=$('mjBody'),before=host.firstElementChild?.className;
+  const intro=content.startsWith('<div class="mj-screen mj-found mi-intro"');
+  root.classList.toggle('mi-show',intro);
+  const body=$('mjBody'),a=R.data?.assignment;
+  if(body._markup!==content||intro&&!sameSeat(body._intro,a)){const host=body,before=host.firstElementChild?.className;
    host.innerHTML=content;host._markup=content;
+   if(intro)mountIntro(host,a,Date.now()+R.offset);
    if(before!==host.firstElementChild?.className)host.scrollTop=0;}tick();window.MajabeedAdIndicators?.refresh();
  }
  async function join(){
@@ -594,14 +746,20 @@
   }finally{if(current()){R.cancelling=null;R.busy=false;render();schedule();}}
  }
  function enter(a,{freshMatch=false}={}){
-  if(R.exit||document.hidden||!a||!/^cm-[a-zA-Z0-9-]+$/.test(a.room)||!/^cp-[a-zA-Z0-9-]{1,60}$/.test(a.playerId)||R.connecting===a.room)return;
+  if(R.exit||document.hidden||!validSeat(a)||R.connecting===a.room)return;
   const o=on();if(!o)return;if(o.active&&o.room!==a.room&&!['over','closed'].includes(o.status)){R.error='أكمل طاولتك الحالية قبل العودة لهذه المباراة.';render();return;}
-  R.match={room:a.room,mode:a.mode};if(o.active&&o.room===a.room&&['playing','over'].includes(o.status)&&isNew()){hide(false);return;}
-  R.connecting=a.room;clearTimeout(R.connectTimer);R.connectTimer=setTimeout(()=>{if(R.connecting===a.room){R.connecting=null;R.error='تعذّر الاتصال بالطاولة؛ اضغط تحديث للعودة.';render();}},15000);
-  try{if(o.active&&o.room!==a.room)leaveOnline();o.pendingTier=null;o.pendingMode='team';o.assignmentPid={room:a.room,pid:a.playerId};const url=new URL(location.href);url.searchParams.set('room',a.room);url.searchParams.delete('spectate');url.searchParams.delete('league');history.replaceState(null,'',url.pathname+url.search+url.hash);if(enterOnline({freshMatch:freshMatch===true})===false)throw Error('connection rejected');}catch(_){clearTimeout(R.connectTimer);R.connecting=null;R.error='تعذّر فتح الطاولة؛ حدّث الحالة.';render();}
+  R.match={room:a.room,mode:a.mode};
+  if(!a.locked&&o.active&&o.room===a.room&&['playing','over'].includes(o.status)&&isNew()){hide(false);return;}
+  if(a.locked&&o.active&&o.room===a.room&&o.pid){
+   // enterOnline short-circuits on a matching room even when its socket is gone.
+   if(!o.stateReady&&(o.joinTimer||o.reconnectTimer))return;
+   returnSeat(a,true);return;
+  }
+  armSeat(a);
+  try{if(o.active&&o.room!==a.room)leaveOnline();o.pendingTier=null;o.pendingMode='team';o.assignmentPid={room:a.room,pid:a.playerId};const url=new URL(location.href);url.searchParams.set('room',a.room);url.searchParams.delete('spectate');url.searchParams.delete('league');history.replaceState(null,'',url.pathname+url.search+url.hash);if(enterOnline({freshMatch:freshMatch===true})===false)throw Error('connection rejected');}catch(_){clearSeatAttempt();R.error='تعذّر فتح الطاولة. حدّث الحالة.';render();}
  }
  function open(mode='ranked',options={}){
-  if(game()==='baloot')return;if(!user()){if(typeof toast2==='function')toast2('سجّل الدخول للعب');return;}account();if(R.cancelling||R.gate)return;R.controller?.abort();R.controller=null;R.seq++;R.loading=false;R.retries=0;resetCount();if(terminalCup(options.legacyResolved))R.legacyResolved=options.legacyResolved;stopLeaders();L.returnTo=null;R.tab='journey';R.mode=R.unconfirmed?.mode||(face(mode)?mode:mode==='cup'?'cup':'ranked');R.data=null;R.error='';R.focus=document.activeElement;R.open=true;R.view++;mount();document.documentElement.classList.add('mjRankedLocked');document.body.classList.add('mjRankedLocked');render();$('mjRanked').querySelector('[data-rk="close"]').focus({preventScroll:true});clearInterval(R.tick);R.tick=setInterval(tick,250);refresh();
+  if(game()==='baloot')return;if(!user()){if(typeof toast2==='function')toast2('سجّل الدخول للعب');return;}account();if(R.cancelling||R.gate)return;clearSeatAttempt();attendance=null;R.controller?.abort();R.controller=null;R.seq++;R.loading=false;R.retries=0;resetCount();if(terminalCup(options.legacyResolved))R.legacyResolved=options.legacyResolved;stopLeaders();L.returnTo=null;R.tab='journey';R.mode=R.unconfirmed?.mode||(face(mode)?mode:mode==='cup'?'cup':'ranked');R.data=null;R.error='';R.focus=document.activeElement;R.open=true;R.view++;mount();document.documentElement.classList.add('mjRankedLocked');document.body.classList.add('mjRankedLocked');render();$('mjRanked').querySelector('[data-rk="close"]').focus({preventScroll:true});clearInterval(R.tick);R.tick=setInterval(tick,250);refresh();
  }
  function openChampions(returnTo=null){
   if(game()==='baloot'||!user())return;account();if(R.cancelling||R.gate)return;R.controller?.abort();R.controller=null;R.seq++;R.loading=false;clearTimeout(R.timer);stopLeaders();L.returnTo=typeof returnTo==='function'?returnTo:null;R.mode='cup';R.tab='leaders';R.data=null;R.error='';R.focus=document.activeElement;R.open=true;R.view++;mount();document.documentElement.classList.add('mjRankedLocked');document.body.classList.add('mjRankedLocked');render();$('mjRanked').querySelector('[data-rk="close"]').focus({preventScroll:true});loadLeaders();
@@ -632,21 +790,40 @@
    return;
   }
   if(name==='close'){if(R.exit){hide();return;}const view=R.view;if(R.data?.assignment&&['committing','starting','playing','settling'].includes(R.data.assignment.status)){hide();return;}if(R.requestId){if(R.busy)return;if(await cancel()&&view===R.view)hide();}else hide();return;}
-  if(R.exit){if(name==='refresh')return confirmExit();return;}if(R.busy)return;if(name==='bots')return changeBots();if(name==='join')return join();if(name==='cancel')return cancel();if(name==='refresh')return refresh();if(name==='resume'){
+  if(R.exit){if(name==='refresh')return confirmExit();return;}if(R.busy)return;if(name==='bots')return changeBots();if(name==='join')return join();if(name==='cancel')return cancel();if(name==='refresh'){
+   if(retryPrompt())seatAttempt.tries=0;
+   return refresh();
+  }if(name==='resume'){
    const a=R.data?.assignment;
    if(!a||!['preparing','waiting'].includes(a.status)&&!tableReturnReady(a,Date.now()+R.offset))return;
    R.error='';
-   if(a.locked){if(returnSeat(a,true)){render();if(R.open&&!R.controller)refresh();}else refresh();return;}
+   if(a.locked){if(retryPrompt())seatAttempt.tries=0;if(returnSeat(a,true)){render();if(R.open&&!R.controller)refresh();}else refresh();return;}
    R.connecting=null;enter(a);render();
   }
  }
  function state(msg){
   if(msg.cup?.rankedProtocol!==1){clearResultRead();$('rankedResult')?.remove();return legacy.state?.(msg);}account();const o=on();if(R.exit&&R.exit.match===msg.cup.match||!o||!o.active||o.room!==msg.cup.room)return;if(watching()||msg.view?.viewerStatus==='spectator'){clearResultRead();$('rankedResult')?.remove();if(msg.status==='closed'&&o.active)leaveOnline();return;}
   $('onl')?.setAttribute('data-majabeed-cup','true');if($('uiOnlineTitle'))$('uiOnlineTitle').textContent=R.match?.mode==='cup'?'كأس مجابيد':'مجابيد';if($('uiOnlineMode'))$('uiOnlineMode').textContent=msg.cup.face?'وجه لوجه':R.match?.mode==='cup'?'طريق البطولة':'لعب تصنيف';
-  if(R.connecting===o.room){clearTimeout(R.connectTimer);R.connecting=null;}
+  if(R.open&&R.data?.assignment?.locked&&R.data.assignment.room!==o.room)return;
+  if(R.connecting===o.room||currentAttempt(R.data?.assignment)&&seatAttempt.seat.room===o.room)clearSeatAttempt();
   if(R.open&&msg.status==='lobby'&&R.data?.assignment?.locked&&R.data.assignment.room===o.room)render();
-  if(msg.status==='playing'||msg.status==='over'){if(R.open)hide(false);if(msg.status==='over')fetchResult();}
-  else if(msg.status==='closed'){if(o.active)leaveOnline();open(R.match?.mode||R.mode);}
+  if(msg.status==='playing'||msg.status==='over'){
+   if(R.open){
+    const a=R.data?.assignment;
+    const reveal=msg.status==='playing'&&a?.locked&&a.room===o.room&&a.playerId===o.pid&&
+     R.autoEnterRequest===a.requestId&&$('onl')?.classList.contains('hidden');
+    hide(false);
+    if(reveal&&typeof show==='function')show('onl');
+   }
+   if(msg.status==='over')fetchResult();
+  }
+  else if(msg.status==='closed'){
+   const a=R.data?.assignment;
+   if(R.open&&a?.locked&&a.room===o.room&&a.playerId===o.pid&&typeof uiFinishOnlineSession==='function'){
+    uiFinishOnlineSession(true);refresh();return;
+   }
+   if(o.active)leaveOnline();open(R.match?.mode||R.mode);
+  }
   else if(msg.cup.startAt&&R.data?.assignment?.room===o.room){R.data.assignment.startAt=msg.cup.startAt;R.data.assignment.status='starting';render();}
  }
  function resultView(){
@@ -707,7 +884,7 @@
   schedule(gaps[job.tries++]??6000);
  }
 
- window.MajabeedRanked={beginExit,confirmExit,exitPending:()=>!!R.exit,searchCountScreen,refreshCount,legacyPresentation,open,openChampions,refresh,accountChanged:account,returnMode:()=>!watching()&&isNew()?(R.match?.mode||R.mode):null};
+ window.MajabeedRanked={entryFailed,beginExit,confirmExit,exitPending:()=>!!R.exit,searchCountScreen,refreshCount,legacyPresentation,open,openChampions,refresh,accountChanged:account,returnMode:()=>!watching()&&isNew()?(R.match?.mode||R.mode):null};
  if($('hFace'))$('hFace').onclick=()=>{open('face-500');};
  window.uiCupOpen=()=>open('cup');window.uiCupState=state;window.uiCupLobby=o=>{if(o.cup?.rankedProtocol!==1)return legacy.lobby?.(o);if($('onlWait'))$('onlWait').dataset.majabeedCup='true';};
  if(window.MajabeedCup){window.MajabeedCup.renderResult=()=>isNew()?resultView():legacy.result?.();window.MajabeedCup.accountChanged=uid=>{legacy.account?.(uid);account(uid);};}
@@ -724,6 +901,9 @@
  window.addEventListener('online',()=>{if(R.exit)confirmExit();});
  if(R.exit)confirmExit();
  window.addEventListener('pagehide',resetCount);
+ window.addEventListener('pageshow',e=>{
+  if(e.persisted&&R.open){clearInterval(R.tick);R.tick=setInterval(tick,250);tick();}
+ });
  if($('home')&&!$('home').classList.contains('hidden')){
   // Home may have started the legacy count socket before this module loaded.
   // Install the modern observer first, close that socket, then permit ad preload.

@@ -19,6 +19,12 @@
   }
   return out;
  }
+ // A pass choice is scoped to this room. Keep it out of sanitize(), the disk whitelist.
+ function roomSettings(value){
+  const out=sanitize('majabeed',value);
+  if(typeof value?.friendlyBidPassEnabled==='boolean')out.friendlyBidPassEnabled=value.friendlyBidPassEnabled;
+  return out;
+ }
  function createPreferences(options={}){
   const storage=options.storage,account=options.account||(()=>null),now=options.now||Date.now,themeAllowed=options.themeAllowed||(()=>false);
   const records=new Map();let creatingSakka=null,sending=false;
@@ -34,7 +40,8 @@
   function stageMajabeed(room,format,settings,offerQuote){
    const r=record('majabeed',room);
    if(!r?.newRoom||r.initialized||r.voiceStarted||r.setupFormat||!['four','duel'].includes(format))return false;
-   const setup=sanitize('majabeed',settings);
+   const setup=roomSettings(settings);
+   if(format!=='four')delete setup.friendlyBidPassEnabled;
    r.saved={...r.saved,...setup};
    // Only an explicit four-seat selection may set the team mode.
    if(format!=='four'||!own(setup,'mode'))delete r.saved.mode;
@@ -43,8 +50,8 @@
    return true;
   }
   function describeMajabeed(s){const l=s?.lobby;return !!uid()&&s?.active===true&&s.status==='lobby'&&typeof s.room==='string'&&!/^(pub-|cm-|lg-|cup-|tourn)/.test(s.room)&&!s.cup&&!s.league&&!s.tournament&&!s.pendingTier&&!s.spectateOnly&&!!s.you&&s.uids?.[s.you]===uid()&&l?.creator===s.you&&!l.tier?.fee&&!s.paymentPending;}
-  function snapshotMajabeed(s){const l=s.lobby||{};return sanitize('majabeed',{mode:l.mode,isPublic:l.isPublic,handCards:l.handCards,deckOrder:l.deckOrder,hideScore:l.hideScore,friendlyChatEnabled:typeof l.friendlyChatEnabled==='boolean'?l.friendlyChatEnabled:s.friendlyChatEnabled,sessionTheme:s.sessionTheme});}
-  function buildMajabeed(s,prefs){const l=s.lobby||{},v=sanitize('majabeed',prefs),m={};
+  function snapshotMajabeed(s){const l=s.lobby||{};return roomSettings({mode:l.mode,isPublic:l.isPublic,handCards:l.handCards,deckOrder:l.deckOrder,hideScore:l.hideScore,friendlyBidPassEnabled:l.friendlyBidPassEnabled,friendlyChatEnabled:typeof l.friendlyChatEnabled==='boolean'?l.friendlyChatEnabled:s.friendlyChatEnabled,sessionTheme:s.sessionTheme});}
+  function buildMajabeed(s,prefs){const l=s.lobby||{},v=roomSettings(prefs),m={};
    for(const k of ['mode','isPublic'])if(own(v,k))m[k]=v[k];
    if(l.handCardsEditable===true&&l.handCardsLocked!==true&&own(v,'handCards'))m.handCards=v.handCards;
    if(l.deckOrderEditable===true&&l.deckOrderLocked!==true&&v.deckOrder)m.deckOrder=v.deckOrder;
@@ -53,6 +60,8 @@
    if(l.sessionThemeEditable===true&&v.sessionTheme&&canTheme(v.sessionTheme))m.sessionTheme=v.sessionTheme;
    const seats=l.tableFormat==='duel'?2:4;
    if(seats===2)delete m.mode;
+   if(seats===4&&l.friendlyBidPassEditable===true&&typeof l.friendlyBidPassEnabled==='boolean'&&
+      own(v,'friendlyBidPassEnabled')&&describeMajabeed(s))m.friendlyBidPassEnabled=v.friendlyBidPassEnabled;
    const enough=()=>{const deck=m.deckOrder||l.deckOrder,hand=m.handCards??l.handCards??9;return !deck||13*(deck.basraCount||32)+(deck.jokerCount||0)>=13+seats*hand+1;};
    if(!enough())delete m.deckOrder;if(!enough())delete m.handCards;
    // A custom deck replaces old point targets, never any price or entry quote.
@@ -60,10 +69,31 @@
    return m;
   }
   const matches=(actual,expected)=>Object.entries(expected||{}).every(([k,v])=>k==='tier'||equal(actual[k],v));
-  function noteMajabeed(s,message){if(sending||message?.type!=='config'||!describeMajabeed(s))return;const expected=sanitize('majabeed',message);delete expected.voiceAllowed;if(!Object.keys(expected).length)return;const r=record('majabeed',s.room,true);r.initialized=true;r.expected=expected;}
+  function expect(r,settings){
+   r.expected=settings;
+   if(own(settings,'friendlyBidPassEnabled'))r.passRequest={value:settings.friendlyBidPassEnabled,until:now()+6000};
+  }
+  function pendingBidPass(s){
+   if(!describeMajabeed(s)||s.lobby.tableFormat==='duel')return false;
+   const p=record('majabeed',s.room)?.passRequest;
+   return !!p&&p.value!==s.lobby.friendlyBidPassEnabled&&now()<p.until;
+  }
+  function noteMajabeed(s,message){if(sending||message?.type!=='config'||!describeMajabeed(s))return;const expected=roomSettings(message);delete expected.voiceAllowed;if(!Object.keys(expected).length)return;const r=record('majabeed',s.room,true);r.initialized=true;expect(r,expected);}
   function syncMajabeed(s,send){if(!describeMajabeed(s))return false;const r=record('majabeed',s.room);if(!r)return false;const current=snapshotMajabeed(s);
    if(r.setupFormat&&((r.setupFormat==='duel')!==(s.lobby.tableFormat==='duel')))return false;
-   if(r.newRoom&&!r.initialized){r.initialized=true;const wanted=buildMajabeed(s,r.saved);if(Object.keys(wanted).length&&!matches(current,wanted)){r.expected=wanted;try{sending=true;send({type:'config',...wanted});}catch(_){}finally{sending=false;}return true;}r.ready=true;}
+   if(r.passRequest&&r.passRequest.value===current.friendlyBidPassEnabled)r.passRequest=null;
+   if(r.newRoom&&!r.initialized){
+    r.initialized=true;
+    const wanted=buildMajabeed(s,r.saved);
+    if(r.saved.friendlyBidPassEnabled===false&&current.friendlyBidPassEnabled!==false&&!own(wanted,'friendlyBidPassEnabled'))
+     options.warn?.('تعذّر إيقاف التجاوز لهذه الجلسة. سيبقى مسموحًا.');
+    if(Object.keys(wanted).length&&!matches(current,wanted)){
+     expect(r,wanted);
+     try{sending=true;send({type:'config',...wanted});}catch(_){}finally{sending=false;}
+     return true;
+    }
+    r.ready=true;
+   }
    if(r.expected){if(!matches(current,r.expected))return true;r.expected=null;r.ready=true;}
    if(r.ready){if(s.lobby.tableFormat==='duel')delete current.mode;write('majabeed',current);}return false;
   }
@@ -91,9 +121,9 @@
    if(r.voiceExpected!==null){if(s.enabled!==r.voiceExpected)return;r.voiceExpected=null;}
    if(r.voiceRemember)write(r.game,{voiceAllowed:s.enabled===true});
   }
-  return Object.freeze({read,beginMajabeed,stageMajabeed,noteMajabeed,syncMajabeed,restoringTheme,prepareSakka,assignedSakka,noteSakka,syncSakka,noteVoice,syncVoice,sanitize,buildMajabeed});
+  return Object.freeze({read,beginMajabeed,stageMajabeed,noteMajabeed,syncMajabeed,pendingBidPass,restoringTheme,prepareSakka,assignedSakka,noteSakka,syncSakka,noteVoice,syncVoice,sanitize,buildMajabeed});
  }
  let storage=null;try{storage=root.localStorage;}catch(_){}
- const controller=createPreferences({storage,account:()=>typeof FB!=='undefined'?FB.user?.uid:null,themeAllowed:()=>false});
+ const controller=createPreferences({storage,account:()=>typeof FB!=='undefined'?FB.user?.uid:null,themeAllowed:()=>false,warn:text=>{if(typeof toast2==='function')toast2(text);}});
  root.MajabeedSessionPreferences=Object.freeze({...controller,createPreferences,sanitize});
 })(typeof window==='undefined'?globalThis:window);

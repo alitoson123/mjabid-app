@@ -54,17 +54,22 @@
  function snapshot(){
   const l=ONL.lobby,deck=window.MajabeedDeckSettings.settingsOf(l.deckOrder),voice=liveVoice();
   return {format:l.tableFormat==='duel'?'duel':'four',mode:l.mode==='solo'?'solo':'team',handCards:l.handCards??9,
+   friendlyBidPassEnabled:typeof l.friendlyBidPassEnabled==='boolean'?l.friendlyBidPassEnabled:null,
    hideScore:l.hideScore===true,isPublic:l.isPublic===true,friendlyChatEnabled:(l.friendlyChatEnabled??ONL.friendlyChatEnabled)!==false,
    deckOrder:{...deck,basraCount:deck.basraCount??32},voiceAllowed:voice?voice.enabled:null};
  }
  function access(){
   const l=ONL.lobby,v=liveVoice();
   return {hand:l.handCardsEditable===true&&!l.handCardsLocked,deck:l.deckOrderEditable===true&&!l.deckOrderLocked&&!!l.deckOrder,
-   score:l.hideScoreEditable===true,chat:l.friendlyChatEditable===true,voice:!!v&&!v.pending};
+   score:l.hideScoreEditable===true,chat:l.friendlyChatEditable===true,voice:!!v&&!v.pending,
+   pass:l.tableFormat!=='duel'&&l.friendlyBidPassEditable===true&&typeof l.friendlyBidPassEnabled==='boolean'};
  }
  function values(draft){
   const out={deckOrder:{mode:draft.order.mode,ranks:draft.order.ranks.slice(),jokerCount:draft.jokers,basraCount:draft.basras}};
-  if(draft.format==='four')out.mode=draft.mode;
+  if(draft.format==='four'){
+   out.mode=draft.mode;
+   if(typeof draft.friendlyBidPassEnabled==='boolean')out.friendlyBidPassEnabled=draft.friendlyBidPassEnabled;
+  }
   for(const key of ['handCards','hideScore','isPublic','friendlyChatEnabled'])out[key]=draft[key];
   return out;
  }
@@ -117,6 +122,7 @@
   const saved=live?.saved||window.MajabeedSessionPreferences.read('majabeed'),capable=live?access().voice:hasVoice();
   const draft={uid,format:live?saved.format:'four',mode:live?saved.mode:'team',voice:live?saved.voiceAllowed:(capable?(saved.voiceAllowed??true):null),
    order:window.MajabeedDeckSettings.settingsOf(saved.deckOrder),handCards:saved.handCards??9,
+   friendlyBidPassEnabled:live?saved.friendlyBidPassEnabled:true,
    hideScore:saved.hideScore??false,isPublic:saved.isPublic??false,friendlyChatEnabled:saved.friendlyChatEnabled??true};
   let advanced=false,moveFrom=null;
   const panel=document.createElement('div');panel.className='lcFrame';
@@ -129,6 +135,8 @@
    '<button type="button" id="lcMore" aria-controls="lcDetails">'+icon('gear')+'خيارات اللعب'+icon('back')+'</button><small id="mpSessionSummary"></small></div>'+
    '<div id="lcDetails" class="lcOptions" hidden>'+
    cat('cards','عدد الورق')+count('lcHand','عدد الورق عند تجدد اليد',8,16,draft.handCards+1)+'<small id="lcHandHint"></small>'+
+   '<div id="lcBidPass" class="lcOptionsRow"><div>'+cat('cards','التجاوز في المزايدة')+
+   pills('التجاوز في المزايدة','friendly-bid-pass-enabled',[[1,'مسموح'],[0,'غير مسموح']])+'</div></div><small id="lcBidPassHint"></small>'+
    cat('spade','طريقة الرص')+pills('طريقة الرص','order',[['fixed','المعتمد'],['custom','مخصص'],['random','عشوائي']])+
    '<div id="lcRankEditor" hidden><small>اختر ورقتين لتبديل موضعيهما في الرصّة.</small><div id="lcRanks"></div></div>'+
    cat('eye','النتيجة')+pills('النتيجة','hide-score',[[0,'ظاهرة'],[1,'مخفية']])+
@@ -170,13 +178,19 @@
    }
    draft.basras=Number(q('#lcBasras').value);draft.jokers=Number(q('#lcJokers').value);
    draft.handCards=Number(q('#lcHand').value)-1;
-   q('#mpSessionSummary').textContent=[draft.isPublic?'عامة':'خاصة بالرابط',draft.hideScore?'النتيجة مخفية':'النتيجة ظاهرة',draft.friendlyChatEnabled?'المحادثة مفتوحة':'المحادثة مغلقة'].join(' · ');
+   const four=draft.format==='four',pass=draft.friendlyBidPassEnabled;
+   q('#lcBidPass').hidden=!four||pass===null;
+   q('#lcBidPassHint').hidden=!four;
+   q('#lcBidPassHint').textContent=pass===null?'تعديل التجاوز غير متاح لهذه الجلسة.':pass?'إذا اختار الثلاثة «يروح» تُحسم الأكلة فورًا.':'تستمر المزايدة حتى نهاية الوقت بدون زر «يروح».';
+   const summary=[draft.isPublic?'عامة':'خاصة بالرابط',draft.hideScore?'النتيجة مخفية':'النتيجة ظاهرة',draft.friendlyChatEnabled?'المحادثة مفتوحة':'المحادثة مغلقة'];
+   if(four&&pass!==null)summary.push(pass?'التجاوز مسموح':'التجاوز غير مسموح');
+   q('#mpSessionSummary').textContent=summary.join(' · ');
    q('#lcHandHint').textContent='تبدأ بـ '+draft.handCards+(draft.handCards>10?' ورقة':' أوراق')+' وتتجدد يدك إلى '+(draft.handCards+1)+' في دورك.';
    q('#lcExtraHint').textContent=live?'يسري التعديل عند حفظ الإعدادات.':'تقدر تعدّل الخيارات من اللوبي قبل بدء المباراة.';
    if(live){
     const allowed=access();
     for(const [selector,permitted] of [['#lcHand',allowed.hand],['#lcBasras,#lcJokers,[data-order],[data-position]',allowed.deck],
-     ['[data-hide-score]',allowed.score],['[data-friendly-chat-enabled]',allowed.chat]]){
+     ['[data-hide-score]',allowed.score],['[data-friendly-chat-enabled]',allowed.chat],['[data-friendly-bid-pass-enabled]',allowed.pass]]){
      for(const control of panel.querySelectorAll(selector)){
       control.disabled=!permitted;
       if(!permitted&&control.tagName==='SELECT')for(const step of control.parentElement.querySelectorAll('button'))step.disabled=true;
@@ -184,7 +198,7 @@
     }
    }
    for(const b of panel.querySelectorAll('[data-order]'))b.setAttribute('aria-pressed',String(b.dataset.order===draft.order.mode));
-   for(const b of panel.querySelectorAll('[data-hide-score],[data-is-public],[data-friendly-chat-enabled]')){
+   for(const b of panel.querySelectorAll('[data-hide-score],[data-is-public],[data-friendly-chat-enabled],[data-friendly-bid-pass-enabled]')){
     const k=Object.keys(b.dataset)[0];b.setAttribute('aria-pressed',String(draft[k]===(b.dataset[k]==='1')));
    }
    const total=draft.basras*13+draft.jokers,min=14+draft.handCards*(draft.format==='four'?4:2);
@@ -209,7 +223,7 @@
     draft.mode=button.dataset.table==='four'?'team':'solo';
    }
    if(button.dataset.audio)draft.voice=button.dataset.audio==='1';
-   for(const k of ['hideScore','isPublic','friendlyChatEnabled'])if(k in button.dataset)draft[k]=button.dataset[k]==='1';
+   for(const k of ['hideScore','isPublic','friendlyChatEnabled','friendlyBidPassEnabled'])if(k in button.dataset)draft[k]=button.dataset[k]==='1';
    if(button.dataset.order){
     draft.order.mode=button.dataset.order;
     if(draft.order.mode==='fixed')draft.order=window.MajabeedDeckSettings.settingsOf({});

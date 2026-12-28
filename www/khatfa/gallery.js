@@ -101,7 +101,7 @@ window.KhatfaScenes=(()=>{
    if(!valid(selected)||owner!==account())reset();
    if(!panel.querySelector('.khGallery')){
      const arrow='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>';
-     panel.innerHTML='<div class="khGallery"><div class="khTitle"><h2>جلسات الخطفة <bdi>17</bdi></h2><span></span></div>'+
+     panel.innerHTML='<div class="khGallery"><div class="khTitle"><h2>جلسات مجابيد <bdi>17</bdi></h2><span></span></div>'+
        '<div class="khStage"><button type="button" data-step="-1" aria-label="الخلفية السابقة">'+arrow+'</button>'+
        '<figure><img class="khScene" alt=""><figcaption aria-live="polite"></figcaption></figure>'+
        '<button type="button" data-step="1" aria-label="الخلفية التالية">'+arrow+'</button></div>'+

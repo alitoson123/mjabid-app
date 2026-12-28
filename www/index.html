@@ -82,7 +82,7 @@
 <link rel="stylesheet" href="layali/community.css?v=510-khatfa-only">
 <link rel="stylesheet" href="layali/duel.css?v=494-najd">
 <link rel="stylesheet" href="khatfa/gallery.css?v=515-khatfa-jokers">
-<script src="khatfa/gallery.js?v=515-khatfa-jokers"></script>
+<script src="khatfa/gallery.js?v=533-seat-clock-328"></script>
 </head>
 <body class="mj-layali">
 <div data-majabeed-game="majabeed" id="frame">
@@ -171,7 +171,7 @@
   </div>
   <div id="pageLoader" class="hidden">
     <img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد">
-    <div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div class="mjLoadStatus"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version></bdi></small></p><div id="pageLoaderTxt" role="status" aria-live="polite">نجهّز جلستك…</div><span class="mjLoadDiamonds" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div class="mjLoadStatus"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version>3.2.9</bdi></small></p><div id="pageLoaderTxt" role="status" aria-live="polite">نجهّز جلستك…</div><span class="mjLoadDiamonds" aria-hidden="true"><i></i><i></i><i></i></span></div>
   </div>
 
   <!-- الإعداد -->
@@ -345,7 +345,7 @@
   <div class="screen" id="welcome" data-mj-launch data-boot-stage="prepare">
     <div id="wWrap">
       <div id="wMid"><div id="wTitle"><img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد"></div><div class="mjDealFan" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""></div></div>
-      <div class="nyFloor"><div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div id="wBtns"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version></bdi></small></p>
+      <div class="nyFloor"><div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div id="wBtns"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version>3.2.9</bdi></small></p>
         <div id="wLoading" role="status" aria-live="polite" aria-atomic="true">
           <div class="entryStatusRow"><span id="entryStatus">نجهّز لك المجلس</span></div>
           <div id="entryDetail">لحظات وتبدأ الحكاية</div>
@@ -796,14 +796,14 @@
 <script src="ui-content-filter.js?v=425-play-safety-1"></script>
 <script src="ui-public-chat-moderation.js?v=475"></script>
 <script src="ui-section-motion.js?v=481-majlis-motion"></script>
-<script src="game-core.js?v=523-return"></script>
+<script src="game-core.js?v=534-joker-329"></script>
 <script src="ui-friend-presence.js?v=457-quick-friends-1"></script>
 <script src="ui-friends-quick.js?v=457-quick-friends-1"></script>
 <script src="ui-rules-tutorial.js?v=522-white"></script>
 <script>
 if('serviceWorker' in navigator&&location.protocol==='https:'){
-  navigator.serviceWorker.register('sw.js?v=523-return').catch(()=>{});
-  fetch('sw.js?v=523-return',{cache:'no-store'}).then(r=>r.text()).then(t=>{
+  navigator.serviceWorker.register('sw.js?v=534-joker-329').catch(()=>{});
+  fetch('sw.js?v=534-joker-329',{cache:'no-store'}).then(r=>r.text()).then(t=>{
     const m=t.match(/waggif-v(\d+)/); const bt=document.getElementById('buildTag');
     if(m&&bt)bt.textContent='build v'+m[1];
   }).catch(()=>{});
@@ -863,8 +863,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <script src="ui-profile-trophies.js?v=506-profile"></script>
 <script src="ui-community.js?v=502-majlis"></script>
 <script src="ui-cup.js?v=501-taj"></script>
-<script src="ui-sessions-catalog.js?v=522-white"></script>
-<script src="ui-session-preferences.js?v=521-friendly"></script>
+<script src="ui-sessions-catalog.js?v=533-seat-clock-328"></script>
+<script src="ui-session-preferences.js?v=533-seat-clock-328"></script>
 
 <script src="ui-session-chat.js?v=469-session-chat"></script>
 <link rel="stylesheet" href="ui-friendly-voice.css?v=498-listen">
@@ -878,14 +878,14 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <script src="ui-friendly-session.js?v=510-khatfa-only"></script>
 <link rel="stylesheet" href="ui-session-details.css?v=404-return-1">
 <script src="ui-session-details.js?v=465-friendly-duel-1"></script>
-<link rel="stylesheet" href="ui-ranked.css?v=510-khatfa-only">
-<script src="ui-ranked.js?v=510-khatfa-only"></script>
+<link rel="stylesheet" href="ui-ranked.css?v=527-intro-322">
+<script src="ui-ranked.js?v=533-seat-clock-328"></script>
 
 
 <script src="ui-friendly-duel.js?v=475-chat-moderation"></script>
 
 <script src="layali/home.js?v=510-khatfa-only"></script>
-<script src="layali/create.js?v=521-friendly"></script>
+<script src="layali/create.js?v=533-seat-clock-328"></script>
 <script src="layali/social.js?v=502-majlis"></script>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs>
      <linearGradient id="tjnG" x2="0" y2="1"><stop stop-color="#fff9d7"/><stop offset=".32" stop-color="#ffe69b"/><stop offset=".65" stop-color="#da9944"/><stop offset=".9" stop-color="#ffdc84"/><stop offset="1" stop-color="#f3be67"/></linearGradient>
@@ -954,7 +954,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <link rel="stylesheet" href="layali/majlis.css?v=510-khatfa-only">
 <script defer src="layali/majlis.js?v=510-khatfa-only"></script>
 <link rel="stylesheet" href="khatfa/host.css?v=510-khatfa-only">
-<script defer src="khatfa/table.js?v=523-return"></script>
+<script defer src="khatfa/table.js?v=534-joker-329"></script>
 <link rel="stylesheet" href="layali/store.css?v=521-friendly">
 </body>
 </html>

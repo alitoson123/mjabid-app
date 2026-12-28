@@ -37,7 +37,7 @@ const $=s=>document.querySelector(s);
 // ⚠️ الصق مفاتيح مشروعك هنا (من إعدادات Firebase → تطبيق الويب).
 // هذه المفاتيح آمنة للنشر في كود الواجهة (مصمّمة لذلك).
 // رقم إصدار التطبيق — يُحدَّث يدويًا مع كل نسخة تُرفع للمتاجر (مو نفس رقم كاش الـSW)
-const APP_VERSION='3.0.12';
+const APP_VERSION='3.2.9';
 for(const label of document.querySelectorAll('[data-loading-version]'))label.textContent=APP_VERSION; // V435: result ticket and authenticated match feedback.
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCZZrU2tip4efYEfYhUi9F_DNfuRZ22adU",
@@ -647,6 +647,47 @@ function swish(dur,freq,vol,when){
     const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq||1400;f.Q.value=0.8;
     const g=a.createGain();g.gain.value=vol||0.22;
     src.connect(f).connect(g).connect(a.destination);uiTrackAudioSource(src,[f,g]);src.start(t);
+  });
+}
+
+// A single short, non-musical cue aligned with mi-arrive and mi-sweep.
+// Track every node with the shared effects bus so pause and mute still win.
+function uiMatchIntroSound(valid){
+  const a=ac();
+  if(!a||!valid())return;
+  uiPlayFreshEffect(a,()=>{
+    if(!valid())return;
+    const t=a.currentTime,parts=[];
+    const track=(source,nodes)=>{
+      uiTrackAudioSource(source,nodes);
+      parts.push(source);
+    };
+    const paper=(delay,duration,hz,end,level,attack)=>{
+      const n=Math.floor(a.sampleRate*duration),buf=a.createBuffer(1,n,a.sampleRate),x=buf.getChannelData(0);
+      for(let i=0;i<n;i++)x[i]=Math.random()*2-1;
+      const start=t+delay,src=a.createBufferSource(),band=a.createBiquadFilter(),g=a.createGain();
+      src.buffer=buf;band.type='bandpass';band.Q.value=1.15;
+      band.frequency.setValueAtTime(hz,start);band.frequency.exponentialRampToValueAtTime(end,start+duration);
+      g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(level,start+attack);
+      g.gain.exponentialRampToValueAtTime(.0001,start+duration);
+      src.connect(band).connect(g).connect(a.destination);track(src,[band,g]);src.start(start);
+    };
+    paper(.07,.22,2200,750,.14,.078);
+    paper(.26,.25,1700,520,.15,.084);
+    paper(.46,.74,540,4100,.125,.32);
+    paper(.77,.29,3250,950,.095,.022);
+    const hit=a.createOscillator(),g=a.createGain();
+    hit.frequency.setValueAtTime(198,t+.765);hit.frequency.exponentialRampToValueAtTime(84,t+.95);
+    g.gain.setValueAtTime(0,t+.765);g.gain.linearRampToValueAtTime(.082,t+.778);
+    g.gain.exponentialRampToValueAtTime(.0001,t+1.025);
+    hit.connect(g).connect(a.destination);track(hit,[g]);hit.start(t+.765);hit.stop(t+1.04);
+    const until=Date.now()+1300;
+    const stop=setInterval(()=>{
+      if(!valid()||uiAudioBlocked()||Date.now()>=until){
+        clearInterval(stop);
+        for(const part of parts)try{part.stop();}catch(_){}
+      }
+    },50);
   });
 }
 
@@ -1297,8 +1338,8 @@ function eligibleBidders(rank,holder){
 function runWaqf(contested,rank,holder,src,capturePiles=[]){
   return new Promise(resolve=>{
     const st={contested,rank,holder,capturePiles,src:src||'',lastGrab:'',t:5.0,done:false,endgame:isEndgame(),onlyBidder:isEndgame()?(holder+1)%4:null};
-const team=G.opts?.mode==='team'&&G.players.length===4;
-    if(team){
+    const passWindow=G.players.length===4&&(G.opts?.mode==='team'||(G.opts?.mode==='solo'&&!G.tierGoal&&!G.opts.tierKey));
+    if(passWindow){
       st.passed=[];st.grabs=0;
       st.passBid=(seat,round)=>{
         if(G.waqf!==st||st.done||st.t<=0||round!==st.grabs||st.holder===seat||
@@ -1316,7 +1357,7 @@ const team=G.opts?.mode==='team'&&G.players.length===4;
       G.timers.push(setTimeout(()=>{
         if(G.waqf!==st||st.done||q.i===st.holder||round!==st.grabs)return;
         if(!st.endgame||q.i===st.onlyBidder)tryBotBid(q.i);
-        if(team&&round===st.grabs&&!st.done)st.passBid(q.i,round);
+        if(passWindow&&round===st.grabs&&!st.done)st.passBid(q.i,round);
       },delay));
     }
     G.phase='waqf'; G.waqf=st; G._captureView=null;
@@ -1337,7 +1378,7 @@ const team=G.opts?.mode==='team'&&G.players.length===4;
     function planBots(){
       for(const q of G.players){
         if(!q.isBot||q.i===st.holder)continue;
-        if(!team&&st.endgame&&q.i!==st.onlyBidder)continue;
+        if(!passWindow&&st.endgame&&q.i!==st.onlyBidder)continue;
 
         // البوت الذكي يتمهّل للحظة الحرجة: يخطف عندما يتبقّى ثانية إلى ثانيتين من العدّ (من 5ث)
         const delay=3000+Math.random()*1000;
@@ -1392,7 +1433,7 @@ const team=G.opts?.mode==='team'&&G.players.length===4;
       st.contested.push(card);
       const prevTxt=st.holder===0?'منك':`من <b style="color:var(--peach2);font-size:22px">${prev}</b>`;
       st.lastGrab=`«وقّف!» <b style="color:var(--peach2);font-size:22px">${qi===0?'أنت':q.name}</b> ${qi===0?'خطفتها':'خطفها'} ${prevTxt}${card.rank===JOKER?' بالجوكر':''}`;
-      if(team){st.grabs++;st.passed=[];}
+      if(passWindow){st.grabs++;st.passed=[];}
       st.holder=qi; st.t=5.0;
 
       toast(`«وقّف!» — ${qi===0?'خطفتها':q.name+' خطفها'} ${prevTxt}${card.rank===JOKER?' بالجوكر':''}`);
@@ -2471,6 +2512,7 @@ function uiOnlineEntryFailed(message){
   oDisconnectTransport();
   const generation=ONL.generation,room=ONL.room;
   ONL._loaderHiddenOnce=true;$('#pageLoader').classList.add('hidden');$('#onlWait').classList.add('hidden');
+  if(window.MajabeedRanked?.entryFailed?.(room,ONL.pid))return true;
   const panel=document.createElement('div');panel.id='uiOnlineEntryError';panel.setAttribute('role','alert');
   panel.style.cssText='position:absolute;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:24px;background:#102e25;direction:rtl';
   panel.innerHTML='<section style="width:min(100%,360px);text-align:center;color:#f8edcf"><h2>تعذّر الدخول للطاولة</h2><p style="line-height:1.8"></p><div style="display:flex;gap:12px;justify-content:center"><button type="button" class="btn primary" data-entry-retry>إعادة المحاولة</button><button type="button" class="btn" data-entry-back>الرئيسية</button></div></section>';
@@ -2489,14 +2531,14 @@ async function oPost(obj){
   const generation=ONL.generation,room=ONL.room,url=oBase()+'?send=1&pid='+encodeURIComponent(ONL.pid)+oWatchQuery();
   const uid=FB.user?.uid,joinEpoch=ONL.joinEpoch,current=()=>oSessionCurrent(generation,room)&&FB.user?.uid===uid&&ONL.joinEpoch===joinEpoch;
   try{
-    if(obj.type==='sessionReturn'||obj.type==='sessionAway'||obj.action?.khatfaStrike||obj.type==='strikeShown')obj=await withIdToken(obj);
+    if(obj.type==='sessionReturn'||obj.type==='sessionAway'||obj.action?.khatfaStrike||obj.type==='strikeShown'||(obj.type==='config'&&typeof obj.friendlyBidPassEnabled==='boolean'&&!obj.idToken))obj=await withIdToken(obj);
     const headers=await oMatchHeaders();if(!current())return;
     if(obj.type==='join'&&!obj.spectate&&ONL.friendlyJoinIntent)ONL.friendlyJoinIntent.sent=true;
     const d=await uiOnlineJSON(url,{method:'POST',headers,body:JSON.stringify(obj)});if(!current())return;
     uiWakeBidPoll(obj,d);
     if(d?.type&&d.type!=='error'){if(d.type==='state'||d.type==='strikeNotice')oHandle(d);else uiConnectionMessage(d);}
     if(d&&d.type==='error'){
-      if(window.MajabeedFriendlyLobby?.receive(d))return;
+      if(uiClosedFriendlyRoom(d)||window.MajabeedFriendlyLobby?.receive(d))return;
       if(obj.type==='join'&&uiOnlineEntryFailed(d.error))return;
       if(uiSpectatorJoinPending()){uiFinishSpectatorJoin(d.error);return {ok:false,retry:false,error:d.error};}
       if(obj.type==='join')return {ok:false,retry:false,error:d.error};
@@ -2572,7 +2614,7 @@ async function switchToPoll(){
   window.MajabeedFriendPresence?.bindMajabeed(uid,room,generation);
   ONL.stateReady=false;oArmJoinDeadline(current);
   if(ONL.ws){ONL.ws.onopen=null;ONL.ws.onmessage=null;ONL.ws.onclose=null;try{ONL.ws.close();}catch(_){}ONL.ws=null;}
-  const join=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,khatfaStore:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
+  const join=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,bidPassSolo:1,khatfaStore:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
   if(!current()||ONL.transport!=='poll')return;
   if(FB.user&&!join.idToken){oReconnectJoinFailed('تعذّر تأكيد تسجيل الدخول. تحقق من الاتصال ثم أعد المحاولة.',join.authRetryable!==false);return;}
   const joined=await oPost(join);
@@ -2789,13 +2831,14 @@ function uiOnlineLeaveFallback(message){
   const user=FB.user,url=oBase()+'?send=1&pid='+encodeURIComponent(ONL.pid)+oWatchQuery();
   return uiBoundedIdToken(user,false,4000).then(idToken=>fetch(url,{method:'POST',headers:{authorization:'Bearer '+idToken,'content-type':'application/json'},body:JSON.stringify({...message,idToken}),keepalive:true})).catch(()=>{});
 }
-function leaveOnline(){
+function leaveOnline(){return uiFinishOnlineSession(false);}
+function uiFinishOnlineSession(serverClosed){
 window.MajabeedFriendlyVoice?.disconnect('majabeed');
   window.UISessionReturn?.reset('majabeed');
   uiRememberRoom(ONL.room,'dismissed');
   uiFriendlyEntryCancel();
   const leaveMessage=uiOnlineLeaveMessage();
-  const rankedExit=window.MajabeedRanked?.beginExit?.(leaveMessage)===true;
+  const rankedExit=!serverClosed&&window.MajabeedRanked?.beginExit?.(leaveMessage)===true;
   uiHomeWalletTrackLeave();
   uiSessionStartReset();
   if(typeof uiCancelResultPreparation==='function')uiCancelResultPreparation();
@@ -2805,10 +2848,10 @@ window.MajabeedFriendlyVoice?.disconnect('majabeed');
   $('#quitConfirm').classList.add('hidden');
   $('#specNotice').classList.add('hidden');
   ONL._specNoticeKey=null;ONL._specDismissedKey=null;
-  if(!rankedExit)uiOnlineLeaveFallback(leaveMessage);
+  if(!serverClosed&&!rankedExit)uiOnlineLeaveFallback(leaveMessage);
   ONL.active=false;
   if(ONL.iv){clearInterval(ONL.iv);ONL.iv=null}
-  if(ONL.ws){try{if(ONL.ws.readyState===1)ONL.ws.send(JSON.stringify(leaveMessage));}catch(e){} try{ONL.ws.onclose=null;ONL.ws.close()}catch(e){}} // NEW CODE — أضفنا إرسال leave قبل الإغلاق: يفعّل عقوبة السيرفر الفورية بدل انتظار مهلة الحضور
+  if(ONL.ws){try{if(!serverClosed&&ONL.ws.readyState===1)ONL.ws.send(JSON.stringify(leaveMessage));}catch(e){} try{ONL.ws.onclose=null;ONL.ws.close()}catch(e){}} // NEW CODE — أضفنا إرسال leave قبل الإغلاق: يفعّل عقوبة السيرفر الفورية بدل انتظار مهلة الحضور
   oDisconnectTransport();
   ONL.assignmentPid=null;ONL.cup=null;ONL.paymentPending=false;ONL.friendlyJoinIntent=null;ONL.view=null;ONL.status=null;ONL.transport='ws';
   ONL.room=null;ONL.you=null;ONL.queue=[];ONL.sessionMatch=null;ONL.sessionToken=null;
@@ -2852,7 +2895,7 @@ function uiSessionReturnConfigure(){
   });
 }
 function uiConnectionMessage(msg){
-  if(window.MajabeedFriendlyLobby?.receive(msg))return true;
+  if((msg.type==='error'&&uiClosedFriendlyRoom(msg))||window.MajabeedFriendlyLobby?.receive(msg))return true;
   if(msg.type==='connectionProbe'){
     if(!document.hidden&&ONL.ws?.readyState===1)ONL.ws.send(JSON.stringify({type:'connectionAck',id:msg.id}));
     if(msg.connections){ONL.connections=msg.connections;window.UIConnectionQuality?.paintMajabeed(ONL.view,ONL.you,ONL.connections,msg.now);}
@@ -2917,7 +2960,7 @@ function uiNewCaptureCard(previous,current){
   if(previous.lastSettle?.cards?.some(old=>old.id===card.id))return null;
   return card;
 }
-function oHandle(msg){if(msg?.type==='strikeNotice'){if(msg.wallet)uiReceiveWallet(msg.wallet);if(msg.notice)toast2(msg.notice);window.MJKhatfa?.schedule();return;}if(msg?.type==='error')window.MJKhatfa?.reject();
+function oHandle(msg){if(uiClosedFriendlyRoom(msg))return;if(msg?.type==='strikeNotice'){if(msg.wallet)uiReceiveWallet(msg.wallet);if(msg.notice)toast2(msg.notice);window.MJKhatfa?.schedule();return;}if(msg?.type==='error')window.MJKhatfa?.reject();
   if(msg.type!=='state'){uiConnectionMessage(msg);return;}
   if(ONL.status===null&&['lobby','waiting'].includes(msg.status)&&(!Array.isArray(msg.seats)||!msg.seats.length)){uiOnlineEntryFailed('هذه الطاولة لم تعد متاحة. ارجع إلى الجلسات واختر طاولة أخرى.');return;}
   uiOnlineEntryClear();
@@ -2967,6 +3010,28 @@ function oHandle(msg){if(msg?.type==='strikeNotice'){if(msg.wallet)uiReceiveWall
   uiWalletSyncPlan();
   uiRenderOnlineFeePending();
 }
+// This runs after the transport verifies generation, room and account.
+// A closed room has neither lobby nor table. Don't render an empty board.
+function uiClosedFriendlyRoom(msg){
+  const closed=msg?.type==='state'&&msg.status==='closed';
+  // Rejoining an already-closed room returns a terminal error instead of a state.
+  const ended=msg?.type==='error'&&msg.error==='انتهت الجلسة؛ ارجع إلى الرئيسية وأنشئ جلسة جديدة';
+  if(!closed&&!ended)return false;
+  if(!ONL.active||!ONL.room)return true;
+  if(/^(pub-|lg-|cup-|cm-|f6-)/.test(ONL.room)||msg.cup||msg.league||msg.tournament||
+     msg.competitiveMatchId||msg.lobby?.tier?.fee||ONL.competitiveMatchId||
+     (ONL.status!==null&&(ONL.cup||ONL.league||ONL.tournament||ONL.lobby?.tier?.fee)))return false;
+  if((msg.room&&msg.room!==ONL.room)||(msg.you&&msg.you!==ONL.pid)||
+     (msg.sessionMatch&&ONL.sessionMatch&&msg.sessionMatch!==ONL.sessionMatch)||
+     (msg.friendlyParticipationId&&ONL.friendlyParticipationId&&msg.friendlyParticipationId!==ONL.friendlyParticipationId))return true;
+  const owner=ONL.status==='lobby'&&ONL.lobby?.creator;
+  const left=owner&&owner!==ONL.you&&Array.isArray(msg.seats)&&!msg.seats.includes(owner);
+  if(msg.wallet)uiReceiveWallet(msg.wallet);
+  uiFinishOnlineSession(true);
+  $('#pageLoader').classList.add('hidden');
+  toast2(left?'غادر منشئ الجلسة، فأُغلقت الجلسة الودية':'أُغلقت الجلسة الودية');
+  return true;
+}
 function oConnect(){
   if(!ONL.active||document.hidden&&window.UISessionReturn?.blocked('majabeed'))return;
   if(ONL.transport==='poll'){oPollLoop();return;}
@@ -2979,7 +3044,7 @@ function oConnect(){
   ws.onopen=async()=>{
     if(!current())return;
     $('#connDot').classList.remove('off');
-    const joinMsg=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,khatfaStore:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
+    const joinMsg=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,bidPassSolo:1,khatfaStore:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
     if(!current()||ws.readyState!==1)return;
     if(FB.user&&!joinMsg.idToken){oReconnectJoinFailed('تعذّر تأكيد تسجيل الدخول. تحقق من الاتصال ثم أعد المحاولة.',joinMsg.authRetryable!==false);return;}
     ws.send(JSON.stringify(joinMsg));if(!joinMsg.spectate&&ONL.friendlyJoinIntent)ONL.friendlyJoinIntent.sent=true;
@@ -3371,13 +3436,14 @@ function uiSessionRenderStart(lb){
 function uiSessionStart(){
   if(UIFriendlyDuel.room(ONL.room)&&ONL.lobby?.tableFormat!=='duel'){oToast('السيرفر لم يؤكد تفعيل المواجهة');return;}
   if(!ONL.active||ONL.status!=='lobby'||ONL.lobby?.creator!==ONL.you||UI_SESSION_START.pending)return;
+  if(window.MajabeedSessionPreferences?.pendingBidPass?.(ONL)){oToast('انتظر تأكيد إعداد التجاوز قبل البدء');return;}
   if(ONL.transport!=='poll'&&ONL.ws?.readyState!==1){oToast('انتظر عودة الاتصال لبدء الجلسة');return;}
   const fee=uiSessionFeeModel(ONL.lobby);
   UI_SESSION_START.pending=true;UI_SESSION_START.awaitingDebit=!!fee&&!fee.paid&&fee.amount>0;
   uiSessionRenderStart(ONL.lobby);
   const friendlyEconomyVersion=uiFriendlyEconomy(ONL.lobby?.friendlyEconomy||ONL.friendlyEconomy)?.version;
   if(friendlyEconomyVersion)ONL.friendlyEconomyVersion=friendlyEconomyVersion;
-  try{oSend({type:'start',...(ONL.lobby?.mode==='team'&&ONL.lobby?.tableFormat!=='duel'?{features:{bidPass:1}}:{}),...(friendlyEconomyVersion?{friendlyEconomyVersion}:{})});UI_SESSION_START.requested=!!friendlyEconomyVersion;}catch(_){uiSessionStartFailed();oToast('تعذّر إرسال البدء؛ حاول مرة أخرى');}
+  try{oSend({type:'start',...(['team','solo'].includes(ONL.lobby?.mode)&&ONL.lobby?.tableFormat!=='duel'?{features:{bidPass:1,bidPassSolo:1}}:{}),...(friendlyEconomyVersion?{friendlyEconomyVersion}:{})});UI_SESSION_START.requested=!!friendlyEconomyVersion;}catch(_){uiSessionStartFailed();oToast('تعذّر إرسال البدء؛ حاول مرة أخرى');}
 }
 function uiSessionStartFailed(){
   uiSessionClearDebit();
@@ -3521,7 +3587,7 @@ $('#lobbyName').addEventListener('input',()=>{
     if(!window.MajabeedContentFilter.allow(nm,'name',toast2))return;
     localStorage.setItem('wb-name',nm);
     try{fbSaveProfile()}catch(e){} // FIX — تغيير الاسم من اللوبي كان يوصل السيرفر (الطاولة) بس ما يوصل السحابة، فيرجع القديم بعد إعادة الدخول
-    oSend({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,khatfaStore:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:nm,avatar:myAvatar(),friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
+    oSend({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,bidPassSolo:1,khatfaStore:1},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:nm,avatar:myAvatar(),friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined});
   },450);
 });
 function renderOver(){
@@ -5799,7 +5865,7 @@ async function uiRequestSpectatorSeat(approval){
   const current=()=>ONL.spectatorJoin===pending&&uiSpectatorJoinPending();
   pending.timer=setTimeout(()=>{if(current())uiFinishSpectatorJoin('لم يتأكد المقعد بعد؛ يمكنك متابعة المشاهدة والمحاولة مجددًا');},20000);
   try{
-    const payload=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,khatfaStore:1},sessionToken:ONL.sessionToken,playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),spectate:false,friendlyEconomyVersion:approval.version||undefined,friendlyParticipationId:approval.participationId||undefined});
+    const payload=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,bidPassSolo:1,khatfaStore:1},sessionToken:ONL.sessionToken,playerId:ONL.pid,name:(($('#lobbyName')&&$('#lobbyName').value)||$('#nameIn').value||localStorage.getItem('wb-name')||'').trim(),avatar:myAvatar(),spectate:false,friendlyEconomyVersion:approval.version||undefined,friendlyParticipationId:approval.participationId||undefined});
     if(!current())return false;
     if(!uiSpectatorCanJoin()){uiFinishSpectatorJoin('المقعد غير متاح الآن؛ يمكنك متابعة المشاهدة والمحاولة عند توفره');return false;}
     if(!payload.idToken||ONL.transport!=='poll'&&ONL.ws?.readyState!==1){uiFinishSpectatorJoin('تعذّر تأكيد المقعد؛ يمكنك متابعة المشاهدة والمحاولة مجددًا');return false;}

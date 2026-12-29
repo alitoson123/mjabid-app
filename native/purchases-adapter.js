@@ -25,18 +25,21 @@ export function createNativePurchases({getUser,platform,publicApiKey,products,ap
   // Use priceString returned by Apple/Google. Never substitute planned SAR prices.
   return result.products.filter(p=>ids.includes(p.identifier));
  });}
- const pendingKey=uid=>'mjabid-native-pending-'+uid;
+ const pendingKey=uid=>'mjabid-ios-production-pending-'+uid;
  function pending(uid){try{return JSON.parse(localStorage.getItem(pendingKey(uid))||'[]');}catch(_){return [];}}
  function remember(uid,transactionId){const all=pending(uid);if(!all.includes(transactionId)){all.push(transactionId);localStorage.setItem(pendingKey(uid),JSON.stringify(all));}}
  async function verify(uid,transactionId){
-  guard(uid);const result=await api('/native/purchase-status',{store,transactionId});guard(uid);
+  guard(uid);const result=await api('/purchase-status',{store,transactionId});guard(uid);
   if(['completed','subscription_recorded','refund_review','subscription_cancelled'].includes(result.status)){
    localStorage.setItem(pendingKey(uid),JSON.stringify(pending(uid).filter(id=>id!==transactionId)));
-   if(['completed','subscription_recorded'].includes(result.status))await onConfirmed?.(result);
+   if(['completed','subscription_recorded'].includes(result.status)){
+    try{await onConfirmed?.(result);}catch(_){/* An authoritative receipt survives a failed UI refresh. */}
+    guard(uid);
+   }
   }
-  return result;
+  return {...result,transactionId};
  }
- async function purchase(product){
+ async function purchase(product,onTransaction){
   if(inFlight)throw Error('توجد عملية شراء قيد التنفيذ');
   const uid=user().uid;if(!Object.prototype.hasOwnProperty.call(products,product?.identifier||''))throw Error('باقة غير معروفة');
   inFlight=true;
@@ -47,14 +50,20 @@ export function createNativePurchases({getUser,platform,publicApiKey,products,ap
    const result=await Purchases.getProducts({productIdentifiers:[product.identifier],type:kind==='gold'?'NON_SUBSCRIPTION':'SUBSCRIPTION'});
    const found=result.products.find(p=>p.identifier===product.identifier);guard(uid);if(!found)throw Error('الباقة غير متاحة في متجر جهازك');
    if(found.priceString!==product.priceString)throw Error('تغير السعر؛ أعد فتح الباقة لمراجعته');
-   const paid=await Purchases.purchaseStoreProduct({product:found});
+   let paid;
+   try{paid=await Purchases.purchaseStoreProduct({product:found});}
+   catch(error){
+    if(error?.userCancelled===true||String(error?.code)==='1')return {status:'cancelled'};
+    if(String(error?.code)==='20')return {status:'awaiting_confirmation'};
+    throw Error('تعذّر إكمال العملية لدى Apple. راجع حالة الشراء قبل إعادة المحاولة.');
+   }
    const transactionId=paid.transaction?.transactionIdentifier;
    if(typeof transactionId!=='string'||!transactionId)return {status:'awaiting_confirmation'};
-   remember(uid,transactionId);guard(uid);
+   onTransaction?.(transactionId);remember(uid,transactionId);guard(uid);
    return await verify(uid,transactionId);
   });}catch(e){if(e?.userCancelled===true||String(e?.code)==='1')return {status:'cancelled'};throw e;}finally{inFlight=false;}
  }
- async function resume(){return serial(async()=>{const uid=user().uid;await identify(uid);const results=[];for(const id of pending(uid))results.push(await verify(uid,id));return results;});}
+ async function resume(onlyTransaction){return serial(async()=>{const uid=user().uid;await identify(uid);const results=[];for(const id of onlyTransaction?[onlyTransaction]:pending(uid))results.push(await verify(uid,id));return results;});}
  async function restore(){if(inFlight)throw Error('انتظر اكتمال عملية الشراء');return serial(async()=>{
   const uid=user().uid;await identify(uid);await Purchases.restorePurchases();guard(uid);
   // SDK customerInfo is not accepted as server authority, and consumed gold isn't reissued.

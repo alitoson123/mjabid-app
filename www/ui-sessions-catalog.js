@@ -71,7 +71,7 @@
  }
  function feeMarkup(m,short=false){
   if(!m.economy||!Number.isFinite(m.economy.entryFee)||m.economy.entryFee<0)return '';
-  const free=m.economy.supportsFreeParticipation===true,covered=free||m.economy.entryFee===0||root.VipClient?.active?.()===true;
+  const free=m.economy.supportsFreeParticipation===true,covered=free||m.economy.entryFee===0;
   const price=N(m.economy.entryFee)+' ذهب';
   const label=free?'المشاركة الجديدة مجانية · بدون جائزة ذهب':covered?'الانضمام مجاني':'المشاركة '+price+' مرة للجلسة';
   return '<small class="scFee" title="'+E(label)+'">'+(short?(covered?'مجانية':price):label)+'</small>';
@@ -113,13 +113,6 @@
  }
  const filters={majabeed:{status:'all'},baloot:{status:'all'}};
  let context=null,returnFocus=null,detail=null;
- let vipActive=root.VipClient?.active?.()===true;
- // VipClient updates the body class after verification, account reset and
- // expiry. Repaint the existing rows only; no directory request is needed.
- if(document.body)new MutationObserver(()=>{
-  const next=root.VipClient?.active?.()===true;if(next===vipActive)return;vipActive=next;
-  const panel=document.getElementById('sessionsModal');if(context&&panel&&!panel.classList.contains('hidden'))paint();
- }).observe(document.body,{attributes:true,attributeFilter:['class']});
  function render(options){
   context=options;const panel=document.getElementById('sessionsModal');if(!panel)return;
   panel.classList.add('scCatalog');panel.dataset.game=options.game;

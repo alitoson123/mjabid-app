@@ -18,18 +18,18 @@ function fixture({active=false,clientLoaded=true}={}){
  return {c,panel,list,render,signal,get scans(){return scans;},get replacements(){return replacements;},html:id=>list.children.find(n=>n.dataset.sessionId===id)?.html,resolveVip(){c.VipClient=vip;status={uid,active:true,expiresAt:now+4000};signal();},switchAccount(next){uid=next;signal();},expire(){now=status.expiresAt;signal();}};
 }
 
-test('late VIP verification repaints existing paid rows as free without fetch or polling',()=>{
+test('late VIP verification preserves the server fee without fetch or polling',()=>{
  const f=fixture({clientLoaded:false});f.render();assert.match(f.html('paid-room'),/المشاركة 100 ذهب/);const free=f.list.children[1];
- f.resolveVip();assert.match(f.html('paid-room'),/الانضمام مجاني/);assert.doesNotMatch(f.html('paid-room'),/المشاركة 100 ذهب/);assert.equal(f.list.children[1],free,'unchanged free row is retained');assert.equal(f.replacements,1);
+ f.resolveVip();assert.doesNotMatch(f.html('paid-room'),/الانضمام مجاني/);assert.match(f.html('paid-room'),/المشاركة 100 ذهب/);assert.match(f.html('free-room'),/الانضمام مجاني/);assert.equal(f.list.children[1],free,'unchanged free row is retained');assert.equal(f.replacements,0);
 });
 
-test('VIP expiry restores server-listed entry fee immediately',()=>{
- const f=fixture({active:true});f.render();assert.match(f.html('paid-room'),/الانضمام مجاني/);f.expire();assert.match(f.html('paid-room'),/المشاركة 100 ذهب/);assert.match(f.html('free-room'),/الانضمام مجاني/);
+test('VIP expiry preserves paid and free server-listed entry fees',()=>{
+ const f=fixture({active:true});f.render();assert.doesNotMatch(f.html('paid-room'),/الانضمام مجاني/);assert.match(f.html('paid-room'),/المشاركة 100 ذهب/);f.expire();assert.match(f.html('paid-room'),/المشاركة 100 ذهب/);assert.match(f.html('free-room'),/الانضمام مجاني/);
 });
 
-test('account change removes old VIP pricing and new account verification reapplies it',()=>{
+test('account changes do not override server-listed fees',()=>{
  const f=fixture({active:true});f.render();f.switchAccount('bob');assert.match(f.html('paid-room'),/المشاركة 100 ذهب/);
- f.resolveVip();assert.match(f.html('paid-room'),/الانضمام مجاني/);f.switchAccount(null);assert.match(f.html('paid-room'),/المشاركة 100 ذهب/);
+ f.resolveVip();assert.doesNotMatch(f.html('paid-room'),/الانضمام مجاني/);assert.match(f.html('paid-room'),/المشاركة 100 ذهب/);f.switchAccount(null);assert.match(f.html('paid-room'),/المشاركة 100 ذهب/);
 });
 
 test('unrelated body class mutations and repeated VIP notification do not repaint',()=>{

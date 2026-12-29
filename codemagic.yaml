@@ -33,17 +33,20 @@ workflows:
     scripts:
       - name: Install npm dependencies
         script: |
-          npm install
+          npm ci --no-audit --no-fund
+          node --test scripts/period.test.cjs
+          npm run test:purchases
           
       - name: Sync Capacitor project (copy web assets and update plugins)
         script: |
           chmod +x node_modules/.bin/cap
           npx cap sync ios
+          node scripts/check-live-store.cjs
           
       - name: Set up build number
         script: |
           cd ios/App
-          agvtool new-version -all $((50 + ${BUILD_NUMBER:-0}))
+          agvtool new-version -all $((112 + ${BUILD_NUMBER:-0}))
           
       - name: Install Pods
         script: |
@@ -66,4 +69,6 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # Upload the IPA only. Do not submit for beta or App Store review.
+        submit_to_testflight: false
+        submit_to_app_store: false

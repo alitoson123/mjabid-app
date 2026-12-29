@@ -8,6 +8,7 @@ function setup(name){
  const user=uid=>({uid,getIdToken:async()=>'offline:'+uid});
  const FB={user:user('alpha')},window={addEventListener(){}};
  const context={FB,window,document,GAME_SRV:'localhost.invalid',AbortController,setTimeout,clearTimeout,Date,fetch:(url,init)=>new Promise(resolve=>requests.push({url,init,send:value=>resolve({ok:true,json:async()=>value})}))};
+ if(name==='ui-vip.js')vm.runInNewContext(fs.readFileSync(path.join(web,'plus-period.js'),'utf8'),context);
  vm.runInNewContext(fs.readFileSync(path.join(web,name),'utf8'),context);
  return {FB,user,nodes,requests,api:window.MajabeedTicket||window.VipClient};
 }
@@ -34,6 +35,8 @@ test('home subscription uses server status, respects expiry and invalidates on a
  const {FB,user,nodes,requests,api}=setup('ui-vip.js'),b=nodes.get('hSubscriptionBtn');
  assert.equal(b.onclick,api.open);
  let work=api.refresh();await flush();requests[0].send({ok:true,active:true,expiresAt:Date.now()+60000});await work;
+ assert.equal(new URL(requests[0].url).pathname,'/ios-store/v1/vip-status');
+ assert.match(api.summary(),/متبقي في اشتراكك/);
  assert.equal(b.dataset.subscribed,'true');
  work=api.refresh(true);await flush();requests[1].send({ok:true,active:true,expiresAt:Date.now()-10});await work;assert.equal(b.dataset.subscribed,'false');
  work=api.refresh(true);await flush();api.reset();FB.user=user('beta');requests[2].send({ok:true,active:true,expiresAt:Date.now()+10000});await work;assert.equal(b.dataset.subscribed,'unknown');

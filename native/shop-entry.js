@@ -87,79 +87,256 @@ function client(){
    if(r.kind==='vip')await window.VipClient?.refresh(true);
   }});return adapter;
 }
-function close(){epoch++;dialog?.remove();dialog=null;previousFocus?.focus?.();}
+// The purchase UI never grants gold or extends a subscription.
+function close(){
+ epoch++;const previous=previousFocus;previousFocus=null;
+ dialog?.remove();dialog=null;previous?.focus?.({preventScroll:true});
+}
 function shell(){
- close();previousFocus=document.activeElement;dialog=document.createElement('div');dialog.className='gcOverlay';dialog.id='nativePurchaseDialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','nativePurchaseTitle');
- dialog.innerHTML='<section class="gcDialog"><button class="gcClose" type="button" aria-label="إغلاق">×</button><div class="gcMedallion" aria-hidden="true">✦</div><small class="gcEyebrow">متجر مجابيد</small><h2 id="nativePurchaseTitle"></h2><p class="nativeStatus" role="status" aria-live="polite"></p><div class="nativeDetails"></div><div class="nativeActions"></div><small class="nativeFootnote"></small></section>';
+ close();previousFocus=document.activeElement;
+ dialog=document.createElement('div');dialog.className='gcOverlay';dialog.id='nativePurchaseDialog';
+ dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','nativePurchaseTitle');
+ dialog.innerHTML='<section class="gcDialog"><button class="gcClose" type="button" aria-label="إغلاق">×</button><div class="gcMedallion" aria-hidden="true"></div><small class="gcEyebrow">متجر مجابيد</small><h2 id="nativePurchaseTitle" tabindex="-1"></h2><p class="nativeStatus" role="status" aria-live="polite"></p><div class="nativeDetails"></div><div class="nativeActions"></div><small class="nativeFootnote"></small></section>';
+ dialog.querySelector('.gcEyebrow').textContent='متجر مجابيد · TestFlight';
  document.body.append(dialog);dialog.querySelector('.gcClose').onclick=close;
- dialog.onkeydown=e=>{if(e.key==='Escape')close();if(e.key==='Tab'){const items=[...dialog.querySelectorAll('button:not(:disabled),a[href]')];if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus();}}};
- dialog.querySelector('.gcClose').focus();return {generation:epoch,uid:user()?.uid};
+ dialog.onkeydown=e=>{
+  if(e.key==='Escape'){close();return;}
+  if(e.key!=='Tab')return;
+  const items=[...dialog.querySelectorAll('button:not(:disabled),a[href]')],i=items.indexOf(document.activeElement);
+  if(i<0||e.shiftKey&&i===0||!e.shiftKey&&i===items.length-1){e.preventDefault();items[e.shiftKey?items.length-1:0].focus();}
+ };
+ return {generation:epoch,uid:user()?.uid};
 }
 const live=c=>dialog&&epoch===c.generation&&user()?.uid===c.uid;
-function state(title,message,loading=false){
- if(!dialog)return;dialog.querySelector('h2').textContent=title;dialog.querySelector('.nativeStatus').textContent=message;dialog.querySelector('.gcMedallion').classList.toggle('gcLoading',loading);dialog.querySelector('.nativeDetails').replaceChildren();dialog.querySelector('.nativeActions').replaceChildren();dialog.querySelector('.nativeFootnote').textContent='';
+const crest={
+ plus:'<path d="m6 14 11 7 7-14 7 14 11-7-5 21H11Z" fill="currentColor"/><path d="M12 40h24" stroke-width="3"/><path d="m24 20 4 5-4 5-4-5Z" fill="#ffec99" stroke="none"/>',
+ wait:'<circle cx="24" cy="24" r="15" opacity=".22"/><path d="M24 9a15 15 0 0 1 15 15" stroke-width="5"/>',
+ ok:'<path d="m10 24 9 10 20-21" stroke-width="5"/>',
+ info:'<circle cx="24" cy="24" r="17"/><path d="M24 21v12m0-19v1" stroke-width="4"/>',
+ gold:'<ellipse cx="24" cy="24" rx="15" ry="17"/><path d="m24 14 6 10-6 10-6-10Z" fill="currentColor"/>'
+};
+function state(title,message,mode='info',art=0){
+ if(!dialog)return;
+ const q=s=>dialog.querySelector(s),icon=q('.gcMedallion'),done=mode==='received'||mode==='activated';
+ dialog.dataset.mode=mode;
+ q('.nativeLegal')?.remove();
+ const gold=mode==='gold'||mode==='received';
+ const mark=gold?'gold':mode==='activated'?'ok':mode==='plans'?'plus':mode;
+ icon.innerHTML=gold&&typeof window.uiGoldArt==='function'?window.uiGoldArt(art):
+  '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">'+(crest[mark]||crest.info)+'</svg>';
+ icon.classList.toggle('gcLoading',mode==='wait');
+ if(done)for(let i=0;i<12;i++){
+  const fleck=document.createElement('i');
+  fleck.style.setProperty('--angle',String(i*30)+'deg');fleck.style.setProperty('--reach',(i%2?52:65)+'px');
+  icon.append(fleck);
+ }
+ q('h2').textContent=title;q('.nativeStatus').textContent=message;
+ q('.nativeDetails').replaceChildren();q('.nativeActions').replaceChildren();q('.nativeFootnote').textContent='';
+ q('h2').focus({preventScroll:true});q('.gcDialog').scrollTop=0;
 }
-function action(label,fn,secondary=false){const b=document.createElement('button');b.type='button';b.className=secondary?'gcSecondary':'gcPrimary';b.textContent=label;b.onclick=fn;dialog.querySelector('.nativeActions').append(b);return b;}
-function detail(label,value){const row=document.createElement('div');row.className='gcDetail';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=value;row.append(a,b);dialog.querySelector('.nativeDetails').append(row);}
+function action(label,fn,secondary=false){
+ const b=document.createElement('button');b.type='button';b.className=secondary?'gcSecondary':'gcPrimary';
+ b.textContent=label;b.onclick=()=>{if(b.isConnected&&!b.disabled)return fn();};
+ dialog.querySelector('.nativeActions').append(b);return b;
+}
+function detail(label,value){
+ const row=document.createElement('div');row.className='gcDetail';
+ const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=value;
+ row.append(a,b);dialog.querySelector('.nativeDetails').append(row);
+}
 function foot(text){dialog.querySelector('.nativeFootnote').textContent=text;}
-function unavailable(e){state('تعذّر فتح المتجر',e.message);action('إغلاق',close,true);}
+function unavailable(e){
+ state('تعذّر فتح المتجر',e?.message||'تحقق من اتصالك وحاول مرة أخرى.');action('إغلاق',close,true);
+}
+function benefits(){
+ const list=document.createElement('ul');list.className='mjPerks';
+ for(const label of ['تفاعلات مجانية على الطاولة','دخول الودي كضيف دون رسم الدخول','شارة بلس على صورتك الشخصية']){
+  const item=document.createElement('li');item.textContent=label;list.append(item);
+ }
+ dialog.querySelector('.nativeDetails').append(list);
+}
+function legal(){
+ const row=document.createElement('p');row.className='nativeLegal';
+ for(const [title,href]of [['سياسة الخصوصية','privacy.html'],['شروط الاستخدام','terms.html']]){
+  const a=document.createElement('a');a.textContent=title;a.href=href;a.target='_blank';a.rel='noopener';row.append(a);
+ }
+ dialog.querySelector('.nativeFootnote').after(row);
+}
+function statusText(data){
+ if(!data?.active)return '';
+ if(typeof window.VipClient?.summary==='function')return window.VipClient.summary(data);
+ return 'بلس مفعّل';
+}
+function hasPrice(p){return !!p&&typeof p.priceString==='string'&&p.priceString.trim().length>0;}
+function tierIndex(amount){return Math.max(0,Object.values(PRODUCTS).filter(p=>p.kind==='gold').findIndex(p=>p.baseGold===amount));}
 async function renderGold(wrap){
  const gen=++renderEpoch,uid=user()?.uid;wrap.textContent='جارٍ تحميل أسعار متجر جهازك…';
  try{
   await ready();const [catalog,products]=await Promise.all([api('/commerce'),client().list('gold')]);
   if(gen!==renderEpoch||uid!==user()?.uid||!wrap.isConnected)return;wrap.replaceChildren();
-  for(const p of catalog.packages){const id=Object.keys(PRODUCTS).find(id=>PRODUCTS[id].tierKey===p.key),store=products.find(x=>x.identifier===id);const b=document.createElement('button');b.type='button';b.className='uiGoldPackage gcPackage';b.disabled=!store;
-   const name=document.createElement('strong'),price=document.createElement('span');name.textContent=number(p.gold)+' ذهب';price.className='uiGoldPackagePrice';price.textContent=store?.priceString||'غير متاح حاليًا';b.append(name,price);b.onclick=()=>openGold(p.key);wrap.append(b);}
+  for(const p of catalog.packages){const id=Object.keys(PRODUCTS).find(id=>PRODUCTS[id].tierKey===p.key),store=products.find(x=>x.identifier===id);const b=document.createElement('button');b.type='button';b.className='uiGoldPackage gcPackage';b.disabled=!hasPrice(store);
+   const name=document.createElement('strong'),price=document.createElement('span');name.textContent=number(p.gold)+' ذهب';price.className='uiGoldPackagePrice';price.textContent=hasPrice(store)?store.priceString:'غير متاح حاليًا';b.append(name,price);b.onclick=()=>openGold(p.key);wrap.append(b);}
  }catch(e){if(gen!==renderEpoch||uid!==user()?.uid||!wrap.isConnected)return;wrap.textContent=e.message;const retry=document.createElement('button');retry.className='btn';retry.textContent='إعادة المحاولة';retry.onclick=()=>renderGold(wrap);wrap.append(retry);}
 }
 async function openGold(key){
- const ctx=shell();state('نجهز باقتك','جارٍ تحميل السعر من متجر جهازك…',true);
+ const ctx=shell();state('نجهّز باقتك','نحمّل السعر من متجر Apple…','wait');
  try{
-  await ready();const [catalog,products]=await Promise.all([api('/commerce'),client().list('gold')]);if(!live(ctx))return;
-  const pkg=catalog.packages.find(x=>x.key===key),id=Object.keys(PRODUCTS).find(id=>PRODUCTS[id].tierKey===key),p=products.find(x=>x.identifier===id);if(!pkg||!p)throw Error('الباقة غير متاحة في متجر جهازك.');
-  state(pkg.offer?.title||'زادك للجولة',number(pkg.gold)+' ذهب لحسابك');detail('ذهب الباقة',number(pkg.baseGold));if(pkg.offer)detail('هدية العرض','+ '+number(pkg.offer.bonusGold));detail('الإجمالي',p.priceString);
-  action('شراء · '+p.priceString,()=>buy(p,ctx));action('رجوع',close,true);foot(pkg.offer?'بونص العرض يعتمد على وقت إتمام الشراء في المتجر. يُضاف الذهب بعد تأكيد السيرفر.':'أول شحنة مؤكدة للحساب تمنحك ضعف ذهب الباقة مرة واحدة.');
+  await ready();
+  const [catalog,products]=await Promise.all([api('/commerce'),client().list('gold')]);
+  if(!live(ctx))return;
+  const pkg=catalog.packages.find(x=>x.key===key);
+  const id=Object.keys(PRODUCTS).find(id=>PRODUCTS[id].tierKey===key),p=products.find(x=>x.identifier===id);
+  if(!pkg||!hasPrice(p))throw Error('الباقة غير متاحة في متجر جهازك.');
+  state(number(pkg.gold)+' ذهب','استخدم ذهبك في الجلسات والجواكر والخلفيات.','gold',tierIndex(pkg.gold));
+  detail('نوع الشراء','دفعة واحدة');detail('الإجمالي',p.priceString);
+  action('شراء · '+p.priceString,()=>buy(p,ctx));action('رجوع',close,true);
+  foot('تُضاف كمية الباقة بعد التأكيد. رصيد التجربة منفصل عن حساب اللعبة.');
  }catch(e){if(live(ctx))unavailable(e);}
 }
-function legal(){
- const row=document.createElement('p');row.className='nativeLegal';for(const [title,href]of [['سياسة الخصوصية','privacy.html'],['شروط الاستخدام','terms.html']]){const a=document.createElement('a');a.textContent=title;a.href=href;a.target='_blank';a.rel='noopener';row.append(a,document.createTextNode(' · '));}dialog.querySelector('.nativeDetails').append(row);
+function showPlan(p,info,ctx,active){
+ if(!live(ctx))return;
+ const changing=!!active?.active;
+ state(info.title+' من بلس',changing?'تغيير المدة يسري عند التجديد إذا أكّدته Apple.':'مزايا عضويتك في هذه التجربة','plus');
+ benefits();detail('المدة',info.title);detail('سعر التجديد',p.priceString+' / '+info.period);
+ action((changing?'تغيير المدة':'اشتراك')+' · '+p.priceString,()=>buy(p,ctx,active));
+ action('رجوع',openVip,true);
+ foot('اشتراك يتجدد تلقائيًا كل '+info.period+' ما لم تلغه في إعدادات اشتراكات Apple. في TestFlight تتجدد الفترات بوتيرة أسرع.');legal();
 }
 async function openVip(){
- const ctx=shell();state('مجابيد بلس','اشتراك تجريبي عبر App Store',true);
+ const ctx=shell();state('مجابيد بلس','نتحقق من عضويتك وأسعار متجر Apple…','wait');
  try{
-  await ready();const products=await client().list('vip');if(!live(ctx))return;
-  state('اختر مدة عضويتك','أسعار متجر Apple · اختبار عبر TestFlight');
-  for(const [id,info]of Object.entries(PRODUCTS).filter(([,p])=>p.kind==='vip')){const p=products.find(p=>p.identifier===id);const b=action(info.title+' · '+(p?.priceString||'غير متاح حاليًا'),()=>{if(!live(ctx))return;state('تأكيد الاشتراك',info.title+' في مجابيد بلس');detail('السعر',p.priceString+' / '+info.period);action('اشتراك · '+p.priceString,()=>buy(p,ctx));action('رجوع',openVip,true);foot('اشتراك يتجدد تلقائيًا كل '+info.period+' بالسعر المعروض ما لم تُلغِه. يمكنك إدارة الاشتراك وإلغاؤه من إعدادات متجر جهازك.');legal();});b.disabled=!p;}
-  action('استعادة المشتريات',()=>restore(ctx),true);foot('يتجدد الاشتراك تلقائيًا. يمكنك إلغاؤه من إعدادات متجر جهازك.');legal();
- }catch(e){if(live(ctx)){unavailable(e);if(native()&&KEYS[platform()])action('استعادة المشتريات',()=>restore(ctx),true);}}
+  await ready();
+  const [products,active]=await Promise.all([client().list('vip'),window.VipClient.refresh(true)]);
+  if(!live(ctx))return;
+  if(!active||active.ready===false||typeof active.active!=='boolean')throw Error('تعذّر التحقق من العضوية. حاول من جديد.');
+  state(active.active?'عضويتك في بلس':'اختر مدة بلس',active.active?statusText(active):'المزايا نفسها لكل المدد','plans');
+  benefits();
+  for(const [id,info]of Object.entries(PRODUCTS).filter(([,p])=>p.kind==='vip')){
+   const p=products.find(p=>p.identifier===id);
+   const selected=active.active&&active.plan===info.plan;
+   const b=action(info.title,()=>showPlan(p,info,ctx,active));
+   b.classList.add('mjDuration');b.disabled=selected||!hasPrice(p);
+   if(selected)b.setAttribute('aria-current','true');
+   const price=document.createElement('bdi');
+   price.textContent=hasPrice(p)?p.priceString:'غير متاح حاليًا';
+   const period=document.createElement('strong');period.textContent=info.title+(selected?' · الحالية':'');
+   b.replaceChildren(period,price);
+  }
+  action('استعادة المشتريات',()=>restore(ctx),true);
+  foot(active.active?'تُدار الاشتراكات من إعدادات Apple. توقيت التجربة مُسرّع.':'راجع السعر قبل الدفع. يتجدد الاشتراك تلقائيًا حتى تلغيه من إعدادات Apple.');legal();
+ }catch(e){
+  if(live(ctx)){unavailable(e);if(native()&&KEYS[platform()])action('استعادة المشتريات',()=>restore(ctx),true);}
+ }
 }
 async function showResult(results,ctx){
  if(!live(ctx))return true;
- const done=results.find(r=>r.status==='completed'&&r.kind==='gold');
- if(done){state('وصل ذهبك!','تم تأكيد إضافة '+number(done.gold)+' ذهب إلى حسابك.');detail('رصيدك',number(done.wallet?.gold??0)+' ذهب');action('العودة للمجلس',close);return true;}
- if(results.some(r=>r.status==='subscription_recorded')){const vip=await window.VipClient?.refresh(true);if(!live(ctx))return true;if(vip?.active){state('عضويتك مفعّلة','تم تأكيد اشتراك مجابيد بلس من السيرفر.');action('العودة للمجلس',close);return true;}}
- if(results.some(r=>['refund_review','subscription_cancelled'].includes(r.status))){state('راجع حالة العملية','العملية مسجلة للمراجعة أو الإلغاء؛ لن نطلب منك الدفع مجددًا.');action('إغلاق',close);return true;}
+ const match=results.find(r=>r.transactionId===ctx.tx&&r.status!=='awaiting_confirmation');
+ if(match&&['refund_review','subscription_cancelled'].includes(match.status)){
+  state('راجع حالة العملية','العملية مسجّلة للمراجعة أو الإلغاء. ما تحتاج تدفع مرة ثانية.');action('إغلاق',close);return true;
+ }
+ if(ctx.kind==='gold'&&ctx.tx&&match?.status==='completed'&&match.kind==='gold'&&Number.isSafeInteger(match.gold)&&match.gold>0){
+  state('وصل ذهبك!','أُضيف إلى حسابك التجريبي','received',tierIndex(match.gold));
+  const amount=document.createElement('bdi');amount.className='mjAmount';amount.textContent='+'+number(match.gold);
+  amount.setAttribute('aria-label',number(match.gold)+' ذهب');
+  dialog.querySelector('.nativeDetails').append(amount);
+  if(Number.isSafeInteger(match.wallet?.gold))detail('رصيد الذهب',number(match.wallet.gold));
+  action('العودة للمجلس',close);return true;
+ }
+ if(ctx.kind==='vip'){
+  const data=await window.VipClient.refresh(true);
+  if(!live(ctx))return true;
+  if(!data?.active||data.ready===false)return false;
+  if(data.plan===ctx.plan){
+   state('عضويتك مفعّلة',statusText(data),'activated');benefits();action('العودة للمجلس',close);return true;
+  }
+  if(data.planChangePending===true){
+   state('تغيير المدة عند التجديد',statusText(data),'plus');
+   action('تم',close);foot('تستمر مزايا باقتك الحالية إلى موعد التجديد. راجع المدة المقبلة لدى Apple.');return true;
+  }
+ }
  return false;
 }
 async function confirm(ctx,initial=[]){
- if(!live(ctx))return;state('نتحقق من عملية الشراء','ننتظر تأكيد المتجر والسيرفر. يمكنك إغلاق النافذة؛ لا تعِد الدفع لنفس العملية.',true);
- let results=initial;
- for(let i=0;i<20&&live(ctx);i++){
-  try{if(await showResult(results,ctx))return;const resumed=await client().resume();results=[...results.filter(x=>x.status==='subscription_recorded'),...resumed];if(await showResult(results,ctx))return;}catch(_){/* Retry verification, never repeat the purchase. */}
-  if(i<19)await new Promise(r=>setTimeout(r,4000));
- }
- if(live(ctx)){state('طلبك قيد التحقق','لم يصل التأكيد النهائي بعد. لا تحتاج لإعادة الدفع.');action('تحقق مجددًا',()=>confirm(ctx,results));action('لاحقًا',close,true);}
+ if(!live(ctx)||ctx.checking)return;
+ ctx.checking=true;
+ try{
+  if(!ctx.tx&&ctx.kind==='gold'){
+   state('طلبك قيد التحقق','ننتظر إيصال Apple. بعد الموافقة يُضاف الذهب تلقائيًا. تقدر تحدّث الرصيد بدون إعادة الدفع.');
+   action('تحديث الرصيد',async()=>{
+    if(!live(ctx))return;
+    state('نراجع رصيدك','نتحقق من آخر رصيد محفوظ…','wait');
+    try{
+     await freshGold();
+     if(!live(ctx))return;
+     refreshHome();state('رصيد الذهب','إذا كانت موافقة Apple معلّقة، انتظر تأكيدها قبل تكرار الشراء.');
+     if(typeof ST!=='undefined')detail('الرصيد الحالي',number(ST.n('gold')));
+    }catch{if(!live(ctx))return;state('تعذّر تحديث الرصيد','راجع رصيدك عند عودة الاتصال.');}
+    action('إغلاق',close);
+   });
+   action('لاحقًا',close,true);return;
+  }
+  state('نتحقق من عملية الشراء','تقدر تغلق النافذة. لا تعِد الدفع لنفس العملية.','wait');
+  for(let i=0;i<6&&live(ctx);i++){
+   try{
+    const results=i===0&&initial.length?initial:ctx.tx&&!ctx.recorded?await client().resume(ctx.tx):[];
+    if(results.some(r=>r.transactionId===ctx.tx&&r.status==='subscription_recorded'))ctx.recorded=true;
+    if(await showResult(results,ctx))return;
+   }catch(_){/* Verification can be retried without buying again. */}
+   if(i<5&&live(ctx))await new Promise(r=>setTimeout(r,4000));
+  }
+  if(live(ctx)){
+   state('طلبك قيد التحقق',ctx.kind==='vip'?'تظهر المدة عند تأكيدها. إذا غيّرت الباقة فقد يبدأ التغيير عند التجديد. لا تكرر الدفع.':'لم يصل تأكيد الشحنة بعد. ما تحتاج تدفع مرة ثانية.');
+   action('تحقق مجددًا',()=>confirm(ctx));action('لاحقًا',close,true);
+  }
+ }finally{ctx.checking=false;}
 }
-async function buy(p,ctx){
- if(!live(ctx)||client().isBusy())return;state('جارٍ فتح الدفع','أكمل العملية في متجر جهازك…',true);
- try{const r=await client().purchase(p);if(!live(ctx))return;if(r.status==='cancelled'){state('أُلغيت العملية','لم يكتمل الشراء.');action('إغلاق',close);return;}await confirm(ctx,[r]);}
- catch(e){if(live(ctx)){state('تعذّر إكمال التحقق',e.message);action('تحقق من المشتريات',()=>confirm(ctx));action('إغلاق',close,true);}}
+async function buy(p,ctx,prior){
+ if(!live(ctx)||ctx.submitted||client().isBusy())return;
+ ctx.submitted=true;
+ const product=PRODUCTS[p.identifier];ctx.kind=product.kind;ctx.plan=product.plan;
+ state('جارٍ فتح الدفع','راجع التفاصيل في نافذة Apple…','wait');
+ try{
+  if(ctx.kind==='vip'){
+   const current=await window.VipClient.refresh(true);
+   if(!live(ctx))return;
+   if(!current||current.ready===false||typeof current.active!=='boolean')throw Error('تعذّر التحقق من عضويتك.');
+   if(current.active!==prior?.active||(current.active&&(current.plan===ctx.plan||current.plan!==prior.plan)))return openVip();
+  }
+  const r=await client().purchase(p,tx=>{ctx.tx=tx;});
+  if(!live(ctx))return;
+  if(r.status==='cancelled'){state('أُلغيت العملية','لم يكتمل الشراء.');action('إغلاق',close);return;}
+  await confirm(ctx,[r]);
+ }catch(e){
+  if(!live(ctx)){
+   if(ctx.generation===epoch)close();
+   return;
+  }
+  if(ctx.tx){
+   state('طلبك قيد التحقق','نتحقق من إيصالك. لا تحتاج إلى إعادة الدفع.');
+   action('تحقق من المشتريات',()=>confirm(ctx));action('إغلاق',close,true);
+  }else{
+   state('تعذّر إكمال الشراء',e?.message||'تأكد من الاتصال ثم راجع الباقة.');
+   action('إغلاق',close,true);
+  }
+ }
 }
 async function restore(ctx){
- if(!live(ctx))return;state('نستعيد اشتراكك','جارٍ التحقق من متجر جهازك والسيرفر…',true);
- try{await ready();const status=await client().restore();if(!live(ctx))return;await window.VipClient?.refresh(true);if(!live(ctx))return;state(status.active?'عضويتك مفعّلة':'اكتملت مراجعة الاستعادة',status.active?'تم تأكيد الاشتراك من السيرفر.':'لا يظهر اشتراك نشط حاليًا. إذا اشتريت للتو، أعد التحقق بعد قليل.');action('تحقق مجددًا',()=>restore(ctx));action('إغلاق',close,true);foot('الذهب المستهلك لا يُصرف مرة أخرى عند الاستعادة.');}
- catch(e){if(live(ctx))unavailable(e);}
+ if(!live(ctx))return;
+ state('نستعيد اشتراكك','نتحقق من حالة بلس لدى Apple…','wait');
+ try{
+  await ready();if(!live(ctx))return;
+  const status=await client().restore();if(!live(ctx))return;
+  const current=await window.VipClient.refresh(true);if(!live(ctx))return;
+  if(!current||current.ready===false||status.active!==current.active)throw Error('حالة الاشتراك تتحدّث الآن. أعد التحقق بعد قليل.');
+  state(current.active?'عضويتك مفعّلة':'اكتملت مراجعة الاستعادة',current.active?statusText(current):'لا يظهر اشتراك نشط حاليًا. إذا اشتريت للتو، أعد التحقق بعد قليل.',current.active?'activated':'info');
+  action('تم',close);action('تحقق مجددًا',()=>restore(ctx),true);
+  foot('استعادة بلس لا تضيف الذهب مرة ثانية.');
+ }catch(e){if(live(ctx))unavailable(e);}
 }
-async function resume(){if(!native()||!user()||!KEYS[platform()])return;try{await client().resume();}catch(_){}}
+async function resume(){
+ if(!native()||!user()||!KEYS[platform()]||client().isBusy())return;
+ if(dialog&&dialog.dataset.mode==='wait')return;
+ try{await client().resume();}catch(_){}
+}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
 window.NativeShop={renderGold,openGold,openVip,resume,close};

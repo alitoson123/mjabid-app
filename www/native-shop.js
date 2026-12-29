@@ -1181,11 +1181,17 @@
       guard(uid);
       if (["completed", "subscription_recorded", "refund_review", "subscription_cancelled"].includes(result.status)) {
         localStorage.setItem(pendingKey(uid), JSON.stringify(pending(uid).filter((id) => id !== transactionId)));
-        if (["completed", "subscription_recorded"].includes(result.status)) await onConfirmed?.(result);
+        if (["completed", "subscription_recorded"].includes(result.status)) {
+          try {
+            await onConfirmed?.(result);
+          } catch (_) {
+          }
+          guard(uid);
+        }
       }
-      return result;
+      return { ...result, transactionId };
     }
-    async function purchase(product) {
+    async function purchase(product, onTransaction) {
       if (inFlight) throw Error("\u062A\u0648\u062C\u062F \u0639\u0645\u0644\u064A\u0629 \u0634\u0631\u0627\u0621 \u0642\u064A\u062F \u0627\u0644\u062A\u0646\u0641\u064A\u0630");
       const uid = user2().uid;
       if (!Object.prototype.hasOwnProperty.call(products, product?.identifier || "")) throw Error("\u0628\u0627\u0642\u0629 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641\u0629");
@@ -1202,9 +1208,17 @@
           guard(uid);
           if (!found) throw Error("\u0627\u0644\u0628\u0627\u0642\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0641\u064A \u0645\u062A\u062C\u0631 \u062C\u0647\u0627\u0632\u0643");
           if (found.priceString !== product.priceString) throw Error("\u062A\u063A\u064A\u0631 \u0627\u0644\u0633\u0639\u0631\u061B \u0623\u0639\u062F \u0641\u062A\u062D \u0627\u0644\u0628\u0627\u0642\u0629 \u0644\u0645\u0631\u0627\u062C\u0639\u062A\u0647");
-          const paid = await Purchases.purchaseStoreProduct({ product: found });
+          let paid;
+          try {
+            paid = await Purchases.purchaseStoreProduct({ product: found });
+          } catch (error) {
+            if (error?.userCancelled === true || String(error?.code) === "1") return { status: "cancelled" };
+            if (String(error?.code) === "20") return { status: "awaiting_confirmation" };
+            throw Error("\u062A\u0639\u0630\u0651\u0631 \u0625\u0643\u0645\u0627\u0644 \u0627\u0644\u0639\u0645\u0644\u064A\u0629 \u0644\u062F\u0649 Apple. \u0631\u0627\u062C\u0639 \u062D\u0627\u0644\u0629 \u0627\u0644\u0634\u0631\u0627\u0621 \u0642\u0628\u0644 \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629.");
+          }
           const transactionId = paid.transaction?.transactionIdentifier;
           if (typeof transactionId !== "string" || !transactionId) return { status: "awaiting_confirmation" };
+          onTransaction?.(transactionId);
           remember(uid, transactionId);
           guard(uid);
           return await verify(uid, transactionId);
@@ -1216,12 +1230,12 @@
         inFlight = false;
       }
     }
-    async function resume2() {
+    async function resume2(onlyTransaction) {
       return serial(async () => {
         const uid = user2().uid;
         await identify(uid);
         const results = [];
-        for (const id of pending(uid)) results.push(await verify(uid, id));
+        for (const id of onlyTransaction ? [onlyTransaction] : pending(uid)) results.push(await verify(uid, id));
         return results;
       });
     }
@@ -1347,9 +1361,11 @@
   }
   function close() {
     epoch++;
+    const previous = previousFocus;
+    previousFocus = null;
     dialog?.remove();
     dialog = null;
-    previousFocus?.focus?.();
+    previous?.focus?.({ preventScroll: true });
   }
   function shell() {
     close();
@@ -1360,41 +1376,63 @@
     dialog.setAttribute("role", "dialog");
     dialog.setAttribute("aria-modal", "true");
     dialog.setAttribute("aria-labelledby", "nativePurchaseTitle");
-    dialog.innerHTML = '<section class="gcDialog"><button class="gcClose" type="button" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button><div class="gcMedallion" aria-hidden="true">\u2726</div><small class="gcEyebrow">\u0645\u062A\u062C\u0631 \u0645\u062C\u0627\u0628\u064A\u062F</small><h2 id="nativePurchaseTitle"></h2><p class="nativeStatus" role="status" aria-live="polite"></p><div class="nativeDetails"></div><div class="nativeActions"></div><small class="nativeFootnote"></small></section>';
+    dialog.innerHTML = '<section class="gcDialog"><button class="gcClose" type="button" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button><div class="gcMedallion" aria-hidden="true"></div><small class="gcEyebrow">\u0645\u062A\u062C\u0631 \u0645\u062C\u0627\u0628\u064A\u062F</small><h2 id="nativePurchaseTitle" tabindex="-1"></h2><p class="nativeStatus" role="status" aria-live="polite"></p><div class="nativeDetails"></div><div class="nativeActions"></div><small class="nativeFootnote"></small></section>';
+    dialog.querySelector(".gcEyebrow").textContent = "\u0645\u062A\u062C\u0631 \u0645\u062C\u0627\u0628\u064A\u062F \xB7 TestFlight";
     document.body.append(dialog);
     dialog.querySelector(".gcClose").onclick = close;
     dialog.onkeydown = (e) => {
-      if (e.key === "Escape") close();
-      if (e.key === "Tab") {
-        const items = [...dialog.querySelectorAll("button:not(:disabled),a[href]")];
-        if (e.shiftKey && document.activeElement === items[0]) {
-          e.preventDefault();
-          items.at(-1).focus();
-        } else if (!e.shiftKey && document.activeElement === items.at(-1)) {
-          e.preventDefault();
-          items[0].focus();
-        }
+      if (e.key === "Escape") {
+        close();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const items = [...dialog.querySelectorAll("button:not(:disabled),a[href]")], i = items.indexOf(document.activeElement);
+      if (i < 0 || e.shiftKey && i === 0 || !e.shiftKey && i === items.length - 1) {
+        e.preventDefault();
+        items[e.shiftKey ? items.length - 1 : 0].focus();
       }
     };
-    dialog.querySelector(".gcClose").focus();
     return { generation: epoch, uid: user()?.uid };
   }
   var live = (c) => dialog && epoch === c.generation && user()?.uid === c.uid;
-  function state(title, message, loading = false) {
+  var crest = {
+    plus: '<path d="m6 14 11 7 7-14 7 14 11-7-5 21H11Z" fill="currentColor"/><path d="M12 40h24" stroke-width="3"/><path d="m24 20 4 5-4 5-4-5Z" fill="#ffec99" stroke="none"/>',
+    wait: '<circle cx="24" cy="24" r="15" opacity=".22"/><path d="M24 9a15 15 0 0 1 15 15" stroke-width="5"/>',
+    ok: '<path d="m10 24 9 10 20-21" stroke-width="5"/>',
+    info: '<circle cx="24" cy="24" r="17"/><path d="M24 21v12m0-19v1" stroke-width="4"/>',
+    gold: '<ellipse cx="24" cy="24" rx="15" ry="17"/><path d="m24 14 6 10-6 10-6-10Z" fill="currentColor"/>'
+  };
+  function state(title, message, mode = "info", art = 0) {
     if (!dialog) return;
-    dialog.querySelector("h2").textContent = title;
-    dialog.querySelector(".nativeStatus").textContent = message;
-    dialog.querySelector(".gcMedallion").classList.toggle("gcLoading", loading);
-    dialog.querySelector(".nativeDetails").replaceChildren();
-    dialog.querySelector(".nativeActions").replaceChildren();
-    dialog.querySelector(".nativeFootnote").textContent = "";
+    const q = (s) => dialog.querySelector(s), icon = q(".gcMedallion"), done = mode === "received" || mode === "activated";
+    dialog.dataset.mode = mode;
+    q(".nativeLegal")?.remove();
+    const gold = mode === "gold" || mode === "received";
+    const mark = gold ? "gold" : mode === "activated" ? "ok" : mode === "plans" ? "plus" : mode;
+    icon.innerHTML = gold && typeof window.uiGoldArt === "function" ? window.uiGoldArt(art) : '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">' + (crest[mark] || crest.info) + "</svg>";
+    icon.classList.toggle("gcLoading", mode === "wait");
+    if (done) for (let i = 0; i < 12; i++) {
+      const fleck = document.createElement("i");
+      fleck.style.setProperty("--angle", String(i * 30) + "deg");
+      fleck.style.setProperty("--reach", (i % 2 ? 52 : 65) + "px");
+      icon.append(fleck);
+    }
+    q("h2").textContent = title;
+    q(".nativeStatus").textContent = message;
+    q(".nativeDetails").replaceChildren();
+    q(".nativeActions").replaceChildren();
+    q(".nativeFootnote").textContent = "";
+    q("h2").focus({ preventScroll: true });
+    q(".gcDialog").scrollTop = 0;
   }
   function action(label, fn, secondary = false) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = secondary ? "gcSecondary" : "gcPrimary";
     b.textContent = label;
-    b.onclick = fn;
+    b.onclick = () => {
+      if (b.isConnected && !b.disabled) return fn();
+    };
     dialog.querySelector(".nativeActions").append(b);
     return b;
   }
@@ -1411,8 +1449,42 @@
     dialog.querySelector(".nativeFootnote").textContent = text;
   }
   function unavailable(e) {
-    state("\u062A\u0639\u0630\u0651\u0631 \u0641\u062A\u062D \u0627\u0644\u0645\u062A\u062C\u0631", e.message);
+    state("\u062A\u0639\u0630\u0651\u0631 \u0641\u062A\u062D \u0627\u0644\u0645\u062A\u062C\u0631", e?.message || "\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u062A\u0635\u0627\u0644\u0643 \u0648\u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649.");
     action("\u0625\u063A\u0644\u0627\u0642", close, true);
+  }
+  function benefits() {
+    const list = document.createElement("ul");
+    list.className = "mjPerks";
+    for (const label of ["\u062A\u0641\u0627\u0639\u0644\u0627\u062A \u0645\u062C\u0627\u0646\u064A\u0629 \u0639\u0644\u0649 \u0627\u0644\u0637\u0627\u0648\u0644\u0629", "\u062F\u062E\u0648\u0644 \u0627\u0644\u0648\u062F\u064A \u0643\u0636\u064A\u0641 \u062F\u0648\u0646 \u0631\u0633\u0645 \u0627\u0644\u062F\u062E\u0648\u0644", "\u0634\u0627\u0631\u0629 \u0628\u0644\u0633 \u0639\u0644\u0649 \u0635\u0648\u0631\u062A\u0643 \u0627\u0644\u0634\u062E\u0635\u064A\u0629"]) {
+      const item = document.createElement("li");
+      item.textContent = label;
+      list.append(item);
+    }
+    dialog.querySelector(".nativeDetails").append(list);
+  }
+  function legal() {
+    const row = document.createElement("p");
+    row.className = "nativeLegal";
+    for (const [title, href] of [["\u0633\u064A\u0627\u0633\u0629 \u0627\u0644\u062E\u0635\u0648\u0635\u064A\u0629", "privacy.html"], ["\u0634\u0631\u0648\u0637 \u0627\u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645", "terms.html"]]) {
+      const a = document.createElement("a");
+      a.textContent = title;
+      a.href = href;
+      a.target = "_blank";
+      a.rel = "noopener";
+      row.append(a);
+    }
+    dialog.querySelector(".nativeFootnote").after(row);
+  }
+  function statusText(data) {
+    if (!data?.active) return "";
+    if (typeof window.VipClient?.summary === "function") return window.VipClient.summary(data);
+    return "\u0628\u0644\u0633 \u0645\u0641\u0639\u0651\u0644";
+  }
+  function hasPrice(p) {
+    return !!p && typeof p.priceString === "string" && p.priceString.trim().length > 0;
+  }
+  function tierIndex(amount) {
+    return Math.max(0, Object.values(PRODUCTS).filter((p) => p.kind === "gold").findIndex((p) => p.baseGold === amount));
   }
   async function renderGold(wrap) {
     const gen = ++renderEpoch, uid = user()?.uid;
@@ -1427,11 +1499,11 @@
         const b = document.createElement("button");
         b.type = "button";
         b.className = "uiGoldPackage gcPackage";
-        b.disabled = !store;
+        b.disabled = !hasPrice(store);
         const name = document.createElement("strong"), price = document.createElement("span");
         name.textContent = number(p.gold) + " \u0630\u0647\u0628";
         price.className = "uiGoldPackagePrice";
-        price.textContent = store?.priceString || "\u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627";
+        price.textContent = hasPrice(store) ? store.priceString : "\u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627";
         b.append(name, price);
         b.onclick = () => openGold(p.key);
         wrap.append(b);
@@ -1448,60 +1520,61 @@
   }
   async function openGold(key) {
     const ctx = shell();
-    state("\u0646\u062C\u0647\u0632 \u0628\u0627\u0642\u062A\u0643", "\u062C\u0627\u0631\u064D \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0633\u0639\u0631 \u0645\u0646 \u0645\u062A\u062C\u0631 \u062C\u0647\u0627\u0632\u0643\u2026", true);
+    state("\u0646\u062C\u0647\u0651\u0632 \u0628\u0627\u0642\u062A\u0643", "\u0646\u062D\u0645\u0651\u0644 \u0627\u0644\u0633\u0639\u0631 \u0645\u0646 \u0645\u062A\u062C\u0631 Apple\u2026", "wait");
     try {
       await ready();
       const [catalog, products] = await Promise.all([api("/commerce"), client().list("gold")]);
       if (!live(ctx)) return;
-      const pkg = catalog.packages.find((x) => x.key === key), id = Object.keys(PRODUCTS).find((id2) => PRODUCTS[id2].tierKey === key), p = products.find((x) => x.identifier === id);
-      if (!pkg || !p) throw Error("\u0627\u0644\u0628\u0627\u0642\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0641\u064A \u0645\u062A\u062C\u0631 \u062C\u0647\u0627\u0632\u0643.");
-      state(pkg.offer?.title || "\u0632\u0627\u062F\u0643 \u0644\u0644\u062C\u0648\u0644\u0629", number(pkg.gold) + " \u0630\u0647\u0628 \u0644\u062D\u0633\u0627\u0628\u0643");
-      detail("\u0630\u0647\u0628 \u0627\u0644\u0628\u0627\u0642\u0629", number(pkg.baseGold));
-      if (pkg.offer) detail("\u0647\u062F\u064A\u0629 \u0627\u0644\u0639\u0631\u0636", "+ " + number(pkg.offer.bonusGold));
+      const pkg = catalog.packages.find((x) => x.key === key);
+      const id = Object.keys(PRODUCTS).find((id2) => PRODUCTS[id2].tierKey === key), p = products.find((x) => x.identifier === id);
+      if (!pkg || !hasPrice(p)) throw Error("\u0627\u0644\u0628\u0627\u0642\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0641\u064A \u0645\u062A\u062C\u0631 \u062C\u0647\u0627\u0632\u0643.");
+      state(number(pkg.gold) + " \u0630\u0647\u0628", "\u0627\u0633\u062A\u062E\u062F\u0645 \u0630\u0647\u0628\u0643 \u0641\u064A \u0627\u0644\u062C\u0644\u0633\u0627\u062A \u0648\u0627\u0644\u062C\u0648\u0627\u0643\u0631 \u0648\u0627\u0644\u062E\u0644\u0641\u064A\u0627\u062A.", "gold", tierIndex(pkg.gold));
+      detail("\u0646\u0648\u0639 \u0627\u0644\u0634\u0631\u0627\u0621", "\u062F\u0641\u0639\u0629 \u0648\u0627\u062D\u062F\u0629");
       detail("\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A", p.priceString);
       action("\u0634\u0631\u0627\u0621 \xB7 " + p.priceString, () => buy(p, ctx));
       action("\u0631\u062C\u0648\u0639", close, true);
-      foot(pkg.offer ? "\u0628\u0648\u0646\u0635 \u0627\u0644\u0639\u0631\u0636 \u064A\u0639\u062A\u0645\u062F \u0639\u0644\u0649 \u0648\u0642\u062A \u0625\u062A\u0645\u0627\u0645 \u0627\u0644\u0634\u0631\u0627\u0621 \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631. \u064A\u064F\u0636\u0627\u0641 \u0627\u0644\u0630\u0647\u0628 \u0628\u0639\u062F \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0633\u064A\u0631\u0641\u0631." : "\u0623\u0648\u0644 \u0634\u062D\u0646\u0629 \u0645\u0624\u0643\u062F\u0629 \u0644\u0644\u062D\u0633\u0627\u0628 \u062A\u0645\u0646\u062D\u0643 \u0636\u0639\u0641 \u0630\u0647\u0628 \u0627\u0644\u0628\u0627\u0642\u0629 \u0645\u0631\u0629 \u0648\u0627\u062D\u062F\u0629.");
+      foot("\u062A\u064F\u0636\u0627\u0641 \u0643\u0645\u064A\u0629 \u0627\u0644\u0628\u0627\u0642\u0629 \u0628\u0639\u062F \u0627\u0644\u062A\u0623\u0643\u064A\u062F. \u0631\u0635\u064A\u062F \u0627\u0644\u062A\u062C\u0631\u0628\u0629 \u0645\u0646\u0641\u0635\u0644 \u0639\u0646 \u062D\u0633\u0627\u0628 \u0627\u0644\u0644\u0639\u0628\u0629.");
     } catch (e) {
       if (live(ctx)) unavailable(e);
     }
   }
-  function legal() {
-    const row = document.createElement("p");
-    row.className = "nativeLegal";
-    for (const [title, href] of [["\u0633\u064A\u0627\u0633\u0629 \u0627\u0644\u062E\u0635\u0648\u0635\u064A\u0629", "privacy.html"], ["\u0634\u0631\u0648\u0637 \u0627\u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645", "terms.html"]]) {
-      const a = document.createElement("a");
-      a.textContent = title;
-      a.href = href;
-      a.target = "_blank";
-      a.rel = "noopener";
-      row.append(a, document.createTextNode(" \xB7 "));
-    }
-    dialog.querySelector(".nativeDetails").append(row);
+  function showPlan(p, info, ctx, active) {
+    if (!live(ctx)) return;
+    const changing = !!active?.active;
+    state(info.title + " \u0645\u0646 \u0628\u0644\u0633", changing ? "\u062A\u063A\u064A\u064A\u0631 \u0627\u0644\u0645\u062F\u0629 \u064A\u0633\u0631\u064A \u0639\u0646\u062F \u0627\u0644\u062A\u062C\u062F\u064A\u062F \u0625\u0630\u0627 \u0623\u0643\u0651\u062F\u062A\u0647 Apple." : "\u0645\u0632\u0627\u064A\u0627 \u0639\u0636\u0648\u064A\u062A\u0643 \u0641\u064A \u0647\u0630\u0647 \u0627\u0644\u062A\u062C\u0631\u0628\u0629", "plus");
+    benefits();
+    detail("\u0627\u0644\u0645\u062F\u0629", info.title);
+    detail("\u0633\u0639\u0631 \u0627\u0644\u062A\u062C\u062F\u064A\u062F", p.priceString + " / " + info.period);
+    action((changing ? "\u062A\u063A\u064A\u064A\u0631 \u0627\u0644\u0645\u062F\u0629" : "\u0627\u0634\u062A\u0631\u0627\u0643") + " \xB7 " + p.priceString, () => buy(p, ctx, active));
+    action("\u0631\u062C\u0648\u0639", openVip, true);
+    foot("\u0627\u0634\u062A\u0631\u0627\u0643 \u064A\u062A\u062C\u062F\u062F \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627 \u0643\u0644 " + info.period + " \u0645\u0627 \u0644\u0645 \u062A\u0644\u063A\u0647 \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0634\u062A\u0631\u0627\u0643\u0627\u062A Apple. \u0641\u064A TestFlight \u062A\u062A\u062C\u062F\u062F \u0627\u0644\u0641\u062A\u0631\u0627\u062A \u0628\u0648\u062A\u064A\u0631\u0629 \u0623\u0633\u0631\u0639.");
+    legal();
   }
   async function openVip() {
     const ctx = shell();
-    state("\u0645\u062C\u0627\u0628\u064A\u062F \u0628\u0644\u0633", "\u0627\u0634\u062A\u0631\u0627\u0643 \u062A\u062C\u0631\u064A\u0628\u064A \u0639\u0628\u0631 App Store", true);
+    state("\u0645\u062C\u0627\u0628\u064A\u062F \u0628\u0644\u0633", "\u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u0639\u0636\u0648\u064A\u062A\u0643 \u0648\u0623\u0633\u0639\u0627\u0631 \u0645\u062A\u062C\u0631 Apple\u2026", "wait");
     try {
       await ready();
-      const products = await client().list("vip");
+      const [products, active] = await Promise.all([client().list("vip"), window.VipClient.refresh(true)]);
       if (!live(ctx)) return;
-      state("\u0627\u062E\u062A\u0631 \u0645\u062F\u0629 \u0639\u0636\u0648\u064A\u062A\u0643", "\u0623\u0633\u0639\u0627\u0631 \u0645\u062A\u062C\u0631 Apple \xB7 \u0627\u062E\u062A\u0628\u0627\u0631 \u0639\u0628\u0631 TestFlight");
+      if (!active || active.ready === false || typeof active.active !== "boolean") throw Error("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u0639\u0636\u0648\u064A\u0629. \u062D\u0627\u0648\u0644 \u0645\u0646 \u062C\u062F\u064A\u062F.");
+      state(active.active ? "\u0639\u0636\u0648\u064A\u062A\u0643 \u0641\u064A \u0628\u0644\u0633" : "\u0627\u062E\u062A\u0631 \u0645\u062F\u0629 \u0628\u0644\u0633", active.active ? statusText(active) : "\u0627\u0644\u0645\u0632\u0627\u064A\u0627 \u0646\u0641\u0633\u0647\u0627 \u0644\u0643\u0644 \u0627\u0644\u0645\u062F\u062F", "plans");
+      benefits();
       for (const [id, info] of Object.entries(PRODUCTS).filter(([, p]) => p.kind === "vip")) {
         const p = products.find((p2) => p2.identifier === id);
-        const b = action(info.title + " \xB7 " + (p?.priceString || "\u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627"), () => {
-          if (!live(ctx)) return;
-          state("\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643", info.title + " \u0641\u064A \u0645\u062C\u0627\u0628\u064A\u062F \u0628\u0644\u0633");
-          detail("\u0627\u0644\u0633\u0639\u0631", p.priceString + " / " + info.period);
-          action("\u0627\u0634\u062A\u0631\u0627\u0643 \xB7 " + p.priceString, () => buy(p, ctx));
-          action("\u0631\u062C\u0648\u0639", openVip, true);
-          foot("\u0627\u0634\u062A\u0631\u0627\u0643 \u064A\u062A\u062C\u062F\u062F \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627 \u0643\u0644 " + info.period + " \u0628\u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0645\u0639\u0631\u0648\u0636 \u0645\u0627 \u0644\u0645 \u062A\u064F\u0644\u063A\u0650\u0647. \u064A\u0645\u0643\u0646\u0643 \u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643 \u0648\u0625\u0644\u063A\u0627\u0624\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0645\u062A\u062C\u0631 \u062C\u0647\u0627\u0632\u0643.");
-          legal();
-        });
-        b.disabled = !p;
+        const selected = active.active && active.plan === info.plan;
+        const b = action(info.title, () => showPlan(p, info, ctx, active));
+        b.classList.add("mjDuration");
+        b.disabled = selected || !hasPrice(p);
+        if (selected) b.setAttribute("aria-current", "true");
+        const price = document.createElement("bdi");
+        price.textContent = hasPrice(p) ? p.priceString : "\u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627";
+        const period = document.createElement("strong");
+        period.textContent = info.title + (selected ? " \xB7 \u0627\u0644\u062D\u0627\u0644\u064A\u0629" : "");
+        b.replaceChildren(period, price);
       }
       action("\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A", () => restore(ctx), true);
-      foot("\u064A\u062A\u062C\u062F\u062F \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627. \u064A\u0645\u0643\u0646\u0643 \u0625\u0644\u063A\u0627\u0624\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0645\u062A\u062C\u0631 \u062C\u0647\u0627\u0632\u0643.");
+      foot(active.active ? "\u062A\u064F\u062F\u0627\u0631 \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643\u0627\u062A \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A Apple. \u062A\u0648\u0642\u064A\u062A \u0627\u0644\u062A\u062C\u0631\u0628\u0629 \u0645\u064F\u0633\u0631\u0651\u0639." : "\u0631\u0627\u062C\u0639 \u0627\u0644\u0633\u0639\u0631 \u0642\u0628\u0644 \u0627\u0644\u062F\u0641\u0639. \u064A\u062A\u062C\u062F\u062F \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627 \u062D\u062A\u0649 \u062A\u0644\u063A\u064A\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A Apple.");
       legal();
     } catch (e) {
       if (live(ctx)) {
@@ -1512,54 +1585,102 @@
   }
   async function showResult(results, ctx) {
     if (!live(ctx)) return true;
-    const done = results.find((r) => r.status === "completed" && r.kind === "gold");
-    if (done) {
-      state("\u0648\u0635\u0644 \u0630\u0647\u0628\u0643!", "\u062A\u0645 \u062A\u0623\u0643\u064A\u062F \u0625\u0636\u0627\u0641\u0629 " + number(done.gold) + " \u0630\u0647\u0628 \u0625\u0644\u0649 \u062D\u0633\u0627\u0628\u0643.");
-      detail("\u0631\u0635\u064A\u062F\u0643", number(done.wallet?.gold ?? 0) + " \u0630\u0647\u0628");
+    const match = results.find((r) => r.transactionId === ctx.tx && r.status !== "awaiting_confirmation");
+    if (match && ["refund_review", "subscription_cancelled"].includes(match.status)) {
+      state("\u0631\u0627\u062C\u0639 \u062D\u0627\u0644\u0629 \u0627\u0644\u0639\u0645\u0644\u064A\u0629", "\u0627\u0644\u0639\u0645\u0644\u064A\u0629 \u0645\u0633\u062C\u0651\u0644\u0629 \u0644\u0644\u0645\u0631\u0627\u062C\u0639\u0629 \u0623\u0648 \u0627\u0644\u0625\u0644\u063A\u0627\u0621. \u0645\u0627 \u062A\u062D\u062A\u0627\u062C \u062A\u062F\u0641\u0639 \u0645\u0631\u0629 \u062B\u0627\u0646\u064A\u0629.");
+      action("\u0625\u063A\u0644\u0627\u0642", close);
+      return true;
+    }
+    if (ctx.kind === "gold" && ctx.tx && match?.status === "completed" && match.kind === "gold" && Number.isSafeInteger(match.gold) && match.gold > 0) {
+      state("\u0648\u0635\u0644 \u0630\u0647\u0628\u0643!", "\u0623\u064F\u0636\u064A\u0641 \u0625\u0644\u0649 \u062D\u0633\u0627\u0628\u0643 \u0627\u0644\u062A\u062C\u0631\u064A\u0628\u064A", "received", tierIndex(match.gold));
+      const amount = document.createElement("bdi");
+      amount.className = "mjAmount";
+      amount.textContent = "+" + number(match.gold);
+      amount.setAttribute("aria-label", number(match.gold) + " \u0630\u0647\u0628");
+      dialog.querySelector(".nativeDetails").append(amount);
+      if (Number.isSafeInteger(match.wallet?.gold)) detail("\u0631\u0635\u064A\u062F \u0627\u0644\u0630\u0647\u0628", number(match.wallet.gold));
       action("\u0627\u0644\u0639\u0648\u062F\u0629 \u0644\u0644\u0645\u062C\u0644\u0633", close);
       return true;
     }
-    if (results.some((r) => r.status === "subscription_recorded")) {
-      const vip = await window.VipClient?.refresh(true);
+    if (ctx.kind === "vip") {
+      const data = await window.VipClient.refresh(true);
       if (!live(ctx)) return true;
-      if (vip?.active) {
-        state("\u0639\u0636\u0648\u064A\u062A\u0643 \u0645\u0641\u0639\u0651\u0644\u0629", "\u062A\u0645 \u062A\u0623\u0643\u064A\u062F \u0627\u0634\u062A\u0631\u0627\u0643 \u0645\u062C\u0627\u0628\u064A\u062F \u0628\u0644\u0633 \u0645\u0646 \u0627\u0644\u0633\u064A\u0631\u0641\u0631.");
+      if (!data?.active || data.ready === false) return false;
+      if (data.plan === ctx.plan) {
+        state("\u0639\u0636\u0648\u064A\u062A\u0643 \u0645\u0641\u0639\u0651\u0644\u0629", statusText(data), "activated");
+        benefits();
         action("\u0627\u0644\u0639\u0648\u062F\u0629 \u0644\u0644\u0645\u062C\u0644\u0633", close);
         return true;
       }
-    }
-    if (results.some((r) => ["refund_review", "subscription_cancelled"].includes(r.status))) {
-      state("\u0631\u0627\u062C\u0639 \u062D\u0627\u0644\u0629 \u0627\u0644\u0639\u0645\u0644\u064A\u0629", "\u0627\u0644\u0639\u0645\u0644\u064A\u0629 \u0645\u0633\u062C\u0644\u0629 \u0644\u0644\u0645\u0631\u0627\u062C\u0639\u0629 \u0623\u0648 \u0627\u0644\u0625\u0644\u063A\u0627\u0621\u061B \u0644\u0646 \u0646\u0637\u0644\u0628 \u0645\u0646\u0643 \u0627\u0644\u062F\u0641\u0639 \u0645\u062C\u062F\u062F\u064B\u0627.");
-      action("\u0625\u063A\u0644\u0627\u0642", close);
-      return true;
+      if (data.planChangePending === true) {
+        state("\u062A\u063A\u064A\u064A\u0631 \u0627\u0644\u0645\u062F\u0629 \u0639\u0646\u062F \u0627\u0644\u062A\u062C\u062F\u064A\u062F", statusText(data), "plus");
+        action("\u062A\u0645", close);
+        foot("\u062A\u0633\u062A\u0645\u0631 \u0645\u0632\u0627\u064A\u0627 \u0628\u0627\u0642\u062A\u0643 \u0627\u0644\u062D\u0627\u0644\u064A\u0629 \u0625\u0644\u0649 \u0645\u0648\u0639\u062F \u0627\u0644\u062A\u062C\u062F\u064A\u062F. \u0631\u0627\u062C\u0639 \u0627\u0644\u0645\u062F\u0629 \u0627\u0644\u0645\u0642\u0628\u0644\u0629 \u0644\u062F\u0649 Apple.");
+        return true;
+      }
     }
     return false;
   }
   async function confirm(ctx, initial = []) {
-    if (!live(ctx)) return;
-    state("\u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u0639\u0645\u0644\u064A\u0629 \u0627\u0644\u0634\u0631\u0627\u0621", "\u0646\u0646\u062A\u0638\u0631 \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0645\u062A\u062C\u0631 \u0648\u0627\u0644\u0633\u064A\u0631\u0641\u0631. \u064A\u0645\u0643\u0646\u0643 \u0625\u063A\u0644\u0627\u0642 \u0627\u0644\u0646\u0627\u0641\u0630\u0629\u061B \u0644\u0627 \u062A\u0639\u0650\u062F \u0627\u0644\u062F\u0641\u0639 \u0644\u0646\u0641\u0633 \u0627\u0644\u0639\u0645\u0644\u064A\u0629.", true);
-    let results = initial;
-    for (let i = 0; i < 20 && live(ctx); i++) {
-      try {
-        if (await showResult(results, ctx)) return;
-        const resumed = await client().resume();
-        results = [...results.filter((x) => x.status === "subscription_recorded"), ...resumed];
-        if (await showResult(results, ctx)) return;
-      } catch (_) {
+    if (!live(ctx) || ctx.checking) return;
+    ctx.checking = true;
+    try {
+      if (!ctx.tx && ctx.kind === "gold") {
+        state("\u0637\u0644\u0628\u0643 \u0642\u064A\u062F \u0627\u0644\u062A\u062D\u0642\u0642", "\u0646\u0646\u062A\u0638\u0631 \u0625\u064A\u0635\u0627\u0644 Apple. \u0628\u0639\u062F \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629 \u064A\u064F\u0636\u0627\u0641 \u0627\u0644\u0630\u0647\u0628 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627. \u062A\u0642\u062F\u0631 \u062A\u062D\u062F\u0651\u062B \u0627\u0644\u0631\u0635\u064A\u062F \u0628\u062F\u0648\u0646 \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062F\u0641\u0639.");
+        action("\u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0631\u0635\u064A\u062F", async () => {
+          if (!live(ctx)) return;
+          state("\u0646\u0631\u0627\u062C\u0639 \u0631\u0635\u064A\u062F\u0643", "\u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u0622\u062E\u0631 \u0631\u0635\u064A\u062F \u0645\u062D\u0641\u0648\u0638\u2026", "wait");
+          try {
+            await freshGold();
+            if (!live(ctx)) return;
+            refreshHome();
+            state("\u0631\u0635\u064A\u062F \u0627\u0644\u0630\u0647\u0628", "\u0625\u0630\u0627 \u0643\u0627\u0646\u062A \u0645\u0648\u0627\u0641\u0642\u0629 Apple \u0645\u0639\u0644\u0651\u0642\u0629\u060C \u0627\u0646\u062A\u0638\u0631 \u062A\u0623\u0643\u064A\u062F\u0647\u0627 \u0642\u0628\u0644 \u062A\u0643\u0631\u0627\u0631 \u0627\u0644\u0634\u0631\u0627\u0621.");
+            if (typeof ST !== "undefined") detail("\u0627\u0644\u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0627\u0644\u064A", number(ST.n("gold")));
+          } catch {
+            if (!live(ctx)) return;
+            state("\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0631\u0635\u064A\u062F", "\u0631\u0627\u062C\u0639 \u0631\u0635\u064A\u062F\u0643 \u0639\u0646\u062F \u0639\u0648\u062F\u0629 \u0627\u0644\u0627\u062A\u0635\u0627\u0644.");
+          }
+          action("\u0625\u063A\u0644\u0627\u0642", close);
+        });
+        action("\u0644\u0627\u062D\u0642\u064B\u0627", close, true);
+        return;
       }
-      if (i < 19) await new Promise((r) => setTimeout(r, 4e3));
-    }
-    if (live(ctx)) {
-      state("\u0637\u0644\u0628\u0643 \u0642\u064A\u062F \u0627\u0644\u062A\u062D\u0642\u0642", "\u0644\u0645 \u064A\u0635\u0644 \u0627\u0644\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0646\u0647\u0627\u0626\u064A \u0628\u0639\u062F. \u0644\u0627 \u062A\u062D\u062A\u0627\u062C \u0644\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062F\u0641\u0639.");
-      action("\u062A\u062D\u0642\u0642 \u0645\u062C\u062F\u062F\u064B\u0627", () => confirm(ctx, results));
-      action("\u0644\u0627\u062D\u0642\u064B\u0627", close, true);
+      state("\u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u0639\u0645\u0644\u064A\u0629 \u0627\u0644\u0634\u0631\u0627\u0621", "\u062A\u0642\u062F\u0631 \u062A\u063A\u0644\u0642 \u0627\u0644\u0646\u0627\u0641\u0630\u0629. \u0644\u0627 \u062A\u0639\u0650\u062F \u0627\u0644\u062F\u0641\u0639 \u0644\u0646\u0641\u0633 \u0627\u0644\u0639\u0645\u0644\u064A\u0629.", "wait");
+      for (let i = 0; i < 6 && live(ctx); i++) {
+        try {
+          const results = i === 0 && initial.length ? initial : ctx.tx && !ctx.recorded ? await client().resume(ctx.tx) : [];
+          if (results.some((r) => r.transactionId === ctx.tx && r.status === "subscription_recorded")) ctx.recorded = true;
+          if (await showResult(results, ctx)) return;
+        } catch (_) {
+        }
+        if (i < 5 && live(ctx)) await new Promise((r) => setTimeout(r, 4e3));
+      }
+      if (live(ctx)) {
+        state("\u0637\u0644\u0628\u0643 \u0642\u064A\u062F \u0627\u0644\u062A\u062D\u0642\u0642", ctx.kind === "vip" ? "\u062A\u0638\u0647\u0631 \u0627\u0644\u0645\u062F\u0629 \u0639\u0646\u062F \u062A\u0623\u0643\u064A\u062F\u0647\u0627. \u0625\u0630\u0627 \u063A\u064A\u0651\u0631\u062A \u0627\u0644\u0628\u0627\u0642\u0629 \u0641\u0642\u062F \u064A\u0628\u062F\u0623 \u0627\u0644\u062A\u063A\u064A\u064A\u0631 \u0639\u0646\u062F \u0627\u0644\u062A\u062C\u062F\u064A\u062F. \u0644\u0627 \u062A\u0643\u0631\u0631 \u0627\u0644\u062F\u0641\u0639." : "\u0644\u0645 \u064A\u0635\u0644 \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0634\u062D\u0646\u0629 \u0628\u0639\u062F. \u0645\u0627 \u062A\u062D\u062A\u0627\u062C \u062A\u062F\u0641\u0639 \u0645\u0631\u0629 \u062B\u0627\u0646\u064A\u0629.");
+        action("\u062A\u062D\u0642\u0642 \u0645\u062C\u062F\u062F\u064B\u0627", () => confirm(ctx));
+        action("\u0644\u0627\u062D\u0642\u064B\u0627", close, true);
+      }
+    } finally {
+      ctx.checking = false;
     }
   }
-  async function buy(p, ctx) {
-    if (!live(ctx) || client().isBusy()) return;
-    state("\u062C\u0627\u0631\u064D \u0641\u062A\u062D \u0627\u0644\u062F\u0641\u0639", "\u0623\u0643\u0645\u0644 \u0627\u0644\u0639\u0645\u0644\u064A\u0629 \u0641\u064A \u0645\u062A\u062C\u0631 \u062C\u0647\u0627\u0632\u0643\u2026", true);
+  async function buy(p, ctx, prior) {
+    if (!live(ctx) || ctx.submitted || client().isBusy()) return;
+    ctx.submitted = true;
+    const product = PRODUCTS[p.identifier];
+    ctx.kind = product.kind;
+    ctx.plan = product.plan;
+    state("\u062C\u0627\u0631\u064D \u0641\u062A\u062D \u0627\u0644\u062F\u0641\u0639", "\u0631\u0627\u062C\u0639 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0641\u064A \u0646\u0627\u0641\u0630\u0629 Apple\u2026", "wait");
     try {
-      const r = await client().purchase(p);
+      if (ctx.kind === "vip") {
+        const current = await window.VipClient.refresh(true);
+        if (!live(ctx)) return;
+        if (!current || current.ready === false || typeof current.active !== "boolean") throw Error("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0639\u0636\u0648\u064A\u062A\u0643.");
+        if (current.active !== prior?.active || current.active && (current.plan === ctx.plan || current.plan !== prior.plan)) return openVip();
+      }
+      const r = await client().purchase(p, (tx) => {
+        ctx.tx = tx;
+      });
       if (!live(ctx)) return;
       if (r.status === "cancelled") {
         state("\u0623\u064F\u0644\u063A\u064A\u062A \u0627\u0644\u0639\u0645\u0644\u064A\u0629", "\u0644\u0645 \u064A\u0643\u062A\u0645\u0644 \u0627\u0644\u0634\u0631\u0627\u0621.");
@@ -1568,32 +1689,42 @@
       }
       await confirm(ctx, [r]);
     } catch (e) {
-      if (live(ctx)) {
-        state("\u062A\u0639\u0630\u0651\u0631 \u0625\u0643\u0645\u0627\u0644 \u0627\u0644\u062A\u062D\u0642\u0642", e.message);
+      if (!live(ctx)) {
+        if (ctx.generation === epoch) close();
+        return;
+      }
+      if (ctx.tx) {
+        state("\u0637\u0644\u0628\u0643 \u0642\u064A\u062F \u0627\u0644\u062A\u062D\u0642\u0642", "\u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u0625\u064A\u0635\u0627\u0644\u0643. \u0644\u0627 \u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062F\u0641\u0639.");
         action("\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A", () => confirm(ctx));
+        action("\u0625\u063A\u0644\u0627\u0642", close, true);
+      } else {
+        state("\u062A\u0639\u0630\u0651\u0631 \u0625\u0643\u0645\u0627\u0644 \u0627\u0644\u0634\u0631\u0627\u0621", e?.message || "\u062A\u0623\u0643\u062F \u0645\u0646 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u062B\u0645 \u0631\u0627\u062C\u0639 \u0627\u0644\u0628\u0627\u0642\u0629.");
         action("\u0625\u063A\u0644\u0627\u0642", close, true);
       }
     }
   }
   async function restore(ctx) {
     if (!live(ctx)) return;
-    state("\u0646\u0633\u062A\u0639\u064A\u062F \u0627\u0634\u062A\u0631\u0627\u0643\u0643", "\u062C\u0627\u0631\u064D \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0645\u062A\u062C\u0631 \u062C\u0647\u0627\u0632\u0643 \u0648\u0627\u0644\u0633\u064A\u0631\u0641\u0631\u2026", true);
+    state("\u0646\u0633\u062A\u0639\u064A\u062F \u0627\u0634\u062A\u0631\u0627\u0643\u0643", "\u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u062D\u0627\u0644\u0629 \u0628\u0644\u0633 \u0644\u062F\u0649 Apple\u2026", "wait");
     try {
       await ready();
+      if (!live(ctx)) return;
       const status = await client().restore();
       if (!live(ctx)) return;
-      await window.VipClient?.refresh(true);
+      const current = await window.VipClient.refresh(true);
       if (!live(ctx)) return;
-      state(status.active ? "\u0639\u0636\u0648\u064A\u062A\u0643 \u0645\u0641\u0639\u0651\u0644\u0629" : "\u0627\u0643\u062A\u0645\u0644\u062A \u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u0627\u0633\u062A\u0639\u0627\u062F\u0629", status.active ? "\u062A\u0645 \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643 \u0645\u0646 \u0627\u0644\u0633\u064A\u0631\u0641\u0631." : "\u0644\u0627 \u064A\u0638\u0647\u0631 \u0627\u0634\u062A\u0631\u0627\u0643 \u0646\u0634\u0637 \u062D\u0627\u0644\u064A\u064B\u0627. \u0625\u0630\u0627 \u0627\u0634\u062A\u0631\u064A\u062A \u0644\u0644\u062A\u0648\u060C \u0623\u0639\u062F \u0627\u0644\u062A\u062D\u0642\u0642 \u0628\u0639\u062F \u0642\u0644\u064A\u0644.");
-      action("\u062A\u062D\u0642\u0642 \u0645\u062C\u062F\u062F\u064B\u0627", () => restore(ctx));
-      action("\u0625\u063A\u0644\u0627\u0642", close, true);
-      foot("\u0627\u0644\u0630\u0647\u0628 \u0627\u0644\u0645\u0633\u062A\u0647\u0644\u0643 \u0644\u0627 \u064A\u064F\u0635\u0631\u0641 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649 \u0639\u0646\u062F \u0627\u0644\u0627\u0633\u062A\u0639\u0627\u062F\u0629.");
+      if (!current || current.ready === false || status.active !== current.active) throw Error("\u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643 \u062A\u062A\u062D\u062F\u0651\u062B \u0627\u0644\u0622\u0646. \u0623\u0639\u062F \u0627\u0644\u062A\u062D\u0642\u0642 \u0628\u0639\u062F \u0642\u0644\u064A\u0644.");
+      state(current.active ? "\u0639\u0636\u0648\u064A\u062A\u0643 \u0645\u0641\u0639\u0651\u0644\u0629" : "\u0627\u0643\u062A\u0645\u0644\u062A \u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u0627\u0633\u062A\u0639\u0627\u062F\u0629", current.active ? statusText(current) : "\u0644\u0627 \u064A\u0638\u0647\u0631 \u0627\u0634\u062A\u0631\u0627\u0643 \u0646\u0634\u0637 \u062D\u0627\u0644\u064A\u064B\u0627. \u0625\u0630\u0627 \u0627\u0634\u062A\u0631\u064A\u062A \u0644\u0644\u062A\u0648\u060C \u0623\u0639\u062F \u0627\u0644\u062A\u062D\u0642\u0642 \u0628\u0639\u062F \u0642\u0644\u064A\u0644.", current.active ? "activated" : "info");
+      action("\u062A\u0645", close);
+      action("\u062A\u062D\u0642\u0642 \u0645\u062C\u062F\u062F\u064B\u0627", () => restore(ctx), true);
+      foot("\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0628\u0644\u0633 \u0644\u0627 \u062A\u0636\u064A\u0641 \u0627\u0644\u0630\u0647\u0628 \u0645\u0631\u0629 \u062B\u0627\u0646\u064A\u0629.");
     } catch (e) {
       if (live(ctx)) unavailable(e);
     }
   }
   async function resume() {
-    if (!native() || !user() || !KEYS[platform()]) return;
+    if (!native() || !user() || !KEYS[platform()] || client().isBusy()) return;
+    if (dialog && dialog.dataset.mode === "wait") return;
     try {
       await client().resume();
     } catch (_) {

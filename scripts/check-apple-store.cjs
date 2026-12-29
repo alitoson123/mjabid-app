@@ -22,3 +22,6 @@ assert.equal((read('ios/App/App.xcodeproj/project.pbxproj').match(/MARKETING_VER
 assert.ok(read('codemagic.yaml').includes('app_store_connect: "MJABID IPHONE"')&&read('codemagic.yaml').includes('submit_to_app_store: false'));
 assert.ok(read('codemagic.yaml').includes('"testFlightInternalTestingOnly": true')&&read('codemagic.yaml').includes('submit_to_testflight: false'));
 console.log('PASS: iOS 3.4.2 sandbox, eight Apple products, synced assets and TestFlight-only workflow');
+assert.doesNotMatch(html+source,/هدية أول شحنة|ضعف ذهب الباقة|تضاعف ذهب الباقة/);
+assert.match(read("www/ui-vip.js"),/نهاية الفترة التجريبية/);
+assert.ok(source.includes("planChangePending")&&source.includes("aria-current"));

@@ -68,3 +68,83 @@
  #nativePurchaseDialog .nativeStatus{font-size:13px;margin-bottom:7px}
  #nativePurchaseDialog .gcMedallion{width:42px;height:42px}
 }
+
+/* Najdi gold edge, a woven band and one reveal when the server acknowledges a purchase. */
+#profile #pfPanelAccount #pfMembership{height:auto;min-height:68px;padding-block:10px}
+#profile .pfMemberCopy,#shop .mjPlusHeading>div{min-width:0}
+#profile #pfMemberStatus,#shop #uiPlusStoreStatus{white-space:pre-line;line-height:1.65;overflow-wrap:anywhere}
+#shop [data-mj-availability]{display:block;color:#7e471e;font:700 11px/1.45 var(--fb);text-align:center}
+#shop [data-mj-availability=included]{color:#095141}
+#shop .mjBenefitDetail [data-mj-availability]{margin:0 0 4px}
+#shop .mjBenefitList button span{min-height:2.9em;display:grid;align-content:center}
+#shop .mjBenefitList button{gap:2px}
+#shop .mjSlideBody{margin-bottom:2px}
+#shop .mjSoon{margin-bottom:20px}
+#nativePurchaseDialog .gcDialog{
+ background:radial-gradient(ellipse at center top,#205647 0%,#0a332b 52%,#06231d 100%) padding-box,
+ linear-gradient(135deg,#fff0ae,#a76e32 32%,#f6d895 63%,#956638) border-box;
+ scrollbar-width:thin;scrollbar-color:#e8bc7180 transparent
+}
+#nativePurchaseDialog h2{outline:none;line-height:1.42}
+#nativePurchaseDialog .gcMedallion{position:relative;width:54px;height:54px;color:#633710;margin:2px auto 7px}
+#nativePurchaseDialog .gcMedallion svg{display:block;width:76%;height:76%;overflow:visible}
+#nativePurchaseDialog:is([data-mode=gold],[data-mode=received]) .gcMedallion{
+ width:92px;height:64px;background:none;box-shadow:none;filter:drop-shadow(0 5px 5px #001d17a6)
+}
+#nativePurchaseDialog .gcMedallion .uiGoldArt{width:100%;height:100%}
+#nativePurchaseDialog .gcEyebrow{display:flex;align-items:center;justify-content:center;gap:4px;color:#efcb8a;line-height:1.3}
+#nativePurchaseDialog .gcEyebrow:before,#nativePurchaseDialog .gcEyebrow:after{
+ content:"";height:7px;width:39px;background:linear-gradient(45deg,transparent 25%,#f0bd72 25% 50%,transparent 50% 75%,#f0bd72 75%) center/9px 9px;
+ mask-image:linear-gradient(90deg,transparent,#000 80%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 80%);opacity:.75
+}
+#nativePurchaseDialog .gcEyebrow:before{transform:scaleX(-1)}
+#nativePurchaseDialog .nativeStatus{white-space:pre-line;color:#d9ece2;line-height:1.6;margin:4px 0 10px}
+#nativePurchaseDialog .nativeDetails{display:grid;gap:6px}
+#nativePurchaseDialog .nativeDetails:empty{display:none}
+#nativePurchaseDialog .mjPerks{list-style:none;padding:10px 12px;margin:1px 0;text-align:start;background:#001d183f;border-block:1px solid #f9d48c30}
+#nativePurchaseDialog .mjPerks li{display:flex;align-items:center;gap:10px;color:#fff1d2;line-height:1.65;font-size:14px}
+#nativePurchaseDialog .mjPerks li+li{margin-top:4px}
+#nativePurchaseDialog .mjPerks li:before{content:"";display:block;flex:none;height:7px;width:7px;background:#edbd6a;transform:rotate(45deg);box-shadow:inset 0 0 0 2px #f6d99d}
+#nativePurchaseDialog .nativeActions .mjDuration{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:9px 14px}
+#nativePurchaseDialog .mjDuration strong{font-weight:800;text-align:start}
+#nativePurchaseDialog .mjDuration bdi{font-variant-numeric:tabular-nums;font-weight:800;text-align:end}
+#nativePurchaseDialog .nativeActions .mjDuration[aria-current]{opacity:1;background:#134e40;color:#a5f1ce;border-color:#72c6a7;box-shadow:none}
+#nativePurchaseDialog .nativeActions button{transition:transform .15s ease;min-height:46px}
+#nativePurchaseDialog .nativeActions button:active:not(:disabled){transform:scale(.977)}
+#nativePurchaseDialog .nativeLegal{margin:2px auto 0;gap:20px}
+#nativePurchaseDialog .nativeFootnote{color:#c4dcd1}
+#nativePurchaseDialog .mjAmount{font:800 clamp(30px,9vw,42px)/1.25 var(--fb,sans-serif);color:#ffdf93;direction:ltr}
+#nativePurchaseDialog .gcMedallion i{position:absolute;top:50%;left:50%;height:7px;width:7px;opacity:0;pointer-events:none;background:#ffda86}
+#nativePurchaseDialog .gcMedallion i:nth-child(odd){background:#fff8c8;width:4px;height:4px}
+#nativePurchaseDialog .gcMedallion i:nth-child(3n){background:#72deb5}
+@media (prefers-reduced-motion:no-preference){
+ #nativePurchaseDialog .gcDialog{animation:mjUnfold .25s cubic-bezier(.2,.85,.3,1)}
+ #nativePurchaseDialog .gcMedallion.gcLoading{animation:none}
+ #nativePurchaseDialog .gcLoading svg{animation:mjWheel 1.2s linear infinite}
+ #nativePurchaseDialog:is([data-mode=received],[data-mode=activated]) .gcMedallion svg{animation:mjCoin .63s cubic-bezier(.23,.9,.23,1.19)}
+ #nativePurchaseDialog .gcMedallion i{animation:mjShower .92s .13s ease-out both}
+ #nativePurchaseDialog .mjAmount{animation:mjUnfold .38s .15s ease-out both}
+ @keyframes mjWheel{to{transform:rotate(360deg)}}
+ @keyframes mjUnfold{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+ @keyframes mjCoin{0%{opacity:0;transform:translateY(10px) scale(.42) rotate(-15deg)}62%{opacity:1;transform:scale(1.12) rotate(4deg)}100%{transform:none}}
+ @keyframes mjShower{0%{opacity:0;transform:rotate(var(--angle)) translateY(13px) scale(.2)}26%{opacity:1}100%{opacity:0;transform:rotate(var(--angle)) translateY(var(--reach)) rotate(135deg) scale(.55)}}
+}
+@media(max-height:690px){
+ #nativePurchaseDialog .gcDialog{padding:12px 14px}
+ #nativePurchaseDialog .mjPerks{padding:6px 10px}
+ #nativePurchaseDialog .mjPerks li{font-size:13px}
+ #nativePurchaseDialog .gcMedallion{width:42px;height:42px}
+ #nativePurchaseDialog .nativeActions button{min-height:44px;padding-block:6px}
+ #nativePurchaseDialog .nativeFootnote{margin-top:6px}
+ #nativePurchaseDialog:is([data-mode=plans],[data-mode=plus]) .gcMedallion{width:32px;height:32px;margin-bottom:3px}
+ #nativePurchaseDialog:is([data-mode=plans],[data-mode=plus]) .gcEyebrow{font-size:10px}
+ #nativePurchaseDialog .nativeStatus{line-height:1.4;margin-bottom:6px}
+ #nativePurchaseDialog .nativeActions .mjDuration{padding:6px 9px}
+ #nativePurchaseDialog .nativeDetails{gap:2px}
+ #nativePurchaseDialog .mjPerks li+li{margin-top:1px}
+ #nativePurchaseDialog .nativeLegal{margin-top:0}
+ #nativePurchaseDialog .nativeFootnote{line-height:1.45}
+}
+@media(prefers-reduced-motion:reduce){
+ #nativePurchaseDialog *,#nativePurchaseDialog .gcDialog{animation:none!important;transition:none!important;transform:none!important}
+}

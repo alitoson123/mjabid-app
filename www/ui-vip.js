@@ -4,11 +4,17 @@ window.VipClient=(()=>{
  const el=id=>document.getElementById(id),now=()=>Date.now()+offset;
  let current=null,userId=null,until=0,flight=null,epoch=0,statusSerial=0,profileEpoch=0,expiryTimer=null,offset=0;
  const active=()=>userId===FB.user?.uid&&current?.active===true&&(current.accessUntil??current.expiresAt)>now();
+ function planLabel(plan){
+  return plan==='monthly'?'شهري':plan==='quarterly'?'٣ أشهر':plan==='yearly'?'سنوي':'';
+ }
  function summary(data=current){
   if(!data||data.ready===false)return 'تعذّر التحقق من الاشتراك';
   if(!data.active||(data.accessUntil??data.expiresAt)<=now())return 'لا يوجد اشتراك نشط';
-  if(data.gracePeriod)return 'البلس مفعّل خلال مهلة التجديد';
-  return 'البلس مفعّل · ينتهي '+new Date(data.expiresAt).toLocaleString('ar-SA',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'});
+  const label=planLabel(data.plan),title='بلس مفعّل'+(label?' · '+label:'');
+  if(data.gracePeriod)return title+' · مهلة التجديد';
+  if(!Number.isFinite(data.expiresAt))return title+' · جارٍ التحقق من التاريخ';
+  const end=new Date(data.expiresAt).toLocaleString('ar-SA-u-ca-gregory',{timeZone:'Asia/Riyadh',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
+  return title+'\nنهاية الفترة التجريبية بتوقيت الرياض\n'+end+(data.planChangePending===true?'\nتغيير الباقة عند التجديد':'');
  }
  let homeConfirmed=false;
  function paintHomeSubscription(){
@@ -30,7 +36,7 @@ window.VipClient=(()=>{
   if(FB.user?.uid!==uid)return false;
   current=data;userId=uid;homeConfirmed=data.active===false||(data.active===true&&Number.isFinite(data.expiresAt));if(Number.isFinite(data.serverTime))offset=data.serverTime-Date.now();until=Date.now()+45000;paintState();return true;
  }
- function reset(){const note=el('uiPlusStoreStatus');if(note)note.textContent='مزايا الاشتراك';homeConfirmed=false;paintHomeSubscription();epoch++;statusSerial++;profileEpoch++;current=null;userId=null;until=0;flight=null;offset=0;clearTimeout(expiryTimer);window.NativeShop?.close();el('pfAva')?.classList.remove('vipAvatar');for(const b of document.querySelectorAll('[data-vip-badge]'))b.remove();el('vipProfile')?.remove();const row=el('pfMembership');if(row)row.hidden=true;document.body.classList.remove('vipNoAds');}
+ function reset(){const note=el('uiPlusStoreStatus');if(note)note.textContent='مزايا الاشتراك';homeConfirmed=false;paintHomeSubscription();epoch++;statusSerial++;profileEpoch++;current=null;userId=null;until=0;flight=null;offset=0;clearTimeout(expiryTimer);window.NativeShop?.close();el('pfAva')?.classList.remove('vipAvatar');for(const b of document.querySelectorAll('[data-vip-badge]'))b.remove();el('vipProfile')?.remove();const row=el('pfMembership');if(row)row.hidden=true;const label=el('pfMemberStatus');if(label)label.textContent='';document.body.classList.remove('vipNoAds');}
  async function api(path,body,user){
   const controller=new AbortController();let timer;
   const operation=(async()=>{const token=await user.getIdToken();if(controller.signal.aborted||FB.user?.uid!==user.uid)throw Error('تغيّر الحساب');
@@ -54,7 +60,7 @@ window.VipClient=(()=>{
   const row=el('pfMembership'),user=FB.user,own=!!uid&&uid===user?.uid;
   row.hidden=!own;
   if(!user||!uid){profileEpoch++;return;}
-  const lookup=own?refresh():api('/vip-status',{uid},user);
+  const lookup=own?refresh(true):api('/vip-status',{uid},user);
   const gen=++profileEpoch;
   let status=el('pfMemberStatus'),box=null;
   if(own){
@@ -85,5 +91,5 @@ window.VipClient=(()=>{
  }
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh().catch(()=>{});});
  const homeBtn=el('hSubscriptionBtn');if(homeBtn)homeBtn.onclick=open;
- return {refresh,reset,active,checkActive,profile,open,showPlans};
+ return {refresh,reset,active,checkActive,profile,open,showPlans,summary,planLabel};
 })();

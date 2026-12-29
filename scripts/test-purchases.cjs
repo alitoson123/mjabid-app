@@ -22,7 +22,7 @@ function setup(){
  w.FB={user:uid,auth:{currentUser:uid,app:{options:{projectId:'majabeed-sandbox'}}}};
  w.GAME_SRV=host;w.AbortController=AbortController;
  w.freshGold=async()=>{s.wallet++;};w.refreshHome=()=>{};
- w.VipClient={active:()=>s.active,refresh:async()=>({active:s.active})};
+ w.VipClient={active:()=>s.active,refresh:async()=>({active:s.active,plan:s.plan,planChangePending:s.changePending})};
  w.setTimeout=(fn,ms)=>{if(ms===4000)queueMicrotask(fn);return 1;};w.clearTimeout=()=>{};
  w.fetch=async(raw,opt={})=>{
   const {origin,pathname:p}=new URL(raw);
@@ -38,8 +38,9 @@ function setup(){
   if(p==='/native/purchase-status'){
    const request=JSON.parse(opt.body);
    check(request.store==='APP_STORE'&&request.transactionId==='receipt-test-1','Invalid receipt lookup');
+   if(s.lostConfirmation){s.lostConfirmation=false;throw Error('offline');}
    const i=skus.indexOf(s.bought.at(-1)),vip=i>=gold.length;
-   data={ok:true,status:s.status,kind:vip?'vip':'gold',gold:vip?0:quantities[i]*2,wallet:{gold:vip?100:quantities[i]*2+100}};
+   data={ok:true,status:s.status,kind:vip?'vip':'gold',gold:vip?0:quantities[i],wallet:{gold:vip?100:quantities[i]+100}};
   }
   return {ok:true,json:async()=>data};
  };
@@ -56,6 +57,9 @@ function setup(){
   purchaseStoreProduct:async({product})=>{
    s.bought.push(product.identifier);
    if(s.cancel)throw {userCancelled:true};
+   if(s.defer)throw {code:'20'};
+   if(s.activate){s.active=true;s.plan=s.activate;}
+   if(s.schedule)s.changePending=true;
    if(s.switchDuring)w.FB.user=w.FB.auth.currentUser=account('test-2');
    return {transaction:{transactionIdentifier:'receipt-test-1'}};
   }
@@ -119,7 +123,8 @@ async function test(name,fn){
  for(const [i,id]of gold.entries())await test('confirmed wallet grant for '+id,async t=>{
   t.s.status='completed';await t.openGold(i);await t.payGold();
   assert.match(t.text(),/وصل ذهبك/);assert.deepEqual(t.s.bought,[id]);assert.equal(t.s.wallet,1);
-  assert.ok(t.text().includes((quantities[i]*2).toLocaleString('ar-SA')));
+  assert.equal(t.sheet().dataset.mode,'received');
+  assert.equal(t.sheet().querySelector('.mjAmount').textContent,'+'+quantities[i].toLocaleString('ar-SA'));
   await t.shop.resume();assert.equal(t.s.wallet,1);
  });
  await test('cancelled sheet does not submit a receipt or grant currency',async t=>{
@@ -139,13 +144,52 @@ async function test(name,fn){
   assert.match(t.text(),/قيد التحقق/);assert.doesNotMatch(t.text(),/عضويتك مفعّلة/);assert.equal(t.s.wallet,0);
  });
  for(const [i,id]of plus.entries())await test('active server subscription for '+id,async t=>{
-  t.s.status='subscription_recorded';await t.plan(i);t.s.active=true;await t.payPlus();
+  t.s.status='subscription_recorded';await t.plan(i);t.s.activate=id.split('.').pop();await t.payPlus();
   assert.match(t.text(),/عضويتك مفعّلة/);assert.deepEqual(t.s.bought,[id]);assert.equal(t.s.wallet,0);
  });
  for(const value of [false,true])await test('restore follows server active='+value+' and never grants gold',async t=>{
   await t.shop.openVip();t.s.active=value;await t.press('استعادة');
   assert.match(t.text(),value?/عضويتك مفعّلة/:/لا يظهر اشتراك نشط/);
   assert.deepEqual(t.s.bought,[]);assert.equal(t.s.restored,1);assert.equal(t.s.wallet,0);assert.ok(t.s.calls.includes('/vip-status'));
+ });
+ await test('active duration is not a new purchase and a scheduled change is not activation',async t=>{
+  Object.assign(t.s,{active:true,plan:'monthly',schedule:true,status:'awaiting_confirmation'});
+  await t.shop.openVip();
+  const options=t.sheet().querySelectorAll('.mjDuration');
+  assert.ok(options[0].disabled&&options[0].getAttribute('aria-current')==='true');
+  assert.equal(t.sheet().querySelectorAll('.mjPerks li').length,3);
+  await options[2].onclick();await t.press('تغيير المدة ·');
+  assert.match(t.text(),/عند التجديد/);assert.notEqual(t.sheet().dataset.mode,'activated');
+  assert.deepEqual(t.s.bought,[plus[2]]);assert.equal(t.s.wallet,0);
+ });
+ await test('an old active plan cannot confirm a different product',async t=>{
+  Object.assign(t.s,{active:true,plan:'monthly',status:'subscription_recorded'});
+  await t.plan(2);await t.press('تغيير المدة ·');assert.match(t.text(),/قيد التحقق/);
+  t.s.plan='yearly';await t.press('تحقق مجددًا');assert.equal(t.sheet().dataset.mode,'activated');
+  assert.deepEqual(t.s.bought,[plus[2]]);
+ });
+ await test('no success or second charge on pending approval',async t=>{
+  t.s.defer=true;await t.openGold();await t.payGold();
+  assert.match(t.text(),/قيد التحقق/);assert.equal(t.s.wallet,0);assert.equal(t.s.bought.length,1);
+ });
+ await test('same button twice and refund review do not award gold',async t=>{
+  t.s.status='refund_review';await t.openGold();
+  const b=t.button('شراء');await Promise.all([b.onclick(),b.onclick()]);
+  assert.deepEqual(t.s.bought,[gold[0]]);assert.equal(t.s.wallet,0);assert.match(t.text(),/راجع حالة/);
+ });
+ await test('receipt retry after dropped connection checks only this order',async t=>{
+  t.w.localStorage.setItem('mjabid-native-pending-test-1','["older-pending-order"]');
+  t.s.status='completed';t.s.lostConfirmation=true;
+  await t.openGold(2);await t.payGold();assert.equal(t.s.wallet,0);
+  await t.press('تحقق من المشتريات');assert.equal(t.s.wallet,1);
+  assert.equal(t.w.localStorage.getItem('mjabid-native-pending-test-1'),'["older-pending-order"]');
+  assert.equal(t.sheet().dataset.mode,'received');assert.deepEqual(t.s.bought,[gold[2]]);
+ });
+ await test('cancelling the subscription dialog keeps the existing membership',async t=>{
+  Object.assign(t.s,{active:true,plan:'monthly',cancel:true});
+  await t.plan(2);await t.press('تغيير المدة ·');
+  assert.match(t.text(),/أُلغيت/);assert.equal(t.s.plan,'monthly');assert.equal(t.s.wallet,0);
+  assert.equal(t.s.calls.includes('/native/purchase-status'),false);
  });
  console.log(count+' isolated iOS purchase cases passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

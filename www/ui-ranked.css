@@ -400,3 +400,11 @@ background:radial-gradient(ellipse at 100% 24%,#fff3,transparent 60%),linear-gra
  #mjRanked #mjBody .mi-intro .mi-footer .mi-actions p{max-width:36cqw}
  #mjRanked #mjBody .mi-intro .mi-footer #mjCountdown{font-size:11px}
 }
+/* Cup tickets stay with the action even when the route scrolls. */
+#mjRanked.mjCupPage .mj-ticket-line{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 10px;border:1px solid var(--mj-line);border-radius:14px;padding:8px 11px;margin-bottom:9px;background:linear-gradient(110deg,#36553d44,#b8904321);line-height:1.65}
+#mjRanked.mjCupPage .mj-ticket-line strong{font-size:13px;color:var(--mj-ink)}
+#mjRanked.mjCupPage .mj-ticket-line b{padding:1px 7px;border-radius:7px;background:linear-gradient(#fee9b0,#dba85c);color:#39260b;font-size:12px}
+#mjRanked.mjCupPage .mj-ticket-line small{color:var(--mj-muted);font-size:12px}
+#mjRanked.mjCupPage #mjTicketClock{font-size:13px;color:var(--mj-ink);font-weight:800;font-variant-numeric:tabular-nums}
+#mjRanked.mjCupPage .mj-closed-attempt{flex-wrap:wrap;gap:2px 10px}
+@media(max-height:640px){#mjRanked.mjCupPage .mj-ticket-line{padding:5px 9px;margin-bottom:5px}#mjRanked.mjCupPage .mj-action-area:has(.mj-ticket-line){padding:7px 0;max-height:54%;overflow:auto}}

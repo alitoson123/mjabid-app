@@ -1,20 +1,58 @@
-/* Server-owned scene entitlement. Preview is always free. */
+/* Server-owned scene entitlements. The local gift never enters the store protocol. */
 window.KhatfaScenes=(()=>{
  'use strict';
  const FREE=9,PRICE=1500,WEEK=604800000;
+ const gift=Object.freeze({id:0,name:'قديمك نديمك',src:'qadeemak/preview.webp'});
+ const cutoff=Date.parse('2026-12-28T00:00:00+03:00');
  const items=Object.freeze([["المجلس","majlis"],["البرّ","camp"],["الونيت","truck"],["البحر الأحمر","coast"],["الفناء الليلي","night"],["الوادي","wadi"],["البلد جدة","balad"],["التوقيف","lockup"],["المشب","mashab"],["الكرفان","caravan"],["طلعة بر","kashta"],["سطح الحارة","rooftop"],["المزرعة","farm"],["المركب","dhow"],["الاستراحة","istiraha"],["ورشة الحارة","garage"],["قطار الحجاز","rail"]].map(([name,key],i)=>Object.freeze({name,key,id:i+1,src:'khatfa/assets/'+key+'.webp'})));
  const valid=n=>Number.isInteger(n)&&n>=1&&n<=items.length;
  const account=()=>typeof FB!=='undefined'&&FB?.user?.uid||null;
+ const preference=()=> 'mj.khatfa.qadeemak.v1.'+uid;
+ let created=null,eligible=false,usingGift=false;
+ function beforeCutoff(value){
+   if(typeof value!=='string')return false;
+   const ms=Date.parse(value);
+   if(!(ms>0&&ms<cutoff))return false;
+   // Firebase Auth uses toUTCString(). Also allow explicit-zone ISO timestamps.
+   // Reject partial dates and dates silently normalized by Date.parse.
+   if(new Date(ms).toUTCString()===value)return true;
+   if(!/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value))return false;
+   const day=value.slice(0,10);
+   return new Date(day+'T00:00:00Z').toISOString().slice(0,10)===day;
+ }
+ function notify(){
+   window.MJKhatfa?.schedule();
+   window.dispatchEvent?.(new Event('mj-qadeemak-change'));
+ }
  let uid=null,selected=FREE,owner=null,data=null,rev=0,busy=false,received=0,mono=0,timer,problem='',confirming=null;
  const now=()=>data?data.serverNow+Math.max(0,Date.now()-received,performance.now()-mono):Date.now();
  function close(){confirming=null;document.getElementById('khRentConfirm')?.close()}
  function check(){
-   const user=account();if(uid===user)return;
-   if(confirming)close();
-   uid=user;rev++;busy=false;problem='';data=null;selected=FREE;owner=user;clearTimeout(timer);
+   const user=account();
+   const stamp=typeof user==='string'&&user.trim()&&FB.user.isAnonymous===false
+     ?FB.user.metadata?.creationTime??null:null;
+   if(uid===user&&created===stamp)return;
+   const wasUsing=usingGift;
+   if(uid!==user){
+     if(confirming)close();
+     uid=user;rev++;busy=false;problem='';data=null;selected=FREE;clearTimeout(timer);
+   }
+   created=stamp;eligible=beforeCutoff(created);usingGift=false;
+   if(eligible){
+     try{usingGift=localStorage.getItem(preference())==='1'}catch{}
+     if(!confirming)selected=gift.id;
+   }else if(selected===gift.id)selected=FREE;
+   if(wasUsing!==usingGift)notify();
+ }
+ function qadeemak(){check();return usingGift}
+ function setGift(on){
+   if(usingGift===on)return;
+   usingGift=on;
+   try{if(on)localStorage.setItem(preference(),'1');else localStorage.removeItem(preference())}catch{}
+   notify();
  }
  function access(n){
-   check();if(!valid(n))return false;if(n===FREE)return true;
+   check();if(n===gift.id)return eligible;if(!valid(n))return false;if(n===FREE)return true;
    return !!data&&data.scenes.some(s=>s.id===items[n-1].key&&s.expiresAt>now());
  }
  function current(){
@@ -22,6 +60,7 @@ window.KhatfaScenes=(()=>{
    return access(id)?id:FREE;
  }
  function delay(n){
+   if(n===gift.id)return 'هدية دائمة';
    if(n===FREE)return 'مجانية دائمًا';
    if(!access(n))return '1500 ذهب · 7 أيام';
    const mins=Math.max(1,Math.ceil((data.scenes.find(s=>s.id===items[n-1].key).expiresAt-now())/60000));
@@ -38,11 +77,11 @@ window.KhatfaScenes=(()=>{
    id=crypto.randomUUID();try{localStorage.setItem(key,id)}catch{}return id;
  }
  async function transact(action,n){
-   check();if(busy||!uid)return false;
+   check();if(busy||!uid||action!=='status'&&!valid(n))return false;
    const user=FB.user,id=uid,gen=++rev,item=items[n-1],isRent=action==='rent',key='mj.khatfa.rent.v1.'+uid+'.'+item?.key;
    const still=()=>id===account()&&rev===gen&&FB.user===user;
    const controller=new AbortController(),abort=setTimeout(()=>controller.abort(),11500);
-   busy=true;problem='';render();
+   busy=action;problem='';render();
    try{
      const token=await uiBoundedIdToken(user,false,4000);if(!still())return false;
      const snapshot={uid:id,revision:uiWalletForAccount(id),gold:ST.n('gold'),rank:ST.n('rank'),startedAt:Date.now()};
@@ -60,8 +99,8 @@ window.KhatfaScenes=(()=>{
      if(result.wallet)uiReceiveWallet(result.wallet,snapshot);
      if(isRent){try{localStorage.removeItem(key)}catch{}}
      if(action!=='status'&&!access(n))throw Error('انتهى الإيجار السابق، راجع السعر قبل التجديد');
-     if(follow||action!=='status')selected=current();
-     if(action!=='status'&&current()===n)toast2('تم تفعيل '+item.name);
+     if(follow&&!usingGift||action!=='status')selected=current();
+     if(action!=='status'&&current()===n){setGift(false);toast2('تم تفعيل '+item.name)}
      return true;
    }catch(e){
      if(still()){problem=/[\u0600-\u06ff]/.test(e.message)?e.message:'تعذّر الاتصال بالمتجر، حاول مجددًا';if(action!=='status')toast2(problem)}
@@ -74,12 +113,18 @@ window.KhatfaScenes=(()=>{
    check();if(uid&&!busy&&(force||!data||now()-data.serverNow>60000))return transact('status');
  }
  function equip(n){
-   if(!access(n)||busy)return false;
+   if(!access(n)||confirming)return false;
+   if(n===gift.id||usingGift&&current()===n){
+     if(busy&&busy!=='status')return false;
+     selected=n;setGift(n===gift.id);render();return true;
+   }
+   if(busy)return false;
    if(current()===n)return true;
    if(!uid||!data)return false;
    return transact('equip',n);
  }
  function choose(){
+   if(selected===gift.id||usingGift&&current()===selected){equip(selected);return}
    if(busy)return;
    if(!account()){problem='سجّل الدخول للاستئجار';render();return}
    if(!data){sync(true);return}
@@ -94,28 +139,34 @@ window.KhatfaScenes=(()=>{
    };
    dlg.oncancel=()=>{confirming=null};dlg.showModal();
  }
- function reset(){check();owner=account();selected=current();sync()}
+ function reset(){check();selected=eligible?gift.id:current();sync()}
  function render(){
+   check();
+   if(typeof document==='undefined')return;
    const panel=document.getElementById('uiThemesPanel');
    if(!panel||panel.classList.contains('hidden'))return;
-   if(!valid(selected)||owner!==account())reset();
+   owner=uid;
+   if(!valid(selected)&&!(eligible&&selected===gift.id))selected=current();
    if(!panel.querySelector('.khGallery')){
      const arrow='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>';
-     panel.innerHTML='<div class="khGallery"><div class="khTitle"><h2>جلسات مجابيد <bdi>17</bdi></h2><span></span></div>'+
+     panel.innerHTML='<div class="khGallery"><div class="khTitle"><h2>جلسات مجابيد <bdi></bdi></h2><span></span></div>'+
        '<div class="khStage"><button type="button" data-step="-1" aria-label="الخلفية السابقة">'+arrow+'</button>'+
        '<figure><img class="khScene" alt=""><figcaption aria-live="polite"></figcaption></figure>'+
        '<button type="button" data-step="1" aria-label="الخلفية التالية">'+arrow+'</button></div>'+
-       '<div class="khPicks" role="group" aria-label="معاينة الخلفية">'+items.map(x=>'<button type="button" data-preview="'+x.id+'" aria-label="'+x.name+'"><img src="'+x.src+'" alt=""><span>'+x.name+'</span></button>').join('')+'</div>'+
+       '<div class="khPicks" role="group" aria-label="معاينة الخلفية"></div>'+
        '<div class="khProblem" role="status"></div><button type="button" class="khEquip"></button>'+
        '<dialog id="khRentConfirm" aria-labelledby="khRentName"><img alt=""><h3 id="khRentName"></h3><p><b>1500 ذهب لمدة 7 أيام</b><br>تبدأ المدة عند التأكيد ولا تتجدد تلقائيًا.</p><button type="button" data-approve>تأكيد · 1500 ذهب</button><button type="button" data-back>رجوع</button></dialog></div>';
      function step(delta){
-       selected=(selected-1+delta+items.length)%items.length+1;
+       check();
+       const first=eligible?gift.id:1,count=items.length+1-first;
+       selected=(selected-first+delta+count)%count+first;
        render();
      }
      panel.addEventListener('click',e=>{
        const b=e.target.closest('button');
        if(!b||b.disabled||panel.classList.contains('hidden'))return;
-       if(owner!==account()){reset();render();return}
+       if(owner!==account()){render();return}
+       check();
        if(b.hasAttribute('data-step'))return step(Number(b.dataset.step));
        if(b.hasAttribute('data-preview'))selected=Number(b.dataset.preview);
        if(b.matches('.khEquip')){choose();return}
@@ -130,17 +181,27 @@ window.KhatfaScenes=(()=>{
        if(Math.abs(dx)>30&&Math.abs(dx)>1.45*Math.abs(dy))step(dx>0?1:-1);
      };
    }
-   const item=items[selected-1],active=current(),image=panel.querySelector('.khScene');
+   const isGift=selected===gift.id,active=usingGift?gift.id:current();
+   const item=isGift?gift:items[selected-1],image=panel.querySelector('.khScene');
+   const strip=panel.querySelector('.khPicks');
+   if(strip.children.length!==items.length+Number(eligible)){
+     const choices=eligible?[gift,...items]:items;
+     panel.querySelector('.khTitle bdi').textContent=choices.length;
+     strip.innerHTML=choices.map(x=>'<button type="button" data-preview="'+x.id+'"><img src="'+x.src+'" alt=""><span>'+x.name+'</span></button>').join('');
+     delete strip.dataset.focus;
+   }
+   panel.querySelector('.khGallery').classList.toggle('khGiftPreview',isGift);
    if(image.getAttribute('src')!==item.src){
      image.src=item.src;image.alt=item.name;
      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)image.animate?.([{opacity:.62,transform:'scale(1.025)'},{opacity:1,transform:'scale(1)'}],{duration:200});
    }
    panel.querySelector('figcaption').textContent=item.name;
-   const strip=panel.querySelector('.khPicks');
    for(const btn of panel.querySelectorAll('[data-preview]')){
      const n=Number(btn.dataset.preview);
      btn.setAttribute('aria-pressed',String(selected===n));
      btn.setAttribute('aria-current',String(active===n));
+     btn.dataset.state=n===gift.id?'هدية':n===FREE?'مجانية':access(n)?'مستأجرة':'';
+     btn.setAttribute('aria-label',(n===gift.id?gift:items[n-1]).name+'، '+delay(n));
    }
    if(strip.dataset.focus!==String(selected)){
      strip.dataset.focus=String(selected);
@@ -150,17 +211,14 @@ window.KhatfaScenes=(()=>{
      }
    }
    panel.querySelector('.khTitle span').textContent=delay(selected);
-   panel.querySelector('.khProblem').textContent=problem;
-   for(const btn of panel.querySelectorAll('[data-preview]')){
-     const n=Number(btn.dataset.preview);
-     btn.dataset.state=n===FREE?'مجانية':access(n)?'مستأجرة':'';
-     btn.setAttribute('aria-label',items[n-1].name+'، '+delay(n));
-   }
+   const local=isGift||usingGift&&selected===current();
+   panel.querySelector('.khProblem').textContent=local?'':problem;
    const apply=panel.querySelector('.khEquip');
-   apply.disabled=busy||active===selected&&!!data;
-   apply.textContent=busy?'جارٍ التحقق…':!uid?'سجّل الدخول للاستئجار':!data?'تحديث الجلسات':active===selected?'جلستك الحالية':access(selected)?'استخدم هذه الجلسة':'استئجار · 1500 ذهب';
+   const waiting=!!busy&&!(local&&busy==='status');
+   apply.disabled=waiting||active===selected&&(isGift||!!data);
+   apply.textContent=waiting?'جارٍ التحقق…':isGift?(usingGift?'جلستك الحالية':'استخدم هديتك'):!uid?'سجّل الدخول للاستئجار':!local&&!data?'تحديث الجلسات':active===selected?'جلستك الحالية':access(selected)?'استخدم هذه الجلسة':'استئجار · 1500 ذهب';
  }
  function route(id){check();if(id!=='shop'&&confirming)close();if(['shop','home','onl','game'].includes(id))sync()}
  if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(!document.hidden){update();sync()}});
- return Object.freeze({items,current,equip,render,reset,access,sync,route});
+ return Object.freeze({items,current,equip,render,reset,access,sync,route,gift,qadeemak});
 })();

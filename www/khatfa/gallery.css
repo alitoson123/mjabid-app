@@ -63,3 +63,22 @@
  #uiThemesPanel .khGallery figure{width:min(44%,19vh)}
 }
 
+/* A permanent gift in the first slot, with a ribbon distinct from rental badges. */
+#uiThemesPanel .khGallery .khPicks button[data-preview="0"]::before{
+ background:linear-gradient(105deg,#c89147,#ffebad 55%,#e2ad60);
+ color:#40260c;text-shadow:0 1px #fff5
+}
+.khGallery .khPicks [data-preview="0"] img{border-color:#e5b5649c}
+.khGallery .khPicks [data-preview="0"][aria-pressed=true] img{border-color:#ffdf96}
+.khGallery.khGiftPreview .khTitle span{
+ display:inline-flex;align-items:center;gap:6px;padding:3px 9px;
+ color:#ffe1a6;background:#d29a4117;border:1px solid #f1c37b66;
+ border-radius:20px;font-weight:700;white-space:nowrap
+}
+.khGallery.khGiftPreview .khTitle span::before{
+ content:"";width:7px;height:7px;transform:rotate(45deg);
+ background:#f0c679;box-shadow:0 0 6px #f8bf567a
+}
+.khGallery.khGiftPreview figure{border-color:#ffe0a1;box-shadow:0 6px 21px #0007,0 0 20px #e9b05326}
+.khGallery.khGiftPreview figcaption{font-size:clamp(13px,4.2vw,18px);text-wrap:balance}
+

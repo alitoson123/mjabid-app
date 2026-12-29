@@ -227,7 +227,9 @@ async function test(name,fn){
   await t.shop.openVip();
   const options=t.sheet().querySelectorAll('.mjDuration');
   assert.ok(options[0].disabled&&options[0].getAttribute('aria-current')==='true');
-  assert.equal(t.sheet().querySelectorAll('.mjPerks li').length,3);
+  assert.equal(t.sheet().querySelectorAll('.mjPerks li').length,5);
+  assert.match(t.sheet().querySelector('.mjPerks').textContent,/٣ تذاكر للكأس و٣ لإنشاء الجلسات يوميًا/);
+  assert.match(t.sheet().querySelector('.mjPerks').textContent,/خيارات الجلسة الخاصة وجوائز الدخول اليومية/);
   await options[2].onclick();
   const expected=t.w.PlusPeriod.preview('yearly',await t.w.VipClient.refresh(),now);
   assert.ok(expected&&t.text().includes(expected),'Change preview should use current expiration date');

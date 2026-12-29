@@ -153,7 +153,7 @@ function unavailable(e){
 }
 function benefits(){
  const list=document.createElement('ul');list.className='mjPerks';
- for(const label of ['تفاعلات مجانية على الطاولة','اللعب دون فواصل إعلانية','شارة بلس على صورتك الشخصية']){
+ for(const label of ['تفاعلات مجانية على الطاولة','اللعب دون فواصل إعلانية','شارة بلس على صورتك الشخصية','٣ تذاكر للكأس و٣ لإنشاء الجلسات يوميًا','خيارات الجلسة الخاصة وجوائز الدخول اليومية']){
   const item=document.createElement('li');item.textContent=label;list.append(item);
  }
  dialog.querySelector('.nativeDetails').append(list);

@@ -57,6 +57,7 @@
   const e={uid:R.uid,match:o.cup.match,room:o.room,pid:o.pid,mode:R.match?.mode||R.mode,requestId:R.requestId||null,previousResult:R.data?.lastResult?.match||null,acknowledged:false,...(message.competitiveMatchId?{competitiveMatchId:message.competitiveMatchId}:{})};
   R.seq++;R.controller?.abort();R.controller=null;R.loading=false;R.busy=false;R.cancelling=null;R.gate?.controller?.abort();R.gate=null;R.autoEnterRequest=null;R.connecting=null;R.resultSeq++;clearResultRead();
   clearTimeout(R.timer);clearTimeout(R.gateTimer);clearTimeout(R.connectTimer);clearTimeout(R.resultTimer);saveExit(e);
+  if(e.mode==='cup')window.MajabeedCup?.pendingResult?.(e.room);
   // Run after leaveOnline has detached the old room. All network data comes from e.
   Promise.resolve().then(()=>confirmExit());return true;
  }
@@ -71,6 +72,7 @@
    const d=await api('state',null,controller.signal,null,e.mode);if(!current())return false;if(!exitSnapshot(d))throw Error('incomplete ownership snapshot');
    if(exitReleased(d,e)){
     saveExit(null);remember(null);R.match=null;R.connecting=null;R.error='';done=true;
+    if(e.mode==='cup'&&R.mode!==d.mode)window.MajabeedCup?.acceptRanked?.(d);
     if(R.mode===d.mode)accept(d);else R.data=null;
     if(typeof pullServerStats==='function')pullServerStats(0);return true;
    }
@@ -95,11 +97,12 @@
    if(['state','join','cancel'].includes(route)){clearTimeout(timeout);timeout=setTimeout(abort,20000);}
    const payload=body?(route==='leave'?{type:'leave',idToken:token,...(body.competitiveMatchId?{competitiveMatchId:body.competitiveMatchId}:{})}:{...body,protocol:1,mode,matchRules:2}):null;
    const path=route==='leave'?'/ws/'+encodeURIComponent(body.room)+'?send=1&pid='+encodeURIComponent(body.pid):route==='legacy-state'?'/cup/state?fresh=1':route==='leaders'?'/cup/leaders?pageSize=50'+(cursor?'&cursor='+encodeURIComponent(cursor):''):'/ranked/'+route+(body?'':'?protocol=1&mode='+mode+'&matchRules=2');
-   const response=await fetch('https://'+GAME_SRV+path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+token,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(payload)}:{}),cache:'no-store',signal:controller.signal,...(route==='leave'?{keepalive:true}:{})});
+   const cupRead=mode==='cup'&&route==='state'&&!R.data?.search&&!R.data?.assignment&&!R.unconfirmed&&!R.exit&&!resultRead;
+   const response=await fetch('https://'+GAME_SRV+path+(cupRead?'&fresh=1':''),{method:body?'POST':'GET',headers:{...(route==='leave'?{}:{'x-mjabid-rules':'344'}),authorization:'Bearer '+token,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(payload)}:{}),cache:'no-store',signal:controller.signal,...(route==='leave'?{keepalive:true}:{})});
    const d=await response.json();if(controller.signal.aborted||user()?.uid!==u.uid)throw Error('identity changed');
    if(!response.ok||d.ok===false){
     const code=d.code||(response.status===401?'AUTH_REQUIRED':null);
-    const denied=!!code&&['AUTH_REQUIRED','ENTRY_PRICE_CHANGED','INSUFFICIENT_GOLD','ENTRY_PAUSED',
+    const denied=!!code&&['CUP_TICKET_CHANGED','AUTH_REQUIRED','ENTRY_PRICE_CHANGED','INSUFFICIENT_GOLD','ENTRY_PAUSED',
      'LEGACY_CUP_ACTIVE','LEGACY_MATCH_ACTIVE','ACTIVE_MATCH','MATCH_STARTED'].includes(code);
     throw Object.assign(Error(d.message||d.error||'تعذّر تأكيد الحالة'),{code,denied});
    }
@@ -114,9 +117,10 @@
  function resetCount(){const el=$('uiQuickTotal');if(el)el.remove();}
  function refreshCount(){resetCount();}
  function searchCountScreen(id,overlay=false){if(overlay)return;H.active=false;resetCount();}
- function explain(e){return e?.name==='AbortError'?'لم يصل التأكيد. حدّث الحالة قبل إعادة المحاولة.':({LEGACY_CUP_ACTIVE:'لديك محاولة كأس قائمة؛ حدّث الحالة لمتابعتها.',LEGACY_MATCH_ACTIVE:'لديك مباراة أو بحث سابق؛ أكمله أولًا.',ACTIVE_MATCH:'نتيجة المباراة السابقة قيد التأكيد؛ حدّث الحالة.',ENTRY_PRICE_CHANGED:'تغيّرت رسوم الدخول؛ راجع السعر ثم أعد البحث.',INSUFFICIENT_GOLD:'رصيد الذهب لا يكفي للدخول.',MATCH_STARTED:'تُؤكّد المباراة الآن؛ عد إلى الطاولة.',ENTRY_PAUSED:'الدخول الجديد متوقف مؤقتًا.',AUTH_REQUIRED:'سجّل الدخول للعب.'}[e?.code]||'تعذّر تأكيد الحالة. اضغط تحديث للمحاولة مجددًا.');}
+ function explain(e){return e?.name==='AbortError'?'لم يصل التأكيد. حدّث الحالة قبل إعادة المحاولة.':({CUP_TICKET_CHANGED:'تغيّرت التذكرة أو المحاولة. حدّث الحالة قبل المتابعة.',LEGACY_CUP_ACTIVE:'لديك محاولة كأس قائمة؛ حدّث الحالة لمتابعتها.',LEGACY_MATCH_ACTIVE:'لديك مباراة أو بحث سابق؛ أكمله أولًا.',ACTIVE_MATCH:'نتيجة المباراة السابقة قيد التأكيد؛ حدّث الحالة.',ENTRY_PRICE_CHANGED:'تغيّرت رسوم الدخول؛ راجع السعر ثم أعد البحث.',INSUFFICIENT_GOLD:'رصيد الذهب لا يكفي للدخول.',MATCH_STARTED:'تُؤكّد المباراة الآن؛ عد إلى الطاولة.',ENTRY_PAUSED:'الدخول الجديد متوقف مؤقتًا.',AUTH_REQUIRED:'سجّل الدخول للعب.'}[e?.code]||'تعذّر تأكيد الحالة. اضغط تحديث للمحاولة مجددًا.');}
  function accept(d){
   R.retries=0;
+  if(d.mode==='cup'&&!d.assignment)window.MajabeedCup?.acceptRanked?.(d);
   if(R.unconfirmed)unconfirmed(null);
   if(R.tab==='face-details'&&(d.search||d.assignment))R.tab='journey';
   if(d.botFillSupported!==true)R.allowBots=false;else if(d.search)R.allowBots=d.search.allowBots===true;
@@ -220,6 +224,8 @@
   if(cup.search||cup.assignment||(cup.progress.status==='active'&&cup.progress.rulesVersion!==2&&(cup.progress.rulesVersion===1||d.legacyCup)&&!R.legacyResolved)){
    if(typeof legacy.open!=='function')throw Error('cup continuation unavailable');hide(false);legacy.open(cup);return null;
   }
+  // A V1 status read may have started before a concurrent V2 forfeit settled.
+  if(d.entry?.ticketRules===344&&!d.legacyCup)return d;
   const current=R.legacyResolved||cup;
   if(current.progress.rulesVersion===2||terminalCup(current)&&(d.legacyCup||Number.isInteger(cup.progress.rulesVersion))){
    return {...d,legacyCup:false,profile:{...d.profile,...current.profile},progress:{...d.progress,...current.progress},entry:{...current.entry,continuation:current.progress.status==='active'},lastResult:d.lastResult};
@@ -243,7 +249,21 @@
  }
  const button=(name,text,primary=false,disabled=false)=>'<button type="button" class="'+(primary?'mj-primary':'mj-secondary')+'" data-rk="'+name+'"'+(disabled?' disabled':'')+'>'+text+'</button>';
  function avatar(p){const src=p?.avatar;return '<div class="mj-avatar'+(!p?' mj-empty':'')+'"><span>'+esc(p?String(p.name||'م').slice(0,1):'؟')+'</span>'+(typeof src==='string'&&/^(https:\/\/|avatars\/|ui-art\/)/.test(src)?'<img src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</div>';}
- function hearts(p){const remaining=p?.status==='lost'?0:p?.status==='active'?Math.max(0,3-(Number(p.losses)||0)):3;return '<div class="mj-cup-hearts"><div><strong>الفرص المتبقية</strong><small>'+ (p?.status==='lost'?'انتهت هذه المحاولة':p?.status==='won'?'اكتملت هذه المحاولة':'باقي لك '+num(remaining)+' من 3 فرص في هذه المحاولة')+'</small></div><div class="mj-heart-icons" role="img" aria-label="'+num(remaining)+' من 3 فرص متبقية">'+[0,1,2].map(i=>'<span class="'+(i>=remaining?'mj-heart-spent':'')+'" aria-hidden="true">'+(i<remaining?'♥':'♡')+'</span>').join('')+'</div></div>';}
+ function ticketReady(e){return e?.ticketRules===344&&e.price===0&&[1,3].includes(e.limit)&&Number.isInteger(e.remaining)&&e.remaining>=0&&e.remaining<=e.limit&&Number.isSafeInteger(e.renewAt);}
+ function ticketText(e){return e.remaining===3?'لديك ٣ تذاكر مجانية':e.remaining===2?'لديك تذكرتان مجانيتان':e.remaining===1?'لديك تذكرة مجانية':'نفدت تذاكر اليوم';}
+ function ticketClock(ms){const s=Math.max(0,Math.ceil(ms/1000));return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':');}
+ function ticketInfo(e){
+  if(!ticketReady(e)||e.verifyPending)return '';
+  const remaining=e.renewAt-(Date.now()+R.offset);
+  return '<div class="mj-ticket-line"><strong>'+(e.plus?'<b>بلس</b> ':'')+ticketText(e)+'</strong><small>التجديد بعد <bdi dir="ltr" id="mjTicketClock">'+ticketClock(remaining)+'</bdi></small></div>';
+ }
+ function ticketButton(d){
+  const e=d.entry;
+  if(!ticketReady(e)||e.verifyPending&&!e.continuation)return button('refresh','تحديث التذاكر',false,R.busy||R.loading);
+  const waiting=!e.continuation&&!e.remaining;
+  return button('join',R.busy?'جارٍ تأكيد الدخول…':e.continuation?'متابعة المحاولة':waiting?'بانتظار التجديد':'استخدام التذكرة المجانية',true,R.busy||R.loading||!d.enabled||waiting);
+ }
+ function hearts(p){if(['lost','won'].includes(p?.status))return '<div class="mj-cup-hearts mj-closed-attempt"><strong>'+(p.status==='lost'?'انتهت الفرص الثلاث':'اكتملت الرحلة')+'</strong><small>كل تذكرة تبدأ محاولة بثلاث فرص</small></div>';const remaining=p?.status==='active'?Math.max(0,3-(Number(p.losses)||0)):3;return '<div class="mj-cup-hearts"><div><strong>الفرص المتبقية</strong><small>'+ (p?.status==='lost'?'انتهت هذه المحاولة':p?.status==='won'?'اكتملت هذه المحاولة':'باقي لك '+num(remaining)+' من 3 فرص في هذه المحاولة')+'</small></div><div class="mj-heart-icons" role="img" aria-label="'+num(remaining)+' من 3 فرص متبقية">'+[0,1,2].map(i=>'<span class="'+(i>=remaining?'mj-heart-spent':'')+'" aria-hidden="true">'+(i<remaining?'♥':'♡')+'</span>').join('')+'</div></div>';}
  function leadersView(){
   const rows=L.rows||[],more=L.legacy?rows.length<L.legacy.length:!!L.cursor;
   return '<div class="mj-screen mj-champions"><div class="mj-champions-heading"><h2>أبطال مجابيد</h2><p>الترتيب حسب عدد البطولات</p></div>'+button('journey','العودة إلى رحلتي')+
@@ -267,6 +287,8 @@
  // Quotes apply to a new attempt; an active attempt continues without another fee.
  function cupEntryNote(d,pending=false){
   if(d.entry?.continuation===true||d.progress?.status==='active')return 'متابعة المحاولة مجانية · بطولة مجابيد';
+  if(d.entry?.verifyPending)return 'تعذّر التحقق من التذاكر. حدّث الحالة.';
+  if(ticketReady(d.entry))return pending?'تُستخدم تذكرة عند بدء المباراة فقط':d.entry.remaining?'تذكرة واحدة لمحاولة بثلاث فرص':'تتجدد التذاكر يوميًا ولا تتراكم';
   const price=d.entry?.price;
   if(Number.isSafeInteger(price)&&price>=0)return price===0?'المشاركة مجانية · بطولة مجابيد':num(price)+' ذهب للمحاولة الجديدة'+(pending?' · لم تُخصم بعد':'');
   return 'بطولة مجابيد · جارٍ تأكيد المشاركة';
@@ -274,7 +296,7 @@
  const cupContent=markup=>'<div class="mj-cup-content">'+markup+'</div>';
  function cupLobby(d,champions=''){const p=d.progress,stage=Math.max(0,Math.min(2,p.stage||0)),won=p.status==='won',active=p.status==='active';return '<div class="mj-cup-hero"><div class="mj-cup-emblem"><img src="ui-art/majabeed-cup.svg" alt="" /></div><h2>كأس مجابيد</h2><p>'+ (won?'أنت بطل الكأس':p.status==='lost'?'انتهت المحاولة':active?'المرحلة '+['الأولى','الثانية','الثالثة'][stage]:'ابدأ رحلتك')+'</p></div>'+hearts(p)+nightStats(d,true)+'<div class="ly-cup-tools">'+champions+'<button type="button" class="ly-journey" aria-expanded="false">مراحل الكأس <span aria-hidden="true">⌄</span></button></div>'+
   '<div class="mj-cup-route" aria-label="مراحل الكأس">'+[2,3,4].map((target,i)=>{const done=won||active&&i<stage,selected=!won&&(active?stage:0)===i;return '<div class="'+(done?'mj-stage-done':selected?'mj-stage-current':'')+'"><span>'+(done?'✓':num(i+1))+'</span><strong>'+['الأولى','الثانية','الثالثة'][i]+'</strong><small>'+(done?'مكتملة':selected?num(active?p.wins:0)+' من '+target+' انتصارات':target+' انتصارات')+'</small></div>';}).join('')+'</div>'+
-  '<div class="mj-cup-reward"><div><span>مكافأة اجتياز المرحلة</span><strong><bdi>+'+num([100,150,250][active?stage:0])+'</bdi><small>نقطة</small></strong></div><small>'+(active&&d.progress.stageBonusAvailable===false?'استُلمت مكافأة هذه المرحلة اليوم':'مرة واحدة لكل مرحلة يوميًا')+'</small></div><div class="mj-cup-prize"><span>جائزة البطل</span><strong>3000 ذهب <span>+ لقب البطل</span></strong></div><details class="mj-details"><summary>قوانين الكأس</summary><div>لا تُضاف أو تُخصم نقاط التصنيف عند نتيجة المباراة نفسها. نقاط الكأس لاجتياز المراحل فقط. الفرص الثلاث لا تتجدد بين المراحل ولا بتغيّر اليوم؛ الخسارة الثالثة تنهي المحاولة. الانسحاب يستهلك فرصة، والتعادل لا يستهلك فرصة.<br>أول محاولة جديدة يوميًا مجانية، ثم 500 ذهب للمحاولة. مواصلة المحاولة مجانية.</div></details>';
+  '<div class="mj-cup-reward"><div><span>مكافأة اجتياز المرحلة</span><strong><bdi>+'+num([100,150,250][active?stage:0])+'</bdi><small>نقطة</small></strong></div><small>'+(active&&d.progress.stageBonusAvailable===false?'استُلمت مكافأة هذه المرحلة اليوم':'مرة واحدة لكل مرحلة يوميًا')+'</small></div><div class="mj-cup-prize"><span>جائزة البطل</span><strong>3000 ذهب <span>+ لقب البطل</span></strong></div><details class="mj-details"><summary>قوانين الكأس</summary><div>لا تُضاف أو تُخصم نقاط التصنيف عند نتيجة المباراة نفسها. نقاط الكأس لاجتياز المراحل فقط. الفرص الثلاث لا تتجدد بين المراحل ولا بتغيّر اليوم؛ الخسارة الثالثة تنهي المحاولة. الانسحاب يستهلك فرصة، والتعادل لا يستهلك فرصة.<br>تذكرة يومية، أو ٣ تذاكر لمشتركي بلس. تتجدد عند منتصف الليل بتوقيت السعودية ولا تتراكم. لكل تذكرة محاولة بثلاث فرص. مواصلة المحاولة مجانية.</div></details>';
  }
  function legacyPresentation(snapshot){
   const {data:d,busy,loading,entering,requestId,error}=snapshot,disabled=busy||loading||entering;
@@ -334,7 +356,7 @@
     (R.requestId?button('cancel','إلغاء البحث'):button('face-next','التالي · '+MajabeedFace.number(d.face.fee)+' ذهب',true,disabled))+'</div></div>';
   }
   const isCup=R.mode==='cup',journey=(isCup?cupLobby(d,'<div class="mj-champions-entry">'+button('leaders','أبطال مجابيد')+'</div>'):rankedLobby(d))+'<div class="mj-rules"><span>2 ضد 2</span><span>10 بواصر</span><span>9 جوكرات</span></div>';
-  return '<div class="mj-screen mj-lobby">'+(isCup?cupContent(journey):journey)+'<div class="mj-action-area">'+botChoice(d)+(R.requestId?button('cancel','إلغاء البحث'):button('join',R.busy?'جارٍ تأكيد الدخول…':isCup?'العب الكأس':'ابحث عن لاعبين',true,R.busy||R.loading||!d.enabled))+'<p>'+(isCup?cupEntryNote(d):'رسوم الدخول عند تأكيد المباراة')+'</p></div></div>';
+  return '<div class="mj-screen mj-lobby">'+(isCup?cupContent(journey):journey)+'<div class="mj-action-area">'+(isCup?ticketInfo(d.entry):'')+botChoice(d)+(R.requestId?button('cancel','إلغاء البحث'):isCup?ticketButton(d):button('join',R.busy?'جارٍ تأكيد الدخول…':'ابحث عن لاعبين',true,R.busy||R.loading||!d.enabled))+'<p>'+(isCup?cupEntryNote(d):'رسوم الدخول عند تأكيد المباراة')+'</p></div></div>';
  }
 // One shared card-and-players illustration. Only show portraits supplied by this match.
  function nightMedallion(d,waiting){
@@ -363,6 +385,7 @@
   const entry=d.entry,active=entry?.continuation===true||d.progress?.status==='active';
   let cells;
   if(d.face)cells=nightStat(coin,fmt(d.face.win)+' ذهب','جائزة الفوز')+nightStat(team,'1 ضد 1','اللاعبون');
+  else if(cup&&ticketReady(entry))cells=nightStat(team,'2 ضد 2','اللعب')+nightStat(cards,active?'مستمرة':entry.verifyPending?'—':entry.remaining?'متاحة':'انتظار','المحاولة');
   else if(cup)cells=nightStat(team,'2 ضد 2','اللعب')+nightStat(point,active?'مستمرة':entry?.freeAvailable===true?'1 / 1':entry?.price===0?'مجانية':entry?.price>0?fmt(entry.price)+' ذهب':'—','المحاولة');
   else cells=nightStat(point,Number.isFinite(d.profile?.rank)?fmt(d.profile.rank):'—','نقاطك التنافسية')+nightStat(cards,'الكلاسيكي','أسلوب اللعب');
   return '<div class="ly-stats">'+cells+'</div>';
@@ -539,7 +562,11 @@
    }
   }
  }
- function tick(){if(!R.open||!R.data)return;const now=Date.now()+R.offset,s=R.data.search,a=R.data.assignment,t=$('mjTimer'),c=$('mjCountdown');if(t&&s){const n=Math.max(0,Math.floor((now-s.joinedAt)/1000));t.textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}if(c&&a){const seconds=a.startAt?Math.max(0,Math.ceil((a.startAt-now)/1000)):null;const attendance=a.locked&&a.arrivalAt&&a.status==='waiting'?Math.ceil((a.arrivalAt-now)/1000):0;updateIntroClock(c,a,seconds,attendance);
+ function tick(){if(!R.open||!R.data)return;const now=Date.now()+R.offset,s=R.data.search,a=R.data.assignment,t=$('mjTimer'),c=$('mjCountdown');if(R.mode==='cup'&&!s&&!a&&R.tab==='journey'&&ticketReady(R.data.entry)){
+   const left=R.data.entry.renewAt-now,clock=$('mjTicketClock');
+   if(clock){const v=ticketClock(left);if(clock.textContent!==v)clock.textContent=v;}
+   if(left<=0&&!document.hidden&&!R.loading&&!R.error&&!R.busy&&!R.controller&&!R.exit&&!R.retries&&R.dayCheck!==R.data.entry.renewAt){R.dayCheck=R.data.entry.renewAt;refresh();}
+  }if(t&&s){const n=Math.max(0,Math.floor((now-s.joinedAt)/1000));t.textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}if(c&&a){const seconds=a.startAt?Math.max(0,Math.ceil((a.startAt-now)/1000)):null;const attendance=a.locked&&a.arrivalAt&&a.status==='waiting'?Math.ceil((a.arrivalAt-now)/1000):0;updateIntroClock(c,a,seconds,attendance);
    const fallback=$('mjDelayedReturn');
    if(fallback){
     const show=tableReturnReady(a,now);
@@ -685,6 +712,9 @@
  }
  async function join(){
   if(R.exit||R.busy||R.loading||R.error||!R.open||!R.data||!R.data.enabled||R.data.search||R.data.assignment||R.requestId||window.MajabeedEntryGate?.busy)return;
+  const e=R.data.entry;
+  if(R.mode==='cup'&&(!ticketReady(e)||!e.continuation&&(e.verifyPending||!e.remaining||e.renewAt<=Date.now()+R.offset)))return refresh();
+  const cupTicket=R.mode==='cup'?(e.continuation?{action:'continue',attemptId:e.attemptId}:{action:'ticket',day:e.day,used:e.used,attemptId:e.attemptId}):null;
   if(on()?.active&&!['over','closed'].includes(on().status)){R.error='أكمل طاولتك الحالية قبل بدء البحث.';render();return;}
   clearTimeout(R.timer);const uid=R.uid,intent={controller:new AbortController()},price=R.data.entry.price,mode=R.mode,allowBots=R.data.botFillSupported===true&&R.allowBots;R.gate=intent;R.busy=true;R.error='';render();
   const current=()=>R.gate===intent&&R.open&&R.uid===uid&&user()?.uid===uid&&R.mode===mode&&game()==='majabeed'&&!(on()?.active&&!['over','closed'].includes(on().status));
@@ -694,7 +724,7 @@
    await window.MajabeedEntryGate.run(async()=>{
     if(!current()||document.hidden||intent.interrupted)return false;
     const requestId='rk-'+crypto.randomUUID();remember(requestId);unconfirmed(requestId,mode);R.autoEnterRequest=requestId;
-    const d=await api('join',{requestId,maxEntryPrice:price,...(R.data.botFillSupported===true?{allowBots}:{})},intent.controller.signal);
+    const d=await api('join',{requestId,maxEntryPrice:price,...(cupTicket?{cupTicket}:{}),...(R.data.botFillSupported===true?{allowBots}:{})},intent.controller.signal);
     if(!current())return false;
     if(!exitSnapshot(d))throw Error('incomplete admission');
     // A signed-in join returns the same ownership snapshot as the next poll.
@@ -815,7 +845,10 @@
     hide(false);
     if(reveal&&typeof show==='function')show('onl');
    }
-   if(msg.status==='over')fetchResult();
+   if(msg.status==='over'){
+    if((R.match?.mode||R.mode)==='cup'&&R.result?.match!==o.room)window.MajabeedCup?.pendingResult?.(o.room);
+    fetchResult();
+   }
   }
   else if(msg.status==='closed'){
    const a=R.data?.assignment;
@@ -877,6 +910,7 @@
   const r=data?.lastResult;
   if(r?.match===match&&(!r.uid||r.uid===uid)){
    R.result=r;clearResultRead();remember(null);resultView();
+   if(r.mode==='cup')window.MajabeedCup?.acceptRanked?.(data);
    if(typeof pullServerStats==='function')pullServerStats(0);
    return;
   }

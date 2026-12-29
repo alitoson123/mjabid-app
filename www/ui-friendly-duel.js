@@ -5,16 +5,19 @@ window.UIFriendlyDuel=(()=>{
   function choose(four){
     if(by('duelFormat'))return;
     const d=document.createElement('dialog');d.id='duelFormat';d.dir='rtl';d.setAttribute('aria-labelledby','duelTitle');
-    d.innerHTML='<section><button class="duelClose" aria-label="إغلاق">×</button><h2 id="duelTitle">طاولة ودية</h2><p>اختر عدد اللاعبين</p><button data-format="four"><b>٢ ضد ٢</b><span>٤ لاعبين · فريقان</span></button><button data-format="duel"><b>١ ضد ١</b><span>لاعبان · جلسة مجانية مع صديق أو بوت</span></button></section>';
+    d.innerHTML='<section><button class="duelClose" aria-label="إغلاق">×</button><h2 id="duelTitle">طاولة ودية</h2><p>اختر عدد اللاعبين</p><button data-format="four"><b>٢ ضد ٢</b><span>٤ لاعبين · فريقان</span></button><button data-format="duel"><b>١ ضد ١</b><span>لاعبان · مع صديق أو بوت</span></button></section>';
     const trigger=document.activeElement;
     document.body.append(d);d.addEventListener('close',()=>{d.remove();trigger?.focus();},{once:true});
     d.onclick=e=>{
       const choice=e.target.closest('button');
       if(!choice&&e.target!==d)return;
+      const terms=window.MajabeedFriendlyEditor?.creationTerms?.();
+      if(choice?.dataset.format&&window.Mj344&&!terms)return;
       d.close();
       if(choice?.dataset.format==='four')four();
       if(choice?.dataset.format==='duel'){
         const id='d1-'+crypto.randomUUID().replace(/-/g,'').slice(0,16);
+        if(terms)window.Mj344.rememberRoom(id,terms);
         window.MajabeedSessionPreferences?.beginMajabeed(id);
         history.replaceState(null,'',location.pathname+'?room='+id);ONL.pendingTier=null;ONL.pendingMode=null;enterOnline();
       }
@@ -26,7 +29,7 @@ window.UIFriendlyDuel=(()=>{
     by('onl').classList.toggle('friendlyDuel',!!(friendly||ONL.active&&ONL.cup?.face));
     if(friendly&&ONL.status==='lobby'){
       by('onlWait').querySelector('h2').textContent='جلسة ودّية · ١ ضد ١';
-      by('onlWait').querySelector('.sub').textContent='إنشاء ودخول مجانيان';
+      by('onlWait').querySelector('.sub').textContent=ONL.lobby?.ios344||ONL.friendlyEconomy?.ios344?'الدخول مجاني · بدون جوائز':'إنشاء ودخول مجانيان';
     }
   }
   return {room,choose,paint,

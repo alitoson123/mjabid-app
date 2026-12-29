@@ -57,6 +57,14 @@
    if(l.deckOrderEditable===true&&l.deckOrderLocked!==true&&v.deckOrder)m.deckOrder=v.deckOrder;
    if(l.hideScoreEditable===true&&own(v,'hideScore'))m.hideScore=v.hideScore;
    if(l.friendlyChatEditable===true&&own(v,'friendlyChatEnabled'))m.friendlyChatEnabled=v.friendlyChatEnabled;
+   // Never restore paid controls from a previous subscription into a new standard room.
+   if((l.ios344===true||s.friendlyEconomy?.ios344===true)&&root.Mj344?.current?.()?.plus!==true){
+    if(m.hideScore!==false||l.hideScore!==true)delete m.hideScore;
+    if(m.friendlyChatEnabled!==true||(l.friendlyChatEnabled??s.friendlyChatEnabled)!==false)delete m.friendlyChatEnabled;
+    if(m.deckOrder){
+     m.deckOrder={mode:'fixed',ranks:FIXED.slice(),jokerCount:27,basraCount:m.deckOrder.basraCount};
+    }
+   }
    if(l.sessionThemeEditable===true&&v.sessionTheme&&canTheme(v.sessionTheme))m.sessionTheme=v.sessionTheme;
    const seats=l.tableFormat==='duel'?2:4;
    if(seats===2)delete m.mode;

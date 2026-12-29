@@ -15,7 +15,9 @@
   const sakka=game==='baloot',room=typeof state?.room==='string'?state.room:'';
   const friendly=!!room&&(sakka?state?.mode==='friendly':state?.active===true&&!room.startsWith('pub-')&&!state.cup&&!state.league&&!state.tournament&&!state.lobby?.tier?.fee&&state.view?.isFriendlySession!==false&&state.view?.isFriendly!==false);
   const lobby=sakka?!state?.game:['lobby','waiting'].includes(state?.status);
-  const capability=(sakka?state?.friendlyChatEditable:state?.lobby?.friendlyChatEditable)===true;
+  const plusOnly=!sakka&&(state?.lobby?.ios344===true||state?.friendlyEconomy?.ios344===true);
+  const capability=(sakka?state?.friendlyChatEditable:state?.lobby?.friendlyChatEditable)===true&&
+   (!plusOnly||root.Mj344?.current?.()?.plus===true);
   const owner=sakka?state?.me>=0&&!!state?.owner&&state?.seats?.[state.me]?.uid===state.owner:!!state?.you&&state?.lobby?.creator===state.you;
   const blocked=root.UISessionReturn?.blocked(game)===true;
   const busy=blocked||(sakka?!!state?.rematch?.startAt:!!state?.paymentPending||(typeof UI_SESSION_START!=='undefined'&&UI_SESSION_START.pending===true));

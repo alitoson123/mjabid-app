@@ -94,8 +94,17 @@
   // Use the existing voice consent and fee prompt. Saving does not approve a fee.
   if(voiceChange&&live.current()&&ready())toggle.click();
  }
- let activeEditor=null;
+ // Consent exists only while the native format button dispatches the creation event.
+ // Reconnects use the room-bound snapshot held by the session controller.
+ let activeEditor=null,confirmation=null;
+ const countdown=ms=>{
+  const seconds=Math.max(0,Math.ceil(ms/1000));
+  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+ };
  window.MajabeedFriendlyEditor={
+  creationTerms(){
+   return confirmation&&confirmation.uid===FB.user?.uid?{ios344:true,friendlyPayment:confirmation.payment}:null;
+  },
   open(){
    if(!friendly())return false;
    if(!owner()||by('duelFormat'))return true;
@@ -103,7 +112,7 @@
    const {room,generation,you}=ONL,uid=FB.user.uid;
    const d=document.createElement('dialog');d.dir='rtl';d.id='duelFormat';d.className='lcLive';
    const current=()=>owner()&&ONL.room===room&&ONL.generation===generation&&ONL.you===you&&FB.user?.uid===uid;
-   const live={saved:snapshot(),current};
+   const live={saved:snapshot(),current,modern:ONL.lobby.ios344===true||ONL.friendlyEconomy?.ios344===true};
    activeEditor={d,current};
    d.addEventListener('close',()=>{
     if(activeEditor?.d===d)activeEditor=null;
@@ -124,10 +133,13 @@
    order:window.MajabeedDeckSettings.settingsOf(saved.deckOrder),handCards:saved.handCards??9,
    friendlyBidPassEnabled:live?saved.friendlyBidPassEnabled:true,
    hideScore:saved.hideScore??false,isPublic:saved.isPublic??false,friendlyChatEnabled:saved.friendlyChatEnabled??true};
-  let advanced=false,moveFrom=null;
+  const modern=!live||live.modern;
+  let advanced=false,moveFrom=null,terms=null,loading=false,failed=false,clock=null,closed=false;
   const panel=document.createElement('div');panel.className='lcFrame';
   panel.innerHTML='<header><button type="button" class="lcBack" aria-label="رجوع">'+icon('back')+'</button><img alt="مجابيد" src="ui-art/majlis-signature-v455.webp"><h2 id="lcTitle">أنشئ جلسة</h2><button type="button" class="lcHome" aria-label="الرئيسية">'+icon('home')+'</button></header>'+
-   '<div class="lcBody"><div class="lcOptions"><div class="lcCards" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" alt=""><img src="ui-art/majlis-card-back-v460.webp" alt=""></div>'+
+   '<div class="lcBody"><div class="lcOptions">'+(modern&&!live?
+   '<div id="lcTicket"><div class="lcTicketTop"><strong id="lcTicketLabel" role="status"></strong><bdi id="lcCountdown" dir="ltr" hidden></bdi><button type="button" id="lcRetry" hidden>إعادة المحاولة</button></div><small id="lcTicketHint"></small></div>':
+   '<div class="lcCards" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" alt=""><img src="ui-art/majlis-card-back-v460.webp" alt=""></div>')+
    cat('friends','نوع الجلسة')+pills('نوع الجلسة','table',[['four','2 ضد 2'],['solo','فردي'],['duel','1 ضد 1']])+
    '<div class="lcOptionsRow"><div>'+cat('cards','الرزم')+count('lcBasras','عدد البواصر',5,32,saved.deckOrder?.basraCount??10)+'</div><div>'+
    cat('spade','الجواكر')+count('lcJokers','عدد الجواكر',0,100,saved.deckOrder?.jokerCount??27)+'</div></div>'+
@@ -137,7 +149,7 @@
    cat('cards','عدد الورق')+count('lcHand','عدد الورق عند تجدد اليد',8,16,draft.handCards+1)+'<small id="lcHandHint"></small>'+
    '<div id="lcBidPass" class="lcOptionsRow"><div>'+cat('cards','التجاوز في المزايدة')+
    pills('التجاوز في المزايدة','friendly-bid-pass-enabled',[[1,'مسموح'],[0,'غير مسموح']])+'</div></div><small id="lcBidPassHint"></small>'+
-   cat('spade','طريقة الرص')+pills('طريقة الرص','order',[['fixed','المعتمد'],['custom','مخصص'],['random','عشوائي']])+
+   cat('spade','ترتيب الورق')+pills('ترتيب الورق','order',[['fixed','المعتمد'],['custom','مخصص'],['random','عشوائي']])+
    '<div id="lcRankEditor" hidden><small>اختر ورقتين لتبديل موضعيهما في الرصّة.</small><div id="lcRanks"></div></div>'+
    cat('eye','النتيجة')+pills('النتيجة','hide-score',[[0,'ظاهرة'],[1,'مخفية']])+
    cat('friends','خصوصية الجلسة')+pills('خصوصية الجلسة','is-public',[[0,'خاصة بالرابط'],[1,'جلسة عامة']])+
@@ -145,6 +157,77 @@
    '<small id="lcExtraHint"></small></div>'+
    '<div id="lcError" role="status" hidden></div><button type="button" id="lcSubmit">إنشاء الجلسة</button></div>'+(live?'':navHTML(null));
   const q=s=>panel.querySelector(s);
+  const plusControls=['#lcJokers','[data-order]','[data-hide-score]','[data-friendly-chat-enabled]'];
+  if(modern)for(const selector of plusControls){
+   const title=q(selector).closest('.lcBar').previousElementSibling;
+   const label=document.createElement('span');label.className='lcPlus';label.textContent='بلس';
+   title.append(label);
+  }
+  const plusAllowed=()=>!modern||terms?.plus===true;
+  const reverting=()=>live&&modern&&terms?.plus===false&&(live.saved.deckOrder.jokerCount!==27||
+   live.saved.deckOrder.mode!=='fixed'||live.saved.hideScore||!live.saved.friendlyChatEnabled);
+  const current=()=>!closed&&dialog.isConnected&&FB.user?.uid===uid&&(!live||live.current());
+  const now=()=>window.Mj344.now();
+  function lockPlus(){
+   if(!modern)return;
+   for(const selector of plusControls){
+    const bar=q(selector).closest('.lcBar');
+    bar.classList.toggle('lcLocked',!plusAllowed());
+    for(const input of bar.querySelectorAll('button,select')){
+     if(!plusAllowed())input.disabled=true;
+     else if(!live&&!input.matches('[data-step]'))input.disabled=false;
+    }
+   }
+   for(const b of panel.querySelectorAll('[data-position]'))if(!plusAllowed())b.disabled=true;
+  }
+  function setStandardChoices(){
+   // A previously saved Plus configuration must never carry over to a new standard room.
+   // A lapsed owner can explicitly revert the existing room on Save; opening never sends.
+   draft.order=window.MajabeedDeckSettings.settingsOf({});
+   q('#lcJokers').value=String(draft.order.jokerCount);
+   draft.hideScore=false;
+   draft.friendlyChatEnabled=true;
+   moveFrom=null;paintOrder();
+  }
+  function updateClock(){
+   if(!current()){clearInterval(clock);return;}
+   if(!terms?.plus||live)return;
+   const left=terms.friendly.resetAt-now();
+   if(left<=0){loadTerms();return;}
+   q('#lcCountdown').textContent=countdown(left);
+   q('#lcCountdown').setAttribute('aria-label','تتجدد التذاكر بعد '+countdown(left));
+  }
+  function ticketPanel(){
+   if(!modern||live)return;
+   const f=terms?.friendly,plus=terms?.plus,available=plus&&f.remaining>0;
+   q('#lcRetry').hidden=!failed;
+   q('#lcCountdown').hidden=!plus;
+   q('#lcTicketLabel').textContent=loading?'نتحقق من تذاكر الجلسة…':failed?'تعذّر تحديث التذاكر':
+    !plus?'إنشاء الجلسة بـ١٬٠٠٠ ذهب':!available?'نفدت تذاكر اليوم · التجديد بعد':
+    (f.remaining===3?'لديك ٣ تذاكر مجانية':f.remaining===2?'لديك تذكرتان مجانيتان':'لديك تذكرة مجانية')+' · التجديد بعد';
+   q('#lcTicketHint').textContent=failed?'تحقّق من الاتصال ثم أعد المحاولة.':loading?'':
+    (plus&&!available?'انتظر التجديد أو أنشئ بـ١٬٠٠٠ ذهب. ':plus?'٣ يوميًا دون تراكم. ':'')+
+    'الدخول مجاني، والصوت مشمول، وبدون جوائز.';
+   if(!advanced)q('#lcSubmit').textContent=loading||failed?'إنشاء الجلسة':available?'استخدام تذكرة مجانية':'إنشاء الجلسة بـ١٬٠٠٠ ذهب';
+  }
+  async function loadTerms(){
+   if(!modern||loading||!current())return;
+   clearInterval(clock);loading=true;failed=false;terms=null;paint();
+   try{
+    const data=await window.Mj344.refresh(),f=data?.friendly;
+    if(!current())return;
+    if(typeof data?.plus!=='boolean'||f?.creatorFee!==1000||!Number.isInteger(f.remaining)||f.remaining<0||
+       f.limit!==(data.plus?3:0)||f.remaining>f.limit||!Number.isFinite(f.resetAt)||f.resetAt<=now())throw Error('unavailable');
+    terms=data;
+    if(!data.plus)setStandardChoices();
+    if(!live&&data.plus){updateClock();clock=setInterval(updateClock,1000);}
+   }catch(_){if(current())failed=true;}
+   finally{loading=false;if(current())paint();}
+  }
+  const resume=()=>{if(!document.hidden&&current())loadTerms();};
+  dialog.addEventListener('close',()=>{
+   closed=true;clearInterval(clock);document.removeEventListener('visibilitychange',resume);
+  },{once:true});
   function details(show){
    advanced=show;
    q('#lcTitle').textContent=show?'خيارات اللعب':live?'إعدادات الجلسة':'أنشئ جلسة';
@@ -186,7 +269,7 @@
    if(four&&pass!==null)summary.push(pass?'التجاوز مسموح':'التجاوز غير مسموح');
    q('#mpSessionSummary').textContent=summary.join(' · ');
    q('#lcHandHint').textContent='تبدأ بـ '+draft.handCards+(draft.handCards>10?' ورقة':' أوراق')+' وتتجدد يدك إلى '+(draft.handCards+1)+' في دورك.';
-   q('#lcExtraHint').textContent=live?'يسري التعديل عند حفظ الإعدادات.':'تقدر تعدّل الخيارات من اللوبي قبل بدء المباراة.';
+   q('#lcExtraHint').textContent=modern?(plusAllowed()?'تسري خيارات بلس على جميع لاعبي جلستك.':'يتحكم منشئ الجلسة المشترك في بلس بالخيارات المميزة للجميع.'):live?'يسري التعديل عند حفظ الإعدادات.':'تقدر تعدّل الخيارات من اللوبي قبل بدء المباراة.';
    if(live){
     const allowed=access();
     for(const [selector,permitted] of [['#lcHand',allowed.hand],['#lcBasras,#lcJokers,[data-order],[data-position]',allowed.deck],
@@ -202,14 +285,19 @@
     const k=Object.keys(b.dataset)[0];b.setAttribute('aria-pressed',String(draft[k]===(b.dataset[k]==='1')));
    }
    const total=draft.basras*13+draft.jokers,min=14+draft.handCards*(draft.format==='four'?4:2);
-   q('#lcSubmit').disabled=!advanced&&total<min;
-   const error=q('#lcError');error.hidden=total>=min;error.textContent=error.hidden?'':'الرزمة لا تكفي للتوزيع. زِد البواصر أو الجواكر.';
+   lockPlus();ticketPanel();
+   if(live&&!advanced)q('#lcSubmit').textContent=reverting()?'حفظ بالإعدادات الأساسية':'حفظ الإعدادات';
+   q('#lcSubmit').disabled=!advanced&&(total<min||(modern&&!terms));
+   const error=q('#lcError');error.hidden=total>=min&&!(live&&failed)&&!reverting();
+   error.textContent=error.hidden?'':live&&failed?'تعذّر التحقق من بلس. افتح الإعدادات من جديد.':total<min?'الرزمة لا تكفي للتوزيع. زِد عدد الرزم.':
+    'بلس غير مفعّل. عند الحفظ ترجع الجلسة إلى ٢٧ جوكرًا والرص المعتمد مع إظهار النتيجة وفتح الشات.';
   }
   panel.onchange=paint;
   panel.onclick=e=>{
    e.stopPropagation();const button=e.target.closest('button');
    if(!button||button.disabled)return;
    clickSound();
+   if(button.id==='lcRetry')return loadTerms();
    if(button.id==='lcMore')return details(true);
    if(advanced&&button.matches('.lcBack,#lcSubmit'))return details(false);
    if(button.matches('.lcBack,.lcHome,[data-nav]')){
@@ -238,10 +326,18 @@
    if(button.dataset.step)button.parentNode.querySelector('select').selectedIndex+=Number(button.dataset.step);
    if(button.id==='lcSubmit'){
     if(FB.user?.uid!==uid){dialog.close();return;}
+    if(modern){
+     const fresh=window.Mj344.current();
+     // Re-show a changed or expired quote. A late refresh must not turn a free tap into payment.
+     if(!terms||!fresh||terms.friendly.resetAt<=now()||fresh.plus!==terms.plus||
+        fresh.friendly.remaining!==terms.friendly.remaining||fresh.friendly.resetAt!==terms.friendly.resetAt)return loadTerms();
+    }
+    if(modern&&!plusAllowed()){setStandardChoices();draft.jokers=draft.order.jokerCount;}
     if(live)return applyLive(dialog,draft,live);
     button.disabled=true;
     const previous=ONL.active?ONL.room:null;
-    native.querySelector('[data-format="'+draft.format+'"]').click();
+    confirmation={uid,payment:terms.friendly.remaining>0?'ticket':'gold'};
+    try{native.querySelector('[data-format="'+draft.format+'"]').click();}finally{confirmation=null;}
     onCreated(draft,previous);
     return;
    }
@@ -256,6 +352,10 @@
   }
   dialog.classList.add('lcPage');dialog.setAttribute('aria-labelledby','lcTitle');dialog.append(panel);
   paintOrder();paint();if(!live)uiNavRefreshBadges();q('.lcBack').focus({preventScroll:true});
+  if(modern){
+   document.addEventListener('visibilitychange',resume);
+   if(live)queueMicrotask(loadTerms);else loadTerms();
+  }
  }
  new MutationObserver(changes=>{
   for(const change of changes)for(const el of change.addedNodes)if(el.id==='duelFormat'&&el.isConnected&&document.body.classList.contains('mj-layali'))decorate(el);

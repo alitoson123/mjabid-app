@@ -79,11 +79,11 @@ test('shared entry cancels a loading reward immediately and still enters, but ca
 });
 test('the real Cup join handler can cancel a pending gold load and create its request without any late presentation',async()=>{
  const f=fixture({app:true}),reward=f.c.watchAdForGold();await flush();let joins=0;
- const state={ok:true,protocol:1,mode:'cup',enabled:true,serverNow:100000,profile:{uid:'alice',rank:20000,gold:4800},tier:{index:9,min:20000,next:null,name:'شيخ المجابيد',fee:1000,win:1600,rankWin:150,rankLoss:100},entry:{price:0},progress:{status:'active',rulesVersion:2,stage:4,wins:1,losses:0},search:null,assignment:null};
+ const state={ok:true,protocol:1,mode:'cup',enabled:true,serverNow:100000,profile:{uid:'alice',rank:20000,gold:4800},tier:{index:9,min:20000,next:null,name:'شيخ المجابيد',fee:1000,win:1600,rankWin:150,rankLoss:100},entry:{price:0,ticketRules:344,limit:1,remaining:0,renewAt:86400000,continuation:true,attemptId:'test-attempt'},progress:{status:'active',rulesVersion:2,stage:4,wins:1,losses:0},search:null,assignment:null};
  f.c.fetch=async(url,options={})=>{if(url.includes('/ranked/join')){joins++;state.search={requestId:JSON.parse(options.body).requestId,players:[{name:'Audit',rank:20000}],humanCount:1};}return {ok:true,json:async()=>url.includes('/cup/state')?{ok:true,profile:state.profile,rules:{},entry:state.entry,progress:state.progress}:structuredClone(state)};};
  vm.runInContext(webSource('ui-entry-ads.js'),f.c);f.c.MajabeedEntryGate=f.c.MajabeedEntryAds.create({getUser:()=> 'alice',isNative:()=>true,isExempt:async()=>false,storage:()=>f.c.localStorage});
  vm.runInContext(webSource('ui-ranked.js').replace(' window.MajabeedRanked={',' window.__adTest={R,account,join};window.MajabeedRanked={'),f.c);
- const h=f.c.__adTest;h.account('alice');Object.assign(h.R,{open:true,data:structuredClone(state),mode:'cup'});await h.join();await reward;assert.equal(joins,1);assert.equal(f.busy(),false);
+ const h=f.c.__adTest;h.account('alice');Object.assign(h.R,{open:true,data:structuredClone(state),mode:'cup'});await h.join();assert.equal(joins,1);await reward;assert.equal(f.busy(),false);
  f.loads[0].resolve();await flush();assert.equal(f.observed.show,0);assert.equal(f.claims.length,0);
 });
 test('interstitial and rewarded native presentations cannot overlap',async()=>{

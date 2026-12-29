@@ -73,7 +73,7 @@
   if(!m.economy||!Number.isFinite(m.economy.entryFee)||m.economy.entryFee<0)return '';
   const free=m.economy.supportsFreeParticipation===true,covered=free||m.economy.entryFee===0;
   const price=N(m.economy.entryFee)+' ذهب';
-  const label=free?'المشاركة الجديدة مجانية · بدون جائزة ذهب':covered?'الانضمام مجاني':'المشاركة '+price+' مرة للجلسة';
+  const label=m.economy.ios344===true&&m.economy.entryFee===0&&m.economy.winGold===0?'الدخول مجاني · بدون جوائز':free?'المشاركة الجديدة مجانية · بدون جائزة ذهب':covered?'الانضمام مجاني':'المشاركة '+price+' مرة للجلسة';
   return '<small class="scFee" title="'+E(label)+'">'+(short?(covered?'مجانية':price):label)+'</small>';
  }
  function liveScore(m){

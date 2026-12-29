@@ -1,4 +1,4 @@
-/* Khatfa · iOS table. The engine remains the only authority for card ownership and results. */
+/* Khatfa · Mobile table. The engine remains the only authority for card ownership and results. */
 (()=>{
 'use strict';
 const byId=id=>document.getElementById(id),visible=id=>{const e=byId(id);return !!e&&!e.hidden&&!e.classList.contains('hidden')};
@@ -758,6 +758,53 @@ const HandPicker=(()=>{
  shadow.addEventListener('focusin',dismissOutside);
  return {resolve,update,toggle,close,opened:()=>!panel.hidden};
 })();
+// Personal legacy layout. All actions still use the live table's legal moves.
+const qadeemak=(()=>{
+ const style=document.createElement('style');
+ style.textContent="#qadThrow,.qad-points{display:none}\n#app.qad #world{background:url('qadeemak/room.webp') center/100% 100% no-repeat}\n#app.qad #board{--qad-gold:#efce89;--qad-border:1px solid #daba8180;--qad-unit:min(2.8cqw,1.45cqh)}\n#app.qad #board header{left:3%;right:3%;top:max(.6cqh,env(safe-area-inset-top));height:5.6cqh;gap:2cqw}\n#app.qad #board header>button{width:clamp(32px,5cqh,52px);height:clamp(32px,5cqh,52px);background:#122823e5;border:var(--qad-border);border-radius:12px}\n#app.qad #board header #gameType{flex:1;max-width:none;box-shadow:none;background:none;border:0;text-shadow:1px 2px 4px #000,0 0 4px #000;font-size:min(4cqw,2cqh)}\n#app.qad #board header #gameType span{display:flex;align-items:center;justify-content:center;gap:2cqw}\n#app.qad #board header #score{position:absolute;inset:calc(100% + .6cqh) 0 auto 0;max-width:none;min-height:0;height:4.3cqh;background:none;box-shadow:none;border:0;padding:0;gap:2cqw}\n#app.qad #board header #score i{display:none}\n#app.qad #board header #score div{flex:1;justify-content:space-between;padding:0 2.5cqw;background:#123a30f5;border:var(--qad-border);border-radius:8cqw;height:100%;font-size:var(--qad-unit);color:white}\n#app.qad #board header #score div:last-child{flex-direction:row-reverse;background:#253b52f5}\n#app.qad #board header #score b{color:#ffda8e}\n#app.qad #board header.solo #score{display:flex;gap:1cqw}\n#app.qad #board header.solo #score div{padding:0 1cqw;gap:1cqw;background:#192b35f5}\n#app.qad #board #stock,#app.qad #board #lastRound{top:var(--qad-top);left:7.3%;right:auto;transform:translate(-50%,-78%);width:min(10.5cqw,5cqh)}\n#app.qad #board #lastRound{font-size:2.5cqw;width:14cqw;line-height:1.3;padding:4px;white-space:normal}\n#app.qad #board .back{--back:#701f18;border:1px solid #ffe0aa;box-shadow:inset 0 0 0 2px #7b2615,inset 0 0 0 3px #dfb476,0 2px 3px #000a}\n#app.qad #board #stock b{transform:translateX(-50%);background:#ffdd90;color:#213127;bottom:0}\n#app.qad #board #strikeDock{top:var(--qad-top);right:1%;left:auto;transform:translateY(-70%);width:13cqw}\n#app.qad #board #strikeDock button{flex-direction:column;gap:0;padding:3px 0;font-size:var(--qad-unit);min-height:43px}\n#app.qad #board #strikeDock svg{width:38%}\n#app.qad #board #strikeDock .strikeBalance{display:none}\n#app #board #strikeDock .dinar{background:transparent url('ui-art/gold-coin.svg') center/contain no-repeat!important;width:1.2em;height:1.2em;box-shadow:none}\n#app #board #strikeDock .dinar:before,#app #board #strikeDock .dinar:after{display:none}\n#app.qad #board .seat:before{position:absolute;content:\"\";z-index:-2;background:linear-gradient(135deg,#382b39,#251c32);border:var(--qad-border);border-radius:14px;box-shadow:0 3px 7px #0007;left:50%;width:12.4cqw;height:calc(var(--qad-side) + var(--d)*.45);top:0;transform:translateX(-50%)}\n#app.qad #board .seat[data-id=\"1\"]:before{background:#233442}\n#app.qad #board .seat[data-id=\"2\"]:before{display:none}\n#app.qad #board #world:after{content:\"\";position:absolute;width:71cqw;height:min(13cqh,28cqw);left:50%;top:var(--qad-top);transform:translate(-50%,-50%);background:linear-gradient(120deg,#554636,#35291d);border:var(--qad-border);border-radius:16px;box-shadow:0 3px 7px #0007}\n#app.qad #board .seat[data-id=\"0\"]:before{width:23cqw;height:122%;left:calc(50% - 5cqw);top:-11%;background:#14372dee}\n#app.qad #board .seat .concealed{transform:scale(.7) translateY(9%)}\n#app.qad #board .seat[data-id] .mj-card{display:contents!important}\n#app.qad #board .seat .mj-meter,#app.qad #board .seat .mj-rank{display:none}\n#app.qad #board .seat[data-id] .mj-card .tag{display:flex;position:absolute;top:110%;bottom:auto;left:50%;transform:translateX(-50%);color:#fff5db;box-shadow:none;border:0;background:none;padding:0;min-width:0;width:11.6cqw;max-width:unset;gap:0;font-size:var(--qad-unit);line-height:1.48;white-space:nowrap;overflow:visible}\n#app.qad #board .seat[data-id] .tag span{max-width:100%;font-size:inherit}\n#app.qad #board .seat .tag i{display:none}\n#app.qad #board .seat[data-id] .tag b{display:block;position:absolute;left:0;top:calc(-1.07*var(--d));min-width:1.6em;padding:2px;color:#fff7d5;background:#16372b;border:1px solid #efd79d99;border-radius:50%;font-size:.95em}\n#app.qad #board .seat[data-id=\"2\"] .mj-card .tag{top:-20%;width:30cqw;left:calc(50% - 21cqw);font-size:calc(var(--qad-unit)*1.16)}\n#app.qad #board .seat[data-id=\"2\"] .tag b{left:auto;right:-4.5cqw;top:1em}\n#app.qad #board .seat[data-id=\"0\"] .mj-card .tag{top:32%;left:calc(50% - 10.8cqw);width:9cqw}\n#app.qad #board .seat.active .tag span{color:var(--qad-gold)}\n#app.qad #board .seat .qad-points{display:block;direction:rtl;text-align:center;position:absolute;top:calc(var(--qad-side) - 3.6em);left:50%;transform:translateX(-50%);background:#101b25aa;color:#ffdc9e;border:1px solid #fbe0ab45;border-radius:8px;padding:.3em .5em;font-size:var(--qad-unit);font-weight:650;line-height:1.18;width:10.8cqw}\n#app.qad #board .seat[data-id=\"2\"] .qad-points{top:76%;left:calc(50% - 17cqw);width:auto;white-space:nowrap;background:#102d25}\n#app.qad #board .seat[data-id=\"0\"] .qad-points{top:50%;left:calc(50% - 55cqw);transform:translate(-50%,-50%);width:auto;white-space:nowrap}\n#app.qad #board .seat.passed .vote{right:-2%;bottom:-4%}\n#app.qad #board .piece.pile[data-owner] .count{transform:translateX(-50%);left:50%;right:auto;bottom:-32%;background:#112e25;border:var(--qad-border);color:#ffe6ad;border-radius:6px;font-size:var(--qad-unit);min-width:7.8cqw;line-height:1.38}\n#app.qad #board .piece.pile[data-owner=\"0\"] .count{bottom:33%;left:-52%}\n#app.qad #board .piece .art:not(.skin){background-size:100% 100%;background-position:center}\n#app.qad #board .piece .art.X99:not(.skin){background-image:url('court_JOKER_v352.png')}\n#app.qad #board .art :is(b,i){display:none}\n#app.qad #board #rail{background:linear-gradient(#071812da,#071914);height:clamp(54px,9.6cqh,108px);gap:2cqw;padding-inline:3.5cqw;border:0}\n#app.qad #board #rail .tools{width:auto;flex:1;gap:1.3cqw}\n#app.qad #board #rail .tools:nth-child(2){order:3}\n#app.qad #board #rail .tools button{font-size:var(--qad-unit);min-width:10cqw;height:72%;flex:1;gap:3px;border-radius:30px}\n#app.qad #board #rail .tools button:only-child{border:1px solid #d6e3ce80}\n#app.qad #board #qadThrow{display:flex;align-items:center;justify-content:center;background:linear-gradient(#ffe7b9,#eabc65);color:#182718;font-size:min(3.8cqw,2.3cqh);border-radius:14px;height:64%;width:39%;order:2;font-weight:650}\n#app.qad #board #qadThrow:disabled{opacity:.42}\n#app.qad #board #note .bubble{font-size:clamp(10px,2.9cqw,16px);padding:4px 6px}\n#app.qad #board #note .bubble:has(.tally){padding:4px 7px}\n#app.qad #board #allCards{background:#142e24;color:#ffdf99;border:var(--qad-border);border-radius:7px}\n#app.qad #board #qadThrow[hidden]{display:none}\n#app.qad #board:has(#allCards[hidden]):has(#note .bubble) .seat[data-id=\"0\"] .qad-points{display:none}\n#app.qad #board:has(#allCards[hidden]) #note{left:49.8%!important;max-width:49cqw}\n#app.qad #board:has(#allCards[hidden]) #note .bubble{max-width:49cqw;white-space:normal;text-align:center}\n\n\n#app.qad #board .art.S2{background-image:url('cards/2S.png')}\n#app.qad #board .art.S3{background-image:url('cards/3S.png')}\n#app.qad #board .art.S4{background-image:url('cards/4S.png')}\n#app.qad #board .art.S5{background-image:url('cards/5S.png')}\n#app.qad #board .art.S6{background-image:url('cards/6S.png')}\n#app.qad #board .art.S7{background-image:url('cards/7S.png')}\n#app.qad #board .art.S8{background-image:url('cards/8S.png')}\n#app.qad #board .art.S9{background-image:url('cards/9S.png')}\n#app.qad #board .art.S10{background-image:url('cards/10S.png')}\n#app.qad #board .art.S11{background-image:url('cards/JS.png')}\n#app.qad #board .art.S12{background-image:url('cards/QS.png')}\n#app.qad #board .art.S13{background-image:url('cards/KS.png')}\n#app.qad #board .art.S14{background-image:url('cards/AS.png')}\n#app.qad #board .art.H2{background-image:url('cards/2H.png')}\n#app.qad #board .art.H3{background-image:url('cards/3H.png')}\n#app.qad #board .art.H4{background-image:url('cards/4H.png')}\n#app.qad #board .art.H5{background-image:url('cards/5H.png')}\n#app.qad #board .art.H6{background-image:url('cards/6H.png')}\n#app.qad #board .art.H7{background-image:url('cards/7H.png')}\n#app.qad #board .art.H8{background-image:url('cards/8H.png')}\n#app.qad #board .art.H9{background-image:url('cards/9H.png')}\n#app.qad #board .art.H10{background-image:url('cards/10H.png')}\n#app.qad #board .art.H11{background-image:url('cards/JH.png')}\n#app.qad #board .art.H12{background-image:url('cards/QH.png')}\n#app.qad #board .art.H13{background-image:url('cards/KH.png')}\n#app.qad #board .art.H14{background-image:url('cards/AH.png')}\n#app.qad #board .art.C2{background-image:url('cards/2C.png')}\n#app.qad #board .art.C3{background-image:url('cards/3C.png')}\n#app.qad #board .art.C4{background-image:url('cards/4C.png')}\n#app.qad #board .art.C5{background-image:url('cards/5C.png')}\n#app.qad #board .art.C6{background-image:url('cards/6C.png')}\n#app.qad #board .art.C7{background-image:url('cards/7C.png')}\n#app.qad #board .art.C8{background-image:url('cards/8C.png')}\n#app.qad #board .art.C9{background-image:url('cards/9C.png')}\n#app.qad #board .art.C10{background-image:url('cards/10C.png')}\n#app.qad #board .art.C11{background-image:url('cards/JC.png')}\n#app.qad #board .art.C12{background-image:url('cards/QC.png')}\n#app.qad #board .art.C13{background-image:url('cards/KC.png')}\n#app.qad #board .art.C14{background-image:url('cards/AC.png')}\n#app.qad #board .art.D2{background-image:url('cards/2D.png')}\n#app.qad #board .art.D3{background-image:url('cards/3D.png')}\n#app.qad #board .art.D4{background-image:url('cards/4D.png')}\n#app.qad #board .art.D5{background-image:url('cards/5D.png')}\n#app.qad #board .art.D6{background-image:url('cards/6D.png')}\n#app.qad #board .art.D7{background-image:url('cards/7D.png')}\n#app.qad #board .art.D8{background-image:url('cards/8D.png')}\n#app.qad #board .art.D9{background-image:url('cards/9D.png')}\n#app.qad #board .art.D10{background-image:url('cards/10D.png')}\n#app.qad #board .art.D11{background-image:url('cards/JD.png')}\n#app.qad #board .art.D12{background-image:url('cards/QD.png')}\n#app.qad #board .art.D13{background-image:url('cards/KD.png')}\n#app.qad #board .art.D14{background-image:url('cards/AD.png')}";
+ shadow.appendChild(style);
+ const action=document.createElement('button');
+ action.id='qadThrow';action.dataset.cmd='throw';action.textContent='رمي';action.disabled=true;
+ $('#rail').append(action);
+ const panels=[0,1,2,3].map(i=>{
+  const plate=document.createElement('div');plate.className='qad-points';
+  $('.seat[data-id="'+i+'"]').append(plate);return plate;
+ });
+ const on=()=>app.classList.contains('qad');
+ function measure(L,handGeometry){
+  const {W,H,cx,rail}=L;
+  const d=Math.min(W*.13,H*.065);
+  const geometry=handGeometry({...L,d:d*.86,rail:rail*.95});
+  const top=Math.max(H*.12,$('#score').getBoundingClientRect().bottom-board.getBoundingClientRect().top+6);
+  const avatarY=top+Math.min(H*.067,(H*.28-top)*.5);
+  const sideY=Math.max(H*.289,avatarY+d*1.32);
+  const pW=Math.min(W*.11,H*.052);
+  const bottom=Math.min(H*.688,geometry.handTop-pW*.91-6);
+  const side=Math.min(bottom-pW*1.71,Math.max(H*.475,sideY+d*2.34+pW*.75));
+  const place=[[W*.89,bottom],[W*.921,sideY],[W*.585,avatarY],[W*.079,sideY]];
+  const pile=[[W*.195,bottom],[W*.93,side],[W*.755,avatarY-3],[W*.07,side]];
+  const fieldTop=Math.max(H*.372,sideY+d*.97);
+  const fieldEnd=bottom-pW*.84;
+  const tableY=(fieldTop+fieldEnd)*.5-(state.bid?H*.016:0);
+  const noteY=state.bid?Math.min(bottom-pW*.74,tableY+H*.12):bottom;
+  return {...L,...geometry,d,pW,place,pile,tableY,fieldTop,fieldEnd,noteY,mjTop:fieldTop};
+ }
+ function paint(L){
+  board.style.setProperty('--qad-top',L.place[2][1]+'px');
+  board.style.setProperty('--qad-side',Math.max(48,L.pile[1][1]-L.place[1][1]-L.pW*.79)+'px');
+  panels.forEach((el,i)=>{
+   const p=state.players[i];
+   el.textContent=state.v.hideScore?'—':p.points+' نقطة';
+  });
+ }
+ function status(){
+  action.hidden=!on()||!state.member;
+  action.disabled=!on()||!!state.bid||!state.member||!!pending||expired||selected==null||
+   !state.actions.some(a=>a.card===selected&&a.type==='throw');
+ }
+ return {measure,on,paint,status};
+})();
+
 const ClassicTable=(()=>{
  const css=document.createElement('style');
  css.textContent=`
@@ -811,6 +858,7 @@ const ClassicTable=(()=>{
  }
 
  function measure(L){
+  if(qadeemak.on())return qadeemak.measure(L,handGeometry);
   const {W,H,rail,d,own}=L;
   const dual=L.dual;
   const geometry=handGeometry(L);
@@ -857,8 +905,8 @@ const ClassicTable=(()=>{
   const cards=state.field,n=cards.length;
   if(state.bid||!n)return;
   const {W,H,cx,noteY}=L;
-  const width=W*(state.duel?.787:.604);
-  const top=H*.267,bottom=noteY-Math.max(32,H*.058);
+  const width=W*(state.duel?.787:qadeemak.on()?.659:.604);
+  const top=L.fieldTop??H*.267,bottom=L.fieldEnd??(noteY-Math.max(32,H*.058));
   const height=Math.max(1,bottom-top);
   const gap=Math.min(6,W*.012),ideal=Math.min(6,Math.max(4,Math.floor((width+gap)/Math.min(47,W*.12))));
   const rows=Math.ceil(n/ideal),cols=Math.ceil(n/rows);
@@ -926,8 +974,8 @@ function uiBidCardPose(card,index,direction={x:0,y:1},cards=[],directionForCard=
   // side of the cards rather than squeezing them between the two labels.
   const beside=bottom-badgeH-5-high<Math.min(W*.32,H*.17);
   const low=beside?bottom:bottom-badgeH-5;
-  const w=Math.min(W*.171,H*.086,(low-high)/2.55),cy=(high+low)/2;
-  Object.assign(button.style,beside?at(cx+w*.97+button.offsetWidth*.5+4,cy):
+  const w=qadeemak.on()?Math.min(W*.137,H*.074,(noteY-L.tableY-23)/1.16):Math.min(W*.171,H*.086,(low-high)/2.55),cy=L.tableY??(high+low)/2;
+  Object.assign(button.style,qadeemak.on()?at(W*.218,cy):beside?at(cx+w*.97+button.offsetWidth*.5+4,cy):
     at(cx,Math.min(low,cy+1.21*w)+5+badgeH*.5));
 
   const seat=c=>{const i=c.by==null?-1:state.ids.indexOf(c.by);return i>=0?i:state.bid.holder};
@@ -1073,7 +1121,7 @@ function render(event=null,instant=false){
  HandPicker.update(L);setSeats(L,!instant);
  ClassicTable.field(L,put);
  ClassicTable.piles(L,put);
- MajlisRanks.fit(L,map);
+ if(qadeemak.on())qadeemak.paint(L);else MajlisRanks.fit(L,map);
  CaptureFX.afterAward(L);
  ClassicTable.auction(L,put);
  ClassicTable.hand(L,put);
@@ -1850,8 +1898,10 @@ function rail(){
  TableVolume.sync();
 }
 function accountSurface(){
- scene=window.KhatfaScenes.current();app.dataset.scene=scene;
- if(modal==='scenes'&&$('#body').querySelectorAll('[data-scene]').length!==scenes.filter((_,i)=>window.KhatfaScenes.access(i+1)).length)showSheet('scenes');
+ const vintage=!!window.KhatfaScenes.qadeemak?.();
+ app.classList.toggle('qad',vintage);
+ scene=vintage?0:window.KhatfaScenes.current();app.dataset.scene=scene;
+ if(modal==='scenes'&&$('#body').querySelectorAll('[data-scene]').length!==scenes.filter((_,i)=>window.KhatfaScenes.access(i+1)).length+Number(!!window.KhatfaScenes.gift&&window.KhatfaScenes.access(0)))showSheet('scenes');
 }
 const menuItem=(cmd,label,k)=>'<button data-cmd="'+cmd+'">'+icon(k)+'<span>'+label+'</span>'+icon('next')+'</button>';
 function showSheet(kind){
@@ -1861,7 +1911,9 @@ function showSheet(kind){
  if(kind==='menu'){
   content=menuItem('details','تفاصيل المباراة','cards')+menuItem('scenes','الخلفية','scenes')+menuItem('sound',muted?'تشغيل الصوت':'كتم الصوت',muted?'mute':'sound')+menuItem('leave','الخروج','close');
  }else if(kind==='scenes'){
-  content=scenes.map((name,i)=>!window.KhatfaScenes.access(i+1)?'':'<button data-cmd="pick" data-scene="'+(i+1)+'" aria-pressed="'+(scene===i+1)+'"><i class="thumb" style="background-image:var(--'+('s'+(i+1))+')"></i><span>'+name+'</span>'+(scene===i+1?icon('check'):'')+'</button>').join('');
+  const gift=window.KhatfaScenes.gift;
+  const personal=gift&&window.KhatfaScenes.access(0)?'<button data-cmd="pick" data-scene="0" aria-pressed="'+(scene===0)+'"><i class="thumb" style="background-image:url(qadeemak/preview.webp)"></i><span>قديمك نديمك</span>'+(scene===0?icon('check'):'')+'</button>':'';
+  content=personal+scenes.map((name,i)=>!window.KhatfaScenes.access(i+1)?'':'<button data-cmd="pick" data-scene="'+(i+1)+'" aria-pressed="'+(scene===i+1)+'"><i class="thumb" style="background-image:var(--'+('s'+(i+1))+')"></i><span>'+name+'</span>'+(scene===i+1?icon('check'):'')+'</button>').join('');
  }else{
   const v=state.v;
   content=state.players.map((p,i)=>p.id==null?'':'<div class="line"><span>'+html(p.name)+(i===2&&!state.duel&&v.mode==='team'&&state.member?' · شريكك':'')+'</span><b>'+(v.hideScore?'مخفي':Number(p.points)+' نقطة')+'</b></div>').join('');
@@ -1877,6 +1929,7 @@ function showSheet(kind){
 }
 function closeSheet(){modal='';$('#modal').hidden=true}
 function status(){
+ qadeemak.status();
  const b=state.bid,ready=state.actions.some(a=>a.card!=null)&&!pending&&!expired;
  const play=$('[data-cmd=strike]');
  const paid=state.online,available=!paid||state.v.khatfa?.version===1&&state.v.khatfa.price===100;
@@ -1910,11 +1963,11 @@ function status(){
   }else if(!state.w.transit)msg=rank+'المزايدة'+who(b.holder);
  }else if(selected!=null){
   const can=state.actions.some(a=>a.card===selected&&a.type==='throw');
-  msg=can?btn('throw','ارمِ الورقة'):'اختر الأكلة';
+  msg=can?(qadeemak.on()?'':btn('throw','ارمِ الورقة')):'اختر الأكلة';
   msg+=btn('cancel','إلغاء');
  }else if(armed)msg=paid?'الضربة جاهزة · 100 ذهب عند القبول':'الضربة جاهزة · تدريب مجاني';
  else if(state.ownTurn&&state.v.canPass)msg=btn('pass','مرّر الدور');
- else if(state.ownTurn)msg='اختر ورقة';
+ else if(state.ownTurn&&!qadeemak.on())msg='اختر ورقة';
  const content=msg?'<div class="bubble">'+msg+'</div>':'';
  if(note.dataset.layout!==content){note.dataset.layout=content;note.innerHTML=content}
  tick();

@@ -77,6 +77,8 @@ window.MajabeedDeckSettings=(()=>{
  function close(restore=true){overlay.hidden=true;draft=null;room=null;scoreSupported=false;if(restore&&returnFocus?.isConnected)returnFocus.focus();returnFocus=null;}
  function open(){
   if(!editable())return;
+  // Route new rooms through the same gated editor used for the initial setup.
+  if(ONL.lobby?.ios344===true||ONL.friendlyEconomy?.ios344===true){window.MajabeedFriendlyEditor?.open();return;}
   returnFocus=document.activeElement;room=ONL.room;draft=settingsOf(ONL.lobby.deckOrder);selected=0;
   setBasras(draft.basraCount||10);jokers.value=String(draft.jokerCount);
   scoreSupported=scoreEditable();get('uiDeckScoreSetting').hidden=!scoreSupported;get('uiDeckHideScore').checked=ONL.lobby.hideScore===true;

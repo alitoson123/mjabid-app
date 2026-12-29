@@ -2,21 +2,20 @@
 'use strict';
 const UI_RESULT={online:null,local:null};
 const UI_SHOP={tab:'main'};
-let uiArtSerial=0;
 function uiGoldCoin(){return '<img class="uiGoldCoin" src="ui-art/gold-coin.svg" alt="" aria-hidden="true" width="32" height="32">';}
 function uiShopIcon(kind){
-  const paths={themes:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="m12 7 3 5-3 5-3-5 3-5Z"/>',gold:'<ellipse cx="12" cy="7" rx="8" ry="4"/><path d="M4 7v5c0 2 4 4 8 4s8-2 8-4V7M4 12v5c0 2 4 4 8 4s8-2 8-4v-5"/>'};
+  const paths={themes:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="m12 7 3 5-3 5-3-5 3-5Z"/>',gold:'<use href="#nCoinArt" width="24" height="24" stroke="none"/>'};
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">'+paths[kind]+'</svg>';
 }
 function uiGoldArt(size){
-  const id='uiGold'+(++uiArtSerial),n=Math.max(0,Math.min(4,size));
-  const coin=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="3" rx="14" ry="7" fill="#9b5717"/><ellipse rx="14" ry="7" fill="url(#${id})" stroke="#ffe2a0"/><ellipse rx="9" ry="4" fill="none" stroke="#b87b26"/><path d="m-2-3 4 3-4 3-3-3Z" fill="#c28b32"/></g>`;
+  const n=Math.max(0,Math.min(4,size));
+  const coin=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="3" rx="14" ry="7" fill="#9b5717"/><g transform="scale(1 .5)"><use href="#nCoinArt" x="-15" y="-15" width="30" height="30"/></g></g>`;
   const stack=(x,y,h)=>Array.from({length:h},(_,i)=>coin(x,y-i*5)).join('');
   let shape=stack(56,76,2)+coin(80,80,.8);
   if(n===1)shape=stack(39,78,4)+stack(69,80,6)+coin(88,83,.8);
-  if(n===2)shape='<path d="m43 28 10 9-15 26Q28 91 61 91t24-28L69 37l10-9-10-5-8 5-8-5Z" fill="#b98132" stroke="#edc572" stroke-width="2"/><path d="M50 39h22M47 45q14 5 28 0" stroke="#624923" stroke-width="4"/><path d="m61 53 12 16-12 14-12-14Z" fill="#f3d28b"/>'+stack(29,85,3)+coin(83,88);
-  if(n>=3)shape='<path d="M24 51V35q38-22 76 0v19" fill="#714428" stroke="#d4a252" stroke-width="3"/><path d="M24 34q38-17 76 0M39 28v26m45-26v26" fill="none" stroke="#e2b568" stroke-width="4"/>'+stack(41,57,4)+stack(66,56,n===4?7:4)+stack(89,58,3)+'<path d="M19 56h87l-7 36H25Z" fill="#64462a" stroke="#e1b974" stroke-width="3"/><path d="m32 57 5 35m50-35-5 35M20 63h84" stroke="#bb863c" stroke-width="4"/><rect x="54" y="60" width="17" height="19" rx="3" fill="#f2d48b"/><path d="m62 64 4 6-4 5-4-5Z" fill="#8f6225"/>'+(n===4?coin(20,87)+coin(105,87,.8)+coin(86,99,.7):'');
-  return `<svg class="uiGoldArt" viewBox="0 0 124 110" aria-hidden="true"><defs><linearGradient id="${id}" x2=".6" y2="1"><stop stop-color="#fff1b7"/><stop offset=".5" stop-color="#efc563"/><stop offset="1" stop-color="#bd7b22"/></linearGradient></defs><ellipse cx="62" cy="96" rx="48" ry="8" fill="#000" opacity=".1"/>${shape}<path d="m99 18 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#d6a450" opacity="${n?1:.4}"/></svg>`;
+  if(n===2)shape='<path d="m43 28 10 9-15 26Q28 91 61 91t24-28L69 37l10-9-10-5-8 5-8-5Z" fill="#b98132" stroke="#edc572" stroke-width="2"/><path d="M50 39h22M47 45q14 5 28 0" stroke="#624923" stroke-width="4"/><use href="#nCoinArt" x="48" y="54" width="26" height="26"/>'+stack(29,85,3)+coin(83,88);
+  if(n>=3)shape='<path d="M24 51V35q38-22 76 0v19" fill="#714428" stroke="#d4a252" stroke-width="3"/><path d="M24 34q38-17 76 0M39 28v26m45-26v26" fill="none" stroke="#e2b568" stroke-width="4"/>'+stack(41,57,4)+stack(66,56,n===4?7:4)+stack(89,58,3)+'<path d="M19 56h87l-7 36H25Z" fill="#64462a" stroke="#e1b974" stroke-width="3"/><path d="m32 57 5 35m50-35-5 35M20 63h84" stroke="#bb863c" stroke-width="4"/><rect x="54" y="60" width="17" height="19" rx="3" fill="#f2d48b"/><use href="#nSpade" x="57" y="64" width="11" height="11" color="#8f6225"/>'+(n===4?coin(20,87)+coin(105,87,.8)+coin(86,99,.7):'');
+  return `<svg class="uiGoldArt" viewBox="0 0 124 110" aria-hidden="true"><ellipse cx="62" cy="96" rx="48" ry="8" fill="#000" opacity=".1"/>${shape}<path d="m99 18 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#d6a450" opacity="${n?1:.4}"/></svg>`;
 }
 function uiResultArt(kind){
   const friendly=kind==='friendly';
@@ -83,7 +82,7 @@ function uiBeginOnlineResult(r,seated,key){
   const base=uiRewardSnapshot();
   const draw=!!r.draw||r.winnerTeam==='draw',won=r.mode==='team'?r.teams?.[r.winnerTeam]?.includes(ONL.you):r.winner===ONL.you;
   const competitive=!ONL.cup&&!ONL.league&&!ONL.tournament&&!!r.tier?.fee;
-  const friendlyPaid=!ONL.cup&&!ONL.league&&!ONL.tournament&&!competitive&&!!uiFriendlyEconomy(ONL.friendlyEconomy)&&ONL.friendlyEconomy.freeParticipation!==true;
+  const friendlyPaid=!ONL.cup&&!ONL.league&&!ONL.tournament&&!competitive&&!!uiFriendlyEconomy(ONL.friendlyEconomy)&&ONL.friendlyEconomy.ios344!==true&&ONL.friendlyEconomy.freeParticipation!==true;
   UI_RESULT.online={key,seated,uid:FB.user?.uid,rewardKey:ONL.reward?.key||null,base,current:{...base},synced:false,competitive,friendlyPaid,financial:competitive||friendlyPaid,won:!!won&&!draw,
     receiptStatus:ONL.reward?.status||null,received:{entry:null,gold:!friendlyPaid&&(draw||!won||r.tier?.win===0)?0:null,rank:!friendlyPaid&&draw?0:null},entry:null,payout:null,delta:{gold:null,rank:null},applied:{},revision:0,lastReadRevision:-1,fetching:false,exhausted:false};
   for(const label of ['Gold','Xp','Rank'])for(const suffix of ['Num','Delta']){const el=document.getElementById('oMy'+label+suffix);if(el){if(el._uiFrame)cancelAnimationFrame(el._uiFrame);el._uiFrame=0;el._uiValue=suffix==='Num'?base[label.toLowerCase()]:0;}}

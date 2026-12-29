@@ -26,11 +26,25 @@
   C.open=false;C.continuationNotice=null;$('majabeedCup')?.setAttribute('hidden','');lockPage(false);
   Object.assign(C,{uid,data:null,leaders:null,confirm:false,requestId:null,autoEnter:false,error:'',busy:false,loading:false,entering:false,navigation:null,entryIntent:null,entryPending:false,cancelAfterJoin:null,cancelling:false,feedback:'',resultMatch:null,resultData:null,resultSeen:null});
   H.controller?.abort();clearTimeout(H.timer);H.seq++;
-  Object.assign(H,{uid,data:null,at:0,offset:0,controller:null,inflight:null,timer:0,error:false});
+  Object.assign(H,{uid,pending:null,tries:0,data:null,at:0,offset:0,controller:null,inflight:null,timer:0,error:false});
   paintHome();
  }
  function homeVisible(){return !document.hidden&&!C.open&&currentGame()==='majabeed'&&(H.route===null?!$('home')?.classList.contains('hidden'):H.route==='home');}
  function homeDay(){return new Date(Date.now()+H.offset+10800000).toISOString().slice(0,10);}
+ function pendingResult(match){
+  if(!match||H.pending===match||H.uid!==user()?.uid)return;
+  H.controller?.abort();H.seq++;H.controller=null;H.inflight=null;clearTimeout(H.timer);
+  H.pending=match;H.tries=0;H.data=null;H.error=false;paintHome();
+ }
+ function acceptRanked(d){
+  if(d?.profile?.uid!==H.uid||H.uid!==user()?.uid||d.entry?.ticketRules!==344||d.assignment)return false;
+  H.controller?.abort();H.seq++;H.controller=null;H.inflight=null;
+  return acceptHome(d);
+ }
+ function renewClock(at){
+  const seconds=Math.max(0,Math.ceil((at-Date.now()-H.offset)/1000));
+  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(x=>String(x).padStart(2,'0')).join(':');
+ }
  function paintHome(){
   const button=$('hTournament');if(!button)return;
   let meta=button.querySelector('.mcHomeMeta');
@@ -39,7 +53,11 @@
   const d=H.data,ready=H.uid&&d?.profile?.uid===H.uid,slot=button.querySelector('.cupButtonTime'),icon=slot||button.querySelector('.cupButtonIcon');
   if(!ready){
    meta.textContent=!H.uid?'سجّل الدخول لعرض فرصك':H.error?'افتح الكأس لتحديث فرصك':'جارٍ التحقق من فرصك…';
-   if(slot)slot.textContent='';icon?.querySelector('.mcHomeHearts')?.remove();
+   if(slot){
+    slot.removeAttribute('aria-label');
+    slot.innerHTML=H.error?'<bdi>حدّث الحالة</bdi>':H.pending?'<bdi>تحديث…</bdi>':'';
+   }
+   icon?.querySelector('.mcHomeHearts')?.remove();
    button.removeAttribute('data-cup-stage');button.removeAttribute('data-cup-remaining');return;
   }
   const p=d.progress||{},total=Math.max(1,Math.min(9,Number(d.rules?.lossesPerStage)||3)),lost=Math.max(0,Math.min(total,Number(p.losses)||0));
@@ -47,7 +65,16 @@
   const ratio=(a,b)=>'<bdi dir="ltr">'+n(a)+' / '+n(b)+'</bdi>';
   const status=active?'المرحلة '+n((Number(p.stage)||0)+1)+' · المتبقي '+ratio(remaining,total)+' فرص':ended?'انتهت المحاولة · ابدأ من المرحلة 1':won?'بطل الكأس · ابدأ محاولة جديدة':'محاولة جديدة · '+n(total)+' فرص للمحاولة';
   const free=d.entry?.freeAvailable===true,dayCurrent=d.entry?.day===homeDay();
-  const entry=!dayCurrent?'جارٍ تحديث المشاركة اليومية…':active?'المتابعة مجانية · مشاركة اليوم '+ratio(free?1:0,1):free?'مشاركة اليوم المجانية '+ratio(1,1):'مشاركة اليوم '+ratio(0,1)+' · الدخول '+n(d.entry?.price)+' ذهب';
+  if(d.entry?.ticketRules===344&&!active&&slot){
+   const waiting=!d.entry.remaining,label=d.entry.verifyPending?'حدّث التذاكر':waiting?'التجديد بعد':d.entry.remaining===3?'٣ تذاكر':d.entry.remaining===2?'تذكرتان':'تذكرة مجانية';
+   const clock=waiting&&!d.entry.verifyPending?'<bdi dir="ltr" id="mcHomeClock">'+renewClock(d.entry.renewAt)+'</bdi>':'';
+   meta.textContent=label;
+   slot.innerHTML=(clock||'<bdi>'+label+'</bdi>');
+   if(clock)slot.setAttribute('aria-label','موعد تجديد التذكرة');else slot.removeAttribute('aria-label');
+   button.dataset.cupStage='1';button.dataset.cupRemaining='0';return;
+  }
+  slot?.removeAttribute('aria-label');
+  const entry=!dayCurrent?'جارٍ تحديث المشاركة اليومية…':d.entry?.ticketRules===344?'تذاكر اليوم '+ratio(d.entry.remaining,d.entry.limit):active?'المتابعة مجانية · مشاركة اليوم '+ratio(free?1:0,1):free?'مشاركة اليوم المجانية '+ratio(1,1):'مشاركة اليوم '+ratio(0,1)+' · الدخول '+n(d.entry?.price)+' ذهب';
   // These two lines contain only fixed copy and normalized numeric values.
   meta.innerHTML='<span>'+status+'</span><span class="mcHomeEntry">'+entry+'</span>';
   if(slot)slot.innerHTML='<bdi>'+n(remaining)+' / '+n(total)+'</bdi><span>فرص</span>';
@@ -57,11 +84,23 @@
  function scheduleHomeDay(){
   clearTimeout(H.timer);if(!H.data||!homeVisible())return;
   const localNow=Date.now()+H.offset+10800000,delay=86400000-(localNow%86400000)+100;
+  const clock=$('mcHomeClock');
+  if(clock&&delay>1100){
+   H.timer=setTimeout(()=>{if(!homeVisible())return;clock.textContent=renewClock(H.data.entry.renewAt);scheduleHomeDay();},1000);return;
+  }
   H.timer=setTimeout(()=>{paintHome();refreshHomeState(true);},delay);
  }
  function acceptHome(d,test=false){
   if(test||d?.test===true||!H.uid||user()?.uid!==H.uid||d?.profile?.uid!==H.uid||!d.entry||!d.rules)return false;
   if(H.data&&Number(d.serverNow)<Number(H.data.serverNow))return false;
+  if(H.pending&&d.match===H.pending){
+   if(homeVisible()){
+    if(H.tries++<5){clearTimeout(H.timer);H.timer=setTimeout(()=>refreshHomeState(true),Math.min(4500,750*H.tries));}
+    else{H.error=true;paintHome();}
+   }
+   return false;
+  }
+  H.pending=null;H.tries=0;
   H.data=d;H.at=Date.now();H.offset=(Number(d.serverNow)||Date.now())-Date.now();H.error=false;paintHome();scheduleHomeDay();return true;
  }
  async function refreshHomeState(force=false){
@@ -69,7 +108,7 @@
   if(H.inflight)return H.inflight;
   if(!force&&H.data&&Date.now()-H.at<60000&&H.data.entry?.day===homeDay()){scheduleHomeDay();return;}
   const uid=H.uid,seq=++H.seq,controller=new AbortController();H.controller=controller;
-  H.inflight=(async()=>{try{const d=await api('/cup/state',null,controller.signal);if(seq===H.seq&&uid===user()?.uid)acceptHome(d);}
+  H.inflight=(async()=>{try{const d=await api('/ranked/cup-home?protocol=1&mode=cup&matchRules=2',null,controller.signal);if(seq===H.seq&&uid===user()?.uid)acceptHome(d);}
    catch(_){if(seq===H.seq&&!controller.signal.aborted){H.error=true;if(!H.data)paintHome();}}
    finally{if(seq===H.seq){H.inflight=null;H.controller=null;}}})();
   return H.inflight;
@@ -90,7 +129,7 @@
    return await Promise.race([interrupted,(async()=>{
     // Include token acquisition and body decoding in the same finite deadline.
     const token=await account.getIdToken();if(controller.signal.aborted)throw Object.assign(Error('request cancelled'),{name:'AbortError'});if(account.uid!==user()?.uid)throw Error('تغيّر الحساب؛ افتح الكأس مجددًا');
-    const response=await fetch('https://'+GAME_SRV+path,{method:body?'POST':'GET',headers:{authorization:'Bearer '+token,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',signal:controller.signal});
+    const response=await fetch('https://'+GAME_SRV+path,{method:body?'POST':'GET',headers:{'x-mjabid-rules':'344',authorization:'Bearer '+token,...(body?{'content-type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store',signal:controller.signal});
     const data=await response.json();if(account.uid!==user()?.uid)throw Error('تغيّر الحساب؛ افتح الكأس مجددًا');
     if(!response.ok||data.ok===false){const e=Error(data.message||data.error||'تعذّر الاتصال بالكأس');e.code=data.code||data.error;throw e;}
     return data;
@@ -442,7 +481,7 @@
   try{const d=await api('/cup/profile?uid='+encodeURIComponent(uid));if($('mcProfileTitles')!==box||box.dataset.uid!==uid)return;const titles=Number(d.profile?.titles)||0;box.textContent=titles?'🏆 '+n(titles)+' بطولة مجابيد':'';box.hidden=!titles;}catch(_){box.remove();}
  }
  window.uiCupOpen=open;window.uiCupState=state;window.uiCupLobby=lobby;window.uiCupProfile=profile;
- window.MajabeedCup={open,openLegacy,close:()=>action('close'),refresh,renderResult:showResult,homeChanged,refreshHome:refreshHomeState,accountChanged:uid=>resetIdentity(uid||null)};
+ window.MajabeedCup={acceptRanked,pendingResult,open,openLegacy,close:()=>action('close'),refresh,renderResult:showResult,homeChanged,refreshHome:refreshHomeState,accountChanged:uid=>resetIdentity(uid||null)};
  if($('hTournament'))$('hTournament').onclick=open;
  document.addEventListener('visibilitychange',()=>{if(document.hidden){C.autoEnter=false;C.controller?.abort();C.seq++;C.loading=false;clearTimeout(C.timer);clearTimeout(C.resultTimer);H.controller?.abort();H.seq++;H.controller=null;H.inflight=null;clearTimeout(H.timer);}else if(C.open)refresh();else if(online()?.cup&&online()?.status==='over')fetchResult(online().cup.match,!!online().cup.test);else refreshHomeState();});
  window.addEventListener('pagehide',()=>{C.autoEnter=false;clearTimeout(C.timer);clearTimeout(C.resultTimer);clearTimeout(H.timer);H.controller?.abort();});

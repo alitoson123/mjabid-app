@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 74 48" width="74" height="48">
+<defs>
+<linearGradient id="gold" x2=".22" y2="1"><stop stop-color="#fffbc1"/><stop offset=".34" stop-color="#ffdb70"/><stop offset=".7" stop-color="#ffbd37"/><stop offset="1" stop-color="#ed9013"/></linearGradient>
+<linearGradient id="rim" x2=".2" y2="1"><stop stop-color="#fffdc1"/><stop offset=".45" stop-color="#ffe789"/><stop offset="1" stop-color="#ffbe59"/></linearGradient>
+<path id="ticketShape" d="M7 3H67Q71 3 71 7V16Q60 22 71 28V37Q71 41 67 41H7Q3 41 3 37V28Q14 22 3 16V7Q3 3 7 3Z"/>
+<path id="spadeShape" d="M28 9C26 14 17 17 17 23A6.3 6.3 0 0 0 27 28Q26 32 23 34H33Q30 32 29 28A6.3 6.3 0 0 0 39 23C39 17 31 14 28 9Z"/>
+</defs>
+<use href="#ticketShape" fill="#102e2b" stroke="#779589" stroke-width="2.3" stroke-dasharray="4 3"/>
+<path d="M49 6V38" stroke="#66847b" stroke-dasharray="4 3" stroke-width="2.4"/>
+<path d="M18 22L26 29L39 15" stroke="#7e9a8e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

@@ -157,6 +157,45 @@
    '<small id="lcExtraHint"></small></div>'+
    '<div id="lcError" role="status" hidden></div><button type="button" id="lcSubmit">إنشاء الجلسة</button></div>'+(live?'':navHTML(null));
   const q=s=>panel.querySelector(s);
+  const playerPane=document.createElement('div');
+  if(!live){
+   panel.classList.add('lcCreate');
+   const top=q('header'),main=q('.lcOptions'),more=q('#lcMore'),details=q('#lcDetails');
+   q('#lcTitle').textContent='إنشاء جلسة ودية';
+   top.querySelector('img').remove();
+   const wallet=document.createElement('span');
+   wallet.className='lcBalance';
+   wallet.innerHTML='<img src="ui-art/gold-coin.svg" alt="ذهب"><bdi dir="ltr"></bdi>';
+   q('.lcHome').replaceWith(wallet);
+   const balance=()=>{
+    const value=typeof ST!=='undefined'?ST.n('gold'):null;
+    wallet.querySelector('bdi').textContent=Number.isSafeInteger(value)&&value>=0?value.toLocaleString('en-US'):'—';
+   };
+   balance();
+   if(by('hGold')){
+    const observer=new MutationObserver(balance);
+    observer.observe(by('hGold'),{childList:true,characterData:true,subtree:true});
+    dialog.addEventListener('close',()=>observer.disconnect(),{once:true});
+   }
+   playerPane.id='lcPlayerCard';
+   main.classList.add('lcBasics');
+   // Move the existing controls, preserving their single draft, validation and tap handlers.
+   const privacy=q('[data-is-public]').closest('.lcBar'),caption=privacy.previousElementSibling;
+   const row=q('.lcOptionsRow'),voice=q('[data-audio]').closest('.lcBar');
+   details.prepend(row);
+   caption.querySelector('b').textContent='الخصوصية';
+   caption.querySelector('svg').innerHTML='<path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>';
+   privacy.querySelector('[data-is-public="1"]').textContent='عامة';
+   voice.prepend(voice.querySelector('[data-audio="0"]'));
+   more.before(caption,privacy);
+   more.insertBefore(q('#mpSessionSummary'),more.lastElementChild);
+   const options=document.createElement('div');
+   options.className='lcSettings';
+   q('#lcError').before(q('#lcTicket'));
+   options.append(...main.children);
+   main.append(playerPane,options);
+  }
+
   const plusControls=['#lcJokers','[data-order]','[data-hide-score]','[data-friendly-chat-enabled]'];
   if(modern)for(const selector of plusControls){
    const title=q(selector).closest('.lcBar').previousElementSibling;
@@ -173,6 +212,8 @@
    for(const selector of plusControls){
     const bar=q(selector).closest('.lcBar');
     bar.classList.toggle('lcLocked',!plusAllowed());
+    const badge=bar.previousElementSibling?.querySelector('.lcPlus');
+    if(badge)badge.textContent=terms?.plus===false?'غير مشترك بلس':'بلس';
     for(const input of bar.querySelectorAll('button,select')){
      if(!plusAllowed())input.disabled=true;
      else if(!live&&!input.matches('[data-step]'))input.disabled=false;
@@ -200,15 +241,28 @@
   function ticketPanel(){
    if(!modern||live)return;
    const f=terms?.friendly,plus=terms?.plus,available=plus&&f.remaining>0;
+   const card=f&&window.mjPlayerCard?.({
+    name:localStorage.getItem('wb-name')||FB.user?.displayName||'لاعب',
+    avatar:typeof myAvatar==='function'?myAvatar():null,
+    kind:'friendly',plus,count:draft.format==='duel'?2:4,remaining:f.remaining,limit:f.limit
+   });
+   const markup=card||'';
+   if(playerPane._markup!==markup){playerPane.innerHTML=markup;playerPane._markup=markup;}
+   playerPane.hidden=!card;
    q('#lcRetry').hidden=!failed;
    q('#lcCountdown').hidden=!plus;
+   q('#lcTicket').hidden=advanced||(!plus&&!loading&&!failed);
    q('#lcTicketLabel').textContent=loading?'نتحقق من تذاكر الجلسة…':failed?'تعذّر تحديث التذاكر':
-    !plus?'إنشاء الجلسة بـ١٬٠٠٠ ذهب':!available?'نفدت تذاكر اليوم · التجديد بعد':
-    (f.remaining===3?'لديك ٣ تذاكر مجانية':f.remaining===2?'لديك تذكرتان مجانيتان':'لديك تذكرة مجانية')+' · التجديد بعد';
-   q('#lcTicketHint').textContent=failed?'تحقّق من الاتصال ثم أعد المحاولة.':loading?'':
-    (plus&&!available?'انتظر التجديد أو أنشئ بـ١٬٠٠٠ ذهب. ':plus?'٣ يوميًا دون تراكم. ':'')+
-    'الدخول مجاني، والصوت مشمول، وبدون جوائز.';
-   if(!advanced)q('#lcSubmit').textContent=loading||failed?'إنشاء الجلسة':available?'استخدام تذكرة مجانية':'إنشاء الجلسة بـ١٬٠٠٠ ذهب';
+    !plus?'':card?'التجديد بعد':!available?'نفدت تذاكر اليوم · التجديد بعد':
+    (f.remaining===3?'لديك 3 تذاكر مجانية':f.remaining===2?'لديك تذكرتان مجانيتان':'لديك تذكرة مجانية')+' · التجديد بعد';
+   q('#lcTicketHint').hidden=!failed;
+   q('#lcTicketHint').textContent=failed?'تحقّق من الاتصال ثم أعد المحاولة.':'';
+
+   if(!advanced){
+    const submit=q('#lcSubmit');
+    if(!f||available)submit.textContent=available?'استخدام تذكرة مجانية':'إنشاء الجلسة';
+    else submit.innerHTML='إنشاء الجلسة بـ <bdi class="lcGoldPrice" dir="ltr">'+f.creatorFee.toLocaleString('en-US')+' <img class="uiGoldCoin" src="ui-art/gold-coin.svg" alt="ذهب" width="20" height="20"></bdi>';
+   }
   }
   async function loadTerms(){
    if(!modern||loading||!current())return;
@@ -230,7 +284,7 @@
   },{once:true});
   function details(show){
    advanced=show;
-   q('#lcTitle').textContent=show?'خيارات اللعب':live?'إعدادات الجلسة':'أنشئ جلسة';
+   q('#lcTitle').textContent=show?'خيارات اللعب':live?'إعدادات الجلسة':'إنشاء جلسة ودية';
    q('#lcSubmit').textContent=show?'العودة للإعدادات':live?'حفظ الإعدادات':'إنشاء الجلسة';
    q('.lcOptions').hidden=show;q('#lcDetails').hidden=!show;
    q('#lcDetails').scrollTop=0;paint();
@@ -267,7 +321,7 @@
    q('#lcBidPassHint').textContent=pass===null?'تعديل التجاوز غير متاح لهذه الجلسة.':pass?'إذا اختار الثلاثة «يروح» تُحسم الأكلة فورًا.':'تستمر المزايدة حتى نهاية الوقت بدون زر «يروح».';
    const summary=[draft.isPublic?'عامة':'خاصة بالرابط',draft.hideScore?'النتيجة مخفية':'النتيجة ظاهرة',draft.friendlyChatEnabled?'المحادثة مفتوحة':'المحادثة مغلقة'];
    if(four&&pass!==null)summary.push(pass?'التجاوز مسموح':'التجاوز غير مسموح');
-   q('#mpSessionSummary').textContent=summary.join(' · ');
+   q('#mpSessionSummary').textContent=live?summary.join(' · '):draft.basras+' بواصر · '+draft.jokers+' جوكر';
    q('#lcHandHint').textContent='تبدأ بـ '+draft.handCards+(draft.handCards>10?' ورقة':' أوراق')+' وتتجدد يدك إلى '+(draft.handCards+1)+' في دورك.';
    q('#lcExtraHint').textContent=modern?(plusAllowed()?'تسري خيارات بلس على جميع لاعبي جلستك.':'يتحكم منشئ الجلسة المشترك في بلس بالخيارات المميزة للجميع.'):live?'يسري التعديل عند حفظ الإعدادات.':'تقدر تعدّل الخيارات من اللوبي قبل بدء المباراة.';
    if(live){
@@ -290,7 +344,7 @@
    q('#lcSubmit').disabled=!advanced&&(total<min||(modern&&!terms));
    const error=q('#lcError');error.hidden=total>=min&&!(live&&failed)&&!reverting();
    error.textContent=error.hidden?'':live&&failed?'تعذّر التحقق من بلس. افتح الإعدادات من جديد.':total<min?'الرزمة لا تكفي للتوزيع. زِد عدد الرزم.':
-    'بلس غير مفعّل. عند الحفظ ترجع الجلسة إلى ٢٧ جوكرًا والرص المعتمد مع إظهار النتيجة وفتح الشات.';
+    'بلس غير مفعّل. عند الحفظ ترجع الجلسة إلى 27 جوكرًا والرص المعتمد مع إظهار النتيجة وفتح الشات.';
   }
   panel.onchange=paint;
   panel.onclick=e=>{

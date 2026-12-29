@@ -1893,7 +1893,7 @@ function rail(){
   tool('mic',live?'mic':'off',live?'مفتوح':'مكتوم',live,
    voiceAttrs('mic',live,live?'كتم المايك':'فتح المايك',mic.disabled)):
   tool('scenes','scenes','الخلفية');
- const next=(right||tool('details','info',!state.member?'مشاهدة':'النتيجة'))+'|'+left;
+ const next=(right||tool('details','info',!state.member?'التفاصيل':'النتيجة'))+'|'+left;
  if(next!==lastRail){const nodes=$$('.tools');[nodes[0].innerHTML,nodes[1].innerHTML]=next.split('|');lastRail=next;socialUI.badge()}
  TableVolume.sync();
 }

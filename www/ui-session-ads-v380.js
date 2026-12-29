@@ -115,7 +115,7 @@
             record.failed = true; record.error = error;
             if (flight && !flight.presenting) flight.finish(false, 'load-failed');
           });
-          await plugin[rewarded ? 'prepareRewardVideoAd' : 'prepareInterstitial']({adId});
+          await plugin[rewarded ? 'prepareRewardVideoAd' : 'prepareInterstitial'](window.MajabeedGameEnvironment?.sandbox ? {adId,isTesting:true} : {adId});
           if (record.failed) return false;
           readyAt = Date.now(); failures = 0; retryAt = 0;
           note(kind, 'loaded', record.started); scheduleWarm(CACHE_MS); return true;

@@ -1119,7 +1119,7 @@
   });
 
   // native/purchases-adapter.js
-  function createNativePurchases({ getUser, platform: platform2, publicApiKey, products, api: api2, onConfirmed, beforePurchase }) {
+  function createNativePurchases({ pendingPrefix, getUser, platform: platform2, publicApiKey, products, api: api2, onConfirmed, beforePurchase }) {
     let configured = false, identity = null, inFlight = false, queue = Promise.resolve();
     if (!["ios", "android"].includes(platform2)) throw Error("native platform required");
     const store = platform2 === "ios" ? "APP_STORE" : "PLAY_STORE";
@@ -1129,7 +1129,8 @@
       return u;
     };
     const guard = (uid) => {
-      if (getUser()?.uid !== uid) throw Error("\u062A\u063A\u064A\u0631 \u0627\u0644\u062D\u0633\u0627\u0628\u061B \u062A\u064F\u0633\u062C\u0644 \u0627\u0644\u0639\u0645\u0644\u064A\u0629 \u0644\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0630\u064A \u0628\u062F\u0623 \u0627\u0644\u0634\u0631\u0627\u0621");
+      const u = getUser();
+      if (u?.uid !== uid || u.isAnonymous) throw Error("\u062A\u063A\u064A\u0631 \u0627\u0644\u062D\u0633\u0627\u0628\u061B \u062A\u064F\u0633\u062C\u0644 \u0627\u0644\u0639\u0645\u0644\u064A\u0629 \u0644\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0630\u064A \u0628\u062F\u0623 \u0627\u0644\u0634\u0631\u0627\u0621");
     };
     function serial(fn) {
       const next = queue.then(fn, fn);
@@ -1151,16 +1152,18 @@
       guard(uid);
     }
     async function list(kind) {
+      const uid = user2().uid;
       return serial(async () => {
-        const uid = user2().uid;
         await identify(uid);
+        guard(uid);
         const ids = Object.entries(products).filter(([, p]) => p.kind === kind).map(([id]) => id);
         const result = await Purchases.getProducts({ productIdentifiers: ids, type: kind === "gold" ? "NON_SUBSCRIPTION" : "SUBSCRIPTION" });
         guard(uid);
         return result.products.filter((p) => ids.includes(p.identifier));
       });
     }
-    const pendingKey = (uid) => "mjabid-ios-production-pending-" + uid;
+    if (!["mjabid-ios-production-pending-", "mjabid-ios-sandbox-pending-"].includes(pendingPrefix)) throw Error("\u0645\u062A\u062C\u0631 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D");
+    const pendingKey = (uid) => pendingPrefix + uid;
     function pending(uid) {
       try {
         return JSON.parse(localStorage.getItem(pendingKey(uid)) || "[]");
@@ -1231,9 +1234,10 @@
       }
     }
     async function resume2(onlyTransaction) {
+      const uid = user2().uid;
       return serial(async () => {
-        const uid = user2().uid;
         await identify(uid);
+        guard(uid);
         const results = [];
         for (const id of onlyTransaction ? [onlyTransaction] : pending(uid)) results.push(await verify(uid, id));
         return results;
@@ -1241,9 +1245,10 @@
     }
     async function restore2() {
       if (inFlight) throw Error("\u0627\u0646\u062A\u0638\u0631 \u0627\u0643\u062A\u0645\u0627\u0644 \u0639\u0645\u0644\u064A\u0629 \u0627\u0644\u0634\u0631\u0627\u0621");
+      const uid = user2().uid;
       return serial(async () => {
-        const uid = user2().uid;
         await identify(uid);
+        guard(uid);
         await Purchases.restorePurchases();
         guard(uid);
         return api2("/vip-status", {});
@@ -1299,32 +1304,115 @@
       "period": "\u0633\u0646\u0629"
     }
   };
+  var routes = {
+    PRODUCTION: {
+      host: "waggif-baloot.samisalimhdmaol.workers.dev",
+      project: "jops-e508d",
+      pending: "mjabid-ios-production-pending-",
+      ttl: 45e3,
+      paths: {
+        "/readiness": "/ios-store/v1/readiness",
+        "/commerce": "/ios-store/v1/commerce",
+        "/purchase-status": "/ios-store/v1/purchase-status",
+        "/vip-status": "/ios-store/v1/vip-status"
+      }
+    },
+    SANDBOX: {
+      host: "majabeed-sandbox.samisalimhdmaol.workers.dev",
+      project: "majabeed-sandbox",
+      pending: "mjabid-ios-sandbox-pending-",
+      ttl: 3e3,
+      paths: {
+        "/readiness": "/native/readiness",
+        "/commerce": "/commerce",
+        "/purchase-status": "/native/purchase-status",
+        "/vip-status": "/vip-status"
+      }
+    }
+  };
   var platform = () => window.Capacitor?.getPlatform?.();
-  var native = () => platform() === "ios" && typeof GAME_SRV !== "undefined" && GAME_SRV === "waggif-baloot.samisalimhdmaol.workers.dev" && typeof FB !== "undefined" && FB.auth?.app?.options?.projectId === "jops-e508d";
-  var user = () => typeof FB !== "undefined" && FB.user && FB.auth?.currentUser?.uid === FB.user.uid ? FB.user : null;
-  var number = (n) => Number(n).toLocaleString("ar-SA");
+  var bound = null;
+  function route() {
+    const name = window.MajabeedStoreEnvironment;
+    if (name !== "PRODUCTION" && name !== "SANDBOX") return null;
+    const selected = routes[name];
+    if (bound && bound !== selected || platform() !== "ios" || typeof GAME_SRV === "undefined" || GAME_SRV !== selected.host || typeof FB === "undefined" || FB?.auth?.app?.options?.projectId !== selected.project) return null;
+    bound = selected;
+    return selected;
+  }
+  var native = () => !!route();
+  var user = () => native() && FB.user?.uid && FB.auth?.currentUser?.uid === FB.user.uid ? FB.user : null;
+  var accountMatches = (uid) => {
+    const u = user();
+    return !!uid && u?.uid === uid && !u.isAnonymous;
+  };
+  var statusTtl = () => route()?.ttl || 0;
+  var number = (n) => Number(n).toLocaleString("en-US");
+  var displayPrice = (p) => p.priceString.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) & 15)).replace(/\u066b/g, ".").replace(/\u066c/g, ",");
   var adapter = null;
   var dialog = null;
   var epoch = 0;
   var renderEpoch = 0;
   var previousFocus = null;
   async function api(path, body) {
-    if (!native()) throw Error("\u0645\u062A\u062C\u0631 Apple \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632");
+    const service = route(), endpoint = service?.paths[path];
+    if (!endpoint) throw Error("\u0645\u062A\u062C\u0631 Apple \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632");
     const u = user();
-    if (body && (!u || u.isAnonymous)) throw Error("\u0633\u062C\u0651\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u0628\u062D\u0633\u0627\u0628 \u0645\u062D\u0641\u0648\u0638 \u0623\u0648\u0644\u064B\u0627");
+    if (body) {
+      if (!accountMatches(u?.uid)) throw Error("\u0633\u062C\u0651\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u0628\u062D\u0633\u0627\u0628 \u0645\u062D\u0641\u0648\u0638 \u0623\u0648\u0644\u064B\u0627");
+      const enabled = await availability();
+      if (service === routes.SANDBOX && !enabled && path === "/purchase-status" || route() !== service || !accountMatches(u.uid)) throw Error("\u0627\u0644\u0645\u062A\u062C\u0631 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627.");
+    }
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15e3);
     try {
       const headers = { "content-type": "application/json" };
-      if (body) headers.authorization = "Bearer " + await u.getIdToken();
-      const r = await fetch("https://" + GAME_SRV + "/ios-store/v1" + path, { method: body ? "POST" : "GET", headers, body: body ? JSON.stringify(body) : void 0, signal: controller.signal });
+      if (body) {
+        const cancelled = new Promise((_, reject) => controller.signal.addEventListener(
+          "abort",
+          () => reject(Error("\u062A\u0639\u0630\u0651\u0631 \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0627\u062A\u0635\u0627\u0644\u061B \u0623\u0639\u062F \u0627\u0644\u062A\u062D\u0642\u0642")),
+          { once: true }
+        ));
+        headers.authorization = "Bearer " + await Promise.race([u.getIdToken(), cancelled]);
+      }
+      const check = () => {
+        if (controller.signal.aborted || route() !== service || body && !accountMatches(u.uid)) throw Error("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u062D\u0633\u0627\u0628 \u0648\u0627\u0644\u0645\u062A\u062C\u0631.");
+      };
+      check();
+      const r = await fetch("https://" + service.host + endpoint, {
+        method: body ? "POST" : "GET",
+        headers,
+        redirect: "error",
+        cache: "no-store",
+        body: body ? JSON.stringify(body) : void 0,
+        signal: controller.signal
+      });
       const d = await r.json();
-      if (body && user()?.uid !== u.uid) throw Error("\u062A\u063A\u064A\u0631 \u0627\u0644\u062D\u0633\u0627\u0628\u061B \u0639\u064F\u062F \u0628\u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0630\u064A \u0628\u062F\u0623 \u0627\u0644\u0634\u0631\u0627\u0621");
-      if (!r.ok || !d.ok) throw Error("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0628\u062E\u062F\u0645\u0629 \u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A. \u062D\u0627\u0648\u0644 \u0644\u0627\u062D\u0642\u064B\u0627.");
+      check();
+      if (!r.ok || r.redirected || d?.ok !== true || d.environment != null && d.environment !== window.MajabeedStoreEnvironment || d.sandbox != null && d.sandbox !== (service === routes.SANDBOX)) throw Error("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0628\u062E\u062F\u0645\u0629 \u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A. \u062D\u0627\u0648\u0644 \u0644\u0627\u062D\u0642\u064B\u0627.");
       if (path === "/commerce") validateAppleTiers(d);
+      if (path === "/vip-status") validateMembership(d, !!body.uid && body.uid !== u.uid, service);
       return d;
     } finally {
       clearTimeout(timer);
     }
+  }
+  function validateMembership(d, other, service) {
+    const fail = () => {
+      throw Error("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u0639\u0636\u0648\u064A\u0629. \u062D\u0627\u0648\u0644 \u0645\u0646 \u062C\u062F\u064A\u062F.");
+    };
+    if (typeof d.active !== "boolean" || !Number.isSafeInteger(d.serverTime) || d.serverTime <= 0) fail();
+    if (other) return;
+    const production = service === routes.PRODUCTION;
+    if (d.ready !== true || (production ? typeof d.iosStoreV1 !== "boolean" : d.iosStoreV1 !== void 0)) fail();
+    if (!d.active) return;
+    const end = d.accessUntil ?? d.expiresAt;
+    if (!Number.isSafeInteger(d.expiresAt) || d.expiresAt <= 0 || !Number.isSafeInteger(end) || end <= d.serverTime || d.gracePeriod !== true && end > d.expiresAt) fail();
+    if ((!production || d.iosStoreV1) && (d.store !== "app_store" || !applePlan(d.plan))) fail();
+  }
+  var applePlan = (plan) => Object.values(PRODUCTS).some((p) => p.kind === "vip" && p.plan === plan);
+  async function readMembership(uid, target) {
+    if (!accountMatches(uid)) throw Error("\u062A\u063A\u064A\u0651\u0631 \u0627\u0644\u062D\u0633\u0627\u0628.");
+    return api("/vip-status", target && target !== uid ? { uid: target } : {});
   }
   function validateAppleTiers(d) {
     const expected = Object.values(PRODUCTS).filter((x) => x.kind === "gold");
@@ -1333,7 +1421,7 @@
   async function availability() {
     if (!native() || !KEYS[platform()]) throw Error("\u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632 \u0628\u0639\u062F.");
     const d = await api("/readiness");
-    if (d.environment !== "PRODUCTION" || typeof d.enabled !== "boolean" || d.stores?.ios !== d.enabled || d.stores?.android !== false) throw Error("\u0627\u0644\u0645\u062A\u062C\u0631 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627.");
+    if (!native() || d.environment !== window.MajabeedStoreEnvironment || typeof d.enabled !== "boolean" || d.stores?.ios !== d.enabled || d.stores?.android !== false) throw Error("\u0627\u0644\u0645\u062A\u062C\u0631 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627.");
     return d.enabled;
   }
   async function ready() {
@@ -1343,6 +1431,7 @@
     if (!native()) throw Error("\u0645\u062A\u062C\u0631 Apple \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632");
     if (adapter) return adapter;
     adapter = createNativePurchases({
+      pendingPrefix: route().pending,
       getUser: user,
       platform: platform(),
       publicApiKey: KEYS[platform()],
@@ -1458,11 +1547,8 @@
   function benefits() {
     const list = document.createElement("ul");
     list.className = "mjPerks";
-    for (const label of ["\u062A\u0641\u0627\u0639\u0644\u0627\u062A \u0645\u062C\u0627\u0646\u064A\u0629 \u0639\u0644\u0649 \u0627\u0644\u0637\u0627\u0648\u0644\u0629", "\u0627\u0644\u0644\u0639\u0628 \u062F\u0648\u0646 \u0641\u0648\u0627\u0635\u0644 \u0625\u0639\u0644\u0627\u0646\u064A\u0629", "\u0634\u0627\u0631\u0629 \u0628\u0644\u0633 \u0639\u0644\u0649 \u0635\u0648\u0631\u062A\u0643 \u0627\u0644\u0634\u062E\u0635\u064A\u0629", "\u0663 \u062A\u0630\u0627\u0643\u0631 \u0644\u0644\u0643\u0623\u0633 \u0648\u0663 \u0644\u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u062C\u0644\u0633\u0627\u062A \u064A\u0648\u0645\u064A\u064B\u0627", "\u062E\u064A\u0627\u0631\u0627\u062A \u0627\u0644\u062C\u0644\u0633\u0629 \u0627\u0644\u062E\u0627\u0635\u0629 \u0648\u062C\u0648\u0627\u0626\u0632 \u0627\u0644\u062F\u062E\u0648\u0644 \u0627\u0644\u064A\u0648\u0645\u064A\u0629"]) {
-      const item = document.createElement("li");
-      item.textContent = label;
-      list.append(item);
-    }
+    list.setAttribute("aria-label", "\u0645\u0632\u0627\u064A\u0627 \u0628\u0644\u0633");
+    list.innerHTML = '<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5M12 15v5m-4 0h8"/></svg><span><b>3 \u062A\u0630\u0627\u0643\u0631 \u064A\u0648\u0645\u064A\u064B\u0627</b>\u0644\u062F\u062E\u0648\u0644 \u0627\u0644\u0643\u0623\u0633</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2M9 10v4m-2-2h4"/></svg><span><b>3 \u062A\u0630\u0627\u0643\u0631 \u064A\u0648\u0645\u064A\u064B\u0627</b>\u0644\u0625\u0646\u0634\u0627\u0621 \u062C\u0644\u0633\u0627\u062A \u0648\u062F\u064A\u0629</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3Q11 11 18 12Q11 13 10 21Q9 13 2 12Q9 11 10 3zM19 3v5m-2.5-2.5h5M18 16v4m-2-2h4"/></svg><span>\u062A\u0641\u0627\u0639\u0644\u0627\u062A \u0645\u062C\u0627\u0646\u064A\u0629</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 17H3V5h13m3 0h2v12H10m-2 4h8M3 21 21 3M10 8v4l4-2z"/></svg><span>\u062F\u0648\u0646 \u0625\u0639\u0644\u0627\u0646\u0627\u062A \u0628\u064A\u0646\u064A\u0629</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16v4H4zM5 11v10h14V11M12 7v14M12 7C4 7 5 2 8 2q3 0 4 5M12 7c8 0 7-5 4-5q-3 0-4 5"/></svg><span>\u062C\u0648\u0627\u0626\u0632 \u0627\u0644\u062F\u062E\u0648\u0644 \u0627\u0644\u064A\u0648\u0645\u064A\u0629</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9M8 4a2 2 0 1 0 .01 0M16 10a2 2 0 1 0 .01 0M10 16a2 2 0 1 0 .01 0"/></svg><span>\u062E\u064A\u0627\u0631\u0627\u062A \u0627\u0644\u062C\u0644\u0633\u0629 \u0627\u0644\u062E\u0627\u0635\u0629</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l5 4 4-6 4 6 5-4-2 10H5zM6 20h12"/></svg><span>\u0634\u0627\u0631\u0629 \u0628\u0644\u0633 \u0639\u0644\u0649 \u0635\u0648\u0631\u062A\u0643 \u0627\u0644\u0634\u062E\u0635\u064A\u0629</span></li>';
     dialog.querySelector(".nativeDetails").append(list);
   }
   function legal() {
@@ -1509,7 +1595,7 @@
         const name = document.createElement("strong"), price = document.createElement("span");
         name.textContent = number(p.gold) + " \u0630\u0647\u0628";
         price.className = "uiGoldPackagePrice";
-        price.textContent = hasPrice(store) ? store.priceString : "\u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627";
+        price.textContent = hasPrice(store) ? displayPrice(store) : "\u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627";
         b.append(name, price);
         b.onclick = () => openGold(p.key);
         wrap.append(b);
@@ -1536,8 +1622,8 @@
       if (!pkg || !hasPrice(p)) throw Error("\u0627\u0644\u0628\u0627\u0642\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0641\u064A \u0645\u062A\u062C\u0631 \u062C\u0647\u0627\u0632\u0643.");
       state(number(pkg.gold) + " \u0630\u0647\u0628", "\u0627\u0633\u062A\u062E\u062F\u0645 \u0630\u0647\u0628\u0643 \u0641\u064A \u0627\u0644\u062C\u0644\u0633\u0627\u062A \u0648\u0627\u0644\u062C\u0648\u0627\u0643\u0631 \u0648\u0627\u0644\u062E\u0644\u0641\u064A\u0627\u062A.", "gold", tierIndex(pkg.gold));
       detail("\u0646\u0648\u0639 \u0627\u0644\u0634\u0631\u0627\u0621", "\u062F\u0641\u0639\u0629 \u0648\u0627\u062D\u062F\u0629");
-      detail("\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A", p.priceString);
-      action("\u0634\u0631\u0627\u0621 \xB7 " + p.priceString, () => buy(p, ctx));
+      detail("\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A", displayPrice(p));
+      action("\u0634\u0631\u0627\u0621 \xB7 " + displayPrice(p), () => buy(p, ctx));
       action("\u0631\u062C\u0648\u0639", close, true);
       foot("\u062A\u064F\u0636\u0627\u0641 \u0643\u0645\u064A\u0629 \u0627\u0644\u0628\u0627\u0642\u0629 \u0628\u0639\u062F \u0627\u0644\u062A\u0623\u0643\u064A\u062F.");
     } catch (e) {
@@ -1545,23 +1631,28 @@
     }
   }
   function protectedMembership(data) {
-    return data.active && (data.store !== "app_store" || data.iosStoreV1 !== true || data.gracePeriod === true);
+    const service = route();
+    if (!service) return true;
+    const verified = service === routes.PRODUCTION ? data.iosStoreV1 === true : data.iosStoreV1 === void 0 && applePlan(data.plan);
+    return data.active && (data.store !== "app_store" || !verified || data.gracePeriod === true);
   }
   function showPlan(p, info, ctx, active, enabled) {
     if (!live(ctx)) return;
     const changing = !!active.active;
-    const preview = window.PlusPeriod.preview(info.plan, active, window.VipClient.now());
+    const now = window.VipClient.now();
+    const estimate = window.PlusPeriod.preview(info.plan, active, now);
+    const eligible = route() === routes.PRODUCTION ? !!estimate : !changing || !protectedMembership(active) && active.plan !== info.plan && (active.accessUntil ?? active.expiresAt) > now;
     state(info.title + " \u0645\u0646 \u0628\u0644\u0633", changing ? "\u062A\u0633\u062A\u0645\u0631 \u0628\u0627\u0642\u062A\u0643 \u0627\u0644\u062D\u0627\u0644\u064A\u0629 \u062D\u062A\u0649 \u064A\u062D\u064A\u0646 \u0627\u0644\u062A\u062C\u062F\u064A\u062F." : "\u0645\u0632\u0627\u064A\u0627 \u0639\u0636\u0648\u064A\u062A\u0643 \u0641\u064A \u0628\u0644\u0633", "plus");
     const note = document.createElement("p");
     note.className = "mjPreview";
-    note.textContent = preview || "\u062A\u062D\u062F\u0651\u062F Apple \u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0646\u062A\u0647\u0627\u0621 \u0639\u0646\u062F \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643.";
+    note.textContent = estimate || "\u062A\u062D\u062F\u0651\u062F Apple \u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0646\u062A\u0647\u0627\u0621 \u0639\u0646\u062F \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643.";
     dialog.querySelector(".nativeDetails").append(note);
     benefits();
-    if (enabled && hasPrice(p) && preview) {
-      detail("\u0633\u0639\u0631 \u0627\u0644\u062A\u062C\u062F\u064A\u062F", p.priceString + " / " + info.period);
-      action((changing ? "\u062A\u063A\u064A\u064A\u0631 \u0627\u0644\u0645\u062F\u0629" : "\u0627\u0634\u062A\u0631\u0627\u0643") + " \xB7 " + p.priceString, () => buy(p, ctx, active));
+    if (enabled && hasPrice(p) && eligible) {
+      detail("\u0633\u0639\u0631 \u0627\u0644\u062A\u062C\u062F\u064A\u062F", displayPrice(p) + " / " + info.period);
+      action((changing ? "\u062A\u063A\u064A\u064A\u0631 \u0627\u0644\u0645\u062F\u0629" : "\u0627\u0634\u062A\u0631\u0627\u0643") + " \xB7 " + displayPrice(p), () => buy(p, ctx, active));
       foot("\u0627\u0634\u062A\u0631\u0627\u0643 \u064A\u062A\u062C\u062F\u062F \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627 \u0643\u0644 " + info.period + " \u062D\u062A\u0649 \u062A\u0644\u063A\u064A\u0647 \u0641\u064A \u0625\u0639\u062F\u0627\u062F\u0627\u062A Apple. \u064A\u0638\u0647\u0631 \u062A\u0627\u0631\u064A\u062E \u0627\u0644\u0627\u0646\u062A\u0647\u0627\u0621 \u0627\u0644\u0645\u0624\u0643\u062F \u0641\u064A \u0645\u0644\u0641\u0643 \u0627\u0644\u0634\u062E\u0635\u064A.");
-    } else foot("\u0647\u0630\u0647 \u0645\u0639\u0627\u064A\u0646\u0629 \u0644\u0644\u0645\u062F\u0629 \u0641\u0642\u0637. \u0627\u0644\u0634\u0631\u0627\u0621 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627.");
+    } else foot("\u0627\u0644\u0634\u0631\u0627\u0621 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627.");
     action("\u0631\u062C\u0648\u0639", openVip, true);
     legal();
   }
@@ -1591,13 +1682,13 @@
         b.disabled = selected || enabled && !hasPrice(p);
         if (selected) b.setAttribute("aria-current", "true");
         const price = document.createElement("bdi");
-        price.textContent = !enabled ? "\u0645\u0639\u0627\u064A\u0646\u0629" : hasPrice(p) ? p.priceString : "\u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627";
+        price.textContent = enabled && hasPrice(p) ? displayPrice(p) : "\u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627";
         const period = document.createElement("strong");
         period.textContent = info.title + (selected ? " \xB7 \u0627\u0644\u062D\u0627\u0644\u064A\u0629" : "");
         b.replaceChildren(period, price);
       }
       if (enabled) action("\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A", () => restore(ctx), true);
-      foot(!enabled ? "\u0645\u0639\u0627\u064A\u0646\u0629 \u0627\u0644\u0645\u062F\u062F \u0645\u062A\u0627\u062D\u0629 \u0627\u0644\u0622\u0646. \u0627\u0644\u0634\u0631\u0627\u0621 \u0642\u0631\u064A\u0628\u064B\u0627." : active.active ? "\u062A\u064F\u062F\u0627\u0631 \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643\u0627\u062A \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A Apple." : "\u0631\u0627\u062C\u0639 \u0627\u0644\u0633\u0639\u0631 \u0642\u0628\u0644 \u0627\u0644\u062F\u0641\u0639. \u064A\u062A\u062C\u062F\u062F \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627 \u062D\u062A\u0649 \u062A\u0644\u063A\u064A\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A Apple.");
+      foot(!enabled ? "\u0627\u0644\u0634\u0631\u0627\u0621 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627." : active.active ? "\u062A\u064F\u062F\u0627\u0631 \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643\u0627\u062A \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A Apple." : "\u0631\u0627\u062C\u0639 \u0627\u0644\u0633\u0639\u0631 \u0642\u0628\u0644 \u0627\u0644\u062F\u0641\u0639. \u064A\u062A\u062C\u062F\u062F \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627 \u062D\u062A\u0649 \u062A\u0644\u063A\u064A\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A Apple.");
       legal();
     } catch (e) {
       if (live(ctx)) unavailable(e);
@@ -1745,20 +1836,22 @@
   async function resume() {
     if (!native() || !user() || user().isAnonymous || !KEYS[platform()] || adapter?.isBusy()) return;
     try {
-      if (!JSON.parse(localStorage.getItem("mjabid-ios-production-pending-" + user().uid) || "[]")?.length) return;
+      if (!JSON.parse(localStorage.getItem(route().pending + user().uid) || "[]")?.length) return;
     } catch {
       return;
     }
     if (dialog && dialog.dataset.mode === "wait") return;
+    const uid = user()?.uid, service = route();
     try {
-      await client().resume();
+      const enabled = await availability();
+      if (service === route() && accountMatches(uid) && (enabled || service === routes.PRODUCTION)) await client().resume();
     } catch (_) {
     }
   }
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) resume();
   });
-  window.NativeShop = { renderGold, openGold, openVip, resume, close };
+  window.NativeShop = { renderGold, openGold, openVip, resume, close, readMembership, accountMatches, statusTtl };
 })();
 /*! Bundled license information:
 

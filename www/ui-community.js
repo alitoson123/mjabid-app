@@ -33,6 +33,7 @@ function uiNoticeValue(v){
  let url='';try{const u=new URL(v.url);if(u.protocol==='https:'&&!u.username&&!u.password&&v.url.length<=500)url=u.href;}catch(_){}
  return {title:v.title,body:v.body,url,button:typeof v.button==='string'?v.button.slice(0,30):''};
 }
+function uiNoticeDigits(text){return typeof text==='string'?text.replace(/[\u0660-\u0669\u06f0-\u06f9]/g,c=>String(c.charCodeAt(0)&15)).replace(/\u066b/g,'.').replace(/\u066c/g,','):text;}
 function uiNoticesRender(){
  for(const slot of ['home','chat']){
   const prefix=slot==='home'?'uiHomeNotice':'uiChatNotice',el=document.getElementById(prefix);
@@ -41,10 +42,10 @@ function uiNoticesRender(){
   el.hidden=!v||(slot==='chat'&&CHAT_MODE!=='public');
   if(slot==='home')el.parentElement.classList.toggle('uiHasNotice',!el.hidden);
   if(el.hidden)continue;
-  document.getElementById(prefix+'Title').textContent=v.title;
-  document.getElementById(prefix+'Body').textContent=v.body;
+  document.getElementById(prefix+'Title').textContent=uiNoticeDigits(v.title);
+  document.getElementById(prefix+'Body').textContent=uiNoticeDigits(v.body);
   const link=document.getElementById(prefix+'Link');link.hidden=!v.url||!v.button;
-  link.removeAttribute('href');if(!link.hidden){link.href=v.url;link.textContent=v.button;}
+  link.removeAttribute('href');if(!link.hidden){link.href=v.url;link.textContent=uiNoticeDigits(v.button);}
  }
 }
 async function uiNoticesLoad(){

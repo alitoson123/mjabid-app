@@ -3,7 +3,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'..'));
 const {JSDOM,VirtualConsole}=require(require.resolve('jsdom',{paths:[root]}));
-const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const overlay=path.resolve(__dirname,'..');
+const read=file=>fs.readFileSync(path.join(fs.existsSync(path.join(overlay,file))?overlay:root,file),'utf8');
+async function suite(environment){
+const live=environment==='PRODUCTION',screens=[];
+const readiness=live?'/ios-store/v1/readiness':'/native/readiness';
+const membership=live?'/ios-store/v1/vip-status':'/vip-status';
 const html=read('www/index.html'),errors=[],calls=[],attempts=[];
 const vc=new VirtualConsole();
 vc.on('jsdomError',e=>errors.push(e.message));
@@ -17,7 +22,9 @@ w.Date.now=()=>now;
 const blocked=msg=>{attempts.push(msg);throw Error(msg);};
 const callsTo=path=>calls.filter(c=>c===path).length;
 Object.assign(w,{
- FB:{user,auth:{currentUser:user,app:{options:{projectId:'jops-e508d'}}}},GAME_SRV:'waggif-baloot.samisalimhdmaol.workers.dev',
+ MajabeedStoreEnvironment:environment,
+ FB:{user,auth:{currentUser:user,app:{options:{projectId:live?'jops-e508d':'majabeed-sandbox'}}}},
+ GAME_SRV:live?'waggif-baloot.samisalimhdmaol.workers.dev':'majabeed-sandbox.samisalimhdmaol.workers.dev',
  SHOW_STORE:true,ST:{n:()=>12345},toH:String,Capacitor:{getPlatform:()=>'ios'},toast2:t=>errors.push(t),
  Purchases:new Proxy({},{get(_,key){return blocked('SDK call '+String(key));}}),
  fetch:async (url,o)=>{
@@ -25,10 +32,12 @@ Object.assign(w,{
   if(p.origin!=='https://'+w.GAME_SRV||p.search||p.hash)return blocked('unexpected URL');
   const route=p.pathname;calls.push(route);
   let data;
-  if(route==='/ios-store/v1/readiness'&&o.method==='GET')data={ok:true,environment:'PRODUCTION',enabled:false,stores:{ios:false,android:false}};
-  else if(route==='/ios-store/v1/vip-status'&&o.method==='POST'&&o.headers.authorization==='Bearer simulated'){
+  if(route===readiness&&o.method==='GET')data={ok:true,environment,enabled:false,stores:{ios:false,android:false}};
+  else if(route===membership&&o.method==='POST'&&o.headers.authorization==='Bearer simulated'){
     const target=JSON.parse(o.body).uid;
-    data={ok:true,serverTime:now,...(target&&target!==user.uid?{active:status.active}:status)};
+    const own=live?{...status,iosStoreV1:!!(status.active&&status.iosStoreV1)}:{...status};
+    if(!live)delete own.iosStoreV1;
+    data={ok:true,serverTime:now,...(target&&target!==user.uid?{active:status.active}:own)};
     if(changeWhileReading){changeWhileReading=false;w.FB.user=w.FB.auth.currentUser=null;w.VipClient.reset();}
   }else return blocked('unexpected route '+route);
   return {ok:true,json:async()=>data};
@@ -67,7 +76,9 @@ async function run(){
   assert.equal(displayed,w.PlusPeriod.preview(plan,status,now));
   assert.match(displayed,[/فبراير/,/أبريل/,/يناير/][i]);
   dates.push(displayed);noBuy();
-  assert.equal(all('#nativePurchaseDialog .nativeLegal a').length,2);
+  assert.deepEqual(all('#nativePurchaseDialog .nativeLegal a').map(a=>a.getAttribute('href')),['privacy.html','terms.html']);
+  assert.doesNotMatch(modal().textContent,/TestFlight|معاينة|اختبار|تجريبي/);
+  screens.push(modal().innerHTML);
   q('#nativePurchaseDialog .nativeActions .gcSecondary').click();await step();
  }
  assert.equal(new Set(dates).size,3);
@@ -76,7 +87,7 @@ async function run(){
  assert.equal(all('#goldPkgList button').length,0);
  console.log('PASS gold has no checkout when disabled');
  q('#shop').classList.add('hidden');q('#profile').classList.remove('hidden');q('#pfPanelAccount').hidden=false;
- for(const [plan,name] of [['monthly','شهري'],['quarterly','٣ أشهر'],['yearly','سنوي']]){
+ for(const [plan,name] of [['monthly','شهري'],['quarterly','3 أشهر'],['yearly','سنوي']]){
   status={active:true,ready:true,expiresAt:expiry,plan,store:'app_store',iosStoreV1:true};
   await w.VipClient.profile(user.uid);
   assert(!q('#pfMembership').hidden);
@@ -86,6 +97,7 @@ async function run(){
   assert.equal(q('#hSubscriptionStatus').textContent,'بلس مفعّل');
   assert(q('#pfAva [data-vip-badge]'));assert(w.VipClient.active());
   q('#pfMembership').click();await step();noBuy();
+  screens.push(modal().innerHTML);
   assert.equal(opts().filter(b=>b.disabled).length,1);
   assert.equal(opts()[['monthly','quarterly','yearly'].indexOf(plan)].getAttribute('aria-current'),'true');
   close();
@@ -99,14 +111,16 @@ async function run(){
  assert.match(profile(),/سنوي/);
  assert(q('#pfAva [data-vip-badge]'),'Activation in open account did not show badge');
  console.log('PASS open profile updates badge on expiration and activation');
- status.planChangePending=true;await w.VipClient.profile(user.uid);assert.match(profile(),/تغيير الباقة/);
+ if(live){status.planChangePending=true;await w.VipClient.profile(user.uid);assert.match(profile(),/تغيير الباقة/);}
  q('#hSubscriptionBtn').click();await step();noBuy();opts()[0].click();await step();
  assert.equal(q('#nativePurchaseDialog .mjPreview').textContent,w.PlusPeriod.preview('monthly',status,now));noBuy();close();
  await w.VipClient.profile('someone-else');assert(q('#pfMembership').hidden);assert.equal(q('#vipProfile p').textContent,'عضو بلس');
  status.active=false;await w.VipClient.refresh(true);
  assert(q('#pfAva [data-vip-badge]'),'Own subscription replaced another member badge');
  status={active:true,ready:true,store:'gold',plan:'daily',expiresAt:expiry,iosStoreV1:false};
- await w.VipClient.profile(user.uid);assert.match(profile(),/يومي.*بالذهب/);
+ await w.VipClient.profile(user.uid);
+ if(live)assert.match(profile(),/يومي.*بالذهب/);
+ else{assert.match(profile(),/تعذّر التحقق/);assert(!w.VipClient.active());}
  q('#pfMembership').click();await step();noBuy();assert.equal(opts().length,0);close();
  console.log('PASS pending dates, other member privacy and legacy protection');
  status={active:false,ready:true};await w.VipClient.profile(user.uid);assert(!w.VipClient.active());
@@ -115,6 +129,13 @@ async function run(){
  changeWhileReading=true;await w.VipClient.profile(user.uid);
  assert(!w.VipClient.active());assert(q('#pfMembership').hidden);assert.equal(profile(),'');assert(!modal());
  assert.deepEqual(errors,[]);assert.deepEqual(attempts,[]);
- console.log('PASS disabled status and sign-out while reading, no SDK. Mock reads',callsTo('/ios-store/v1/vip-status'),callsTo('/ios-store/v1/readiness'));
+ console.log('PASS disabled status and sign-out while reading, no SDK. Mock reads',callsTo(membership),callsTo(readiness));
 }
-run().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>w.close());
+try{await run();return screens;}finally{w.close();}
+}
+(async()=>{
+ const live=await suite('PRODUCTION'),sandbox=await suite('SANDBOX');
+ assert.equal(live.length,6);
+ assert.ok(live.every((v,i)=>v===sandbox[i]),'Visible plans must use identical markup');
+ console.log('PASS identical production and sandbox markup for 6 duration and profile screens');
+})().catch(e=>{console.error(e);process.exitCode=1;});

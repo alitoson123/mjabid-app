@@ -143,8 +143,8 @@ body.mj-layali #home #layaliLobby.homeWrap{display:block;position:absolute;inset
 #frame #home #layaliLobby #hTournament .cupButtonTime .mcHomeHearts{display:flex;align-items:center;justify-content:center;position:static;gap:2em;line-height:1;direction:rtl}
 #frame #home #layaliLobby #hTournament .cupButtonTime .mcHomeHearts i{display:inline;color:#ff5754;text-shadow:0 1px 1px #380404;width:auto;height:auto;font:normal 18em/1 Arial}
 #frame #home #layaliLobby #hTournament .cupButtonTime .mcHomeHearts i.spent{color:#957968}
-#frame #home #layaliLobby #hTournament:not([data-cup-remaining]) .cupButtonTime{font:700 12em/1.5 var(--fb);height:2em;color:var(--g)}
-#frame #home #layaliLobby #hTournament:not([data-cup-remaining]) .cupButtonTime:before{content:"طريق الأبطال"}
+#frame #home #layaliLobby #hTournament:not([data-cup-remaining]) .cupButtonTime:empty{font:700 12em/1.5 var(--fb);height:2em;color:var(--g)}
+#frame #home #layaliLobby #hTournament:not([data-cup-remaining]) .cupButtonTime:empty:before{content:"طريق الأبطال"}
 #frame #home #layaliLobby .n-play>.mjEntryAdBadge,#frame #home #layaliLobby #hTournament>.mjEntryAdBadge,#frame #home #layaliLobby #hSessions>.mjEntryAdBadge{position:absolute;top:auto;bottom:-12px;left:50%;right:auto;transform:translateX(-50%);min-height:15px;max-width:none;font-size:9px!important;line-height:1.25;background:#10302c;color:#ffebbe;padding:1px 6px;white-space:nowrap}
 #frame #home #layaliLobby #hTournament>.mjEntryAdBadge{bottom:auto;top:8px;left:4px;transform:none}
 #frame #home #layaliLobby :is(.hMenu,.hLogo){display:contents;font:inherit;color:inherit}

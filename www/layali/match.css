@@ -526,3 +526,67 @@ body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-action-area .mj-bot-choice.nq
  body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqSearch .nqFoot [data-rk=cancel]{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){body.mj-layali :is(#mjRanked,#majabeedCup.mcModern):not([hidden]) .mj-app .nqRing{animation:none}}
+
+/* Cup lobby only. Use the space between the device insets and the persistent dock. */
+body.mj-layali #mjRanked.mjCupPage:has(.mpCup):not([hidden]){
+ --ly-head:clamp(47px,8.2dvh,78px);--ly-halo:#1f6454;--ly-bg:#062623;--ly-felt:#103a33;--ly-dim:#bed9cb;
+ background:radial-gradient(ellipse at 50% 46%,#1a5545,#062623 79%);
+}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) .mj-app:has(.mpCup){
+ background:linear-gradient(to bottom,#081d2822 0%,#11373111 24%,#0c332f 45%,#09292455),url(najd-sky.svg) center top/100% auto no-repeat;
+}
+body.mj-layali #mjRanked.mjCupPage .mj-app:has(.mpCup) .mj-header{background:none;border:none;box-shadow:none;padding-block:0}
+body.mj-layali #mjRanked.mjCupPage .mj-app:has(.mpCup) .mj-header .mj-back{position:absolute;inset:50% 4% auto auto;transform:translateY(-50%);width:clamp(36px,5dvh,44px);height:clamp(36px,5dvh,44px)}
+body.mj-layali #mjRanked.mjCupPage .mj-app:has(.mpCup) .mj-header :is(.ly-help,.ly-to-home,.mj-brand strong){display:none}
+body.mj-layali #mjRanked.mjCupPage .mj-app:has(.mpCup) .mj-header .mj-brand{inset:0;display:grid;place-items:center}
+body.mj-layali #mjRanked.mjCupPage .mj-app:has(.mpCup) .mj-header #mjSubtitle{font:900 clamp(18px,5.9vw,27px)/1.3 var(--fb);color:#ffdf9b;text-shadow:0 2px 4px #0008}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) .mj-app:has(.mpCup) .mj-header>.mj-wallet{left:4%;top:50%;bottom:auto;transform:translateY(-50%);padding:4px 7px;max-width:30%;font-size:clamp(10px,3vw,13px);border:1px solid #b28b4caa;gap:3px}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) .mj-app:has(.mpCup) .mj-header>.mj-wallet>span{width:1.45em;height:1.45em;font-size:inherit;color:transparent}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) #mjBody:has(.mpCup){overflow:hidden;container-type:size}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) #mjBody>.mj-screen.mj-lobby.mpCup{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0, .87fr) minmax(0,1fr) auto auto;
+ margin:0;padding:1cqh 5% max(18px,2.7cqh);gap:1.5cqh;width:100%;height:100%;min-height:0;overflow:hidden;direction:rtl;
+ font:600 clamp(12px,min(4cqw,2.36cqh),17px)/1.4 var(--fb,sans-serif);color:#fff2d9;text-align:right;
+}
+#mjRanked #mjBody .mpCup .mpHead{min-height:0;width:100%}
+#mjRanked #mjBody .mpCup .mpJourney{background:linear-gradient(120deg,#113e33,#0a2d25);border:1px solid #ba965688;border-radius:clamp(13px,5cqw,23px);min-height:0;padding:0 4%;display:grid;grid-template-rows:23% 54% 23%;box-shadow:inset 0 1px 0 #ffeaa31c,0 3px 9px #00171544;container-type:size}
+#mjRanked #mjBody .mpCup .mpRow,#mjRanked #mjBody .mpCup .mpState{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#mjRanked #mjBody .mpCup .mpRow strong,#mjRanked #mjBody .mpCup .mpState strong{font:800 1.16em/1.35 var(--fb);color:#fff3de}
+#mjRanked #mjBody .mpCup .mpRow button{min-height:0;height:100%;width:auto;display:inline-flex;flex:none;align-items:center;gap:4px;white-space:nowrap;margin:0;background:none;border:none;padding:0;box-shadow:none;color:#ffda91;font:750 .97em/1.2 var(--fb)}
+#mjRanked #mjBody .mpCup .mpRow button span{font:normal 1.22em Arial}
+#mjRanked #mjBody .mpCup .mpRow button:active{color:white}
+#mjRanked #mjBody .mpCup .mpPrize{border-top:1px solid #e1bf6a50;font-size:.9em}
+#mjRanked #mjBody .mpCup .mpPrize>span{display:flex;align-items:center;gap:.28em;white-space:nowrap}
+#mjRanked #mjBody .mpCup .mpPrize img{width:min(2.6em,15cqh);height:auto;max-height:18cqh;object-fit:contain}
+#mjRanked #mjBody .mpCup .mpPrize img:last-child{width:1.43em}
+#mjRanked #mjBody .mpCup .mpPrize bdi,#mjRanked #mjBody .mpCup .mpRenew bdi{color:#ffda90;font-weight:800}
+#mjRanked #mjBody .mpCup .mpTrack{display:flex;align-items:center;justify-content:space-between;min-height:0}
+#mjRanked #mjBody .mpCup .mpStage{width:33.333%;display:flex;position:relative;align-items:center;flex-direction:column;gap:1.9cqh;line-height:1.25;color:#b4d2c4;--dot:min(12.5cqw,16cqh)}
+#mjRanked #mjBody .mpCup .mpStage:not(:last-child):before{content:"";background:#ffdb8585;height:2px;position:absolute;width:calc(100% - var(--dot));right:calc(50% + var(--dot)/2);top:calc(var(--dot)/2 - 1px)}
+#mjRanked #mjBody .mpCup .mpStage i{display:grid;place-items:center;width:var(--dot);height:var(--dot);font:800 min(1.15em,10cqh) var(--fb);background:#214d40;border:1px solid #86ac96;border-radius:50%}
+#mjRanked #mjBody .mpCup .mpStage svg{width:50%;height:50%}
+#mjRanked #mjBody .mpCup .mpStage small{font:600 clamp(10px,min(4cqw,7.5cqh),14px)/1.3 var(--fb);color:inherit}
+#mjRanked #mjBody .mpCup .mpStage.mpNow{color:#ffda87}
+#mjRanked #mjBody .mpCup .mpStage.mpNow i{background:linear-gradient(#ffe5a6,#eeab45);box-shadow:0 0 0 2px #664616,0 0 0 3px #ffda8e,0 1px 15px #ef9e3444;color:#482901;border-color:#ffdc7a}
+#mjRanked #mjBody .mpCup .mpStage.mpDone{color:#8fefbf}
+#mjRanked #mjBody .mpCup .mpStage.mpDone i,#mjRanked #mjBody .mpCup .mpWins span.earned{background:#55d59b;color:#092d1f}
+#mjRanked #mjBody .mpCup .mpWins{display:flex;gap:4px}
+#mjRanked #mjBody .mpCup .mpWins span{width:clamp(6px,4.5cqh,11px);aspect-ratio:1;border-radius:50%;background:#0a2824;border:1px solid currentColor}
+#mjRanked #mjBody .mpCup .mpState{padding-inline:2%;min-height:7.2cqh}
+#mjRanked #mjBody .mpCup .mpState small{display:block;color:#bfd6c6;font-size:.9em}
+#mjRanked #mjBody .mpCup .mpLife{display:flex;gap:4px}
+#mjRanked #mjBody .mpCup .mpLife svg{width:min(7cqw,4.4cqh);fill:#ed3d42;stroke:#ffb0a3;filter:drop-shadow(0 1px 2px #220a08)}
+#mjRanked #mjBody .mpCup .mpLife svg.used{filter:grayscale(1);opacity:.4}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) #mjBody>.mpCup .mj-action-area.mpActions{
+ position:static;display:flex;flex-direction:column;overflow:visible;align-items:stretch;gap:1.1cqh;margin:0;padding:0;width:100%;max-height:none;border:none;background:none;box-shadow:none;
+}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) #mjBody>.mpCup .mpActions .mpRenew{text-align:center;color:#c5ddcf;font-size:.9em;line-height:1.5}
+#mjRanked #mjBody .mpCup .mpActions .mpRenew:empty{display:none}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) #mjBody>.mpCup .mpActions button:not(.nqBot){width:100%;height:clamp(40px,8.4cqh,64px);min-height:0;padding:0;margin:0;font:850 clamp(17px,3.4cqh,24px)/1.4 var(--fb);border-radius:16px}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) #mjBody>.mpCup .mpActions .nqBot{flex:none;min-height:0;padding:4px 9px;height:clamp(37px,8.5cqh,63px)}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) #mjBody>.mpCup .mpActions .nqBotCopy b{font-size:clamp(12px,2.5cqh,15px)}
+body.mj-layali #mjRanked.mjCupPage:not([hidden]) #mjBody>.mpCup .mpActions .nqBotCopy small{font-size:clamp(10px,2cqh,12px)}
+@container (max-height:145px){
+ #mjRanked #mjBody .mpCup .mpStage{gap:1cqh}
+ #mjRanked #mjBody .mpCup .mpStage .mpWins{display:none}
+}

@@ -16,6 +16,7 @@
   return room;
  }
  function shareable(){
+  if(window.MajabeedGameEnvironment?.sandbox)return false; // Public room links cannot resolve isolated room IDs.
   const lb=ONL.lobby;
   return !!(ONL.active&&FB.user?.uid&&ONL.status==='lobby'&&ONL.you&&lb?.creator===ONL.you&&
    !ONL.cup&&!ONL.league&&!ONL.tournament&&!ONL.spectateOnly&&!lb.tier?.fee&&
@@ -82,6 +83,10 @@
   if(ONL.status!=='lobby')return;
   const friendly=!ONL.cup&&!ONL.league&&!ONL.tournament&&!lb.tier?.fee&&!ONL.room?.startsWith('pub-');
   const owner=friendly&&ONL.you===lb.creator&&!ONL.spectateOnly;
+  // Start already quotes the ticket or gold. Keep guest status and legacy prize details.
+  const summary=$('uiFriendlyLobbyEconomy'),hint=$('lobbyHint');
+  if(summary&&friendly&&(lb.ios344||(lb.friendlyEconomy||ONL.friendlyEconomy)?.ios344))summary.hidden=true;
+  if(hint)hint.hidden=!!ONL.you&&owner;
   host.classList.toggle('mjLobbyGuest',friendly&&!owner);
   const wa=$('lobbyWhatsApp');
   if(wa){wa.hidden=!owner||!shareable();wa.disabled=!ONL.stateReady;wa.onclick=shareWhatsApp;}

@@ -39,7 +39,15 @@ const $=s=>document.querySelector(s);
 // رقم إصدار التطبيق — يُحدَّث يدويًا مع كل نسخة تُرفع للمتاجر (مو نفس رقم كاش الـSW)
 const APP_VERSION='3.4.4';
 for(const label of document.querySelectorAll('[data-loading-version]'))label.textContent=APP_VERSION; // V435: result ticket and authenticated match feedback.
-const FIREBASE_CONFIG = {
+const MJ_ISOLATED=window.MajabeedGameEnvironment.sandbox;
+const FIREBASE_CONFIG = MJ_ISOLATED ? {
+  "apiKey": "AIzaSyCHL_DN4ExFouBpg9aaR8IzbBI8tdEKNV4",
+  "authDomain": "majabeed-sandbox.firebaseapp.com",
+  "projectId": "majabeed-sandbox",
+  "storageBucket": "majabeed-sandbox.firebasestorage.app",
+  "messagingSenderId": "1052647251911",
+  "appId": "1:1052647251911:web:eb102672851c08571a43e2"
+} : {
   apiKey: "AIzaSyCZZrU2tip4efYEfYhUi9F_DNfuRZ22adU",
   authDomain: "jops-e508d.firebaseapp.com",
   projectId: "jops-e508d",
@@ -57,6 +65,8 @@ function fbInit(){
     if(FIREBASE_CONFIG.apiKey==="REPLACE_ME"){ FB.ready=false; return false; }
     if(!window.firebase){ FB.ready=false; return false; }
     if(!firebase.apps||!firebase.apps.length){ firebase.initializeApp(FIREBASE_CONFIG); }
+    const options=firebase.app().options;
+    if(options.projectId!==FIREBASE_CONFIG.projectId||options.appId!==FIREBASE_CONFIG.appId)return false;
     FB.auth=firebase.auth();
     // احفظ الجلسة محلياً حتى يبقى اللاعب مسجّلاً بين الفتحات (خصوصاً في PWA المثبّت)
     try{ FB.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){}
@@ -2315,7 +2325,7 @@ async function withIdToken(payload){
 // ===== إعداد خادم الطاولات =====
 // للتبديل لخادم Cloudflare: ضع رابط الـWorker هنا (مثل 'waggif-baloot.اسمك.workers.dev')
 // اتركه على Higgsfield حالياً حتى يجهز نشر Cloudflare.
-const GAME_SRV='waggif-baloot.samisalimhdmaol.workers.dev';
+const GAME_SRV=window.MajabeedGameEnvironment.host;
 // AdMob is configured in index.html through the native Capacitor bridge.
 // FIX — استدعاء نقطة إعلان المكافأة سيرفرياً — يُستدعى بعد نجاح showRewardedAd فعلياً فقط، لا قبله أبداً
 async function claimAdRewardClient(user){
@@ -2925,7 +2935,7 @@ function uiNewCaptureCard(previous,current){
   if(previous.lastSettle?.cards?.some(old=>old.id===card.id))return null;
   return card;
 }
-function oHandle(msg){if(uiClosedFriendlyRoom(msg))return;if(msg?.type==='strikeNotice'){if(msg.wallet)uiReceiveWallet(msg.wallet);if(msg.notice)toast2(msg.notice);window.MJKhatfa?.schedule();return;}if(msg?.type==='error')window.MJKhatfa?.reject();
+function oHandle(msg){if(uiClosedFriendlyRoom(msg))return;if(msg?.type==='strikeNotice'){if(msg.wallet)uiReceiveWallet(msg.wallet);if(msg.notice)toast2(window.uiNoticeDigits?.(msg.notice)??msg.notice);window.MJKhatfa?.schedule();return;}if(msg?.type==='error')window.MJKhatfa?.reject();
   if(msg.type!=='state'){uiConnectionMessage(msg);return;}
   if(ONL.status===null&&['lobby','waiting'].includes(msg.status)&&(!Array.isArray(msg.seats)||!msg.seats.length)){uiOnlineEntryFailed('هذه الطاولة لم تعد متاحة. ارجع إلى الجلسات واختر طاولة أخرى.');return;}
   uiOnlineEntryClear();
@@ -3455,11 +3465,14 @@ function uiSessionStartReset(){
   UI_SESSION_START={room:ONL.room||null,pending:false,awaitingDebit:false,requested:false,seen:null};
   uiSessionClearDebit();
 }
+function uiSessionGold(amount,debit=false){
+  return '<bdi dir="ltr">'+(debit?'−':'')+amount.toLocaleString('en-US')+'</bdi> <img class="uiGoldCoin" src="ui-art/gold-coin.svg" alt="ذهب" width="22" height="22">';
+}
 function uiFriendlyLobbyFeeText(lb,policy){
   if(policy?.ios344){
     const owner=ONL.you===lb?.creator;
     const ticket=window.Mj344.payment(ONL.room,lb)==='ticket';
-    const amount=ticket?'تذكرة مجانية':'١٬٠٠٠ ذهب';
+    const amount=ticket?'تذكرة مجانية':uiSessionGold(1000);
     const terms=owner?(lb.creationFee?.paid?'تم تأكيد الإنشاء':'الإنشاء · '+amount):'الدخول مجاني';
     return '<strong>'+terms+'</strong><div>'+(owner?'دخول اللاعبين مجاني · ':'')+'الصوت مشمول · بدون جوائز ذهب</div>';
   }
@@ -3490,7 +3503,7 @@ function uiSessionRenderStart(lb){
   btn.disabled=UI_SESSION_START.pending;
   btn.setAttribute('aria-busy',String(UI_SESSION_START.pending));
   btn.innerHTML='<span>'+(UI_SESSION_START.pending?'جارٍ بدء الجلسة…':'بدء الجلسة')+'</span>'+
-    (fee?.ticket&&!fee.paid?'<span class="uiSessionFeePaid">استخدام التذكرة المجانية</span>':fee?(fee.paid?'<span class="uiSessionFeePaid">رسوم الإنشاء مدفوعة</span>':'<span class="uiSessionStartCost"><small>رسوم الإنشاء</small><bdi dir="ltr">'+toH(fee.amount)+'</bdi>'+uiGoldCoin()+'</span>'):'');
+    (fee?.ticket&&!fee.paid?'<span class="uiSessionFeePaid">استخدام التذكرة المجانية</span>':fee?(fee.paid?'<span class="uiSessionFeePaid">رسوم الإنشاء مدفوعة</span>':'<span class="uiSessionStartCost"><small>رسوم الإنشاء</small> '+uiSessionGold(fee.amount)+'</span>'):'');
   btn.onclick=uiSessionStart;
 }
 function uiSessionStart(){
@@ -3519,7 +3532,7 @@ function uiSessionShowDebit(receipt){
   if(!ONL.active||document.hidden||!['lobby','playing'].includes(ONL.status)||receipt.room!==ONL.room||receipt.pid!==ONL.you)return;
   const host=document.getElementById('onl');if(!host)return;
   const el=document.createElement('div');el.id='uiSessionFeeToast';el.setAttribute('role','status');
-  el.innerHTML='<p>تم إنشاء الجلسة</p><div class="uiSessionDebitAmount"><bdi dir="ltr">−'+toH(receipt.amount)+'</bdi>'+uiGoldCoin()+'</div><small>رسوم الإنشاء · الرصيد بعد الخصم <bdi dir="ltr">'+toH(receipt.after)+'</bdi></small>';
+  el.innerHTML='<p>تم إنشاء الجلسة</p><div class="uiSessionDebitAmount">'+uiSessionGold(receipt.amount,true)+'</div><small>رسوم الإنشاء · الرصيد بعد الخصم <bdi dir="ltr">'+receipt.after.toLocaleString('en-US')+'</bdi></small>';
   const finish=event=>{if(!event||event.target===el)uiSessionClearDebit(el);};
   el.addEventListener('animationend',finish);
   el.addEventListener('animationcancel',finish);
@@ -5029,7 +5042,7 @@ function authErr(e){
   const m=(e&&e.code)||'';
   if(m.includes('email-already-in-use'))return 'هذا البريد مسجّل — سجّل الدخول بدل الإنشاء';
   if(m.includes('invalid-email'))return 'البريد غير صحيح';
-  if(m.includes('weak-password'))return 'كلمة المرور ضعيفة (٦ أحرف على الأقل)';
+  if(m.includes('weak-password'))return 'كلمة المرور ضعيفة (6 أحرف على الأقل)';
   if(m.includes('wrong-password')||m.includes('invalid-credential'))return 'البريد أو كلمة المرور خطأ';
   if(m.includes('user-not-found'))return 'لا يوجد حساب بهذا البريد — أنشئ حساباً';
   if(m.includes('too-many-requests'))return 'محاولات كثيرة — انتظر قليلاً';
@@ -5067,7 +5080,7 @@ async function doLogin(){
   toast2('جارٍ الدخول...');
   const em=$('#lgEmail').value.trim(), pw=$('#lgPass').value;
   if(!em||!em.includes('@')){toast2('أدخل بريداً صحيحاً');return}
-  if(!pw||pw.length<6){toast2('كلمة المرور ٦ أحرف على الأقل');return}
+  if(!pw||pw.length<6){toast2('كلمة المرور 6 أحرف على الأقل');return}
   if(!(await ensureFB())){toast2('تعذّر الاتصال بالخوادم — تحقّق من الإنترنت وأعد المحاولة');return}
   try{ const r=await FB.auth.signInWithEmailAndPassword(em,pw); await afterAuth(r.user,false); }
   catch(e){ toast2(authErr(e)); }
@@ -5080,9 +5093,9 @@ async function doSignup(){
   const emEl=$('#lgEmail'), pwEl=$('#lgPass');
   window.wbLog&&window.wbLog('  3️⃣ الحقول: email='+(emEl?'موجود':'مفقود')+' pass='+(pwEl?'موجود':'مفقود'));
   const em=(emEl&&emEl.value||'').trim(), pw=(pwEl&&pwEl.value||'');
-  window.wbLog&&window.wbLog('  4️⃣ القيم: em="'+em+'" pw.length='+pw.length);
+  window.wbLog&&window.wbLog('  4. التحقق من الحقول');
   if(!em||!em.includes('@')){toast2('أدخل بريداً صحيحاً لإنشاء الحساب');window.wbLog&&window.wbLog('  ⛔ بريد غير صحيح');return}
-  if(!pw||pw.length<6){toast2('اختر كلمة مرور ٦ أحرف على الأقل');window.wbLog&&window.wbLog('  ⛔ كلمة مرور قصيرة');return}
+  if(!pw||pw.length<6){toast2('اختر كلمة مرور 6 أحرف على الأقل');window.wbLog&&window.wbLog('  ⛔ كلمة مرور قصيرة');return}
   window.wbLog&&window.wbLog('  5️⃣ أستدعي ensureFB...');
   if(!(await ensureFB())){toast2('تعذّر الاتصال بالخوادم — تحقّق من الإنترنت وأعد المحاولة');return}
   window.wbLog&&window.wbLog('  6️⃣ أنشئ الحساب على Firebase...');
@@ -5093,6 +5106,7 @@ async function doSignup(){
 // https://github.com/capawesome-team/capacitor-firebase/blob/main/packages/authentication/docs/firebase-js-sdk.md
 let _appleSignInBusy=false, _appleHandledUid=null;
 async function doApple(){
+  if(MJ_ISOLATED){toast2('استخدم البريد المخصص لحساب الاختبار');return;}
   if(_appleSignInBusy)return;
   _appleSignInBusy=true;
   _appleHandledUid=null;
@@ -5171,6 +5185,7 @@ async function doApple(){
 }
 let UI_GOOGLE_AUTH_RESULT=null;
 async function doGoogle(){
+  if(MJ_ISOLATED){toast2('استخدم البريد المخصص لحساب الاختبار');return;}
   // Google on mobile uses the browser handoff below. Email uses the Firebase web SDK.
   const isNative=window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform();
   if(isNative){
@@ -5300,6 +5315,17 @@ bindTap('lgSignupLink', openSignup);
 bindTap('lgGoogle', doGoogle);
 bindTap('lgApple', doApple);
 if(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'){ const ab=document.getElementById('lgApple'); if(ab)ab.style.display=''; } // NEW CODE — نفس فحص isIOS المعتمد أصلاً لمعرّفات AdMob
+if(MJ_ISOLATED){
+  const fields=document.getElementById('lgFields');
+  if(fields){
+    for(const b of fields.querySelectorAll('.lgOr,.lgSoc,#lgApple,#lgGoogle'))b.style.setProperty('display','none','important');
+    const note=document.createElement('div');
+    note.textContent='بيئة اختبار Apple · استخدم حساب الاختبار بالبريد. الرصيد منفصل عن حساب اللعبة الأساسي.';
+    note.setAttribute('role','note');
+    note.style.cssText='background:#123c33;color:#ffe1a6;border:1px solid #c9a35a85;padding:8px 10px;border-radius:12px;text-align:center;font-size:13px;line-height:1.55';
+    fields.prepend(note);
+  }
+}
 bindTap('lgForgot', doForgot);
 // زر فحص الاتصال: يختبر وصول جهازك لخوادم Firebase ويكتب النتيجة على الشريط
 async function runDiag(){
@@ -5318,7 +5344,7 @@ async function runDiag(){
   await test('https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js','jsdelivr');
   await test('https://unpkg.com/firebase@10.12.2/firebase-app-compat.js','unpkg');
   await test('https://identitytoolkit.googleapis.com','مصادقة-google');
-  await test('https://jops-e508d.firebaseapp.com','firebaseapp');
+  await test('https://'+FIREBASE_CONFIG.authDomain,'firebaseapp');
   window.wbLog('🔧 انتهى الفحص. صوّر الشريط وأرسله.');
 }
 bindTap('lgDiag', runDiag);
@@ -5389,9 +5415,9 @@ async function doSignupFull(){
   const pw2=$('#suPass2').value||'';
   if(!name){toast2('اكتب اسمك المعروض');return}
   if(!window.MajabeedContentFilter.allow(name,'name',toast2)||!window.MajabeedContentFilter.allow(user,'name',toast2))return;
-  if(!validUsername(user)){toast2('اسم المستخدم: ٣-١٦ حرفاً إنجليزياً/أرقاماً/_ فقط');return}
+  if(!validUsername(user)){toast2('اسم المستخدم: 3-16 حرفاً إنجليزياً/أرقاماً/_ فقط');return}
   if(!em||!em.includes('@')){toast2('أدخل بريداً صحيحاً');return}
-  if(pw.length<6){toast2('كلمة المرور ٦ أحرف على الأقل');return}
+  if(pw.length<6){toast2('كلمة المرور 6 أحرف على الأقل');return}
   if(pw!==pw2){toast2('كلمتا المرور غير متطابقتين');return}
   toast2('جارٍ إنشاء الحساب...');
   if(!(await ensureFB())){toast2('تعذّر الاتصال بالخوادم — تحقّق من الإنترنت');return}
@@ -5426,7 +5452,7 @@ async function doGoogleComplete(){
   const user=($('#gcUser').value||'').trim();
   if(!name){toast2('اكتب اسمك المعروض');return}
   if(!window.MajabeedContentFilter.allow(name,'name',toast2)||!window.MajabeedContentFilter.allow(user,'name',toast2))return;
-  if(!validUsername(user)){toast2('اسم المستخدم: ٣-١٦ حرفاً إنجليزياً/أرقاماً/_ فقط');return}
+  if(!validUsername(user)){toast2('اسم المستخدم: 3-16 حرفاً إنجليزياً/أرقاماً/_ فقط');return}
   toast2('جارٍ الحفظ...');
   if(!(await ensureFB())){toast2('تعذّر الاتصال');return}
   if(!(await usernameAvailable(user))){toast2('اسم المستخدم @'+user+' محجوز — اختر غيره');return}
@@ -5461,7 +5487,7 @@ function tierRankPtsPreview(tierIdx){ // REMOVED session — بقيت قاعدة
 }
 function openTiers(mode){
   tiersMode=mode||'online-team';
-  const label=tiersMode==='online-team'?'لعب تنافسي — أونلاين جماعي ٢×٢':tiersMode==='online'?'لعب تنافسي — أونلاين رباعي':tiersMode==='team'?'لعب تنافسي — جماعي ٢×٢':'لعب تنافسي — فردي';
+  const label=tiersMode==='online-team'?'لعب تنافسي — أونلاين جماعي 2×2':tiersMode==='online'?'لعب تنافسي — أونلاين رباعي':tiersMode==='team'?'لعب تنافسي — جماعي 2×2':'لعب تنافسي — فردي';
   $('#tiersSub').textContent='اختر مستوى التحدّي';
   $('#tiersGold').textContent=ST.n('gold').toLocaleString('en');
   // REMOVED — منطق مبدّل فردي/جماعي (#tiersModeToggle) حُذف مع الطور الفردي الأونلاين
@@ -6957,7 +6983,7 @@ function renderAfResults(q){
   const wantUsername=/^[a-z0-9_]{3,16}$/.test(uname);
   const wantName=nameQ.length>=2;
   if(!wantUsername&&!wantName){
-    status.textContent='اكتب حرفين على الأقل للبحث بالاسم، أو اسم مستخدم صحيح (٣-١٦ حرفاً إنجليزياً/أرقاماً/_)';
+    status.textContent='اكتب حرفين على الأقل للبحث بالاسم، أو اسم مستخدم صحيح (3-16 حرفاً إنجليزياً/أرقاماً/_)';
     return;
   }
   status.textContent='جارٍ البحث...';
@@ -7107,7 +7133,7 @@ async function bootTo(){
   // FIX — رمز الربط ينتقل فوراً من الرابط لتخزين الجلسة (بمهلة ١٠ دقائق) ويُمسح من الرابط من أول لحظة:
   // يبقى حياً عبر ذهاب/عودة إعادة التوجيه (تخزين الجلسة يخص التبويب نفسه)، والرابط نظيف من البداية —
   // فما يعود ممكناً أصلاً أن "يتلوث" التبويب بوضع الربط لأي استخدام لاحق مهما صار.
-  const _glRaw=new URLSearchParams(location.search).get('glogin')||''; // NEW CODE
+  const _glRaw=MJ_ISOLATED?'':(new URLSearchParams(location.search).get('glogin')||''); // NEW CODE
   if(_glRaw){ try{sessionStorage.setItem('wb-glogin',JSON.stringify({h:_glRaw,ts:Date.now()}));}catch(_){} try{history.replaceState(null,'',location.pathname);}catch(_){} } // FIX
   let GLOGIN=''; // FIX
   try{ const s=JSON.parse(sessionStorage.getItem('wb-glogin')||'null'); // FIX
@@ -7146,6 +7172,7 @@ async function bootTo(){
   } // NEW CODE
   let _redirectHandled=false;
   let _redirectChecked=false; // FIX — صار getRedirectResult محسوماً (بنتيجة أو بدون)؟ — بوابة شاشة الربط أدناه
+  if(MJ_ISOLATED)GLOGIN='';
   window._GLOGIN_ACTIVE=!!GLOGIN; // FIX — علم يقرأه doGoogle: بوضع الربط لا يدخل واجهة اللعب بعد نجاح المنبثقة — التسليم عبر مستمع حالة الدخول هنا
   function showGloginPrompt(){ // FIX — بديل الإطلاق التلقائي: المنبثقة تتطلب نقرة مستخدم حقيقية (المتصفح يحجبها بدونها) —
     // فنعرض شاشة ربط بزر واحد واضح؛ نقرته تعطي سياق النقرة الشرعي فتفتح المنبثقة وتُحسم بنفس الصفحة بلا أي مغادرة

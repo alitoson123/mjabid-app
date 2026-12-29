@@ -59,7 +59,7 @@
   const mode=root.MajabeedRanked?.returnMode?.();
   const cup=typeof ONL==='object'&&ONL.cup;
   if(cup?.face||/^face(?:-\d+)?$/.test(mode))return ['وجه لوجه','يُحسب خروجك خسارة، ويفوز خصمك بالجائزة.'];
-  if(typeof ONL==='object'&&ONL.room&&root.UIFriendlyDuel?.room(ONL.room))return ['ودّي فردي ١ ضد ١','يفوز خصمك بالمواجهة دون مكافأة.'];
+  if(typeof ONL==='object'&&ONL.room&&root.UIFriendlyDuel?.room(ONL.room))return ['ودّي فردي 1 ضد 1','يفوز خصمك بالمواجهة دون مكافأة.'];
   if(mode==='ranked')return ['اللعب التنافسي','يُحسب خروجك خسارة، ويكمل البوت مكانك.'];
   if(mode==='cup')return ['كأس مجابيد','تخسر فرصة من محاولتك الحالية، ويكمل البوت مكانك.'];
   if(typeof G_TIER!=='undefined'&&G_TIER)return ['اللعب التنافسي','يُحسب خروجك خسارة، ويكمل البوت مكانك. تُخصم منك 30 نقطة تنافسية.'];

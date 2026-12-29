@@ -47,26 +47,86 @@ const PRODUCTS={
     "period": "سنة"
   }
 };
+// The game bootstrap selects one identity and service pair. This module never chooses a fallback.
+const routes={
+ PRODUCTION:{host:'waggif-baloot.samisalimhdmaol.workers.dev',project:'jops-e508d',
+  pending:'mjabid-ios-production-pending-',ttl:45000,
+  paths:{'/readiness':'/ios-store/v1/readiness','/commerce':'/ios-store/v1/commerce',
+   '/purchase-status':'/ios-store/v1/purchase-status','/vip-status':'/ios-store/v1/vip-status'}},
+ SANDBOX:{host:'majabeed-sandbox.samisalimhdmaol.workers.dev',project:'majabeed-sandbox',
+  pending:'mjabid-ios-sandbox-pending-',ttl:3000,
+  paths:{'/readiness':'/native/readiness','/commerce':'/commerce',
+   '/purchase-status':'/native/purchase-status','/vip-status':'/vip-status'}}
+};
 const platform=()=>window.Capacitor?.getPlatform?.();
-const native=()=>platform()==='ios'&&typeof GAME_SRV!=='undefined'&&
- GAME_SRV==='waggif-baloot.samisalimhdmaol.workers.dev'&&typeof FB!=='undefined'&&
- FB.auth?.app?.options?.projectId==='jops-e508d';
-// Firebase auth changes before profile loading. Both identities must match.
-const user=()=>typeof FB!=='undefined'&&FB.user&&FB.auth?.currentUser?.uid===FB.user.uid?FB.user:null;
-const number=n=>Number(n).toLocaleString('ar-SA');
+let bound=null;
+function route(){
+ const name=window.MajabeedStoreEnvironment;
+ if(name!=='PRODUCTION'&&name!=='SANDBOX')return null;
+ const selected=routes[name];
+ if((bound&&bound!==selected)||platform()!=='ios'||typeof GAME_SRV==='undefined'||GAME_SRV!==selected.host||
+    typeof FB==='undefined'||FB?.auth?.app?.options?.projectId!==selected.project)return null;
+ // A page cannot switch app identities after binding, even if all three inputs are replaced.
+ bound=selected;return selected;
+}
+const native=()=>!!route();
+const user=()=>native()&&FB.user?.uid&&FB.auth?.currentUser?.uid===FB.user.uid?FB.user:null;
+const accountMatches=uid=>{const u=user();return !!uid&&u?.uid===uid&&!u.isAnonymous;};
+const statusTtl=()=>route()?.ttl||0;
+const number=n=>Number(n).toLocaleString('en-US');
+const displayPrice=p=>p.priceString.replace(/[\u0660-\u0669\u06f0-\u06f9]/g,c=>String(c.charCodeAt(0)&15)).replace(/\u066b/g,'.').replace(/\u066c/g,',');
 let adapter=null,dialog=null,epoch=0,renderEpoch=0,previousFocus=null;
 async function api(path,body){
- if(!native())throw Error('متجر Apple غير متاح على هذا الجهاز');
- const u=user();if(body&&(!u||u.isAnonymous))throw Error('سجّل الدخول بحساب محفوظ أولًا');
+ const service=route(),endpoint=service?.paths[path];
+ if(!endpoint)throw Error('متجر Apple غير متاح على هذا الجهاز');
+ const u=user();
+ if(body){
+  if(!accountMatches(u?.uid))throw Error('سجّل الدخول بحساب محفوظ أولًا');
+  // Existing production orders and membership remain readable when new sales are paused.
+  const enabled=await availability();
+  if((service===routes.SANDBOX&&!enabled&&path==='/purchase-status')||
+     route()!==service||!accountMatches(u.uid))throw Error('المتجر غير متاح حاليًا.');
+ }
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
  try{
   const headers={'content-type':'application/json'};
-  if(body)headers.authorization='Bearer '+await u.getIdToken();
-  const r=await fetch('https://'+GAME_SRV+'/ios-store/v1'+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
-  const d=await r.json();if(body&&user()?.uid!==u.uid)throw Error('تغير الحساب؛ عُد بالحساب الذي بدأ الشراء');
-  if(!r.ok||!d.ok)throw Error('تعذّر الاتصال بخدمة المشتريات. حاول لاحقًا.');if(path==='/commerce')validateAppleTiers(d);
+  if(body){
+   const cancelled=new Promise((_,reject)=>controller.signal.addEventListener('abort',
+    ()=>reject(Error('تعذّر تأكيد الاتصال؛ أعد التحقق')),{once:true}));
+   headers.authorization='Bearer '+await Promise.race([u.getIdToken(),cancelled]);
+  }
+  const check=()=>{
+   if(controller.signal.aborted||route()!==service||(body&&!accountMatches(u.uid)))throw Error('تعذّر التحقق من الحساب والمتجر.');
+  };
+  check();
+  const r=await fetch('https://'+service.host+endpoint,{method:body?'POST':'GET',headers,redirect:'error',cache:'no-store',
+   body:body?JSON.stringify(body):undefined,signal:controller.signal});
+  const d=await r.json();check();
+  if(!r.ok||r.redirected||d?.ok!==true||(d.environment!=null&&d.environment!==window.MajabeedStoreEnvironment)||
+     (d.sandbox!=null&&d.sandbox!==(service===routes.SANDBOX)))throw Error('تعذّر الاتصال بخدمة المشتريات. حاول لاحقًا.');
+  if(path==='/commerce')validateAppleTiers(d);
+  if(path==='/vip-status')validateMembership(d,!!body.uid&&body.uid!==u.uid,service);
   return d;
  }finally{clearTimeout(timer);}
+}
+function validateMembership(d,other,service){
+ const fail=()=>{throw Error('تعذّر التحقق من العضوية. حاول من جديد.');};
+ if(typeof d.active!=='boolean'||!Number.isSafeInteger(d.serverTime)||d.serverTime<=0)fail();
+ // Another player's public status has no private plan or expiration.
+ if(other)return;
+ const production=service===routes.PRODUCTION;
+ if(d.ready!==true||(production?typeof d.iosStoreV1!=='boolean':d.iosStoreV1!==undefined))fail();
+ if(!d.active)return;
+ const end=d.accessUntil??d.expiresAt;
+ if(!Number.isSafeInteger(d.expiresAt)||d.expiresAt<=0||!Number.isSafeInteger(end)||end<=d.serverTime||
+    (d.gracePeriod!==true&&end>d.expiresAt))fail();
+ // Live legacy entitlements remain visible and protected against overlapping purchases.
+ if((!production||d.iosStoreV1)&&(d.store!=='app_store'||!applePlan(d.plan)))fail();
+}
+const applePlan=plan=>Object.values(PRODUCTS).some(p=>p.kind==='vip'&&p.plan===plan);
+async function readMembership(uid,target){
+ if(!accountMatches(uid))throw Error('تغيّر الحساب.');
+ return api('/vip-status',target&&target!==uid?{uid:target}:{});
 }
 function validateAppleTiers(d){
  const expected=Object.values(PRODUCTS).filter(x=>x.kind==='gold');
@@ -75,7 +135,7 @@ function validateAppleTiers(d){
 async function availability(){
  if(!native()||!KEYS[platform()])throw Error('المشتريات غير متاحة على هذا الجهاز بعد.');
  const d=await api('/readiness');
- if(d.environment!=='PRODUCTION'||typeof d.enabled!=='boolean'||d.stores?.ios!==d.enabled||d.stores?.android!==false)throw Error('المتجر غير متاح حاليًا.');
+ if(!native()||d.environment!==window.MajabeedStoreEnvironment||typeof d.enabled!=='boolean'||d.stores?.ios!==d.enabled||d.stores?.android!==false)throw Error('المتجر غير متاح حاليًا.');
  return d.enabled;
 }
 async function ready(){
@@ -84,7 +144,7 @@ async function ready(){
 function client(){
  if(!native())throw Error('متجر Apple غير متاح على هذا الجهاز');
  if(adapter)return adapter;
- adapter=createNativePurchases({getUser:user,platform:platform(),publicApiKey:KEYS[platform()],products:PRODUCTS,api,beforePurchase:async()=>{await ready();await api('/commerce');},
+ adapter=createNativePurchases({pendingPrefix:route().pending,getUser:user,platform:platform(),publicApiKey:KEYS[platform()],products:PRODUCTS,api,beforePurchase:async()=>{await ready();await api('/commerce');},
   onConfirmed:async r=>{
    if(r.kind==='gold'){await freshGold();refreshHome();}
    if(r.kind==='vip')await window.VipClient?.refresh(true);
@@ -153,9 +213,8 @@ function unavailable(e){
 }
 function benefits(){
  const list=document.createElement('ul');list.className='mjPerks';
- for(const label of ['تفاعلات مجانية على الطاولة','اللعب دون فواصل إعلانية','شارة بلس على صورتك الشخصية','٣ تذاكر للكأس و٣ لإنشاء الجلسات يوميًا','خيارات الجلسة الخاصة وجوائز الدخول اليومية']){
-  const item=document.createElement('li');item.textContent=label;list.append(item);
- }
+ list.setAttribute('aria-label','مزايا بلس');
+ list.innerHTML='<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5M12 15v5m-4 0h8"/></svg><span><b>3 تذاكر يوميًا</b>لدخول الكأس</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2M9 10v4m-2-2h4"/></svg><span><b>3 تذاكر يوميًا</b>لإنشاء جلسات ودية</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3Q11 11 18 12Q11 13 10 21Q9 13 2 12Q9 11 10 3zM19 3v5m-2.5-2.5h5M18 16v4m-2-2h4"/></svg><span>تفاعلات مجانية</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 17H3V5h13m3 0h2v12H10m-2 4h8M3 21 21 3M10 8v4l4-2z"/></svg><span>دون إعلانات بينية</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16v4H4zM5 11v10h14V11M12 7v14M12 7C4 7 5 2 8 2q3 0 4 5M12 7c8 0 7-5 4-5q-3 0-4 5"/></svg><span>جوائز الدخول اليومية</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9M8 4a2 2 0 1 0 .01 0M16 10a2 2 0 1 0 .01 0M10 16a2 2 0 1 0 .01 0"/></svg><span>خيارات الجلسة الخاصة</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l5 4 4-6 4 6 5-4-2 10H5zM6 20h12"/></svg><span>شارة بلس على صورتك الشخصية</span></li>';
  dialog.querySelector('.nativeDetails').append(list);
 }
 function legal(){
@@ -182,7 +241,7 @@ async function renderGold(wrap){
   const [catalog,products]=await Promise.all([api('/commerce'),client().list('gold')]);
   if(gen!==renderEpoch||uid!==user()?.uid||!wrap.isConnected)return;wrap.replaceChildren();
   for(const p of catalog.packages){const id=Object.keys(PRODUCTS).find(id=>PRODUCTS[id].tierKey===p.key),store=products.find(x=>x.identifier===id);const b=document.createElement('button');b.type='button';b.className='uiGoldPackage gcPackage';b.disabled=!hasPrice(store);
-   const name=document.createElement('strong'),price=document.createElement('span');name.textContent=number(p.gold)+' ذهب';price.className='uiGoldPackagePrice';price.textContent=hasPrice(store)?store.priceString:'غير متاح حاليًا';b.append(name,price);b.onclick=()=>openGold(p.key);wrap.append(b);}
+   const name=document.createElement('strong'),price=document.createElement('span');name.textContent=number(p.gold)+' ذهب';price.className='uiGoldPackagePrice';price.textContent=hasPrice(store)?displayPrice(store):'غير متاح حاليًا';b.append(name,price);b.onclick=()=>openGold(p.key);wrap.append(b);}
  }catch(e){if(gen!==renderEpoch||uid!==user()?.uid||!wrap.isConnected)return;wrap.textContent=e.message;const retry=document.createElement('button');retry.className='btn';retry.textContent='إعادة المحاولة';retry.onclick=()=>renderGold(wrap);wrap.append(retry);}
 }
 async function openGold(key){
@@ -195,28 +254,34 @@ async function openGold(key){
   const id=Object.keys(PRODUCTS).find(id=>PRODUCTS[id].tierKey===key),p=products.find(x=>x.identifier===id);
   if(!pkg||!hasPrice(p))throw Error('الباقة غير متاحة في متجر جهازك.');
   state(number(pkg.gold)+' ذهب','استخدم ذهبك في الجلسات والجواكر والخلفيات.','gold',tierIndex(pkg.gold));
-  detail('نوع الشراء','دفعة واحدة');detail('الإجمالي',p.priceString);
-  action('شراء · '+p.priceString,()=>buy(p,ctx));action('رجوع',close,true);
+  detail('نوع الشراء','دفعة واحدة');detail('الإجمالي',displayPrice(p));
+  action('شراء · '+displayPrice(p),()=>buy(p,ctx));action('رجوع',close,true);
   foot('تُضاف كمية الباقة بعد التأكيد.');
  }catch(e){if(live(ctx))unavailable(e);}
 }
 function protectedMembership(data){
- return data.active&&(data.store!=='app_store'||data.iosStoreV1!==true||data.gracePeriod===true);
+ const service=route();
+ if(!service)return true;
+ const verified=service===routes.PRODUCTION?data.iosStoreV1===true:data.iosStoreV1===undefined&&applePlan(data.plan);
+ return data.active&&(data.store!=='app_store'||!verified||data.gracePeriod===true);
 }
 function showPlan(p,info,ctx,active,enabled){
  if(!live(ctx))return;
  const changing=!!active.active;
- const preview=window.PlusPeriod.preview(info.plan,active,window.VipClient.now());
+ const now=window.VipClient.now();
+ const estimate=window.PlusPeriod.preview(info.plan,active,now);
+ const eligible=route()===routes.PRODUCTION?!!estimate:
+  !changing||(!protectedMembership(active)&&active.plan!==info.plan&&(active.accessUntil??active.expiresAt)>now);
  state(info.title+' من بلس',changing?'تستمر باقتك الحالية حتى يحين التجديد.':'مزايا عضويتك في بلس','plus');
  const note=document.createElement('p');note.className='mjPreview';
- note.textContent=preview||'تحدّد Apple تاريخ الانتهاء عند تأكيد الاشتراك.';
+ note.textContent=estimate||'تحدّد Apple تاريخ الانتهاء عند تأكيد الاشتراك.';
  dialog.querySelector('.nativeDetails').append(note);
  benefits();
- if(enabled&&hasPrice(p)&&preview){
-  detail('سعر التجديد',p.priceString+' / '+info.period);
-  action((changing?'تغيير المدة':'اشتراك')+' · '+p.priceString,()=>buy(p,ctx,active));
+ if(enabled&&hasPrice(p)&&eligible){
+  detail('سعر التجديد',displayPrice(p)+' / '+info.period);
+  action((changing?'تغيير المدة':'اشتراك')+' · '+displayPrice(p),()=>buy(p,ctx,active));
   foot('اشتراك يتجدد تلقائيًا كل '+info.period+' حتى تلغيه في إعدادات Apple. يظهر تاريخ الانتهاء المؤكد في ملفك الشخصي.');
- }else foot('هذه معاينة للمدة فقط. الشراء غير متاح حاليًا.');
+ }else foot('الشراء غير متاح حاليًا.');
  action('رجوع',openVip,true);legal();
 }
 async function openVip(){
@@ -241,12 +306,12 @@ async function openVip(){
    b.classList.add('mjDuration');b.disabled=selected||(enabled&&!hasPrice(p));
    if(selected)b.setAttribute('aria-current','true');
    const price=document.createElement('bdi');
-   price.textContent=!enabled?'معاينة':hasPrice(p)?p.priceString:'غير متاح حاليًا';
+   price.textContent=enabled&&hasPrice(p)?displayPrice(p):'غير متاح حاليًا';
    const period=document.createElement('strong');period.textContent=info.title+(selected?' · الحالية':'');
    b.replaceChildren(period,price);
   }
   if(enabled)action('استعادة المشتريات',()=>restore(ctx),true);
-  foot(!enabled?'معاينة المدد متاحة الآن. الشراء قريبًا.':active.active?'تُدار الاشتراكات من إعدادات Apple.':'راجع السعر قبل الدفع. يتجدد الاشتراك تلقائيًا حتى تلغيه من إعدادات Apple.');legal();
+  foot(!enabled?'الشراء غير متاح حاليًا.':active.active?'تُدار الاشتراكات من إعدادات Apple.':'راجع السعر قبل الدفع. يتجدد الاشتراك تلقائيًا حتى تلغيه من إعدادات Apple.');legal();
  }catch(e){if(live(ctx))unavailable(e);}
 }
 
@@ -357,9 +422,13 @@ async function restore(ctx){
 }
 async function resume(){
  if(!native()||!user()||user().isAnonymous||!KEYS[platform()]||adapter?.isBusy())return;
- try{if(!JSON.parse(localStorage.getItem('mjabid-ios-production-pending-'+user().uid)||'[]')?.length)return;}catch{return;}
+ try{if(!JSON.parse(localStorage.getItem(route().pending+user().uid)||'[]')?.length)return;}catch{return;}
  if(dialog&&dialog.dataset.mode==='wait')return;
- try{await client().resume();}catch(_){}
+ const uid=user()?.uid,service=route();
+ try{
+  const enabled=await availability();
+  if(service===route()&&accountMatches(uid)&&(enabled||service===routes.PRODUCTION))await client().resume();
+ }catch(_){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
-window.NativeShop={renderGold,openGold,openVip,resume,close};
+window.NativeShop={renderGold,openGold,openVip,resume,close,readMembership,accountMatches,statusTtl};

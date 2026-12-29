@@ -336,7 +336,7 @@ body.mj-layali #onlWait.uiLobbyCompact .uiLobbyInvites #lobbyWhatsApp{color:whit
 #duelFormat.lcPage.lcLive .lcBar select:disabled {opacity:.8}
 #duelFormat.lcPage.lcLive .lcBody {padding-bottom:clamp(12px,3.4dvh,28px)}
 
-/* Keep the quote ahead of the options so switching formats never obscures consent. */
+/* The quote stays on the action. The ticket panel shows renewal and retry states. */
 #duelFormat.lcPage #lcTicket {
  flex:none;position:relative;padding:10px 13px;border-radius:17px;
  border:1px solid #e7bd7259;background:linear-gradient(115deg,#213d32aa,#071f1eef);
@@ -344,6 +344,9 @@ body.mj-layali #onlWait.uiLobbyCompact .uiLobbyInvites #lobbyWhatsApp{color:whit
 }
 #duelFormat.lcPage .lcTicketTop {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 8px}
 #duelFormat.lcPage #lcTicketLabel {font:800 clamp(13px,3.8vw,16px)/1.55 var(--fb)}
+#duelFormat.lcPage :is(#lcTicket,#lcTicketHint)[hidden] {display:none!important}
+#duelFormat.lcPage .lcGoldPrice {display:inline-flex;align-items:center;gap:.2em;vertical-align:middle;white-space:nowrap;font-variant-numeric:tabular-nums}
+#duelFormat.lcPage .lcGoldPrice .uiGoldCoin {width:1.3em;height:1.3em;flex:none}
 #duelFormat.lcPage #lcTicketHint {display:block;margin-top:3px;font:650 clamp(12px,3.3vw,14px)/1.6 var(--fb);color:#d3ebe1}
 #duelFormat.lcPage #lcCountdown {font:750 15px/1.45 var(--fb);font-variant-numeric:tabular-nums;color:#99eed5}
 #duelFormat.lcPage #lcRetry {padding:6px 12px;min-height:38px;border:1px solid #d7a960;border-radius:20px;color:#ffeab7;background:#092d27;font-size:13px}
@@ -357,3 +360,69 @@ body.mj-layali #onlWait.uiLobbyCompact .uiLobbyInvites #lobbyWhatsApp{color:whit
 }
 @media(max-height:700px){#duelFormat.lcPage #lcTicket {padding:7px 10px}}
 @media(max-width:365px){#duelFormat.lcPage #lcTicketLabel {font-size:12px}#duelFormat.lcPage #lcCountdown {font-size:13px}#duelFormat.lcPage .lcOptionsRow .lcCat {gap:4px}}
+
+/* Friendly player card */
+#duelFormat.lcPage .lcFrame.lcCreate {
+ --lc-h:calc(clamp(44px,7.8dvh,68px) + var(--lc-top));
+ --lc-nav:calc(clamp(54px,8.9dvh,72px) + var(--lc-bottom));
+ --lc-size:clamp(12px,min(3.85vw,1.93dvh),16px);
+ background:linear-gradient(#031d1f77,#082b2840 22%,#08302e 42%,#0e3a35 65%,#072724),url('najd-sky.svg') center top/100% 45% no-repeat,#0a3430
+}
+#duelFormat.lcPage .lcCreate header {background:none;box-shadow:none;padding-inline:4%;flex-direction:row;justify-content:space-between}
+#duelFormat.lcPage .lcCreate header:after {content:none}
+#duelFormat.lcPage .lcCreate header .lcBack {position:static;width:clamp(34px,5dvh,42px);height:auto;aspect-ratio:1}
+#duelFormat.lcPage .lcCreate header #lcTitle {font-size:clamp(15px,4.8vw,21px);margin-inline-end:-8%;line-height:1.3}
+#duelFormat.lcPage .lcCreate .lcBalance {display:flex;align-items:center;gap:3px;padding:5px 7px;border:1px solid #d7b15b70;background:#071f20d9;color:#ffe1a0;border-radius:40px;font:800 clamp(11px,3vw,14px)/1.35 var(--fb)}
+#duelFormat.lcPage .lcCreate .lcBalance img {width:1.45em;height:1.45em}
+#duelFormat.lcPage .lcCreate .lcBody {padding:2px 5% 18px;gap:clamp(4px,1dvh,9px)}
+#duelFormat.lcPage .lcCreate .lcBasics {gap:clamp(6px,1.3dvh,12px);padding-bottom:1px;justify-content:space-evenly}
+#duelFormat.lcPage .lcCreate #lcPlayerCard {
+ position:relative;container-type:size;width:100%;height:clamp(110px,24dvh,213px);flex:1 1 210px;min-height:108px;max-height:240px
+}
+#duelFormat.lcPage #lcPlayerCard .mjPlayerCard {width:100%;padding:0;overflow:visible;border:0;background:none;box-shadow:none}
+#duelFormat.lcPage #lcPlayerCard .mjPlayerCard:before {content:none}
+#duelFormat.lcPage .lcCreate:has(.lcBasics[hidden]) {background:linear-gradient(#062e2bd9,#072724),url('najd-sky.svg') center top/100% 45% no-repeat}
+#duelFormat.lcPage .lcCreate .lcSettings {
+ display:flex;flex:none;flex-direction:column;gap:clamp(3px,.72dvh,7px);padding:clamp(6px,1.15dvh,12px) 4% 0;
+ border:1px solid #b7985f80;border-radius:clamp(14px,4vw,22px);
+ background:linear-gradient(135deg,#1a4538f5,#0b302cf5 80%);box-shadow:inset 0 1px #fff7c410
+}
+#duelFormat.lcPage .lcSettings .lcCat {margin:0;gap:5px;color:#fff2d7}
+#duelFormat.lcPage .lcSettings .lcCat b {font-size:var(--lc-size);line-height:1.38}
+#duelFormat.lcPage .lcSettings .lcCat svg {width:1em;height:1em;font-size:var(--lc-size)}
+#duelFormat.lcPage .lcSettings .lcCat:first-child svg,#duelFormat.lcPage .lcSettings .lcCat:after {display:none}
+#duelFormat.lcPage .lcSettings .lcBar {border-radius:12px;background:#061e1cce;border-color:#aec3a530;padding:3px;box-shadow:none}
+#duelFormat.lcPage .lcSettings .lcBar button {border-radius:9px;height:clamp(32px,4.7dvh,42px)}
+#duelFormat.lcPage .lcSettings .lcBar button[aria-pressed=true] {background:linear-gradient(#ffeca7,#f3bc68);box-shadow:inset 0 1px #fff1c4}
+#duelFormat.lcPage .lcSettings #lcMore {
+ align-self:stretch;justify-content:flex-start;gap:5px;border-radius:0;min-height:clamp(36px,5.85dvh,54px);padding:0;
+ margin-top:2px;border-top:1px solid #d8b57350
+}
+#duelFormat.lcPage .lcSettings #lcMore #mpSessionSummary {margin:0;margin-inline-start:auto;font:700 clamp(10px,3vw,13px)/1.5 var(--fb);color:#c5e0d3;white-space:nowrap}
+#duelFormat.lcPage .lcCreate #lcTicket {background:none;box-shadow:none;border:0;margin:0;padding:0}
+#duelFormat.lcPage .lcCreate #lcTicket .lcTicketTop {justify-content:center;gap:5px}
+#duelFormat.lcPage .lcCreate #lcTicketLabel {display:inline-flex;align-items:center;gap:5px;font:650 clamp(12px,1.65dvh,14px)/1.55 var(--fb);color:#c8ded6}
+#duelFormat.lcPage .lcCreate #lcTicketLabel:has(+ #lcCountdown:not([hidden])):before {
+ content:'';width:.85em;height:.85em;border-radius:50%;border:1px solid currentColor;
+ background:linear-gradient(currentColor,currentColor) center 25%/1px 35% no-repeat,linear-gradient(30deg,transparent 40%,currentColor 43% 58%,transparent 60%) 73% 63%/37% 34% no-repeat
+}
+#duelFormat.lcPage .lcCreate #lcCountdown {color:#ffd68c;font-size:clamp(12px,1.7dvh,15px)}
+#duelFormat.lcPage .lcCreate #lcTicketHint {text-align:center;margin:0}
+#duelFormat.lcPage .lcCreate #lcSubmit {border-radius:14px;margin-inline:2px;font-size:clamp(16px,2.5dvh,21px)}
+#duelFormat.lcPage .lcFrame #lcDetails .lcOptionsRow .lcCat {flex-wrap:wrap;gap:3px}
+#duelFormat.lcPage .lcFrame #lcDetails .lcOptionsRow .lcCat:after {display:none}
+#duelFormat.lcPage .lcFrame #lcDetails .lcOptionsRow .lcPlus {font-size:11px;padding:1px 5px}
+@media(max-width:374px){
+ #duelFormat.lcPage .lcFrame #lcDetails .lcOptionsRow .lcCat svg {display:none}
+ #duelFormat.lcPage .lcFrame #lcDetails .lcOptionsRow .lcPlus {font-size:10px}
+}
+@media(max-height:675px){
+ #duelFormat.lcPage .lcCreate .lcBody {gap:5px;padding-bottom:16px}
+ #duelFormat.lcPage .lcCreate .lcSettings {gap:3px}
+ #duelFormat.lcPage .lcCreate .lcSettings #lcMore {min-height:35px}
+}
+@media(max-height:540px){
+ #duelFormat.lcPage .lcCreate .lcBody {overflow-y:auto}
+ #duelFormat.lcPage .lcCreate .lcBasics {flex:none;overflow:visible}
+ #duelFormat.lcPage .lcCreate #lcPlayerCard {flex:0 0 118px}
+}

@@ -7,7 +7,7 @@ workflows:
     max_build_duration: 120
     instance_type: mac_mini_m1
     integrations:
-      app_store_connect: "mjabid app"
+      app_store_connect: "MJABID IPHONE"
       
     environment:
       node: 22

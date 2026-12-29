@@ -3,12 +3,12 @@
 
 workflows:
   capacitor-ios-workflow:
-    name: Capacitor iOS Build
+    name: Majabeed 3.4.4 - Sandbox Internal Only
     max_build_duration: 120
     instance_type: mac_mini_m1
     integrations:
       app_store_connect: "MJABID IPHONE"
-      
+
     environment:
       node: 22
       xcode: 26.6
@@ -23,12 +23,12 @@ workflows:
         # APP_STORE_CONNECT_ISSUER_ID
         # APP_STORE_CONNECT_KEY_IDENTIFIER
         # APP_STORE_CONNECT_PRIVATE_KEY
-        
+
     triggering:
       events:
         - push
       branch_patterns:
-        - pattern: main
+        - pattern: testflight/ios-store-sandbox-344
 
     scripts:
       - name: Install npm dependencies
@@ -36,18 +36,20 @@ workflows:
           npm ci --no-audit --no-fund
           node --test scripts/period.test.cjs
           npm run test:purchases
-          
+          node scripts/test-store-ui-sandbox.cjs
+
       - name: Sync Capacitor project (copy web assets and update plugins)
         script: |
           chmod +x node_modules/.bin/cap
           npx cap sync ios
-          node scripts/check-live-store.cjs
-          
+          node scripts/check-apple-sandbox.cjs . --verify
+          node scripts/check-internal.cjs
+
       - name: Set up build number
         script: |
           cd ios/App
-          agvtool new-version -all $((112 + ${BUILD_NUMBER:-0}))
-          
+          agvtool new-version -all $((114 + ${BUILD_NUMBER:-0}))
+
       - name: Install Pods
         script: |
           cd ios/App
@@ -55,14 +57,14 @@ workflows:
 
       - name: Set up code signing
         script: |
-          xcode-project use-profiles
-          
+          xcode-project use-profiles --custom-export-options='{"testFlightInternalTestingOnly": true}'
+
       - name: Build IPA for App Store / TestFlight
         script: |
           xcode-project build-ipa \
             --workspace "$XCODE_WORKSPACE" \
             --scheme "$XCODE_SCHEME"
-          
+
     artifacts:
       - build/ios/ipa/*.ipa
 

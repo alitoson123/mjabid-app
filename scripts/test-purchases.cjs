@@ -2,13 +2,14 @@
 // Exercise the native shop source without loading an SDK, making network requests or spending money.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
-const root=path.resolve(__dirname,'..'),host='waggif-baloot.samisalimhdmaol.workers.dev';
-const prefix='/ios-store/v1/',projectId='jops-e508d';
+const root=path.resolve(__dirname,'..'),host='majabeed-sandbox.samisalimhdmaol.workers.dev';
+const projectId='majabeed-sandbox';
+const vipSource=fs.readFileSync(path.join(root,'www','ui-vip.js'),'utf8');
 const period=fs.readFileSync(path.join(root,'www','plus-period.js'),'utf8');
 // Riyadh January 31 tests the 28/29 and 30 day month boundaries.
 const now=Date.parse('2032-01-30T22:00:00Z'),expiresAt=Date.parse('2032-02-28T22:00:00Z');
 const plans=['monthly','quarterly','yearly'];
-const pendingKey='mjabid-ios-production-pending-test-1';
+const pendingKey='mjabid-ios-sandbox-pending-test-1';
 const source=name=>fs.readFileSync(path.join(root,'native',name+'.js'),'utf8').replace(/^import .*;$/gm,'').replace(/^export /gm,'');
 const code='(function(){\n'+source('purchases-adapter')+'\n'+source('shop-entry')+'\n})();';
 const quantities=[1500,3300,7500,21000,45000],prices=[4.99,9.99,19.99,49.99,99.99];
@@ -16,12 +17,12 @@ const gold=quantities.map(n=>'mjabid.gold.'+n);
 const plus=plans.map(p=>'com.mjabid.play.plus.'+p);
 const skus=[...gold,...plus],amounts=[...prices,17.99,34.99,99.99];
 const account=uid=>({uid,isAnonymous:false,getIdToken:async()=>'mock-'+uid});
-const routes=[prefix+'readiness',prefix+'commerce',prefix+'purchase-status',prefix+'vip-status'];
+const routes=['/native/readiness','/commerce','/native/purchase-status','/vip-status'];
 let count=0;
 function setup(){
- const dom=new JSDOM('<button id="home">Home</button><div id="goldPkgList"></div>',{url:'https://localhost',runScripts:'outside-only'});
+ const dom=new JSDOM('<button id="home">Home</button><div id="goldPkgList"></div><span id="hSubscriptionStatus"></span>',{url:'https://localhost',runScripts:'outside-only'});
  const w=dom.window,doc=w.document,uid=account('test-1');
- const s={enabled:true,environment:'PRODUCTION',android:false,iosStoreV1:true,store:'app_store',status:'awaiting_confirmation',active:false,
+ const s={enabled:true,environment:'SANDBOX',android:false,clock:0,store:'app_store',status:'awaiting_confirmation',active:false,
   calls:[],errors:[],queries:[],accounts:[],bought:[],wallet:0,restored:0,prices:{},catalog:quantities.map((n,i)=>({key:'tier'+(i+1),baseGold:n,gold:n,sar:prices[i],offer:null}))};
  function check(valid,message){if(!valid){s.errors.push(message);throw Error(message);}}
  w.Capacitor={getPlatform:()=>s.platform||'ios'};
@@ -29,32 +30,34 @@ function setup(){
  w.GAME_SRV=host;w.AbortController=AbortController;
  w.freshGold=async()=>{s.wallet++;};w.refreshHome=()=>{};
  w.eval(period);
+ w.Date.now=()=>now+s.clock;
  const membership=()=>({ok:true,ready:s.statusReady!==false,active:s.active,
-   plan:s.active?s.plan||'monthly':null,planChangePending:s.changePending===true,
-   expiresAt:s.active?expiresAt:null,serverTime:now,iosStoreV1:s.active&&s.iosStoreV1,
-   store:s.active?s.store:null});
- w.VipClient={active:()=>s.active,refresh:async()=>membership(),now:()=>now,
-   summary:d=>w.PlusPeriod.summary(d||membership(),now)};
- w.setTimeout=(fn,ms)=>{if(ms===4000)queueMicrotask(fn);return 1;};w.clearTimeout=()=>{};
+   plan:s.active?s.plan||'monthly':null,
+   expiresAt:s.active?s.endsAt??expiresAt:null,serverTime:now+s.clock,
+   accessUntil:s.active?s.accessUntil??s.endsAt??expiresAt:null,
+   gracePeriod:!!s.grace,store:s.active?s.store:null,...(s.extra||{})});
+ w.setTimeout=(fn,ms)=>{if(ms===4000)queueMicrotask(fn);else if(ms===s.captureDelay)s.expire=fn;return 1;};w.clearTimeout=()=>{};
  w.fetch=async(raw,opt={})=>{
   const {origin,pathname:p}=new URL(raw);
   check(origin==='https://'+host&&routes.includes(p),'Unexpected route '+p);
+  check(opt.redirect==='error'&&opt.cache==='no-store','No redirect or cache allowed');
   s.calls.push(p);
-  const post=[prefix+'purchase-status',prefix+'vip-status'].includes(p);
+  const post=['/native/purchase-status','/vip-status'].includes(p);
   check(opt.method===(post?'POST':'GET'),'Unexpected method '+p);
   if(post)check(opt.headers.authorization==='Bearer mock-'+w.FB.user.uid,'Account mismatch on '+p);
   let data;
-  if(p===prefix+'readiness')data={ok:true,enabled:s.enabled,environment:s.environment,stores:{ios:s.enabled,android:s.android}};
-  if(p===prefix+'commerce')data={ok:true,packages:s.catalog};
-  if(p===prefix+'vip-status')data=membership();
-  if(p===prefix+'purchase-status'){
+  if(p==='/native/readiness')data={ok:true,enabled:s.enabled,environment:s.environment,stores:{ios:s.enabled,android:s.android}};
+  if(p==='/commerce')data={ok:true,packages:s.catalog};
+  if(p==='/vip-status')data=JSON.parse(opt.body).uid?{ok:true,active:true,serverTime:now}:membership();
+  if(p==='/native/purchase-status'){
    const request=JSON.parse(opt.body);
    check(request.store==='APP_STORE'&&request.transactionId==='receipt-test-1','Invalid receipt lookup');
    if(s.lostConfirmation){s.lostConfirmation=false;throw Error('offline');}
    const i=skus.indexOf(s.bought.at(-1)),vip=i>=gold.length;
-   data={ok:true,productId:skus[i],status:s.status,kind:vip?'vip':'gold',gold:vip?0:quantities[i],wallet:{gold:vip?100:quantities[i]+100}};
+   data=s.status==='awaiting_confirmation'?{ok:true,status:s.status}:{ok:true,orderId:'order-test',status:s.status,kind:vip?'vip':'gold',gold:vip?0:quantities[i],...(s.status==='completed'?{wallet:{gold:quantities[i]+100}}:{})};
   }
-  return {ok:true,json:async()=>data};
+  if(s.switchOnResponse===p)w.GAME_SRV='other.invalid';
+  return {ok:true,redirected:s.redirect===p,json:async()=>data};
  };
  w.Purchases={
   configure:async({appUserID})=>s.accounts.push(appUserID),
@@ -71,12 +74,11 @@ function setup(){
    if(s.cancel)throw {userCancelled:true};
    if(s.defer)throw {code:'20'};
    if(s.activate){s.active=true;s.plan=s.activate;}
-   if(s.schedule)s.changePending=true;
    if(s.switchDuring)w.FB.user=w.FB.auth.currentUser=account('test-2');
    return {transaction:{transactionIdentifier:'receipt-test-1'}};
   }
  };
- w.eval(code);
+ w.eval(code);w.eval(vipSource);
  const sheet=()=>doc.getElementById('nativePurchaseDialog');
  const buttons=()=>Array.from(sheet()?.querySelectorAll('button')||[]);
  const button=text=>buttons().find(b=>b.textContent.includes(text));
@@ -95,22 +97,22 @@ async function test(name,fn){
 (async()=>{
  await test('native shop refuses other hosts, projects and platforms before network access',async t=>{
   for(const change of ['host','project','platform']){
-   t.w.GAME_SRV=change==='host'?'majabeed-sandbox.samisalimhdmaol.workers.dev':host;
-   t.w.FB.auth.app.options.projectId=change==='project'?'majabeed-sandbox':projectId;
+   t.w.GAME_SRV=change==='host'?'waggif-baloot.samisalimhdmaol.workers.dev':host;
+   t.w.FB.auth.app.options.projectId=change==='project'?'jops-e508d':projectId;
    t.s.platform=change==='platform'?'android':'ios';
    await t.openGold();assert.ok(!t.button('شراء'));
   }
   assert.deepEqual(t.s.calls,[]);assert.deepEqual(t.s.bought,[]);
  });
- for(const config of [{enabled:false},{android:true},{environment:'SANDBOX'},{environment:null}]){
+ for(const config of [{enabled:false},{android:true},{environment:'PRODUCTION'},{environment:null}]){
   await test('closed before checkout when '+JSON.stringify(config),async t=>{
    Object.assign(t.s,config);await t.openGold();assert.ok(!t.button('شراء'));assert.deepEqual(t.s.bought,[]);
    await t.shop.openVip();assert.equal(t.sheet().querySelectorAll('.gcPrimary').length,0);
   });
  }
- for(const enabled of [false,true])await test('calendar preview for each duration, checkout enabled='+enabled,async t=>{
+ for(const enabled of [false,true])await test('TestFlight notice for each duration, checkout enabled='+enabled,async t=>{
   t.s.enabled=enabled;
-  const dates=new Set();
+  const titles=new Set();
   for(const [i,key] of plans.entries()){
    await t.shop.openVip();
    const options=t.sheet().querySelectorAll('.mjDuration');
@@ -119,9 +121,10 @@ async function test(name,fn){
    const pick=options[i];
    assert.equal(pick.disabled,false);
    await pick.onclick();
-   const expected=t.w.PlusPeriod.preview(key,{active:false},now);
-   assert.ok(expected&&t.text().includes(expected),'Missing calendar preview '+key+' in '+t.text());
-   dates.add(expected);
+   assert.match(t.text(),/TestFlight/);
+   assert.match(t.text(),/بوتيرة أسرع/);
+   assert.doesNotMatch(t.text(),/تاريخ انتهاء الفترة المتوقع/);
+   titles.add(t.sheet().querySelector('h2').textContent);
    if(enabled)assert.ok(t.button('اشتراك ·'));
    else{
     assert.equal(t.sheet().querySelectorAll('.gcPrimary').length,0);
@@ -129,14 +132,15 @@ async function test(name,fn){
     assert.ok(!t.button('تغيير المدة ·'));
    }
   }
-  assert.equal(dates.size,3);
+  assert.equal(titles.size,3);
   assert.deepEqual(t.s.bought,[]);assert.equal(t.s.wallet,0);assert.equal(t.s.restored,0);
   if(!enabled){assert.deepEqual(t.s.queries,[]);assert.deepEqual(t.s.accounts,[]);}
  });
  for(const cfg of [
-  {store:'gold',plan:'daily',iosStoreV1:false},
-  {store:'app_store',plan:'monthly',iosStoreV1:false},
-  {store:'play_store',plan:'monthly',iosStoreV1:true}
+  {store:'gold',plan:'daily'},
+  {store:'app_store',plan:'monthly',extra:{iosStoreV1:true}},
+  {store:'app_store',plan:'unknown'},
+  {store:'play_store',plan:'monthly'}
  ])await test('preserves existing entitlement and blocks overlapping purchases '+cfg.store,async t=>{
   Object.assign(t.s,{active:true,...cfg});
   await t.shop.openVip();
@@ -159,11 +163,11 @@ async function test(name,fn){
   assert.deepEqual(t.s.bought,[]);assert.equal(t.s.wallet,0);
  });
  await test('unrelated pending receipts stay isolated',async t=>{
-  const old='mjabid-native-pending-test-1';
-  t.w.localStorage.setItem(old,'["sandbox-order"]');
+  const old='mjabid-ios-production-pending-test-1';
+  t.w.localStorage.setItem(old,'["production-order"]');
   await t.shop.resume();
-  assert.equal(t.w.localStorage.getItem(old),'["sandbox-order"]');
-  assert.ok(!t.s.calls.includes(prefix+'purchase-status'));
+  assert.equal(t.w.localStorage.getItem(old),'["production-order"]');
+  assert.ok(!t.s.calls.includes('/native/purchase-status'));
   assert.deepEqual(t.s.bought,[]);
  });
  await test('lists the exact five consumables and three subscriptions with localized prices',async t=>{
@@ -194,18 +198,18 @@ async function test(name,fn){
   t.s.status='completed';await t.openGold(i);await t.payGold();
   assert.match(t.text(),/وصل ذهبك/);assert.deepEqual(t.s.bought,[id]);assert.equal(t.s.wallet,1);
   assert.equal(t.sheet().dataset.mode,'received');
-  assert.equal(t.sheet().querySelector('.mjAmount').textContent,'+'+quantities[i].toLocaleString('ar-SA'));
+  assert.equal(t.sheet().querySelector('.mjAmount').textContent,'+'+quantities[i].toLocaleString('en-US'));
   await t.shop.resume();assert.equal(t.s.wallet,1);
  });
  await test('cancelled sheet does not submit a receipt or grant currency',async t=>{
   t.s.cancel=true;await t.openGold();await t.payGold();
-  assert.match(t.text(),/أُلغيت/);assert.equal(t.s.wallet,0);assert.ok(!t.s.calls.includes(prefix+'purchase-status'));
+  assert.match(t.text(),/أُلغيت/);assert.equal(t.s.wallet,0);assert.ok(!t.s.calls.includes('/native/purchase-status'));
  });
  await test('account changes keep the receipt only with the original account',async t=>{
   t.s.switchDuring=true;t.s.status='completed';await t.openGold();await t.payGold();
   assert.doesNotMatch(t.text(),/وصل ذهبك/);assert.equal(t.s.wallet,0);
   assert.match(t.w.localStorage.getItem(pendingKey),/receipt-test-1/);
-  await t.shop.resume();assert.equal(t.s.wallet,0);assert.ok(!t.s.calls.includes(prefix+'purchase-status'));
+  await t.shop.resume();assert.equal(t.s.wallet,0);assert.ok(!t.s.calls.includes('/native/purchase-status'));
   t.w.FB.user=t.w.FB.auth.currentUser=account('test-1');await t.shop.resume();assert.equal(t.s.wallet,1);
  });
  await test('subscription ledger alone cannot grant access',async t=>{
@@ -220,21 +224,26 @@ async function test(name,fn){
  for(const value of [false,true])await test('restore follows server active='+value+' and never grants gold',async t=>{
   await t.shop.openVip();t.s.active=value;await t.press('استعادة');
   assert.match(t.text(),value?/عضويتك مفعّلة/:/لا يظهر اشتراك نشط/);
-  assert.deepEqual(t.s.bought,[]);assert.equal(t.s.restored,1);assert.equal(t.s.wallet,0);assert.ok(t.s.calls.includes(prefix+'vip-status'));
+  assert.deepEqual(t.s.bought,[]);assert.equal(t.s.restored,1);assert.equal(t.s.wallet,0);assert.ok(t.s.calls.includes('/vip-status'));
  });
- await test('active duration is not a new purchase and a scheduled change is not activation',async t=>{
-  Object.assign(t.s,{active:true,plan:'monthly',schedule:true,status:'awaiting_confirmation'});
+ await test('active duration and latest seven perks, no change assumed from ledger',async t=>{
+  Object.assign(t.s,{active:true,plan:'monthly',status:'awaiting_confirmation'});
   await t.shop.openVip();
   const options=t.sheet().querySelectorAll('.mjDuration');
   assert.ok(options[0].disabled&&options[0].getAttribute('aria-current')==='true');
-  assert.equal(t.sheet().querySelectorAll('.mjPerks li').length,5);
-  assert.match(t.sheet().querySelector('.mjPerks').textContent,/٣ تذاكر للكأس و٣ لإنشاء الجلسات يوميًا/);
-  assert.match(t.sheet().querySelector('.mjPerks').textContent,/خيارات الجلسة الخاصة وجوائز الدخول اليومية/);
+  const perks=[...t.sheet().querySelectorAll('.mjPerks li')];
+  assert.equal(perks.length,7);
+  assert.ok(perks.every(item=>item.querySelector('svg[aria-hidden="true"] path')));
+  assert.deepEqual(perks.slice(0,2).map(item=>item.querySelector('b').textContent),['3 تذاكر يوميًا','3 تذاكر يوميًا']);
+  assert.match(perks[0].textContent,/لدخول الكأس/);
+  assert.match(perks[1].textContent,/لإنشاء جلسات ودية/);
+  for(const label of ['خيارات الجلسة الخاصة','جوائز الدخول اليومية','تفاعلات مجانية','دون إعلانات بينية','شارة بلس على صورتك الشخصية']){
+   assert.equal(perks.filter(item=>item.textContent===label).length,1);
+  }
   await options[2].onclick();
-  const expected=t.w.PlusPeriod.preview('yearly',await t.w.VipClient.refresh(),now);
-  assert.ok(expected&&t.text().includes(expected),'Change preview should use current expiration date');
+  assert.match(t.text(),/بوتيرة أسرع/);
   await t.press('تغيير المدة ·');
-  assert.match(t.text(),/عند التجديد/);assert.notEqual(t.sheet().dataset.mode,'activated');
+  assert.match(t.text(),/قيد التحقق/);assert.notEqual(t.sheet().dataset.mode,'activated');
   assert.deepEqual(t.s.bought,[plus[2]]);assert.equal(t.s.wallet,0);
  });
  await test('an old active plan cannot confirm a different product',async t=>{
@@ -264,7 +273,76 @@ async function test(name,fn){
   Object.assign(t.s,{active:true,plan:'monthly',cancel:true});
   await t.plan(2);await t.press('تغيير المدة ·');
   assert.match(t.text(),/أُلغيت/);assert.equal(t.s.plan,'monthly');assert.equal(t.s.wallet,0);
-  assert.equal(t.s.calls.includes(prefix+'purchase-status'),false);
+  assert.equal(t.s.calls.includes('/native/purchase-status'),false);
+ });
+ await test('server expiry clears perks before a cached response can be reused',async t=>{
+  Object.assign(t.s,{active:true,endsAt:now+1800,captureDelay:1800});
+  const vip=t.w.VipClient,home=t.doc.getElementById('hSubscriptionStatus');
+  await vip.refresh(true);
+  assert.equal(vip.active(),true);assert.match(home.textContent,/بلس مفعّل/);
+  assert.equal(t.doc.body.classList.contains('vipNoAds'),true);
+  assert.equal(typeof t.s.expire,'function');
+  t.s.clock=1799;assert.equal(vip.active(),true);
+  t.s.clock=1800;t.s.active=false;assert.equal(vip.active(),false);
+  t.s.expire();await vip.refresh();
+  assert.equal(vip.active(),false);assert.match(home.textContent,/غير مشترك/);
+  assert.equal(t.doc.body.classList.contains('vipNoAds'),false);
+  assert.equal(t.s.calls.filter(p=>p==='/vip-status').length,2);
+  assert.deepEqual(t.s.bought,[]);
+ });
+ await test('sandbox grace period permits temporary access but no second purchase',async t=>{
+  Object.assign(t.s,{active:true,endsAt:now-500,grace:true,accessUntil:now+60000});
+  await t.shop.openVip();
+  assert.equal(t.w.VipClient.active(),true);
+  assert.match(t.text(),/مهلة التجديد/);
+  assert.equal(t.sheet().querySelectorAll('.mjDuration').length,0);
+  t.s.clock=60000;assert.equal(t.w.VipClient.active(),false);
+  assert.deepEqual(t.s.bought,[]);
+ });
+ for(const extra of [{expiresAt:now,accessUntil:now},{accessUntil:expiresAt+1},{expiresAt:null},
+  {serverTime:null},{environment:'PRODUCTION'},{sandbox:false},{iosStoreV1:true}])await test('rejects invalid membership '+JSON.stringify(extra),async t=>{
+  Object.assign(t.s,{active:true,extra});
+  await t.shop.openVip();assert.equal(t.w.VipClient.active(),false);
+  assert.equal(t.sheet().querySelectorAll('.mjDuration').length,0);
+  assert.deepEqual(t.s.bought,[]);assert.equal(t.s.wallet,0);
+ });
+ await test('a read from another profile cannot grant current player access',async t=>{
+  await t.w.VipClient.refresh(true);
+  const other=await t.shop.sandboxStatus('test-1','other');
+  assert.equal(other.active,true);assert.equal(t.w.VipClient.active(),false);
+ });
+ await test('mixed server readiness blocks credentials, retries and active benefits',async t=>{
+  t.s.active=true;
+  await t.w.VipClient.refresh(true);assert.equal(t.w.VipClient.active(),true);
+  t.s.environment='PRODUCTION';t.s.calls.length=0;
+  t.w.localStorage.setItem(pendingKey,'["receipt-test-1"]');
+  await t.shop.resume();await assert.rejects(t.w.VipClient.refresh(true));
+  assert.equal(t.w.VipClient.active(),false);assert.ok(t.s.calls.every(p=>p==='/native/readiness'));
+  assert.deepEqual(t.s.accounts,[]);assert.deepEqual(t.s.bought,[]);
+  assert.match(t.w.localStorage.getItem(pendingKey),/receipt-test-1/);
+ });
+ await test('reject a host swap while preparing a bearer token',async t=>{
+  t.w.FB.user.getIdToken=async()=>{t.w.GAME_SRV='other.invalid';return 'mock-test-1';};
+  await assert.rejects(t.w.VipClient.refresh(true));assert.deepEqual(t.s.calls,['/native/readiness']);
+  assert.equal(t.w.VipClient.active(),false);
+ });
+ await test('reject a host swap while receiving the VIP response',async t=>{
+  Object.assign(t.s,{active:true,switchOnResponse:'/vip-status'});
+  await assert.rejects(t.w.VipClient.refresh(true));
+  assert.equal(t.w.VipClient.active(),false);
+ });
+ await test('bind cached membership to Firebase and exact profile identity',async t=>{
+  t.s.active=true;await t.w.VipClient.refresh(true);assert.equal(t.w.VipClient.active(),true);
+  t.w.FB.auth.currentUser=account('other');
+  assert.equal(t.w.VipClient.active(),false);await t.w.VipClient.refresh();
+  assert.equal(t.doc.body.classList.contains('vipNoAds'),false);
+  t.w.FB.auth.currentUser=t.w.FB.user;t.w.FB.auth.app.options.projectId='jops-e508d';
+  assert.equal(t.w.VipClient.active(),false);assert.equal(await t.w.VipClient.refresh(true),null);
+  assert.equal(t.s.calls.filter(p=>p==='/vip-status').length,1);
+ });
+ await test('redirected commerce responses cannot authorize a payment',async t=>{
+  await t.openGold();t.s.redirect='/commerce';await t.payGold();
+  assert.deepEqual(t.s.bought,[]);assert.equal(t.s.wallet,0);
  });
  console.log(count+' isolated iOS purchase cases passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

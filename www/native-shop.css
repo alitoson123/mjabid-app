@@ -100,10 +100,6 @@
 #nativePurchaseDialog .nativeStatus{white-space:pre-line;color:#d9ece2;line-height:1.6;margin:4px 0 10px}
 #nativePurchaseDialog .nativeDetails{display:grid;gap:6px}
 #nativePurchaseDialog .nativeDetails:empty{display:none}
-#nativePurchaseDialog .mjPerks{list-style:none;padding:10px 12px;margin:1px 0;text-align:start;background:#001d183f;border-block:1px solid #f9d48c30}
-#nativePurchaseDialog .mjPerks li{display:flex;align-items:center;gap:10px;color:#fff1d2;line-height:1.65;font-size:14px}
-#nativePurchaseDialog .mjPerks li+li{margin-top:4px}
-#nativePurchaseDialog .mjPerks li:before{content:"";display:block;flex:none;height:7px;width:7px;background:#edbd6a;transform:rotate(45deg);box-shadow:inset 0 0 0 2px #f6d99d}
 #nativePurchaseDialog .nativeActions .mjDuration{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:9px 14px}
 #nativePurchaseDialog .mjDuration strong{font-weight:800;text-align:start}
 #nativePurchaseDialog .mjDuration bdi{font-variant-numeric:tabular-nums;font-weight:800;text-align:end}
@@ -130,8 +126,6 @@
 }
 @media(max-height:690px){
  #nativePurchaseDialog .gcDialog{padding:12px 14px}
- #nativePurchaseDialog .mjPerks{padding:6px 10px}
- #nativePurchaseDialog .mjPerks li{font-size:13px}
  #nativePurchaseDialog .gcMedallion{width:42px;height:42px}
  #nativePurchaseDialog .nativeActions button{min-height:44px;padding-block:6px}
  #nativePurchaseDialog .nativeFootnote{margin-top:6px}
@@ -140,7 +134,6 @@
  #nativePurchaseDialog .nativeStatus{line-height:1.4;margin-bottom:6px}
  #nativePurchaseDialog .nativeActions .mjDuration{padding:6px 9px}
  #nativePurchaseDialog .nativeDetails{gap:2px}
- #nativePurchaseDialog .mjPerks li+li{margin-top:1px}
  #nativePurchaseDialog .nativeLegal{margin-top:0}
  #nativePurchaseDialog .nativeFootnote{line-height:1.45}
 }
@@ -150,3 +143,17 @@
 
 #nativePurchaseDialog .mjPreview{margin:4px 0 6px;padding:10px 14px;line-height:1.65;font-weight:750;color:#f9dfa5;background:#011e1880;border:1px solid #f6c87740;border-radius:14px}
 #nativePurchaseDialog .nativeStatus{white-space:pre-line}
+
+/* Non-interactive benefits above the duration choices. */
+#nativePurchaseDialog .mjPerks{list-style:none;margin:7px 0 4px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;direction:rtl;text-align:start}
+#nativePurchaseDialog .mjPerks li{display:flex;align-items:center;gap:6px;min-height:36px;padding:5px 7px;border:1px solid #f1ce8938;border-radius:11px;background:linear-gradient(125deg,#ffffff0a,#00140e3d);color:#f4f3df;font:650 clamp(12px,3.4vw,14px)/1.45 var(--tj-font,var(--fb,sans-serif))}
+#nativePurchaseDialog .mjPerks svg{width:19px;height:19px;flex:none;stroke:#ffdb91;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#nativePurchaseDialog .mjPerks li:nth-child(-n+2){background:linear-gradient(110deg,#176048,#103b31);border-color:#eaba6275}
+#nativePurchaseDialog .mjPerks li:nth-child(-n+2) svg{width:23px;height:23px}
+#nativePurchaseDialog .mjPerks li:last-child{grid-column:1/-1;justify-content:center}
+#nativePurchaseDialog .mjPerks b{display:block;color:#ffde9a;font-weight:850}
+@media(max-width:360px),(max-height:680px){
+ #nativePurchaseDialog .mjPerks{gap:4px;margin-block:4px}
+ #nativePurchaseDialog .mjPerks li{padding:4px;gap:4px;min-height:31px;font-size:12px}
+ #nativePurchaseDialog .mjPerks svg,#nativePurchaseDialog .mjPerks li:nth-child(-n+2) svg{width:17px;height:17px}
+}

@@ -5,7 +5,7 @@ window.UIFriendlyDuel=(()=>{
   function choose(four){
     if(by('duelFormat'))return;
     const d=document.createElement('dialog');d.id='duelFormat';d.dir='rtl';d.setAttribute('aria-labelledby','duelTitle');
-    d.innerHTML='<section><button class="duelClose" aria-label="إغلاق">×</button><h2 id="duelTitle">طاولة ودية</h2><p>اختر عدد اللاعبين</p><button data-format="four"><b>٢ ضد ٢</b><span>٤ لاعبين · فريقان</span></button><button data-format="duel"><b>١ ضد ١</b><span>لاعبان · مع صديق أو بوت</span></button></section>';
+    d.innerHTML='<section><button class="duelClose" aria-label="إغلاق">×</button><h2 id="duelTitle">طاولة ودية</h2><p>اختر عدد اللاعبين</p><button data-format="four"><b>2 ضد 2</b><span>4 لاعبين · فريقان</span></button><button data-format="duel"><b>1 ضد 1</b><span>لاعبان · مع صديق أو بوت</span></button></section>';
     const trigger=document.activeElement;
     document.body.append(d);d.addEventListener('close',()=>{d.remove();trigger?.focus();},{once:true});
     d.onclick=e=>{
@@ -28,7 +28,7 @@ window.UIFriendlyDuel=(()=>{
     const friendly=ONL.active&&room(ONL.room);
     by('onl').classList.toggle('friendlyDuel',!!(friendly||ONL.active&&ONL.cup?.face));
     if(friendly&&ONL.status==='lobby'){
-      by('onlWait').querySelector('h2').textContent='جلسة ودّية · ١ ضد ١';
+      by('onlWait').querySelector('h2').textContent='جلسة ودّية · 1 ضد 1';
       by('onlWait').querySelector('.sub').textContent=ONL.lobby?.ios344||ONL.friendlyEconomy?.ios344?'الدخول مجاني · بدون جوائز':'إنشاء ودخول مجانيان';
     }
   }

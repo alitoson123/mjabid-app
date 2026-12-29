@@ -25,7 +25,7 @@ test('real status uses the server expiry, date only, with no projected duration 
   assert.doesNotMatch(text, /:|الرياض|السعودية|توقيت|GMT|المتوقع|هجري/);
 });
 test('plan type does not depend on time remaining', () => {
-  for (const [plan, label] of [['monthly', 'شهري'], ['quarterly', '٣ أشهر'], ['yearly', 'سنوي']]) {
+  for (const [plan, label] of [['monthly', 'شهري'], ['quarterly', '3 أشهر'], ['yearly', 'سنوي']]) {
     const text = summary(sub({ plan, expiresAt:now+7*day }), now);
     assert.ok(text.includes(label));
     assert.ok(latin(text).includes('7 أيام'));
@@ -95,7 +95,7 @@ test('a pending crossgrade projects from renewal and keeps current entitlement u
   assert.equal(summary(data,now),before);
   assert.match(before,/تغيير الباقة عند التجديد/);
   assert.match(latin(before),/30 نوفمبر 2027/);
-  assert.doesNotMatch(before,/المتوقع|٣ أشهر/);
+  assert.doesNotMatch(before,/المتوقع|3 أشهر/);
   assert.doesNotMatch(summary(sub({renews:true}),now),/تغيير الباقة/);
 });
 test('no renewal preview when plan is unchanged, unsupported or explicitly in Sandbox', () => {

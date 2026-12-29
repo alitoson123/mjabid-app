@@ -20,7 +20,7 @@
   }
   function nativePlatform() {
     const cap = root.Capacitor;
-    return !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+    return false; // Sandbox: no ad bridge
   }
   function bounded(work, ms) {
     let timer;

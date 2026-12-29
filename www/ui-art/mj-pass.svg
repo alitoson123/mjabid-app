@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 74 48" width="74" height="48">
+<defs>
+<linearGradient id="gold" x2=".22" y2="1"><stop stop-color="#fffbc1"/><stop offset=".34" stop-color="#ffdb70"/><stop offset=".7" stop-color="#ffbd37"/><stop offset="1" stop-color="#ed9013"/></linearGradient>
+<linearGradient id="rim" x2=".2" y2="1"><stop stop-color="#fffdc1"/><stop offset=".45" stop-color="#ffe789"/><stop offset="1" stop-color="#ffbe59"/></linearGradient>
+<path id="ticketShape" d="M7 3H67Q71 3 71 7V16Q60 22 71 28V37Q71 41 67 41H7Q3 41 3 37V28Q14 22 3 16V7Q3 3 7 3Z"/>
+<path id="spadeShape" d="M28 9C26 14 17 17 17 23A6.3 6.3 0 0 0 27 28Q26 32 23 34H33Q30 32 29 28A6.3 6.3 0 0 0 39 23C39 17 31 14 28 9Z"/>
+</defs>
+<use href="#ticketShape" y="3" fill="#a25413" stroke="#693600" stroke-width="2"/>
+<use href="#ticketShape" fill="url(#gold)" stroke="url(#rim)" stroke-width="2"/>
+<path d="M48 4V40M56 10V34M60 10V34" fill="none" stroke="#ad650f" stroke-dasharray="4 3" stroke-width="2"/>
+<path d="M8 13V8H44M8 31V36H44M65 13V8H53M65 31V36H53" stroke="#b46a09" stroke-width="1.4" fill="none"/>
+<use href="#spadeShape" fill="#fff4b7" y="1.6"/><use href="#spadeShape" fill="#975006"/>
+</svg>

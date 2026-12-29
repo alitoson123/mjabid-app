@@ -8,9 +8,10 @@
       "style": "DARK"
     },
     "FirebaseAuthentication": {
-      "providers": [
-        "apple.com"
-      ]
+      "providers": []
     }
+  },
+  "server": {
+    "hostname": "majabeed-review-344.localhost"
   }
 }

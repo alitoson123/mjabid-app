@@ -243,6 +243,7 @@
    return !R.open&&R.view===view+1;
   });
   el.addEventListener('click',e=>{const b=e.target.closest('[data-rk]');if(!b||b.disabled)return;
+   if(b.dataset.rk==='cup-guide')return el.querySelector('.ly-help')?.click();
    if(b.dataset.rk!==R.mode)SFX.tick();
    action(b.dataset.rk);});el.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove();},true);
   el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();action('close');}if(e.key==='Tab'){const nodes=[...el.querySelectorAll('button:not(:disabled),summary')].filter(x=>x.getClientRects().length);const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}});document.body.appendChild(el);
@@ -250,12 +251,12 @@
  const button=(name,text,primary=false,disabled=false)=>'<button type="button" class="'+(primary?'mj-primary':'mj-secondary')+'" data-rk="'+name+'"'+(disabled?' disabled':'')+'>'+text+'</button>';
  function avatar(p){const src=p?.avatar;return '<div class="mj-avatar'+(!p?' mj-empty':'')+'"><span>'+esc(p?String(p.name||'م').slice(0,1):'؟')+'</span>'+(typeof src==='string'&&/^(https:\/\/|avatars\/|ui-art\/)/.test(src)?'<img src="'+esc(src)+'" alt="" referrerpolicy="no-referrer">':'')+'</div>';}
  function ticketReady(e){return e?.ticketRules===344&&e.price===0&&[1,3].includes(e.limit)&&Number.isInteger(e.remaining)&&e.remaining>=0&&e.remaining<=e.limit&&Number.isSafeInteger(e.renewAt);}
- function ticketText(e){return e.remaining===3?'لديك ٣ تذاكر مجانية':e.remaining===2?'لديك تذكرتان مجانيتان':e.remaining===1?'لديك تذكرة مجانية':'نفدت تذاكر اليوم';}
+ function ticketText(e){return e.remaining===3?'لديك 3 تذاكر مجانية':e.remaining===2?'لديك تذكرتان مجانيتان':e.remaining===1?'لديك تذكرة مجانية':'نفدت تذاكر اليوم';}
  function ticketClock(ms){const s=Math.max(0,Math.ceil(ms/1000));return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':');}
  function ticketInfo(e){
   if(!ticketReady(e)||e.verifyPending)return '';
   const remaining=e.renewAt-(Date.now()+R.offset);
-  return '<div class="mj-ticket-line"><strong>'+(e.plus?'<b>بلس</b> ':'')+ticketText(e)+'</strong><small>التجديد بعد <bdi dir="ltr" id="mjTicketClock">'+ticketClock(remaining)+'</bdi></small></div>';
+  return '<div class="mj-ticket-line"><strong>'+(e.plus?'<b>بلس</b> ':'')+(window.mjPassIcons?.(e.remaining,e.limit)||ticketText(e))+'</strong><small>التجديد بعد <bdi dir="ltr" id="mjTicketClock">'+ticketClock(remaining)+'</bdi></small></div>';
  }
  function ticketButton(d){
   const e=d.entry;
@@ -296,7 +297,7 @@
  const cupContent=markup=>'<div class="mj-cup-content">'+markup+'</div>';
  function cupLobby(d,champions=''){const p=d.progress,stage=Math.max(0,Math.min(2,p.stage||0)),won=p.status==='won',active=p.status==='active';return '<div class="mj-cup-hero"><div class="mj-cup-emblem"><img src="ui-art/majabeed-cup.svg" alt="" /></div><h2>كأس مجابيد</h2><p>'+ (won?'أنت بطل الكأس':p.status==='lost'?'انتهت المحاولة':active?'المرحلة '+['الأولى','الثانية','الثالثة'][stage]:'ابدأ رحلتك')+'</p></div>'+hearts(p)+nightStats(d,true)+'<div class="ly-cup-tools">'+champions+'<button type="button" class="ly-journey" aria-expanded="false">مراحل الكأس <span aria-hidden="true">⌄</span></button></div>'+
   '<div class="mj-cup-route" aria-label="مراحل الكأس">'+[2,3,4].map((target,i)=>{const done=won||active&&i<stage,selected=!won&&(active?stage:0)===i;return '<div class="'+(done?'mj-stage-done':selected?'mj-stage-current':'')+'"><span>'+(done?'✓':num(i+1))+'</span><strong>'+['الأولى','الثانية','الثالثة'][i]+'</strong><small>'+(done?'مكتملة':selected?num(active?p.wins:0)+' من '+target+' انتصارات':target+' انتصارات')+'</small></div>';}).join('')+'</div>'+
-  '<div class="mj-cup-reward"><div><span>مكافأة اجتياز المرحلة</span><strong><bdi>+'+num([100,150,250][active?stage:0])+'</bdi><small>نقطة</small></strong></div><small>'+(active&&d.progress.stageBonusAvailable===false?'استُلمت مكافأة هذه المرحلة اليوم':'مرة واحدة لكل مرحلة يوميًا')+'</small></div><div class="mj-cup-prize"><span>جائزة البطل</span><strong>3000 ذهب <span>+ لقب البطل</span></strong></div><details class="mj-details"><summary>قوانين الكأس</summary><div>لا تُضاف أو تُخصم نقاط التصنيف عند نتيجة المباراة نفسها. نقاط الكأس لاجتياز المراحل فقط. الفرص الثلاث لا تتجدد بين المراحل ولا بتغيّر اليوم؛ الخسارة الثالثة تنهي المحاولة. الانسحاب يستهلك فرصة، والتعادل لا يستهلك فرصة.<br>تذكرة يومية، أو ٣ تذاكر لمشتركي بلس. تتجدد عند منتصف الليل بتوقيت السعودية ولا تتراكم. لكل تذكرة محاولة بثلاث فرص. مواصلة المحاولة مجانية.</div></details>';
+  '<div class="mj-cup-reward"><div><span>مكافأة اجتياز المرحلة</span><strong><bdi>+'+num([100,150,250][active?stage:0])+'</bdi><small>نقطة</small></strong></div><small>'+(active&&d.progress.stageBonusAvailable===false?'استُلمت مكافأة هذه المرحلة اليوم':'مرة واحدة لكل مرحلة يوميًا')+'</small></div><div class="mj-cup-prize"><span>جائزة البطل</span><strong>3000 ذهب <span>+ لقب البطل</span></strong></div><details class="mj-details"><summary>قوانين الكأس</summary><div>لا تُضاف أو تُخصم نقاط التصنيف عند نتيجة المباراة نفسها. نقاط الكأس لاجتياز المراحل فقط. الفرص الثلاث لا تتجدد بين المراحل ولا بتغيّر اليوم؛ الخسارة الثالثة تنهي المحاولة. الانسحاب يستهلك فرصة، والتعادل لا يستهلك فرصة.<br>تذكرة يومية، أو 3 تذاكر لمشتركي بلس. تتجدد عند منتصف الليل بتوقيت السعودية ولا تتراكم. لكل تذكرة محاولة بثلاث فرص. مواصلة المحاولة مجانية.</div></details>';
  }
  function legacyPresentation(snapshot){
   const {data:d,busy,loading,entering,requestId,error}=snapshot,disabled=busy||loading||entering;
@@ -345,6 +346,33 @@
   }catch(e){if(seq===R.seq&&uid===user()?.uid)recover(e);}
   finally{if(seq===R.seq){R.loading=false;R.controller=null;render();schedule();}}
  }
+ // A completed run never spends the next ticket automatically.
+ function cupDashboard(d){
+  const e=d.entry,p=d.progress,profile=d.profile,active=p.status==='active',won=p.status==='won',lost=p.status==='lost';
+  const stage=active?Math.min(2,Math.max(0,Math.trunc(p.stage)||0)):0;
+  const names=['الأولى','الثانية','الثالثة'],wins=Math.max(0,Number(p.wins)||0);
+  const blocked=!active&&!e.remaining,available=e.verifyPending?null:e.remaining;
+  const card=window.mjPlayerCard({kind:'cup',name:profile.name,avatar:profile.avatar,plus:e.plus??e.limit===3,count:profile.titles,remaining:available,limit:e.limit});
+  const lock='<svg viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="9" width="14" height="11" rx="2"/><path d="M6 9V6a4 4 0 0 1 8 0v3m-4 4v3"/></svg>';
+  const track=[2,3,4].map((target,i)=>{
+   const done=won||active&&i<stage,now=!won&&i===stage,score=done?target:active&&now?wins:0;
+   const note=done?'مكتملة':now&&active?num(score)+' من '+target:['فوزان','3 انتصارات','4 انتصارات'][i];
+   return '<div class="mpStage '+(done?'mpDone':now?'mpNow':'')+'"'+(now?' aria-current="step"':'')+'><i>'+(done?'✓':now?i+1:lock)+'</i><b>'+names[i]+'</b><div class="mpWins" aria-hidden="true">'+Array.from({length:target},(_,j)=>'<span'+(j<score?' class="earned"':'')+'></span>').join('')+'</div><small>'+note+'</small></div>';
+  }).join('');
+  const lives=active?Math.max(0,3-(Number(p.losses)||0)):3;
+  const marks=lost||won||blocked?'':'<div class="mpLife" role="img" aria-label="'+num(lives)+' من 3 فرص متبقية">'+[0,1,2].map(i=>'<svg viewBox="0 0 32 30" aria-hidden="true" class="'+(i<lives?'':'used')+'"><path d="M16 28C10 23 1 18 1 10A8 8 0 0 1 16 6A8 8 0 0 1 31 10C31 18 22 23 16 28Z"/><path d="M5 10Q6 5 11 6" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round"/></svg>').join('')+'</div>';
+  const title=active?'المرحلة '+names[stage]:won?'أنت بطل الكأس':lost?'انتهت المحاولة':'محاولة جديدة';
+  const subtitle=active?'متابعة مجانية · '+num(lives)+' من 3 فرص':e.verifyPending?'حدّث التذاكر قبل بدء محاولة':blocked?'نفدت تذاكر اليوم':lost||won?'تقدر تبدأ محاولة جديدة':'كل تذكرة تمنحك 3 فرص';
+  const renew=e.verifyPending?'':e.limit===1&&e.remaining?'تذكرة مجانية كل يوم':'التجديد بعد <bdi dir="ltr" id="mjTicketClock">'+ticketClock(e.renewAt-Date.now()-R.offset)+'</bdi>';
+  return '<div class="mj-screen mj-lobby mpCup"><div class="mpHead">'+card+'</div>'+
+   '<section class="mpJourney"><div class="mpRow"><strong>طريق الكأس</strong><button type="button" data-rk="leaders">أبطال مجابيد <span aria-hidden="true">‹</span></button></div>'+
+    '<div class="mpTrack" aria-label="مراحل الكأس">'+track+'</div>'+
+    '<div class="mpRow mpPrize"><span><img src="layali/cup-art.svg" alt="">جائزة البطل <bdi>3,000</bdi><img src="ui-art/gold-coin.svg" alt="ذهب"></span><button type="button" data-rk="cup-guide">شروط الكأس <span aria-hidden="true">ⓘ</span></button></div>'+
+    '<div class="mj-details" hidden><div>تذكرة يومية، أو 3 تذاكر لمشتركي بلس. تتجدد عند منتصف الليل بتوقيت السعودية ولا تتراكم.<br>تمنحك التذكرة 3 فرص للمحاولة كلها. الانسحاب يستهلك فرصة، والتعادل يحسمه عدد الأوراق. متابعة المحاولة مجانية.<br>اللعب 2 ضد 2 مع 10 بواصر و9 جوكرات. اجتياز المراحل يمنحك 100 ثم 150 ثم 250 نقطة، مرة واحدة لكل مرحلة يوميًا. لا تتغير نقاط التصنيف بنتيجة المباراة نفسها.<br>جائزة البطل 3,000 ذهب ولقب البطل.'+(active&&p.stageBonusAvailable===false?'<br>استلمت مكافأة هذه المرحلة اليوم.':'')+'</div></div></section>'+
+   '<div class="mpState"><div><strong>'+title+'</strong><small>'+subtitle+'</small></div>'+marks+'</div>'+
+   '<div class="mj-action-area mpActions">'+botChoice(d)+'<div class="mpRenew">'+renew+'</div>'+
+    (R.requestId?button('cancel','إلغاء البحث'):ticketButton(d))+'</div></div>';
+ }
  function lobby(d){
   if(d.face){
    const disabled=R.busy||R.loading||!d.enabled;
@@ -355,6 +383,7 @@
    return '<div class="mj-screen faceLobby"><div class="faceCaption"><h2>اختر فئة التحدي</h2><span class="mj-wallet"><svg viewBox="0 0 36 36" aria-hidden="true"><use href="#nCoinArt"></use></svg><bdi>'+MajabeedFace.number(d.profile.gold)+'</bdi></span></div><div class="mj-face-tiers">'+rows+'</div><div class="mj-action-area">'+
     (R.requestId?button('cancel','إلغاء البحث'):button('face-next','التالي · '+MajabeedFace.number(d.face.fee)+' ذهب',true,disabled))+'</div></div>';
   }
+  if(R.mode==='cup'&&ticketReady(d.entry)&&window.mjPlayerCard)return cupDashboard(d);
   const isCup=R.mode==='cup',journey=(isCup?cupLobby(d,'<div class="mj-champions-entry">'+button('leaders','أبطال مجابيد')+'</div>'):rankedLobby(d))+'<div class="mj-rules"><span>2 ضد 2</span><span>10 بواصر</span><span>9 جوكرات</span></div>';
   return '<div class="mj-screen mj-lobby">'+(isCup?cupContent(journey):journey)+'<div class="mj-action-area">'+(isCup?ticketInfo(d.entry):'')+botChoice(d)+(R.requestId?button('cancel','إلغاء البحث'):isCup?ticketButton(d):button('join',R.busy?'جارٍ تأكيد الدخول…':'ابحث عن لاعبين',true,R.busy||R.loading||!d.enabled))+'<p>'+(isCup?cupEntryNote(d):'رسوم الدخول عند تأكيد المباراة')+'</p></div></div>';
  }
@@ -700,13 +729,17 @@
   root.classList.toggle('mjLockedMatch',!!R.data?.assignment?.locked&&!['cancelled','settling'].includes(R.data.assignment.status)&&!R.exit);
   root.classList.toggle('mjOpenDuel',R.data?.face?.matchRules===2);
   root.classList.toggle('mjFaceSadu',face(R.mode));root.classList.toggle('mjCupPage',R.mode==='cup');root.querySelector('.mj-app').classList.toggle('mj-cup',R.mode==='cup');$('mjSubtitle').textContent=face(R.mode)?'وجه لوجه':R.mode==='cup'?'كأس مجابيد':'اللعب التنافسي';$('mjGold').textContent=R.data?num(R.data.profile.gold):'—';
-  const retry=retryPrompt(),message=R.error||(retry?'تعذّر الاتصال بالطاولة. حدّث الحالة لإعادة الاتصال.':'')||(!R.busy&&R.data?.notice)||'',host=$('mjMessage');host.hidden=!message||!!(R.error&&!R.data&&!R.exit&&!R.gate&&!R.unconfirmed&&!R.cancelling&&R.tab!=='leaders');host.innerHTML=esc(message)+(R.error||retry?button('refresh','تحديث الحالة',false,R.busy||R.loading):'');
+  const retry=retryPrompt(),message=R.error||(retry?'تعذّر الاتصال بالطاولة. حدّث الحالة لإعادة الاتصال.':'')||(!R.busy&&(window.uiNoticeDigits?.(R.data?.notice)??R.data?.notice))||'',host=$('mjMessage');host.hidden=!message||!!(R.error&&!R.data&&!R.exit&&!R.gate&&!R.unconfirmed&&!R.cancelling&&R.tab!=='leaders');host.innerHTML=esc(message)+(R.error||retry?button('refresh','تحديث الحالة',false,R.busy||R.loading):'');
   const content=R.exit?exitView():R.mode==='cup'&&R.tab==='leaders'?leadersView():R.gate||R.cancelling||R.unconfirmed||!R.data?pendingView():R.data.assignment?found(R.data):R.data.search?search(R.data):lobby(R.data);
   const intro=content.startsWith('<div class="mj-screen mj-found mi-intro"');
   root.classList.toggle('mi-show',intro);
   const body=$('mjBody'),a=R.data?.assignment;
   if(body._markup!==content||intro&&!sameSeat(body._intro,a)){const host=body,before=host.firstElementChild?.className;
    host.innerHTML=content;host._markup=content;
+   if(R.mode==='cup'&&R.data?.profile?.uid===R.uid&&!Number.isSafeInteger(R.data.profile.titles)){
+    const node=host.querySelector?.('.mpCup .mpTitles');
+    if(node)window.MajabeedCup?.paintTitles?.(node,R.uid);
+   }
    if(intro)mountIntro(host,a,Date.now()+R.offset);
    if(before!==host.firstElementChild?.className)host.scrollTop=0;}tick();window.MajabeedAdIndicators?.refresh();
  }

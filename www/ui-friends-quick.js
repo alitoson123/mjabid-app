@@ -72,7 +72,7 @@
     }
     for (const button of body.querySelectorAll('[data-cost-more]')) button.hidden = (button.dataset.costMore === 'requests') !== requests;
     tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.friendTab === selected)));
-    document.getElementById('frRequestCount').textContent = FB_FREQS.length ? ' '+FB_FREQS.length.toLocaleString('ar') : '';
+    document.getElementById('frRequestCount').textContent = FB_FREQS.length ? ' '+FB_FREQS.length.toLocaleString('en-US') : '';
     empty.hidden = shown > 0;
     empty.textContent = shown ? '' : query ? 'لا توجد نتائج مطابقة في القائمة المحمّلة' : requests ? 'لا توجد طلبات صداقة' : selected === 'online' ? 'لا يوجد أصدقاء بحالة اتصال مؤكدة' : 'أضف صديقك باسم المستخدم لتجده هنا';
     if (!screen.classList.contains('hidden') && body.querySelector('[data-activity-at]')) clock = setTimeout(refresh, 30000);

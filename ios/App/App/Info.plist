@@ -47,6 +47,9 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>GADDelayAppMeasurementInit</key><true/>
+	<key>FIREBASE_ANALYTICS_COLLECTION_DEACTIVATED</key><true/>
+	<key>FirebaseMessagingAutoInitEnabled</key><false/>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-9959043037119536~9583756219</string>
 	<key>SKAdNetworkItems</key>
@@ -156,17 +159,7 @@
 			<string>f73kdq92p3.skadnetwork</string>
 		</dict>
 	</array>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.googleusercontent.apps.918859951453-6b7t5rcvsst640g80b3gd07lg5oj5hk7</string>
-			</array>
-		</dict>
-	</array>
+
 	<key>NSUserTrackingUsageDescription</key>
 	<string>تُستخدم المعرفات الخاصة بجهازك لتقديم إعلانات مخصصة لك وتحسين تجربة اللعب.</string>
 	<key>NSMicrophoneUsageDescription</key>

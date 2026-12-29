@@ -4,5 +4,5 @@
  */
 (function(root){
  'use strict';
- if(root.MJ_FRIENDLY_VOICE_CONFIG===undefined)root.MJ_FRIENDLY_VOICE_CONFIG=Object.freeze({enabled:true,endpoint:'https://waggif-baloot.samisalimhdmaol.workers.dev',allowLocalhost:false});
+ if(root.MJ_FRIENDLY_VOICE_CONFIG===undefined)root.MJ_FRIENDLY_VOICE_CONFIG=Object.freeze({enabled:true,endpoint:'https://majabeed-sandbox.samisalimhdmaol.workers.dev',allowLocalhost:false});
 })(window);

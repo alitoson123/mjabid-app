@@ -25,11 +25,11 @@ export function createNativePurchases({getUser,platform,publicApiKey,products,ap
   // Use priceString returned by Apple/Google. Never substitute planned SAR prices.
   return result.products.filter(p=>ids.includes(p.identifier));
  });}
- const pendingKey=uid=>'mjabid-ios-production-pending-'+uid;
+ const pendingKey=uid=>'mjabid-ios-sandbox-pending-'+uid;
  function pending(uid){try{return JSON.parse(localStorage.getItem(pendingKey(uid))||'[]');}catch(_){return [];}}
  function remember(uid,transactionId){const all=pending(uid);if(!all.includes(transactionId)){all.push(transactionId);localStorage.setItem(pendingKey(uid),JSON.stringify(all));}}
  async function verify(uid,transactionId){
-  guard(uid);const result=await api('/purchase-status',{store,transactionId});guard(uid);
+  guard(uid);const result=await api('/native/purchase-status',{store,transactionId});guard(uid);
   if(['completed','subscription_recorded','refund_review','subscription_cancelled'].includes(result.status)){
    localStorage.setItem(pendingKey(uid),JSON.stringify(pending(uid).filter(id=>id!==transactionId)));
    if(['completed','subscription_recorded'].includes(result.status)){

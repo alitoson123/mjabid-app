@@ -61,10 +61,11 @@ function mountNav(screenId,active){
   const key=button.dataset.nav,on=key===selected;button.classList.toggle('on',on);
   if(on)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
 
-  button.onclick=()=>{
+  button.onclick=event=>{
    const item=NAV_ITEMS.find(it=>it.k===key);if(!item||on)return;
    SFX.tick();uiNavCloseMore(false);item.go(button);
-   uiNavFocusCurrent();
+   // Keep keyboard and assistive activation focused, without forcing focus after a store tap.
+   if(key!=='shop'||!event?.detail)uiNavFocusCurrent();
   };
  });
  uiNavRefreshBadges();

@@ -1,6 +1,14 @@
 /* Majabeed Cup. Presentation only: admission, money and progression belong to the server. */
 (function () {
  'use strict';
+ // Render only bounded server ticket counts. The clock and eligibility remain independent.
+ window.mjPassIcons=function(remaining,limit){
+  if(![1,3].includes(limit)||!Number.isInteger(remaining)||remaining<0||remaining>limit)return '';
+  const label=remaining?'تذاكر مجانية متبقية: '+remaining+' من '+limit:'نفدت تذاكر اليوم';
+  return '<span class="mjPassIcons" role="img" aria-label="'+label+'">'+Array.from({length:limit},(_,i)=>
+   i<remaining?'<img alt="" src="ui-art/mj-pass.svg">':'<img class="spent" alt="" src="ui-art/mj-pass-used.svg">'
+  ).join('')+'</span>';
+ };
  const C={open:false,view:0,tab:'journey',uid:null,data:null,leaders:null,busy:false,loading:false,error:'',confirm:false,requestId:null,autoEnter:false,entering:false,navigation:null,entryTimer:0,timer:0,seq:0,controller:null,offset:0,resultMatch:null,resultTimer:0,resultSeen:null,focus:null};
  // Official home progress belongs to the current account and is never persisted.
  const H={uid:null,data:null,at:0,offset:0,seq:0,controller:null,inflight:null,timer:0,route:null,error:false};
@@ -34,7 +42,7 @@
  function pendingResult(match){
   if(!match||H.pending===match||H.uid!==user()?.uid)return;
   H.controller?.abort();H.seq++;H.controller=null;H.inflight=null;clearTimeout(H.timer);
-  H.pending=match;H.tries=0;H.data=null;H.error=false;paintHome();
+  titleRead=null;H.pending=match;H.tries=0;H.data=null;H.error=false;paintHome();
  }
  function acceptRanked(d){
   if(d?.profile?.uid!==H.uid||H.uid!==user()?.uid||d.entry?.ticketRules!==344||d.assignment)return false;
@@ -66,10 +74,11 @@
   const status=active?'المرحلة '+n((Number(p.stage)||0)+1)+' · المتبقي '+ratio(remaining,total)+' فرص':ended?'انتهت المحاولة · ابدأ من المرحلة 1':won?'بطل الكأس · ابدأ محاولة جديدة':'محاولة جديدة · '+n(total)+' فرص للمحاولة';
   const free=d.entry?.freeAvailable===true,dayCurrent=d.entry?.day===homeDay();
   if(d.entry?.ticketRules===344&&!active&&slot){
-   const waiting=!d.entry.remaining,label=d.entry.verifyPending?'حدّث التذاكر':waiting?'التجديد بعد':d.entry.remaining===3?'٣ تذاكر':d.entry.remaining===2?'تذكرتان':'تذكرة مجانية';
+   const waiting=!d.entry.remaining,label=d.entry.verifyPending?'حدّث التذاكر':waiting?'التجديد بعد':d.entry.remaining===3?'3 تذاكر':d.entry.remaining===2?'تذكرتان':'تذكرة مجانية';
    const clock=waiting&&!d.entry.verifyPending?'<bdi dir="ltr" id="mcHomeClock">'+renewClock(d.entry.renewAt)+'</bdi>':'';
    meta.textContent=label;
-   slot.innerHTML=(clock||'<bdi>'+label+'</bdi>');
+   const marks=!waiting&&!d.entry.verifyPending&&window.mjPassIcons(d.entry.remaining,d.entry.limit);
+   slot.innerHTML=clock||marks||'<bdi>'+label+'</bdi>';
    if(clock)slot.setAttribute('aria-label','موعد تجديد التذكرة');else slot.removeAttribute('aria-label');
    button.dataset.cupStage='1';button.dataset.cupRemaining='0';return;
   }
@@ -280,7 +289,7 @@
   const presentation=window.MajabeedRanked?.legacyPresentation?.({data:C.data,busy:C.busy,loading:C.loading,entering:C.entering,confirm:C.confirm,requestId:C.requestId,error:C.error,tab:C.tab});
   const inline=!!presentation&&!!pending&&!C.error;
   const status=C.error||C.feedback||(C.entering?'جارٍ الاتصال بطاولة الكأس…':pending?(inline?'':pending):
-   visibleLoad?'جارٍ تحديث '+(C.tab==='leaders'?'أبطال مجابيد':'الكأس')+'…':C.data?.notice||'');
+   visibleLoad?'جارٍ تحديث '+(C.tab==='leaders'?'أبطال مجابيد':'الكأس')+'…':(window.uiNoticeDigits?.(C.data?.notice)??C.data?.notice)||'');
   const message=$('mcMessage');if(message.textContent!==status)message.textContent=status;message.hidden=!status;
   el.dataset.message=String(!!status);el.dataset.loading=String(visibleLoad||C.busy||C.entering);
   if($('mcGold'))$('mcGold').textContent=C.data?n(C.data.profile?.gold):'—';
@@ -481,10 +490,43 @@
   try{const d=await api('/cup/profile?uid='+encodeURIComponent(uid));if($('mcProfileTitles')!==box||box.dataset.uid!==uid)return;const titles=Number(d.profile?.titles)||0;box.textContent=titles?'🏆 '+n(titles)+' بطولة مجابيد':'';box.hidden=!titles;}catch(_){box.remove();}
  }
  window.uiCupOpen=open;window.uiCupState=state;window.uiCupLobby=lobby;window.uiCupProfile=profile;
- window.MajabeedCup={acceptRanked,pendingResult,open,openLegacy,close:()=>action('close'),refresh,renderResult:showResult,homeChanged,refreshHome:refreshHomeState,accountChanged:uid=>resetIdentity(uid||null)};
+ let titleRead=null;
+ function paintTitles(node,uid){
+  if(!node||!uid||user()?.uid!==uid)return;
+  // Share a read across rerenders. Never reuse a different player's response.
+  if(!titleRead||titleRead.uid!==uid||Date.now()-titleRead.at>30000){
+   titleRead={uid,at:Date.now(),promise:api('/cup/profile?uid='+encodeURIComponent(uid)).then(d=>{
+    const p=d.profile;
+    return p&&p.uid===uid&&Number.isSafeInteger(p.titles)&&p.titles>=0?p.titles:null;
+   }).catch(()=>null)};
+  }
+  titleRead.promise.then(n=>{if(n!==null&&node.isConnected&&user()?.uid===uid)node.textContent=n.toLocaleString('en-US');});
+ }
+ window.MajabeedCup={paintTitles,acceptRanked,pendingResult,open,openLegacy,close:()=>action('close'),refresh,renderResult:showResult,homeChanged,refreshHome:refreshHomeState,accountChanged:uid=>resetIdentity(uid||null)};
  if($('hTournament'))$('hTournament').onclick=open;
  document.addEventListener('visibilitychange',()=>{if(document.hidden){C.autoEnter=false;C.controller?.abort();C.seq++;C.loading=false;clearTimeout(C.timer);clearTimeout(C.resultTimer);H.controller?.abort();H.seq++;H.controller=null;H.inflight=null;clearTimeout(H.timer);}else if(C.open)refresh();else if(online()?.cup&&online()?.status==='over')fetchResult(online().cup.match,!!online().cup.test);else refreshHomeState();});
  window.addEventListener('pagehide',()=>{C.autoEnter=false;clearTimeout(C.timer);clearTimeout(C.resultTimer);clearTimeout(H.timer);H.controller?.abort();});
  window.addEventListener('online',()=>{if(C.open)refresh();else refreshHomeState(true);});
  resetIdentity();paintHome();refreshHomeState();
 })();
+
+// Shared by the Cup lobby and the friendly session creator.
+window.mjPlayerCard=function({name,avatar,kind,plus,count,remaining,limit}){
+ const friendly=kind==='friendly',locked=friendly&&plus===false;
+ try{
+  if(!name)name=localStorage.getItem('wb-name');
+  if(!avatar&&typeof myAvatar==='function')avatar=myAvatar();
+ }catch{}
+ const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const url=typeof avatar==='string'&&/^(?:https:\/\/|avatars\/|data:image\/(?:png|webp|jpe?g);base64,)/i.test(avatar)&&!/[\s"'<>]/.test(avatar)?avatar:'avatars/avatar_1.png';
+ const photo=typeof avatarHTML==='function'?avatarHTML(url,96):'<img alt="" referrerpolicy="no-referrer" src="'+safe(url)+'">';
+ const crown='<svg viewBox="0 0 24 20" aria-hidden="true"><path fill="currentColor" d="M2 4l6 5 4-8 4 8 6-5-3 11H5zM5 17h14v2H5z"/></svg>';
+ const lock='<svg viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="9" width="14" height="11" rx="2"/><path d="M6 9V6a4 4 0 0 1 8 0v3m-4 4v3"/></svg>';
+ const stat=Number.isSafeInteger(count)&&count>=0?count.toLocaleString('en-US'):'—';
+ const tickets=locked?'<span class="mpLock">'+lock+'غير مشترك بلس</span>':window.mjPassIcons(remaining,limit)||'—';
+ return '<section class="mjPlayerCard" dir="rtl" aria-label="بطاقة اللاعب">'+
+   '<div class="mpPanel"><div class="mpStat"><small>'+(friendly?'عدد المقاعد':'بطولاتي')+'</small><div>'+
+   (friendly?'':'<img src="ui-art/trophies-v419/cup.png" alt="">')+'<bdi class="'+(friendly?'mpSeats':'mpTitles')+'">'+stat+'</bdi></div></div>'+
+   '<div class="mpStat mpBook"><small>'+(friendly?'تذاكر الودي':'تذاكر الكأس')+'</small><div>'+tickets+'</div></div></div>'+
+   '<div class="mpPerson"><div class="mpPhoto">'+photo+(plus===true?'<span>'+crown+'بلس</span>':'')+'</div><bdi dir="auto">'+safe(name||'لاعب')+'</bdi></div></section>';
+};

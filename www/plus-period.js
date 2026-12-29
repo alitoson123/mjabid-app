@@ -4,17 +4,17 @@ window.PlusPeriod = (() => {
   const DAY = 86400000;
   const applePlans = new Map([
     ['monthly', { label: 'شهري', months: 1 }],
-    ['quarterly', { label: '٣ أشهر', months: 3 }],
+    ['quarterly', { label: '3 أشهر', months: 3 }],
     ['yearly', { label: 'سنوي', months: 12 }]
   ]);
   const zone = 'Asia/Riyadh';
-  const displayDate = new Intl.DateTimeFormat('ar-SA-u-ca-gregory', {
+  const displayDate = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {
     timeZone: zone, year: 'numeric', month: 'long', day: 'numeric'
   });
   const calendar = new Intl.DateTimeFormat('en-GB-u-ca-gregory-nu-latn', {
     timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric'
   });
-  const digits = new Intl.NumberFormat('ar-SA', { useGrouping: false });
+  const digits = new Intl.NumberFormat('ar-SA-u-nu-latn', { useGrouping: false });
   const valid = n => Number.isSafeInteger(n) && n > 0 && n <= 8640000000000000;
   const unavailable = d => !d || d.ready === false || d.ok === false || typeof d.active !== 'boolean';
   const legacy = d => d.store === 'gold' || (!d.store && d.currency === 'gold');

@@ -76,7 +76,7 @@ async function run(){
  assert.equal(all('#goldPkgList button').length,0);
  console.log('PASS gold has no checkout when disabled');
  q('#shop').classList.add('hidden');q('#profile').classList.remove('hidden');q('#pfPanelAccount').hidden=false;
- for(const [plan,name] of [['monthly','شهري'],['quarterly','٣ أشهر'],['yearly','سنوي']]){
+ for(const [plan,name] of [['monthly','شهري'],['quarterly','3 أشهر'],['yearly','سنوي']]){
   status={active:true,ready:true,expiresAt:expiry,plan,store:'app_store',iosStoreV1:true};
   await w.VipClient.profile(user.uid);
   assert(!q('#pfMembership').hidden);

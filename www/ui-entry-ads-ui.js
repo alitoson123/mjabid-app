@@ -83,7 +83,7 @@
  }
  gate=root.MajabeedEntryAds.create({
   getUser:account,
-  isNative:()=>!!root.Capacitor?.isNativePlatform?.(),
+  isNative:()=>false,
   isExempt:async()=>{if(!root.VipClient?.checkActive)throw Error('Membership not ready');return root.VipClient.checkActive();},
   exempt:()=>!!root.VipClient?.active?.(),
   chooseEntry,

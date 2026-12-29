@@ -47,26 +47,53 @@ const PRODUCTS={
     "period": "سنة"
   }
 };
+// Internal iOS TestFlight build only. Keep both service and identity pinned to this sandbox.
+const sandboxHost='majabeed-sandbox.samisalimhdmaol.workers.dev';
 const platform=()=>window.Capacitor?.getPlatform?.();
 const native=()=>platform()==='ios'&&typeof GAME_SRV!=='undefined'&&
- GAME_SRV==='waggif-baloot.samisalimhdmaol.workers.dev'&&typeof FB!=='undefined'&&
- FB.auth?.app?.options?.projectId==='jops-e508d';
+ GAME_SRV===sandboxHost&&typeof FB!=='undefined'&&
+ FB.auth?.app?.options?.projectId==='majabeed-sandbox';
 // Firebase auth changes before profile loading. Both identities must match.
-const user=()=>typeof FB!=='undefined'&&FB.user&&FB.auth?.currentUser?.uid===FB.user.uid?FB.user:null;
-const number=n=>Number(n).toLocaleString('ar-SA');
+const user=()=>native()&&FB.user?.uid&&FB.auth?.currentUser?.uid===FB.user.uid?FB.user:null;
+const sandboxUser=uid=>!!uid&&user()?.uid===uid&&!user().isAnonymous;
+const number=n=>Number(n).toLocaleString('en-US');
+const displayPrice=p=>p.priceString.replace(/[\u0660-\u0669\u06f0-\u06f9]/g,c=>String(c.charCodeAt(0)&15)).replace(/\u066b/g,'.').replace(/\u066c/g,',');
 let adapter=null,dialog=null,epoch=0,renderEpoch=0,previousFocus=null;
 async function api(path,body){
  if(!native())throw Error('متجر Apple غير متاح على هذا الجهاز');
  const u=user();if(body&&(!u||u.isAnonymous))throw Error('سجّل الدخول بحساب محفوظ أولًا');
+ if(body){
+  // Check the environment before sending a bearer token, including retries and restores.
+  const enabled=await availability();
+  if((!enabled&&path!=='/vip-status')||!sandboxUser(u.uid))throw Error('المتجر غير متاح حاليًا.');
+ }
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
  try{
   const headers={'content-type':'application/json'};
   if(body)headers.authorization='Bearer '+await u.getIdToken();
-  const r=await fetch('https://'+GAME_SRV+'/ios-store/v1'+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
-  const d=await r.json();if(body&&user()?.uid!==u.uid)throw Error('تغير الحساب؛ عُد بالحساب الذي بدأ الشراء');
-  if(!r.ok||!d.ok)throw Error('تعذّر الاتصال بخدمة المشتريات. حاول لاحقًا.');if(path==='/commerce')validateAppleTiers(d);
+  if(!native()||(body&&!sandboxUser(u.uid)))throw Error('تغيّر الحساب أو بيئة الاختبار.');
+  const r=await fetch('https://'+sandboxHost+path,{method:body?'POST':'GET',redirect:'error',cache:'no-store',headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
+  const d=await r.json();if(!native()||(body&&!sandboxUser(u.uid)))throw Error('تغير الحساب؛ عُد بالحساب الذي بدأ الشراء');
+  if(!r.ok||r.redirected||d?.ok!==true||(d.environment!=null&&d.environment!=='SANDBOX')||d.sandbox===false)throw Error('تعذّر الاتصال بخدمة المشتريات. حاول لاحقًا.');
+  if(path==='/commerce')validateAppleTiers(d);
+  if(path==='/vip-status')validateMembership(d,!!body.uid&&body.uid!==u.uid);
   return d;
  }finally{clearTimeout(timer);}
+}
+function validateMembership(d,other){
+ const fail=()=>{throw Error('تعذّر التحقق من العضوية. حاول من جديد.');};
+ if(typeof d.active!=='boolean'||!Number.isSafeInteger(d.serverTime)||d.serverTime<=0||d.iosStoreV1===true)fail();
+ if(other)return;
+ if(d.ready!==true)fail();
+ if(!d.active)return;
+ const end=d.accessUntil??d.expiresAt;
+ if(d.store!=='app_store'||!Object.values(PRODUCTS).some(p=>p.kind==='vip'&&p.plan===d.plan)||
+    !Number.isSafeInteger(d.expiresAt)||d.expiresAt<=0||!Number.isSafeInteger(end)||end<=d.serverTime||
+    (d.gracePeriod!==true&&end>d.expiresAt))fail();
+}
+async function sandboxStatus(uid,target){
+ if(!sandboxUser(uid))throw Error('تغيّر الحساب أو بيئة الاختبار.');
+ return api('/vip-status',target&&target!==uid?{uid:target}:{});
 }
 function validateAppleTiers(d){
  const expected=Object.values(PRODUCTS).filter(x=>x.kind==='gold');
@@ -74,8 +101,8 @@ function validateAppleTiers(d){
 }
 async function availability(){
  if(!native()||!KEYS[platform()])throw Error('المشتريات غير متاحة على هذا الجهاز بعد.');
- const d=await api('/readiness');
- if(d.environment!=='PRODUCTION'||typeof d.enabled!=='boolean'||d.stores?.ios!==d.enabled||d.stores?.android!==false)throw Error('المتجر غير متاح حاليًا.');
+ const d=await api('/native/readiness');
+ if(d.environment!=='SANDBOX'||typeof d.enabled!=='boolean'||d.stores?.ios!==d.enabled||d.stores?.android!==false)throw Error('المتجر غير متاح حاليًا.');
  return d.enabled;
 }
 async function ready(){
@@ -100,7 +127,7 @@ function shell(){
  dialog=document.createElement('div');dialog.className='gcOverlay';dialog.id='nativePurchaseDialog';
  dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','nativePurchaseTitle');
  dialog.innerHTML='<section class="gcDialog"><button class="gcClose" type="button" aria-label="إغلاق">×</button><div class="gcMedallion" aria-hidden="true"></div><small class="gcEyebrow">متجر مجابيد</small><h2 id="nativePurchaseTitle" tabindex="-1"></h2><p class="nativeStatus" role="status" aria-live="polite"></p><div class="nativeDetails"></div><div class="nativeActions"></div><small class="nativeFootnote"></small></section>';
- dialog.querySelector('.gcEyebrow').textContent='متجر مجابيد';
+ dialog.querySelector('.gcEyebrow').textContent='متجر مجابيد · اختبار TestFlight';
  document.body.append(dialog);dialog.querySelector('.gcClose').onclick=close;
  dialog.onkeydown=e=>{
   if(e.key==='Escape'){close();return;}
@@ -153,9 +180,8 @@ function unavailable(e){
 }
 function benefits(){
  const list=document.createElement('ul');list.className='mjPerks';
- for(const label of ['تفاعلات مجانية على الطاولة','اللعب دون فواصل إعلانية','شارة بلس على صورتك الشخصية','٣ تذاكر للكأس و٣ لإنشاء الجلسات يوميًا','خيارات الجلسة الخاصة وجوائز الدخول اليومية']){
-  const item=document.createElement('li');item.textContent=label;list.append(item);
- }
+ list.setAttribute('aria-label','مزايا بلس');
+ list.innerHTML='<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5M12 15v5m-4 0h8"/></svg><span><b>3 تذاكر يوميًا</b>لدخول الكأس</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2M9 10v4m-2-2h4"/></svg><span><b>3 تذاكر يوميًا</b>لإنشاء جلسات ودية</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3Q11 11 18 12Q11 13 10 21Q9 13 2 12Q9 11 10 3zM19 3v5m-2.5-2.5h5M18 16v4m-2-2h4"/></svg><span>تفاعلات مجانية</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 17H3V5h13m3 0h2v12H10m-2 4h8M3 21 21 3M10 8v4l4-2z"/></svg><span>دون إعلانات بينية</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16v4H4zM5 11v10h14V11M12 7v14M12 7C4 7 5 2 8 2q3 0 4 5M12 7c8 0 7-5 4-5q-3 0-4 5"/></svg><span>جوائز الدخول اليومية</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9M8 4a2 2 0 1 0 .01 0M16 10a2 2 0 1 0 .01 0M10 16a2 2 0 1 0 .01 0"/></svg><span>خيارات الجلسة الخاصة</span></li><li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l5 4 4-6 4 6 5-4-2 10H5zM6 20h12"/></svg><span>شارة بلس على صورتك الشخصية</span></li>';
  dialog.querySelector('.nativeDetails').append(list);
 }
 function legal(){
@@ -182,7 +208,7 @@ async function renderGold(wrap){
   const [catalog,products]=await Promise.all([api('/commerce'),client().list('gold')]);
   if(gen!==renderEpoch||uid!==user()?.uid||!wrap.isConnected)return;wrap.replaceChildren();
   for(const p of catalog.packages){const id=Object.keys(PRODUCTS).find(id=>PRODUCTS[id].tierKey===p.key),store=products.find(x=>x.identifier===id);const b=document.createElement('button');b.type='button';b.className='uiGoldPackage gcPackage';b.disabled=!hasPrice(store);
-   const name=document.createElement('strong'),price=document.createElement('span');name.textContent=number(p.gold)+' ذهب';price.className='uiGoldPackagePrice';price.textContent=hasPrice(store)?store.priceString:'غير متاح حاليًا';b.append(name,price);b.onclick=()=>openGold(p.key);wrap.append(b);}
+   const name=document.createElement('strong'),price=document.createElement('span');name.textContent=number(p.gold)+' ذهب';price.className='uiGoldPackagePrice';price.textContent=hasPrice(store)?displayPrice(store):'غير متاح حاليًا';b.append(name,price);b.onclick=()=>openGold(p.key);wrap.append(b);}
  }catch(e){if(gen!==renderEpoch||uid!==user()?.uid||!wrap.isConnected)return;wrap.textContent=e.message;const retry=document.createElement('button');retry.className='btn';retry.textContent='إعادة المحاولة';retry.onclick=()=>renderGold(wrap);wrap.append(retry);}
 }
 async function openGold(key){
@@ -195,26 +221,27 @@ async function openGold(key){
   const id=Object.keys(PRODUCTS).find(id=>PRODUCTS[id].tierKey===key),p=products.find(x=>x.identifier===id);
   if(!pkg||!hasPrice(p))throw Error('الباقة غير متاحة في متجر جهازك.');
   state(number(pkg.gold)+' ذهب','استخدم ذهبك في الجلسات والجواكر والخلفيات.','gold',tierIndex(pkg.gold));
-  detail('نوع الشراء','دفعة واحدة');detail('الإجمالي',p.priceString);
-  action('شراء · '+p.priceString,()=>buy(p,ctx));action('رجوع',close,true);
+  detail('نوع الشراء','دفعة واحدة');detail('الإجمالي',displayPrice(p));
+  action('شراء · '+displayPrice(p),()=>buy(p,ctx));action('رجوع',close,true);
   foot('تُضاف كمية الباقة بعد التأكيد.');
  }catch(e){if(live(ctx))unavailable(e);}
 }
 function protectedMembership(data){
- return data.active&&(data.store!=='app_store'||data.iosStoreV1!==true||data.gracePeriod===true);
+ return data.active&&(data.store!=='app_store'||data.iosStoreV1!=null||data.gracePeriod===true||
+  !Object.values(PRODUCTS).some(p=>p.kind==='vip'&&p.plan===data.plan));
 }
 function showPlan(p,info,ctx,active,enabled){
  if(!live(ctx))return;
  const changing=!!active.active;
- const preview=window.PlusPeriod.preview(info.plan,active,window.VipClient.now());
+ const allowed=!changing||(!protectedMembership(active)&&active.plan!==info.plan&&(active.accessUntil??active.expiresAt)>window.VipClient.now());
  state(info.title+' من بلس',changing?'تستمر باقتك الحالية حتى يحين التجديد.':'مزايا عضويتك في بلس','plus');
  const note=document.createElement('p');note.className='mjPreview';
- note.textContent=preview||'تحدّد Apple تاريخ الانتهاء عند تأكيد الاشتراك.';
+ note.textContent='في TestFlight تتجدد فترات الاختبار بوتيرة أسرع. يظهر تاريخ الانتهاء الفعلي بعد تأكيد الاشتراك.';
  dialog.querySelector('.nativeDetails').append(note);
  benefits();
- if(enabled&&hasPrice(p)&&preview){
-  detail('سعر التجديد',p.priceString+' / '+info.period);
-  action((changing?'تغيير المدة':'اشتراك')+' · '+p.priceString,()=>buy(p,ctx,active));
+ if(enabled&&hasPrice(p)&&allowed){
+  detail('سعر التجديد',displayPrice(p)+' / '+info.period);
+  action((changing?'تغيير المدة':'اشتراك')+' · '+displayPrice(p),()=>buy(p,ctx,active));
   foot('اشتراك يتجدد تلقائيًا كل '+info.period+' حتى تلغيه في إعدادات Apple. يظهر تاريخ الانتهاء المؤكد في ملفك الشخصي.');
  }else foot('هذه معاينة للمدة فقط. الشراء غير متاح حاليًا.');
  action('رجوع',openVip,true);legal();
@@ -232,7 +259,7 @@ async function openVip(){
   }
   const products=enabled?await client().list('vip'):[];
   if(!live(ctx))return;
-  state(active.active?'عضويتك في بلس':'اختر مدة بلس',active.active?statusText(active):'اختر المدة لترى تاريخ الانتهاء المتوقع','plans');
+  state(active.active?'عضويتك في بلس':'اختر مدة بلس',active.active?statusText(active):'اختر المدة لمراجعة تفاصيل الاشتراك التجريبي','plans');
   benefits();
   for(const [id,info]of Object.entries(PRODUCTS).filter(([,p])=>p.kind==='vip')){
    const p=products.find(p=>p.identifier===id);
@@ -241,7 +268,7 @@ async function openVip(){
    b.classList.add('mjDuration');b.disabled=selected||(enabled&&!hasPrice(p));
    if(selected)b.setAttribute('aria-current','true');
    const price=document.createElement('bdi');
-   price.textContent=!enabled?'معاينة':hasPrice(p)?p.priceString:'غير متاح حاليًا';
+   price.textContent=!enabled?'معاينة':hasPrice(p)?displayPrice(p):'غير متاح حاليًا';
    const period=document.createElement('strong');period.textContent=info.title+(selected?' · الحالية':'');
    b.replaceChildren(period,price);
   }
@@ -357,9 +384,10 @@ async function restore(ctx){
 }
 async function resume(){
  if(!native()||!user()||user().isAnonymous||!KEYS[platform()]||adapter?.isBusy())return;
- try{if(!JSON.parse(localStorage.getItem('mjabid-ios-production-pending-'+user().uid)||'[]')?.length)return;}catch{return;}
+ try{if(!JSON.parse(localStorage.getItem('mjabid-ios-sandbox-pending-'+user().uid)||'[]')?.length)return;}catch{return;}
  if(dialog&&dialog.dataset.mode==='wait')return;
- try{await client().resume();}catch(_){}
+ const uid=user()?.uid;
+ try{await ready();if(sandboxUser(uid))await client().resume();}catch(_){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
-window.NativeShop={renderGold,openGold,openVip,resume,close};
+window.NativeShop={renderGold,openGold,openVip,resume,close,sandboxUser,sandboxStatus};

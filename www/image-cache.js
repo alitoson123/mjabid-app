@@ -1,7 +1,7 @@
 /* v339: avatar bytes persist in IndexedDB, including native WebViews (no SW required). */
 (function(root){
   'use strict';
-  const BUCKET='jops-e508d.firebasestorage.app', DAY=86400000;
+  const BUCKET='majabeed-sandbox.firebasestorage.app', DAY=86400000;
   const LIMIT_BYTES=20*1024*1024, LIMIT_ITEMS=400, MAX_FILE=2*1024*1024;
   const memory=new Map(), pending=new Map(), failures=new Map();
   const stats={network:0,diskHits:0,memoryHits:0,failures:0,warmHits:0};

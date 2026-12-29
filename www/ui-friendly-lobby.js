@@ -15,24 +15,9 @@
      ONL.paymentPending||UI_SESSION_START.pending||window.UISessionReturn?.blocked('majabeed'))return null;
   return room;
  }
- function shareable(){
-  const lb=ONL.lobby;
-  return !!(ONL.active&&FB.user?.uid&&ONL.status==='lobby'&&ONL.you&&lb?.creator===ONL.you&&
-   !ONL.cup&&!ONL.league&&!ONL.tournament&&!ONL.spectateOnly&&!lb.tier?.fee&&
-   ONL.room&&!/^(pub|lg|cup|cm|f6)-/.test(ONL.room));
- }
- function invitation(){
-  const host=String(ONL.lobby.names?.[ONL.you]||localStorage.getItem('wb-name')||'صديقك')
-   .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&').replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,40);
-  const mode=ONL.lobby.tableFormat==='duel'?'1 ضد 1':ONL.lobby.mode==='team'?'2 ضد 2':'فردي';
-  return ['حيّاك في جلسة «'+host+'» في مجابيد 🃏 '+mode,'رمز الجلسة',ONL.room,'',
-   'عندك مجابيد؟ افتح «الجلسات النشطة» ثم «دخول بالرمز» والصق الرمز أو الرابط.',
-   'ما ظهر لك الخيار؟ افتح رابط الجلسة بالمتصفح وسجّل دخولك.',
-   'https://www.mjabid.com/?room='+encodeURIComponent(ONL.room),'',
-   'ما عندك اللعبة؟ حمّلها من المتجر وسجّل دخولك، ثم اتبع خطوات الانضمام بالأعلى.',
-   'أندرويد','https://play.google.com/store/apps/details?id=com.mjabid.mygame',
-   'آيفون','https://apps.apple.com/app/id6806367656'].join('\n');
- }
+ /* SANDBOX_LOCAL_INVITES */
+ function shareable(){return false;}
+ function invitation(){return '';}
  function validShare(){
   const m=sharing;
   if(!m)return false;
@@ -82,6 +67,10 @@
   if(ONL.status!=='lobby')return;
   const friendly=!ONL.cup&&!ONL.league&&!ONL.tournament&&!lb.tier?.fee&&!ONL.room?.startsWith('pub-');
   const owner=friendly&&ONL.you===lb.creator&&!ONL.spectateOnly;
+  // Start already quotes the ticket or gold. Keep guest status and legacy prize details.
+  const summary=$('uiFriendlyLobbyEconomy'),hint=$('lobbyHint');
+  if(summary&&friendly&&(lb.ios344||(lb.friendlyEconomy||ONL.friendlyEconomy)?.ios344))summary.hidden=true;
+  if(hint)hint.hidden=!!ONL.you&&owner;
   host.classList.toggle('mjLobbyGuest',friendly&&!owner);
   const wa=$('lobbyWhatsApp');
   if(wa){wa.hidden=!owner||!shareable();wa.disabled=!ONL.stateReady;wa.onclick=shareWhatsApp;}

@@ -347,50 +347,54 @@ function sparks(m,gold){
    if(next===-1)render(m);else vote(m,target,next);
   }
  }
- function quitShell(mode,text){
-  return '<div class="mjr-app" data-view="exit"><div class="mjr-panel"><div class="mjr-cloth"></div><header class="mjr-ahead">'+crest('exit')+'<h2 class="mjr-title">تغادر المباراة؟</h2>'+label(mode)+'</header><div class="mjr-explain">'+text+'</div><div class="mjr-choices"></div></div></div>';
- }
- function prepareQuit(mode){
+function prepareQuit(){
   const host=$('quitConfirm'),root=host?.querySelector('.uiQuitSurface');
-  if(!root)return;
   const warning=$('quitWarnTxt'),cancel=$('quitCancelBtn'),confirm=$('quitConfirmBtn'),rank=$('quitRankCard');
-  if(!warning||!cancel||!confirm)return;
-  const title=ONL.cup?.face?'وجه لوجه':mode==='ranked'?'اللعب التنافسي':ONL.cup?'كأس مجابيد':ONL.tournament?'بطولة مجابيد':UIFriendlyDuel.room(ONL.room)?'جلسة ودّية فردية':G_TIER?'اللعب التنافسي':'جلسة ودّية';
-  root.classList.add('tj-root','tj-quit');
-  if(!root.querySelector('.mjr-app')){
-   root.innerHTML=quitShell(title,'');
-   root.querySelector('.mjr-explain').append(warning);
-   if(rank)root.querySelector('.mjr-explain').after(rank);
-   cancel.classList.add('mjr-main');confirm.classList.add('leave');confirm.textContent='تأكيد الخروج';
-   root.querySelector('.mjr-choices').append(cancel,confirm);
+  if(!root||!warning||!cancel||!confirm)return;
+  const ui=window.MJMatchDialog;
+  if(!root.querySelector('.tj-decision')){
+   root.classList.add('tj-host');
+   root.innerHTML=ui.panel(false);
+   warning.removeAttribute('style');
+   for(const el of [cancel,confirm])el.removeAttribute('style');
+   root.querySelector('.tj-copy').append(warning);
+   if(rank)root.querySelector('.tj-copy').after(rank);
+   ui.action(cancel,'أكمل اللعب','play');
+   ui.action(confirm,'تأكيد الخروج','leave',true);
+   root.querySelector('.tj-choices').append(cancel,confirm);
   }
-  root.querySelector('.mjr-band').textContent=title;
-  bindLayout(root);
+  root.querySelector('.tj-kind').textContent=ui.describe()[0];
+  cancel.focus({preventScroll:true});
  }
  let localExit=null;
  function dismissLocal(){
   if(!localExit)return;
-  const root=localExit;
-  localExit=null;root._tajObserver?.disconnect();root.close();root.remove();
+  const root=localExit;localExit=null;root.close();root.remove();
  }
  function askLocal(leave){
   if(localExit)return;
   if(!window.HTMLDialogElement||!window.HTMLDialogElement.prototype.showModal||G?.phase==='end'){leave();return;}
-  const target=G,dialog=document.createElement('dialog');
-  dialog.className='tj-root tj-quit tj-local';dialog.setAttribute('aria-label','تأكيد الخروج من التدريب');
-  dialog.innerHTML=quitShell('تدريب','ستنتهي جولتك التدريبية الحالية.');
-  dialog.querySelector('.mjr-choices').innerHTML='<button type="button" class="mjr-main" autofocus>أكمل اللعب</button><button type="button" class="leave">تأكيد الخروج</button>';
-  dialog.querySelector('.leave').onclick=()=>{dismissLocal();if(target===G&&G.phase!=='end'&&!$('game')?.classList.contains('hidden'))leave();};
-  dialog.querySelector('.mjr-main').onclick=dismissLocal;
+  const target=G,dialog=document.createElement('dialog'),ui=window.MJMatchDialog;
+  dialog.className='tj-practice';dialog.dir='rtl';dialog.setAttribute('aria-label','تأكيد الخروج من التدريب');
+  dialog.innerHTML=ui.panel(false);
+  const panel=dialog.querySelector('.tj-decision');
+  panel.removeAttribute('role');panel.removeAttribute('aria-modal');
+  panel.querySelector('h2').removeAttribute('id');panel.querySelector('.tj-copy').removeAttribute('id');
+  for(const attr of ['aria-labelledby','aria-describedby','tabindex'])panel.removeAttribute(attr);
+  panel.querySelector('.tj-kind').textContent='تدريب';
+  panel.querySelector('.tj-copy').textContent='ستنتهي جولتك التدريبية الحالية.';
+  const cancel=document.createElement('button'),confirm=document.createElement('button');
+  ui.action(cancel,'أكمل اللعب','play');cancel.autofocus=true;
+  ui.action(confirm,'تأكيد الخروج','leave',true);
+  panel.querySelector('.tj-choices').append(cancel,confirm);
+  confirm.onclick=()=>{dismissLocal();if(target===G&&G?.phase!=='end'&&!$('game')?.classList.contains('hidden'))leave();};
+  cancel.onclick=dismissLocal;
   dialog.addEventListener('cancel',e=>{e.preventDefault();dismissLocal();});
-  document.body.appendChild(dialog);localExit=dialog;dialog.showModal();bindLayout(dialog);
+  document.body.appendChild(dialog);localExit=dialog;dialog.showModal();
  }
  function relayout(){
   for(const m of Object.values(slots))if(visible(m))fit(m.el);
-  if(localExit)fit(localExit);
-  if($('quitConfirm')&&!$('quitConfirm').classList.contains('hidden'))fit($('quitConfirm').querySelector('.tj-root'));
  }
-
  async function loadFeedback(m){
   if(!current(m)||m.feedbackBusy)return;m.feedbackBusy=true;m.feedback='loading';render(m);
   try{const d=await api('/match-feedback',{action:'status',room:m.room,key:m.matchKey},m.controller.signal);if(!current(m))return;m.eligible=Array.isArray(d.eligible)?d.eligible.filter(uid=>m.players.some(p=>p.uid===uid&&!p.mine&&!p.bot)):[];m.votes=d.votes||{};m.feedback='ready';}

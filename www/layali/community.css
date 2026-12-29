@@ -255,9 +255,41 @@ body.mj-layali #lboard .lyLeader>.lyPayout {grid-column:4;grid-row:2;align-self:
 }
 @media(max-height:360px) {
   body.mj-layali #chat .lySocialCap {display:none}
-  body.mj-layali #chat #chWrap:has(#chMsg:focus) #chHead {display:none!important}
   body.mj-layali #chat[data-chat-mode=dm] #chWrap:has(#chMsg:focus) .lySocialCap {display:flex}
 }
+/* Only the social composer owns this space while a software keyboard is visible. */
+body.mj-layali #chat #chWrap[data-chat-keyboard] {
+  top:var(--chat-top);height:var(--chat-height);bottom:auto;overflow:clip;
+  --ly-cap:calc(var(--chat-head) - var(--ui-safe-top,0px));--ly-gap:var(--chat-gap)
+}
+body.mj-layali #chat #chWrap[data-chat-keyboard] :is(.navBar,#uiChatNotice) {display:none!important}
+body.mj-layali #chat #chWrap[data-chat-keyboard] #chInput {padding-block:6px 9px}
+body.mj-layali #chat #chWrap[data-chat-keyboard] #chList {row-gap:var(--chat-rows);min-height:0}
+body.mj-layali #chat #chWrap[data-chat-keyboard] #chHead {display:flex!important}
+body.mj-layali #chat #chWrap[data-chat-keyboard] #uiNewMessages {position:absolute;bottom:68px;margin:0}
+body.mj-layali #chat #chWrap[data-chat-keyboard] .lySocialCap {display:none}
+body.mj-layali #chat[data-chat-mode=dm] #chWrap[data-chat-keyboard] .lySocialCap {display:flex;min-height:44px}
+body.mj-layali #chat #chWrap[data-chat-keyboard=open] #chHead .lySocialTitle {font-size:var(--chat-font)!important}
+body.mj-layali #chat #chWrap[data-chat-keyboard=open] #chHead .lySocialTitle::before {display:var(--chat-logo)}
+body.mj-layali #chat[data-chat-mode=public] #chWrap[data-chat-keyboard=open] #chTabs {margin-bottom:6px!important}
+body.mj-layali #chat #chWrap[data-chat-keyboard=open] #chHead button {top:var(--chat-button)}
+body.mj-layali #chat #chWrap:is([data-chat-keyboard=compact],[data-chat-keyboard=inline]) {
+  --ly-cap:54px;--ly-gap:4px
+}
+body.mj-layali #chat #chWrap:is([data-chat-keyboard=compact],[data-chat-keyboard=inline]) #chHead button {
+  top:calc(var(--ui-safe-top,0px) + 4px)
+}
+body.mj-layali #chat #chWrap[data-chat-keyboard=compact] #chHead .lySocialTitle::before,
+body.mj-layali #chat #chWrap[data-chat-keyboard=inline] #chHead .lySocialTitle {display:none}
+body.mj-layali #chat #chWrap[data-chat-keyboard=inline] #chTabs {
+  position:relative;z-index:1;padding:1px!important;margin:-54px calc(var(--ly-edge) + 50px) 1px!important
+}
+body.mj-layali #chat #chWrap[data-chat-keyboard=inline] #chHead button {top:var(--ui-safe-top,0px)}
+body.mj-layali #chat #chWrap[data-chat-keyboard=inline] #chInput {padding-top:3px}
+body.mj-layali #chat #chWrap[data-chat-keyboard=inline] #chInput :is(#chMsg,#chSend) {height:44px}
+body.mj-layali #chat #chWrap[data-chat-keyboard=inline] #chInput #chSend {width:44px}
+body.mj-layali #chat #chWrap[data-chat-keyboard=inline] #chList {padding-bottom:1px}
+
 /* Shop surfaces only. Do not recolour inventory artwork or its previews. */
 body.mj-layali #shop>[data-navholder]>div:first-child>span:last-of-type {background:#052622e6!important;color:var(--lyc-gold)!important;border:1px solid var(--lyc-stroke)}
 body.mj-layali #shop :is(.uiStoreIntro h2,.uiCatalogHeading h3,.mjJokerCopy h3) {color:var(--lyc-ivory)}
@@ -284,3 +316,7 @@ body.mj-layali dialog.lyPointsGuide p {font-size:clamp(13px,1.9dvh,15px);line-he
 @media(max-width:340px){
  body.mj-layali #lboard .lySocialHead .lySocialTitle::before {width:85px}
 }
+
+#chat .mjDelivery{font:inherit;font-size:11px;font-weight:700;color:#684822;display:block;line-height:1.6}
+#chat button.mjDelivery{border:1px solid #91432a66;background:#fff2d9;color:#832519;border-radius:12px;padding:5px 12px;margin-top:4px;min-height:32px}
+#chat #mjChatRetry{align-self:center;margin:4px;padding:5px 14px;flex-shrink:0}

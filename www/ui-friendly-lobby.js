@@ -1,10 +1,20 @@
 /* Lobby controls only. Admission, fees and room bans are authoritative on the server. */
 (function(){
  const $=id=>document.getElementById(id);
- let pending=null;
+ let pending=null,askingKick=false;
  function current(room,uid){return ONL.active&&ONL.room===room&&FB.user?.uid===uid&&ONL.status==='lobby';}
  // One trip to the messenger belongs to one authenticated lobby, never to a match.
  let sharing=null;
+ // Explicit invitations do not change whether the room is listed in the directory.
+ function inviteRoom(){
+  const {active,status,room,you,lobby,seats,uids}=ONL,uid=FB.user?.uid;
+  if(!active||status!=='lobby'||!room||!lobby||!ONL.stateReady||!FB.ready||!uid||
+     !you||ONL.spectateOnly||!seats?.includes(you)||uids?.[you]!==uid||
+     ONL.cup||ONL.league||ONL.tournament||ONL.pendingTier||lobby.tier?.fee||
+     /^(?:pub-|lg-|cup-|cm-|f6-|inb-|iv-|ranked-|league-|tourn)/i.test(room)||
+     ONL.paymentPending||UI_SESSION_START.pending||window.UISessionReturn?.blocked('majabeed'))return null;
+  return room;
+ }
  function shareable(){
   const lb=ONL.lobby;
   return !!(ONL.active&&FB.user?.uid&&ONL.status==='lobby'&&ONL.you&&lb?.creator===ONL.you&&
@@ -65,7 +75,11 @@
  }
 
  function render(){
-  const lb=ONL.lobby||{},host=$('onlWait');if(!host||ONL.status!=='lobby')return;
+  const lb=ONL.lobby||{},host=$('onlWait');if(!host)return;
+  const canInvite=!!inviteRoom();
+  host.classList.toggle('mjLobbyCanInvite',canInvite);
+  if(!canInvite)$('onlineFriendsModal')?.remove();
+  if(ONL.status!=='lobby')return;
   const friendly=!ONL.cup&&!ONL.league&&!ONL.tournament&&!lb.tier?.fee&&!ONL.room?.startsWith('pub-');
   const owner=friendly&&ONL.you===lb.creator&&!ONL.spectateOnly;
   host.classList.toggle('mjLobbyGuest',friendly&&!owner);
@@ -88,11 +102,20 @@
  }
  async function kick(){
   const target=$('mjLobbyKick')?.querySelector('select').value,uid=ONL.uids?.[target],room=ONL.room,owner=FB.user?.uid;
-  if(pending||!target||!uid||ONL.lobby?.canKick!==true||ONL.you!==ONL.lobby.creator)return;
-  if(!confirm('طرد هذا اللاعب ومنعه من العودة إلى هذه الجلسة؟'))return;
+  const generation=ONL.generation,player=ONL.you;
+  const valid=()=>current(room,owner)&&shareable()&&ONL.stateReady&&ONL.generation===generation&&ONL.you===player&&
+   ONL.lobby.canKick===true&&uid&&uid!==owner&&target&&target!==player&&!target.startsWith('bot-')&&
+   ONL.seats?.includes(target)&&ONL.uids?.[target]===uid&&$('mjLobbyKick')?.querySelector('select')?.value===target;
+  if(pending||askingKick||!valid())return;
+  askingKick=true;
+  try{
+   const question='طرد هذا اللاعب ومنعه من العودة إلى هذه الجلسة؟';
+   const ok=typeof window.MajlisUI?.ask==='function'?await window.MajlisUI.ask('طرد اللاعب',question,'طرد اللاعب'):window.confirm?.(question);
+   if(ok!==true||pending||!valid())return;
+  }catch(_){return;}finally{askingKick=false;}
   const mark={room,owner};pending=mark;render();
   try{const msg=await withIdToken({type:'friendly-kick',targetPid:target,targetUid:uid});
-   if(pending!==mark||!current(room,owner)||ONL.lobby?.canKick!==true||ONL.uids?.[target]!==uid)return;
+   if(pending!==mark||!valid())return;
    if(!msg.idToken)throw Error();oSend(msg);
   }catch(_){if(current(room,owner))oToast('تعذّر إرسال الطرد؛ حاول مجددًا');}
   finally{setTimeout(()=>{if(pending===mark){pending=null;if(current(room,owner))render();}},2000);}
@@ -139,5 +162,5 @@
   dialog.showModal();
  }
 
- window.MajabeedFriendlyLobby={render,receive,shareBackground,shareForeground,openCode};
+ window.MajabeedFriendlyLobby={inviteRoom,render,receive,shareBackground,shareForeground,openCode};
 })();

@@ -19,14 +19,81 @@
 /* The four-seat hand count also gets its own upper-left corner; the turn's
    seconds keep their original bottom-center position and numeric behavior. */
 #onl[id="onl"] .uiConnectionAnchor.avaWrap>.handCountBadge{left:-4px;right:auto;top:0;bottom:auto}
-#uiReturnPrompt{position:absolute;inset:0;z-index:20000;display:grid;place-items:center;padding:22px;background:#061b16d9;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);isolation:isolate;touch-action:manipulation;box-sizing:border-box;color:#fff0ce;font-family:var(--fb,sans-serif)}
-.uiReturnPanel{width:100%;max-width:340px;max-height:100%;overflow:auto;box-sizing:border-box;text-align:center;background:linear-gradient(150deg,#244e40,#102d24);border:1px solid #dbc58b99;border-radius:25px;padding:24px 20px;box-shadow:0 18px 65px #0006;outline:none}
-.uiReturnIcon{display:grid;place-items:center;width:44px;height:44px;margin:0 auto 10px;border-radius:50%;background:#f1d69b1a;color:#f1d69b;font-size:30px}
-.uiReturnPanel h2{font-size:21px;line-height:1.5;margin:0 0 8px;font-weight:800;color:#fff0ce}.uiReturnPanel p{font-size:13px;line-height:1.8;margin:0;color:#d4dfcd}
-.uiReturnCountdown{display:flex;align-items:center;justify-content:center;gap:9px;margin:18px auto 4px;color:#e8d4a8;font-size:12px}.uiReturnCountdown b{display:grid;place-items:center;min-width:48px;height:46px;border-radius:13px;background:#f2d99f;color:#163c2d;font-size:27px;font-variant-numeric:tabular-nums}.uiReturnCountdown small{font-size:11px}
-.uiReturnPanel .uiReturnMessage{font-size:12px;min-height:22px;margin:7px 0;color:#f5d18a}
-.uiReturnPanel button{display:block;width:100%;min-height:44px;border-radius:13px;box-sizing:border-box;font:800 14px/1.5 var(--fb,sans-serif);padding:10px 8px;cursor:pointer}
-.uiReturnAccept{border:1px solid #f3dda9;background:linear-gradient(#f2dda9,#d3b87a);color:#153e2b;box-shadow:0 3px 0 #0c231c}.uiReturnAccept:disabled{opacity:.65;cursor:wait}
-.uiReturnLeave{margin-top:10px;border:1px solid #d4d9c43d;background:#ffffff08;color:#d9e1d2}.uiReturnPanel button:focus-visible{outline:3px solid #ffeca8;outline-offset:3px}
-@media(max-width:340px){#uiReturnPrompt{padding:14px}.uiReturnPanel{padding:18px 15px}.uiReturnPanel h2{font-size:19px}}
-@media(prefers-reduced-motion:reduce){#uiReturnPrompt{scroll-behavior:auto}}
+/* Taj Najd. The countdown is tied to the live return deadline. */
+:root{
+ --tj-surface:radial-gradient(ellipse at 50% -12%,#226a53,#103f35 49%,#072a25 90%);
+ --tj-trim:#d6b06f;--tj-gold:linear-gradient(#fff3bf,#ffd885 45%,#efb259);--tj-font:KhatfaReadex,Tahoma,sans-serif;--tj-ink:#fff5df;
+ --tj-foil:linear-gradient(120deg,#98662e,#ffecb1 18%,#a16b2f 34%,#ffde92 60%,#ad7331 80%,#ffdd97 95%);
+ --tj-dim:linear-gradient(#00191191,#001812cf 50%,#0018119b)
+}
+#uiReturnPrompt{position:absolute;inset:0;z-index:20000;isolation:isolate}
+body #frame #quitConfirm:not(.hidden),#uiReturnPrompt,dialog.tj-practice[open]{
+ background:var(--tj-dim)!important;backdrop-filter:blur(2.2px);-webkit-backdrop-filter:blur(2.2px);
+ display:flex!important;align-items:stretch!important;justify-content:flex-start!important;flex-direction:column!important;
+ padding:calc(54px + var(--ui-safe-top,0px)) 14px calc(16px + var(--ui-safe-bottom,0px))!important;box-sizing:border-box;
+ overflow:auto!important;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;direction:rtl;
+}
+dialog.tj-practice[open]{inset:0;margin:0;border:none;border-radius:0;position:fixed;width:100%;max-width:none;height:100%;max-height:none}
+dialog.tj-practice::backdrop{background:#00181340}
+body #frame #quitConfirm .uiQuitSurface.tj-host{display:contents}
+.tj-plate,.tj-plate *{box-sizing:border-box}
+.tj-plate{
+ width:min(100%,358px);margin:auto;position:relative;flex:none;isolation:isolate;
+ border-radius:25px;box-shadow:0 22px 45px -8px #000b,0 2px 0 #633b1a,0 0 0 2px #291c12;
+ background:var(--tj-foil);padding:2px;text-align:center;font:400 16px/1.5 var(--tj-font);color:var(--tj-ink);
+ -webkit-text-size-adjust:100%;text-size-adjust:100%;direction:rtl
+}
+.tj-plate:focus{outline:none}
+.tj-paper{background:var(--tj-surface);padding:59px 19px 21px;border:2px solid #0c2b21;border-radius:23px;position:relative;isolation:isolate}
+.tj-paper:before,.tj-paper:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.tj-paper:after{inset:3px;border:1px solid #edc88280;border-radius:19px}
+.tj-paper:before{inset:0;opacity:.32;border-radius:inherit;background:repeating-linear-gradient(-45deg,#fff1 0 1px,transparent 1px 4px),repeating-linear-gradient(45deg,#0001 0 1px,transparent 1px 4px);mask-image:linear-gradient(black,transparent 70%)}
+.tj-badge{position:absolute;top:-47px;right:calc(50% - 49px);width:98px;height:98px;display:grid;place-items:center;border-radius:50%;background:var(--tj-foil);border:2px solid #402915;box-shadow:0 4px 12px #001811b5,inset 0 0 0 1px #ffd693}
+.tj-medal{position:relative;display:grid;place-items:center;width:88px;height:88px;background:radial-gradient(ellipse at 50% 25%,#20664f,#072b24 70%);border-radius:50%;border:1px solid #725128;box-shadow:inset 0 2px 8px #0006}
+.tj-clock{position:absolute;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:4}
+.tj-clock circle+circle{stroke-dasharray:var(--tj-left,60) 60;stroke:var(--tj-accent,#ffdf8c)}
+.uiReturnPanel[data-low]{--tj-accent:#ffac8b}
+.uiReturnCountdown{margin-top:-1px}
+.uiReturnCountdown b{display:block;font:700 31px/1.15 var(--tj-font);color:var(--tj-accent,#ffdf8c);font-variant-numeric:tabular-nums;text-shadow:0 2px #011f18;direction:ltr}
+.uiReturnCountdown small{display:block;font:400 11px/1.35 var(--tj-font);color:var(--tj-ink)}
+.tj-medal .tj-door{width:63px;height:63px;filter:drop-shadow(0 3px 2px #0006)}
+.tj-paper>.tj-motif{position:absolute;top:13px;height:14px;opacity:.73;width:28%;color:#ecc37b;right:14px}
+.tj-paper>.tj-motif+.tj-motif{left:14px;right:auto;transform:scaleX(-1)}
+.tj-plate .tj-paper>h2{font:670 clamp(20px,6.4vw,25px)/1.45 var(--tj-font);color:var(--tj-ink);text-shadow:0 2px #042b22;margin:0}
+.tj-kind{display:flex;gap:11px;align-items:center;justify-content:center;margin:4px 0 14px;font:520 13px/1.5 var(--tj-font);color:#f4cd86}
+.tj-kind:before,.tj-kind:after{content:"";width:49px;height:1px;background:linear-gradient(90deg,#f8e2a000,#f8e2a0ac)}
+.tj-kind:before{transform:scaleX(-1)}
+.tj-copy,body #frame .tj-copy #quitWarnTxt{color:#f3f6e9!important;font:410 clamp(14px,4.1vw,16px)/1.8 var(--tj-font)!important;text-wrap:balance;overflow-wrap:anywhere}
+.tj-copy{min-height:3.6em;display:grid;align-content:center;margin:0 0 21px}
+.tj-paper .uiReturnMessage{margin:-10px 0 13px;font:500 13px/1.6 var(--tj-font);color:#f9d794}
+.tj-paper .uiReturnMessage:empty{display:none}
+.tj-plate #quitRankCard{margin:-4px auto 15px!important;text-align:start}
+.tj-choices{display:grid;gap:11px}
+.tj-choices button.tj-action{
+ display:flex;align-items:center;justify-content:center;appearance:none;border:none;border-radius:14px;gap:8px;min-height:51px;
+ padding:6px 9px;width:100%;font:620 16px/1.4 var(--tj-font);cursor:pointer;touch-action:manipulation
+}
+.tj-choices .tj-action svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9;pointer-events:none}
+.tj-action span{pointer-events:none}
+.tj-choices button.tj-primary,body #quitConfirm .tj-choices #quitCancelBtn{
+ background:var(--tj-gold)!important;box-shadow:0 3px 0 #9a652f,0 5px 9px #0014107d,inset 0 0 0 1px #fff1bc,inset 0 -2px 0 #ffe29c!important;
+ color:#342107!important;text-shadow:0 1px #fff6ac;font-size:16px!important
+}
+.tj-choices button.tj-danger,body #quitConfirm .tj-choices #quitConfirmBtn{
+ border:1px solid #ec938477!important;background:#612c2a4f!important;font-weight:510;font-size:14px!important;color:#ffc6b8!important;min-height:44px;box-shadow:none!important
+}
+.tj-choices .tj-danger svg{width:17px;height:17px}
+.tj-choices button:disabled{opacity:.72;cursor:wait}
+.tj-choices button:active:not(:disabled){transform:translateY(1px)}
+.tj-choices button:focus-visible{outline:3px solid #fff4b9;outline-offset:3px}
+@media(min-width:370px){.tj-plate{width:min(90vw,358px,100%)}}
+@media(max-width:355px){.tj-paper{padding-inline:14px}}
+@media(max-height:460px){
+ .tj-paper{padding:39px 14px 15px}.tj-badge{transform:scale(.74);top:-51px}.tj-plate .tj-paper>h2{font-size:20px}
+ .tj-kind{margin:0 0 5px}.tj-copy{margin-bottom:10px;min-height:0}.tj-choices button.tj-action{min-height:44px}.tj-choices{gap:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .tj-clock circle+circle{transition:stroke-dasharray .3s ease}
+ .tj-plate{animation:tj-open .18s ease-out}
+ @keyframes tj-open{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}

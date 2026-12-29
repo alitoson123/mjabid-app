@@ -57,12 +57,13 @@
  }
  function openEditor(){
   if(viewedProfile||document.querySelector('.mpEditor[open]'))return;
-  const owner=FB.user?.uid,d=panel('تعديل الملف'),original=localStorage.getItem('wb-name')||'';
+  const owner=FB.user?.uid,generation=UI_COST.generation,d=panel('تعديل الملف'),original=localStorage.getItem('wb-name')||'';
   let avatar=myAvatar(),chosen=null,serial=0,saving=false;
   d.classList.add('mpEditor');d.id='avPicker';
-  d.insertAdjacentHTML('beforeend','<div class="mpEditLine"><div id="mpPortrait"></div><label>اسمك على الطاولة<input dir="auto" id="mpName" maxlength="14" autocomplete="off" required></label></div><button id="avUploadBtn" type="button">رفع صورة من الجهاز</button><input id="avUploadInput" hidden type="file" accept="image/*"><div id="avFreeGrid"></div><p id="mpSaveNote" role="status"></p><button class="mpGold" id="mpSave" type="button">حفظ التغييرات</button>');
-  const input=id('mpName'),grid=id('avFreeGrid'),upload=id('avUploadInput'),photo=id('mpPortrait'),save=id('mpSave'),note=id('mpSaveNote');
-  input.value=original;id('avUploadBtn').onclick=()=>upload.click();
+  d.insertAdjacentHTML('beforeend','<div class="mpEditLine"><div id="mpPortrait"></div><label>اسمك على الطاولة<input dir="auto" id="mpDisplayName" maxlength="14" autocomplete="off" required></label></div><button id="avUploadBtn" type="button">رفع صورة من الجهاز</button><input id="avUploadInput" hidden type="file" accept="image/*"><div id="avFreeGrid"></div><p id="mpSaveNote" role="status"></p><button class="mpGold" id="mpSave" type="button">حفظ التغييرات</button>');
+  const field=key=>d.querySelector('#'+key);
+  const input=field('mpDisplayName'),grid=field('avFreeGrid'),upload=field('avUploadInput'),photo=field('mpPortrait'),save=field('mpSave'),note=field('mpSaveNote');
+  input.value=original;field('avUploadBtn').onclick=()=>upload.click();
   function paint(){
    photo.innerHTML=avatarHTML(avatar,68);
    [...grid.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(!chosen&&avatar===AV_NEW[i])));
@@ -86,7 +87,8 @@
   const ownerWatch=new MutationObserver(()=>{if(owner!==FB.user?.uid||viewedProfile||prof.classList.contains('hidden'))d.close()});
   ownerWatch.observe(id('profile'),{attributes:true,attributeFilter:['class']});
   d.addEventListener('close',()=>ownerWatch.disconnect(),{once:true});
-  const valid=()=>d.open&&owner===FB.user?.uid&&!viewedProfile&&!prof.classList.contains('hidden');
+  const sameAccount=()=>owner===FB.user?.uid&&generation===UI_COST.generation;
+  const valid=()=>d.open&&sameAccount()&&!viewedProfile&&!prof.classList.contains('hidden');
   save.onclick=async()=>{
    if(saving||!valid())return;
    const name=input.value.trim();
@@ -107,16 +109,23 @@
     if(avatar!==before)localStorage.setItem('wb-avatar',avatar);
     changed=true;
     if(owner&&await uiWaitForProfileSave()!==true)throw Error();
-    if(!valid())return;
-    d.close();refreshHome();if(!id('profile').classList.contains('hidden'))openProfile();
    }catch(_){
-    if(owner!==FB.user?.uid)return;
+    if(!sameAccount())return;
     if(changed){
      if(localStorage.getItem('wb-name')===name)localStorage.setItem('wb-name',original);
      if(myAvatar()===avatar)localStorage.setItem('wb-avatar',before);
     }
     note.textContent='لم يتأكد حفظ التغييرات. حاول مجددًا.';
+    return;
    }finally{saving=false;d.querySelectorAll('button,input').forEach(b=>b.disabled=false)}
+   if(!sameAccount())return;
+   if(owner)UI_COST.docs.delete(owner+':players/'+owner);
+   if(name!==original)uiSyncProfileName(name);
+   const reopen=valid();
+   if(d.open)d.close();
+   refreshHome();
+   if(reopen)openProfile();
+   if(reopen&&name!==original)toast2('تم حفظ الاسم');
   };
   paint();d.showModal();
  }

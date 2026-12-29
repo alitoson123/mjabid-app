@@ -50,7 +50,7 @@
   return '<div class="scSeat '+(!p?'isEmpty':'')+'">'+avatar(p)+'<span title="'+E(name)+'">'+E(name)+'</span>'+(Number.isFinite(points)?'<small>'+N(points)+' نقطة</small>':'')+'</div>';
  }
  function chip(kind,value,label,extra=''){
-  const art=kind==='joker'?'<img src="court_JOKER_v352.png?v=1e3dfe821204" class="scJoker" alt="" loading="lazy">':icon(kind);
+  const art=kind==='joker'?'<img src="court_JOKER_v352.png?v=1cd70841c0e1" class="scJoker" alt="" loading="lazy">':icon(kind);
   return '<span class="scChip '+extra+'">'+art+'<span><b>'+E(value)+'</b><small>'+E(label)+'</small></span></span>';
  }
  function chips(m,compact=false){

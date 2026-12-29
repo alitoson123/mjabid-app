@@ -60,6 +60,93 @@
     }
   }, true);
 
+  // The WebView can resize its layout for the IME, or shrink and pan only its
+  // visual viewport. Fit this conversation to the smaller area exactly once.
+  {
+    const input = document.getElementById('chMsg');
+    const send = document.getElementById('chSend');
+    const wrap = document.getElementById('chWrap');
+    const feed = document.getElementById('chList');
+    const head = document.getElementById('chHead');
+    const viewport = window.visualViewport;
+    let start = null;
+    const rememberTail = () => {
+      start.atEnd = feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 8;
+    };
+    function stopKeyboard() {
+      if (!start) return;
+      window.removeEventListener('resize', fitKeyboard);
+      viewport?.removeEventListener('resize', fitKeyboard);
+      viewport?.removeEventListener('scroll', fitKeyboard);
+      feed.removeEventListener('scroll', rememberTail);
+      wrap.removeAttribute('data-chat-keyboard');
+      for (const name of ['head', 'gap', 'font', 'button', 'rows', 'logo', 'top', 'height']) {
+        wrap.style.removeProperty('--chat-' + name);
+      }
+      start = null;
+    }
+    function fitKeyboard() {
+      if (!start) return;
+      if (chat.classList.contains('hidden') || start.mode !== chat.dataset.chatMode) return stopKeyboard();
+      const top = Math.max(0, Math.round(viewport?.offsetTop || 0));
+      const height = Math.min(chat.clientHeight - top, Math.floor(viewport?.height || innerHeight));
+      if (height <= 0) return;
+      if (Math.abs(innerWidth - start.width) > 48) {
+        // An orientation change can also occur while the IME is still up.
+        start.width = innerWidth;
+        start.height = Math.max(chat.clientHeight, screen.height - start.insets);
+      }
+      if (height === start.lastHeight && top === start.top) return;
+      start.lastHeight = height;
+      start.top = top;
+      const wasOpen = wrap.hasAttribute('data-chat-keyboard');
+      if (start.height - height > (wasOpen ? 40 : 72)) {
+        const room = height - start.safeTop - (start.mode === 'dm' ? 44 : 0);
+        // Keep the original title and tab geometry unless the feed would
+        // otherwise have less than one message left on a short screen.
+        const size = room < 244 ? 'inline' : room < start.header + 146 ? 'compact' : 'open';
+        wrap.style.setProperty('--chat-top', top + 'px');
+        wrap.style.setProperty('--chat-height', height + 'px');
+        if (wrap.dataset.chatKeyboard !== size) wrap.setAttribute('data-chat-keyboard', size);
+      } else {
+        wrap.removeAttribute('data-chat-keyboard');
+      }
+      if (start.atEnd) feed.scrollTop = feed.scrollHeight;
+      if (!wrap.hasAttribute('data-chat-keyboard') && document.activeElement !== input) stopKeyboard();
+    }
+    input.addEventListener('focus', () => {
+      if (start || chat.classList.contains('hidden')) return;
+      const safeTop = Math.max(0, parseFloat(getComputedStyle(head).paddingTop) - 8);
+      start = {
+        mode: chat.dataset.chatMode, height: chat.clientHeight, width: innerWidth,
+        insets: Math.max(0, screen.height - chat.clientHeight),
+        safeTop, header: tabs.getBoundingClientRect().bottom - chat.getBoundingClientRect().top - safeTop
+      };
+      rememberTail();
+      const sizes = {
+        head:getComputedStyle(head).height, gap:getComputedStyle(tabs).marginTop,
+        font:getComputedStyle(title).fontSize, logo:getComputedStyle(title, '::before').display,
+        button:getComputedStyle(document.getElementById('chBack')).top, rows:getComputedStyle(feed).rowGap
+      };
+      for (const [key,value] of Object.entries(sizes)) wrap.style.setProperty('--chat-' + key, value);
+      feed.addEventListener('scroll', rememberTail, {passive:true});
+      window.addEventListener('resize', fitKeyboard);
+      viewport?.addEventListener('resize', fitKeyboard);
+      viewport?.addEventListener('scroll', fitKeyboard);
+      fitKeyboard();
+    });
+    input.addEventListener('blur', () => {
+      if (!wrap.hasAttribute('data-chat-keyboard')) stopKeyboard();
+    });
+    // Keep the focused input and the button still from touch-down to click.
+    send.addEventListener('mousedown', event => {
+      if (event.button === 0 && document.activeElement === input) event.preventDefault();
+    });
+    new MutationObserver(() => {
+      if (start && (chat.classList.contains('hidden') || chat.dataset.chatMode !== start.mode)) stopKeyboard();
+    }).observe(chat, {attributes:true, attributeFilter:['class', 'data-chat-mode']});
+  }
+
   const back = document.getElementById('lboardBack');
   header(back, back.nextElementSibling);
   const board = document.getElementById('lboard');

@@ -98,7 +98,7 @@
   }));return result;
  }
  async function showFriends(){
-  const user=auth()?.user,room=online()?.room;if(!user||!room||!online()?.active)return;
+  const user=auth()?.user,room=window.MajabeedFriendlyLobby?.inviteRoom(),visit=online()?.generation;if(!user||!room)return;
   document.getElementById('onlineFriendsModal')?.remove();const serial=++popupSerial;
   const overlay=document.createElement('div');overlay.id='onlineFriendsModal';overlay.className='mjFriendInviteOverlay';
   overlay.innerHTML='<section class="mjFriendInviteCard" role="dialog" aria-modal="true" aria-labelledby="mjFriendInviteTitle"><header><div><h2 id="mjFriendInviteTitle">دعوة الأصدقاء</h2><p>حالة كل صديق قبل الدعوة</p></div><button type="button" data-close aria-label="إغلاق">×</button></header><div class="mjFriendInviteRows" role="status">جارٍ تحديث الأصدقاء…</div></section>';
@@ -106,7 +106,7 @@
   overlay.onclick=e=>{if(e.target===overlay||e.target.closest('[data-close]'))close();};
   overlay.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close();}};
   document.body.appendChild(overlay);overlay.querySelector('[data-close]').focus();
-  const current=()=>serial===popupSerial&&overlay.isConnected&&auth()?.user===user&&online()?.room===room&&online()?.active;
+  const current=()=>serial===popupSerial&&overlay.isConnected&&auth()?.user===user&&online()?.generation===visit&&window.MajabeedFriendlyLobby?.inviteRoom()===room;
   const friends=typeof FR==='undefined'?[]:[...new Map(FR.list().filter(f=>f.uid&&f.uid!==user.uid).map(f=>[f.uid,f])).values()];
   const body=overlay.querySelector('.mjFriendInviteRows');
   if(!friends.length){body.textContent='ما عندك أصدقاء مضافين بعد';return;}
@@ -116,7 +116,7 @@
   for(const f of rows){
    const row=document.createElement('article');row.className='mjFriendInviteRow';
    row.innerHTML='<span class="mjFriendInviteAvatar">'+avatarHTML(f.ava||'🎭',42)+'</span><div class="mjFriendInviteIdentity"><b>'+safeText(f.name||'لاعب')+'</b>'+badge(f.activity)+'</div><button type="button" class="mjFriendInviteSend">دعوة</button>';
-   const button=row.querySelector('button');button.onclick=async()=>{if(!current()||!FR.list().some(p=>p.uid===f.uid))return;button.disabled=true;try{const ok=await WBMsg.sendInvite(f.uid,room,'invite');if(!ok)throw Error('invite-unconfirmed');if(current())button.textContent='أُرسلت ✓';}catch(_){if(current()){button.disabled=false;button.textContent='إعادة الدعوة';}}};body.appendChild(row);
+   const button=row.querySelector('button');button.onclick=async()=>{if(button.disabled||!current()||!FR.list().some(p=>p.uid===f.uid))return;button.disabled=true;try{const ok=await WBMsg.sendInvite(f.uid,room,'invite');if(!ok)throw Error('invite-unconfirmed');if(current())button.textContent='أُرسلت ✓';}catch(_){if(current()){button.disabled=false;button.textContent='إعادة الدعوة';}}};body.appendChild(row);
   }
  }
  function interaction(){

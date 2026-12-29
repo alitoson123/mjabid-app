@@ -25,7 +25,7 @@
   {"id": "work", "name": "كدّك لغيرك", "caption": "تعبك ما راح هدر"}
  ].map(Object.freeze));
  const ids=new Set(catalog.map(x=>x.id)),R={uid:null,generation:0,revision:0,data:null,received:0,mono:0,busy:false,flight:null,error:'',preview:'seal',last:0,timer:null,route:'',sent:'',sentAt:0,confirm:null};
- const get=id=>document.getElementById(id),valid=id=>ids.has(id),asset=id=>valid(id)&&id!=='default'?'ui-art/jokers-v2/'+id+'.webp':'court_JOKER_v352.png?v=1e3dfe821204';
+ const get=id=>document.getElementById(id),valid=id=>ids.has(id),asset=id=>valid(id)&&id!=='default'?'ui-art/jokers-v2/'+id+'.webp':'court_JOKER_v352.png?v=1cd70841c0e1';
  const read=k=>{try{return localStorage.getItem(k);}catch(_){return null;}},write=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(_){}};
  function now(){return R.data?R.data.serverNow+Math.max(0,Date.now()-R.received,performance.now()-R.mono):Date.now();}
  function access(id){if(id==='default')return {active:true,permanent:true,expiresAt:0};const a=R.uid===FB.user?.uid?R.data?.jokers.find(x=>x.id===id):null;return {active:!!a&&a.expiresAt>now(),expiresAt:a?.expiresAt||0};}
@@ -86,7 +86,7 @@
   get('uiJokerConfirmCancel').onclick=closeConfirm;dialog.showModal();
  }
  // Mirror the white card rendered by the Khatfa board, including its corner marks.
- const previewArt=id=>id==='default'?'khatfa/assets/jester.webp?v=95d34ddfe806':asset(id);
+ const previewArt=id=>id==='default'?'khatfa/assets/jester.webp?v=0fbb9703e094':asset(id);
  function render(){
   const panel=get('uiJokersPanel');if(!panel||panel.classList.contains('hidden'))return;
   const id=valid(R.preview)?R.preview:'seal',item=catalog.find(x=>x.id===id),eq=selected(),a=access(id);

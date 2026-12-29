@@ -25,10 +25,10 @@
 
 <script defer src="ui-results-store.js?v=516-mj-shop"></script>
 <link rel="stylesheet" href="ui-joker-store.css?v=518-sadu-art">
-<script defer src="ui-joker-store.js?v=522-white"></script>
+<script defer src="ui-joker-store.js?v=544-sadu-339"></script>
 <link rel="stylesheet" href="ui-match-ticket.css?v=523-return">
 <script src="ui-face-sadu.js?v=497-duel"></script>
-<script defer src="ui-match-ticket.js?v=523-return"></script>
+<script defer src="ui-match-ticket.js?v=545-taj-340"></script>
 <script defer src="ui-polish.js?v=510-khatfa-only"></script>
 <script defer src="ui-navigation.js?v=502-majlis"></script>
 <script defer src="ui-player-panels.js?v=510-khatfa-only"></script>
@@ -71,18 +71,29 @@
 
 <link rel="stylesheet" href="ui-session-chat.css?v=409-themes-chat-1">
 <link rel="stylesheet" href="ui-player-levels.css?v=421-levels-1">
-<link rel="stylesheet" href="ui-friendly-lobby.css?v=436-lobby-1">
-<script defer src="ui-friendly-lobby.js?v=505-journey"></script>
+<link rel="stylesheet" href="ui-friendly-lobby.css?v=550-chat-345">
+<script defer src="ui-friendly-lobby.js?v=550-chat-345"></script>
 <link rel="stylesheet" href="ui-friend-presence.css?v=459-friends-directory-1">
 <link rel="stylesheet" href="ui-friendly-duel.css?v=510-khatfa-only"><link rel="stylesheet" href="layali/home.css?v=510-khatfa-only">
 <link rel="stylesheet" href="layali/match.css?v=510-khatfa-only">
 <link rel="stylesheet" href="layali/rules.css?v=493-layali">
 <link rel="stylesheet" href="layali/sessions.css?v=497-duel">
 <link rel="stylesheet" href="layali/lobby.css?v=521-friendly">
-<link rel="stylesheet" href="layali/community.css?v=510-khatfa-only">
+<link rel="stylesheet" href="layali/community.css?v=550-chat-345">
 <link rel="stylesheet" href="layali/duel.css?v=494-najd">
 <link rel="stylesheet" href="khatfa/gallery.css?v=515-khatfa-jokers">
 <script src="khatfa/gallery.js?v=533-seat-clock-328"></script>
+<style>
+#reactSheet{max-height:84vh;display:flex;flex-direction:column}
+#reactSheet #reactGrid{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+#reactSheet .expressionTargets,#reactSheet .expressionFooter,#reactSheet .expressionHeader{flex:none}
+#reactSheet .reactBtn,#reactSheet .reactBtn:active,.expressionArt,.targetExpression,.reactBubble:has(.expressionArt),.expressionAvatarActive{animation:none!important;transition:none!important}
+#reactSheet .reactBtn:active{transform:none!important}
+.expressionArt{border-radius:50%;background-color:#1b4b3d;box-shadow:inset 0 0 0 1px #ffda94}
+#reactSheet .expressionTargets button:disabled{opacity:.45}
+#onl .targetExpression .expressionArt{width:100%;height:100%;border-radius:50%}
+#onl .targetExpression>span{margin-top:2px;line-height:1.5;border:1px solid #edc074;border-radius:15px;background:#291e18;color:#fff4d9}
+</style>
 </head>
 <body class="mj-layali">
 <div data-majabeed-game="majabeed" id="frame">
@@ -171,7 +182,7 @@
   </div>
   <div id="pageLoader" class="hidden">
     <img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد">
-    <div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div class="mjLoadStatus"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version>3.2.9</bdi></small></p><div id="pageLoaderTxt" role="status" aria-live="polite">نجهّز جلستك…</div><span class="mjLoadDiamonds" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div class="mjLoadStatus"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version>3.4.1</bdi></small></p><div id="pageLoaderTxt" role="status" aria-live="polite">نجهّز جلستك…</div><span class="mjLoadDiamonds" aria-hidden="true"><i></i><i></i><i></i></span></div>
   </div>
 
   <!-- الإعداد -->
@@ -345,7 +356,7 @@
   <div class="screen" id="welcome" data-mj-launch data-boot-stage="prepare">
     <div id="wWrap">
       <div id="wMid"><div id="wTitle"><img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد"></div><div class="mjDealFan" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""></div></div>
-      <div class="nyFloor"><div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div id="wBtns"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version>3.2.9</bdi></small></p>
+      <div class="nyFloor"><div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div id="wBtns"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version>3.4.1</bdi></small></p>
         <div id="wLoading" role="status" aria-live="polite" aria-atomic="true">
           <div class="entryStatusRow"><span id="entryStatus">نجهّز لك المجلس</span></div>
           <div id="entryDetail">لحظات وتبدأ الحكاية</div>
@@ -580,7 +591,7 @@
     <div class="mjPlusHeading"><span class="mjMedal" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M7 27 4 11l10 8 7-12 7 12 10-8-3 16ZM8 32h26" stroke-width="3" fill="currentColor"/><path d="m21 17 3 5-3 4-3-4z" stroke="none" fill="var(--cut)"/></svg></span><div><h2>مجابيد بلس</h2><span id="uiPlusStoreStatus">مزايا الاشتراك</span></div></div>
     <div id="mjBenefits" data-current="0">
       <div class="mjSlideBody" aria-live="polite">
-        <div data-benefit-page class="mjBenefitList"><button type="button" data-slide="1"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><circle cx="21" cy="21" r="16"/><path d="M12 23q9 15 18 0M13 17l4-1m8 0 4 1" stroke-width="3"/></svg><span>تفاعلات مجانية</span></button><button type="button" data-slide="2"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><g transform="rotate(-16 21 21)"><path d="M4 10h34v7a4 4 0 0 0 0 8v7H4v-7a4 4 0 0 0 0-8Z" fill="currentColor"/><path stroke="var(--cut)" d="M28 11v20" stroke-dasharray="2 3"/><path fill="var(--cut)" stroke="none" d="m17 14 2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z"/></g></svg><span>5 تذاكر يومية<br>للجلسات الودية</span></button><button type="button" data-slide="3"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M12 5h18v11q0 10-9 10t-9-10Z" fill="currentColor"/><path d="M11 8H5q-1 13 9 13m17-13h6q1 13-9 13m-7 4v9m-8 2h16" stroke-width="3"/><path d="m21 9 4 6-4 6-4-6z" fill="var(--cut)" stroke="none"/></svg><span>تذكرتان يوميًا<br>لكأس مجابيد</span></button><button type="button" data-slide="4"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M8 29H6q-2 0-2-3V12a3 3 0 0 1 3-3h18m10 0a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H18m0 6h12M6 37 36 4" stroke-width="3.2"/><path d="M16 13v11l10-6Z" fill="currentColor"/></svg><span>بدون إعلانات</span></button><button type="button" data-slide="5"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><rect x="15" y="4" width="12" height="22" rx="6" fill="currentColor"/><path d="M9 18a12 12 0 1 0 24 0M21 30v7m-6 0h12M3 13v7m36-7v7" stroke-width="3"/></svg><span>محادثات صوتية<br>في الجلسات الخاصة</span></button></div><div hidden data-benefit-page class="mjBenefitDetail"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><circle cx="21" cy="21" r="16"/><path d="M12 23q9 15 18 0M13 17l4-1m8 0 4 1" stroke-width="3"/></svg><h3>تفاعلات مجانية</h3><p>تفاعل مع أصحابك على الطاولة بدون خصم ذهب.</p></div><div hidden data-benefit-page class="mjBenefitDetail"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><g transform="rotate(-16 21 21)"><path d="M4 10h34v7a4 4 0 0 0 0 8v7H4v-7a4 4 0 0 0 0-8Z" fill="currentColor"/><path stroke="var(--cut)" d="M28 11v20" stroke-dasharray="2 3"/><path fill="var(--cut)" stroke="none" d="m17 14 2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z"/></g></svg><h3>5 تذاكر يومية للجلسات الودية</h3><p>خمس تذاكر كل يوم للعب في الجلسات الودية.</p></div><div hidden data-benefit-page class="mjBenefitDetail"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M12 5h18v11q0 10-9 10t-9-10Z" fill="currentColor"/><path d="M11 8H5q-1 13 9 13m17-13h6q1 13-9 13m-7 4v9m-8 2h16" stroke-width="3"/><path d="m21 9 4 6-4 6-4-6z" fill="var(--cut)" stroke="none"/></svg><h3>تذكرتان يوميًا لكأس مجابيد</h3><p>تذكرتان كل يوم للمشاركة في كأس مجابيد.</p></div><div hidden data-benefit-page class="mjBenefitDetail"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M8 29H6q-2 0-2-3V12a3 3 0 0 1 3-3h18m10 0a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H18m0 6h12M6 37 36 4" stroke-width="3.2"/><path d="M16 13v11l10-6Z" fill="currentColor"/></svg><h3>بدون إعلانات</h3><p>العب من دون فواصل إعلانية بين المباريات.</p></div><div hidden data-benefit-page class="mjBenefitDetail"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><rect x="15" y="4" width="12" height="22" rx="6" fill="currentColor"/><path d="M9 18a12 12 0 1 0 24 0M21 30v7m-6 0h12M3 13v7m36-7v7" stroke-width="3"/></svg><h3>محادثات صوتية في الجلسات الخاصة</h3><p>تكلّم مع أصحابك بالصوت داخل الجلسة الخاصة.</p></div>
+        <div data-benefit-page class="mjBenefitList"><button type="button" data-slide="1"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path transform="translate(1 1) scale(1.667)" d="M10 4q1.5 7 8 8.5Q11.5 14 10 21q-1.5-7-8-8.5Q8.5 11 10 4ZM19 2v6m-3-3h6M19 16v5m-2.5-2.5h5" stroke-width="1.9"/></svg><span>تفاعلات مجانية</span></button><button type="button" data-slide="2"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><g transform="rotate(-16 21 21)"><path d="M4 10h34v7a4 4 0 0 0 0 8v7H4v-7a4 4 0 0 0 0-8Z" fill="currentColor"/><path stroke="var(--cut)" d="M28 11v20" stroke-dasharray="2 3"/><path fill="var(--cut)" stroke="none" d="m17 14 2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z"/></g></svg><span>5 تذاكر يومية<br>للجلسات الودية</span></button><button type="button" data-slide="3"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M12 5h18v11q0 10-9 10t-9-10Z" fill="currentColor"/><path d="M11 8H5q-1 13 9 13m17-13h6q1 13-9 13m-7 4v9m-8 2h16" stroke-width="3"/><path d="m21 9 4 6-4 6-4-6z" fill="var(--cut)" stroke="none"/></svg><span>تذكرتان يوميًا<br>لكأس مجابيد</span></button><button type="button" data-slide="4"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M8 29H6q-2 0-2-3V12a3 3 0 0 1 3-3h18m10 0a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H18m0 6h12M6 37 36 4" stroke-width="3.2"/><path d="M16 13v11l10-6Z" fill="currentColor"/></svg><span>بدون إعلانات</span></button><button type="button" data-slide="5"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><rect x="15" y="4" width="12" height="22" rx="6" fill="currentColor"/><path d="M9 18a12 12 0 1 0 24 0M21 30v7m-6 0h12M3 13v7m36-7v7" stroke-width="3"/></svg><span>محادثات صوتية<br>في الجلسات الخاصة</span></button></div><div hidden data-benefit-page class="mjBenefitDetail"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path transform="translate(1 1) scale(1.667)" d="M10 4q1.5 7 8 8.5Q11.5 14 10 21q-1.5-7-8-8.5Q8.5 11 10 4ZM19 2v6m-3-3h6M19 16v5m-2.5-2.5h5" stroke-width="1.9"/></svg><h3>تفاعلات مجانية</h3><p>تفاعل مع أصحابك على الطاولة بدون خصم ذهب.</p></div><div hidden data-benefit-page class="mjBenefitDetail"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><g transform="rotate(-16 21 21)"><path d="M4 10h34v7a4 4 0 0 0 0 8v7H4v-7a4 4 0 0 0 0-8Z" fill="currentColor"/><path stroke="var(--cut)" d="M28 11v20" stroke-dasharray="2 3"/><path fill="var(--cut)" stroke="none" d="m17 14 2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z"/></g></svg><h3>5 تذاكر يومية للجلسات الودية</h3><p>خمس تذاكر كل يوم للعب في الجلسات الودية.</p></div><div hidden data-benefit-page class="mjBenefitDetail"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M12 5h18v11q0 10-9 10t-9-10Z" fill="currentColor"/><path d="M11 8H5q-1 13 9 13m17-13h6q1 13-9 13m-7 4v9m-8 2h16" stroke-width="3"/><path d="m21 9 4 6-4 6-4-6z" fill="var(--cut)" stroke="none"/></svg><h3>تذكرتان يوميًا لكأس مجابيد</h3><p>تذكرتان كل يوم للمشاركة في كأس مجابيد.</p></div><div hidden data-benefit-page class="mjBenefitDetail"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="M8 29H6q-2 0-2-3V12a3 3 0 0 1 3-3h18m10 0a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H18m0 6h12M6 37 36 4" stroke-width="3.2"/><path d="M16 13v11l10-6Z" fill="currentColor"/></svg><h3>بدون إعلانات</h3><p>العب من دون فواصل إعلانية بين المباريات.</p></div><div hidden data-benefit-page class="mjBenefitDetail"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><rect x="15" y="4" width="12" height="22" rx="6" fill="currentColor"/><path d="M9 18a12 12 0 1 0 24 0M21 30v7m-6 0h12M3 13v7m36-7v7" stroke-width="3"/></svg><h3>محادثات صوتية في الجلسات الخاصة</h3><p>تكلّم مع أصحابك بالصوت داخل الجلسة الخاصة.</p></div>
       </div>
       <div class="mjSlideNav">
         <button type="button" data-slide-step="-1" aria-label="الميزة السابقة"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="m25 9-12 12 12 12" stroke-width="4"/></svg></button>
@@ -794,16 +805,16 @@
 
 </div>
 <script src="ui-content-filter.js?v=425-play-safety-1"></script>
-<script src="ui-public-chat-moderation.js?v=475"></script>
+<script src="ui-public-chat-moderation.js?v=545-taj-340"></script>
 <script src="ui-section-motion.js?v=481-majlis-motion"></script>
-<script src="game-core.js?v=534-joker-329"></script>
-<script src="ui-friend-presence.js?v=457-quick-friends-1"></script>
-<script src="ui-friends-quick.js?v=457-quick-friends-1"></script>
-<script src="ui-rules-tutorial.js?v=522-white"></script>
+<script src="game-core.js?v=551-name-346"></script>
+<script src="ui-friend-presence.js?v=550-chat-345"></script>
+<script src="ui-friends-quick.js?v=550-chat-345"></script>
+<script src="ui-rules-tutorial.js?v=544-sadu-339"></script>
 <script>
 if('serviceWorker' in navigator&&location.protocol==='https:'){
-  navigator.serviceWorker.register('sw.js?v=534-joker-329').catch(()=>{});
-  fetch('sw.js?v=534-joker-329',{cache:'no-store'}).then(r=>r.text()).then(t=>{
+  navigator.serviceWorker.register('sw.js?v=552-tap-347').catch(()=>{});
+  fetch('sw.js?v=552-tap-347',{cache:'no-store'}).then(r=>r.text()).then(t=>{
     const m=t.match(/waggif-v(\d+)/); const bt=document.getElementById('buildTag');
     if(m&&bt)bt.textContent='build v'+m[1];
   }).catch(()=>{});
@@ -850,8 +861,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   window.MajabeedAds.preload();
 })();
 </script>
-<link rel="stylesheet" href="ui-connection-quality.css?v=465-friendly-duel-1">
-<script src="ui-connection-quality.js?v=465-friendly-duel-1"></script>
+<link rel="stylesheet" href="ui-connection-quality.css?v=545-taj-340">
+<script src="ui-connection-quality.js?v=545-taj-340"></script>
 <script src="ui-session-return.js?v=523-return"></script>
 <script src="ui-render-pipeline.js?v=465-friendly-duel-1"></script>
 
@@ -863,18 +874,18 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <script src="ui-profile-trophies.js?v=506-profile"></script>
 <script src="ui-community.js?v=502-majlis"></script>
 <script src="ui-cup.js?v=501-taj"></script>
-<script src="ui-sessions-catalog.js?v=533-seat-clock-328"></script>
+<script src="ui-sessions-catalog.js?v=544-sadu-339"></script>
 <script src="ui-session-preferences.js?v=533-seat-clock-328"></script>
 
 <script src="ui-session-chat.js?v=469-session-chat"></script>
 <link rel="stylesheet" href="ui-friendly-voice.css?v=498-listen">
 <script src="ui-screen-awake.js?v=425-play-safety-1"></script>
 <script src="ui-friendly-voice-config.js?v=424-voice-status-1"></script>
-<script src="ui-friendly-voice.js?v=510-khatfa-only"></script>
+<script src="ui-friendly-voice.js?v=552-tap-347"></script>
 <script src="ui-game-help.js?v=399-project-1"></script>
 <script src="ui-entry-ads-ui.js?v=516-mj-shop"></script>
 <script src="ui-friendly-hand.js?v=510-khatfa-only"></script>
-<script src="ui-deck-order.js?v=522-white"></script>
+<script src="ui-deck-order.js?v=544-sadu-339"></script>
 <script src="ui-friendly-session.js?v=510-khatfa-only"></script>
 <link rel="stylesheet" href="ui-session-details.css?v=404-return-1">
 <script src="ui-session-details.js?v=465-friendly-duel-1"></script>
@@ -886,7 +897,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 
 <script src="layali/home.js?v=510-khatfa-only"></script>
 <script src="layali/create.js?v=533-seat-clock-328"></script>
-<script src="layali/social.js?v=502-majlis"></script>
+<script src="layali/social.js?v=550-chat-345"></script>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none"><defs>
      <linearGradient id="tjnG" x2="0" y2="1"><stop stop-color="#fff9d7"/><stop offset=".32" stop-color="#ffe69b"/><stop offset=".65" stop-color="#da9944"/><stop offset=".9" stop-color="#ffdc84"/><stop offset="1" stop-color="#f3be67"/></linearGradient>
  <linearGradient id="tjnM" x1="0" y1=".15" x2=".93" y2=".94"><stop stop-color="#99612c"/><stop offset=".16" stop-color="#ffedb3"/><stop offset=".34" stop-color="#e8ab56"/><stop offset=".48" stop-color="#8f4b18"/><stop offset=".7" stop-color="#f6ce7d"/><stop offset=".84" stop-color="#fff4bd"/><stop offset="1" stop-color="#92662d"/></linearGradient>
@@ -951,10 +962,10 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
     <symbol id="tjmjrArrow" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
     <symbol id="tjmjrGem" viewBox="0 0 42 42"><path d="M21 0 42 21 21 42 0 21Z" fill="#76211d" stroke="#64200f"/><path d="M21 3 39 21 21 39 3 21Z" fill="none" stroke="url(#tjnG)" stroke-width="2"/><path d="M21 9 33 21 21 33 9 21Z" fill="#efb853"/><path d="M21 15 27 21 21 27 15 21Z" fill="#fff5cf"/></symbol>
   </defs></svg>
-<link rel="stylesheet" href="layali/majlis.css?v=510-khatfa-only">
-<script defer src="layali/majlis.js?v=510-khatfa-only"></script>
+<link rel="stylesheet" href="layali/majlis.css?v=551-name-346">
+<script defer src="layali/majlis.js?v=551-name-346"></script>
 <link rel="stylesheet" href="khatfa/host.css?v=510-khatfa-only">
-<script defer src="khatfa/table.js?v=534-joker-329"></script>
-<link rel="stylesheet" href="layali/store.css?v=521-friendly">
+<script defer src="khatfa/table.js?v=552-tap-347"></script>
+<link rel="stylesheet" href="layali/store.css?v=545-taj-340">
 </body>
 </html>

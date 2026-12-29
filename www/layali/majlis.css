@@ -104,7 +104,7 @@ body.mj-layali .mpSecurity.mpCompact{top:calc(var(--mp-top,0px) + 4px);padding:9
 .mpCompact header h2{font-size:18px}
 body.mj-layali .mpEditor #avUploadBtn{background:#092e29!important;color:var(--mp-gold)!important;border:1px dashed #bb975e!important}
 body.mj-layali .mpEditor #avFreeGrid button{border-radius:50%!important;background:none!important}
-body.mj-layali .mpEditor #mpName{font:700 17px/1.4 var(--fb);height:48px}
+body.mj-layali .mpEditor #mpDisplayName{font:700 17px/1.4 var(--fb);height:48px}
 body.mj-layali #profile #pfStats{background:#0b302bb3;border-radius:17px;overflow:hidden;padding:7px 5px}
 body.mj-layali #profile #pfStats .pfStat{background:transparent!important}
 body.mj-layali #profile #pfStats .pfStat :is(#stWins,#stGames,#stBest){font:750 24px/1.1 var(--fb)}

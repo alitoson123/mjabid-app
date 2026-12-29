@@ -146,3 +146,380 @@ body.mj-layali #shop .uiStoreTabs[role] button[data-shop][aria-selected=true]{
   #shop .mjWindowPlus .mjMedal{margin-left:5%}
 }
 
+
+/* Status and entry surfaces keep the existing transport and seat controls. */
+#uiFriendlyEntry,#onl #uiOnlineEntryError{
+ background:var(--tj-dim)!important;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+ padding:calc(16px + var(--ui-safe-top,0px)) 16px calc(16px + var(--ui-safe-bottom,0px))!important
+}
+#uiFriendlyEntry>div,#onl #uiOnlineEntryError>section,#onl #uiOnlineFeePending,#onl #uiOnlineReconnect,body #specNotice.uiSpectatorNotice{
+ background:var(--tj-surface)!important;border:1px solid var(--tj-trim)!important;
+ box-shadow:0 14px 30px #0007,inset 0 0 0 3px #0c2b21,inset 0 0 0 4px #edc88262!important;
+ box-sizing:border-box;font-family:var(--tj-font)!important;color:var(--tj-ink)!important;max-height:100%;overflow-y:auto;overscroll-behavior:contain
+}
+#onl #uiOnlineEntryError>section,#uiFriendlyEntry>div{padding:23px 18px!important;border-radius:23px!important}
+#uiFriendlyEntry h3,#onl #uiOnlineEntryError h2{font:670 22px/1.5 var(--tj-font);margin:0 auto 12px!important;color:var(--tj-ink)}
+#uiFriendlyEntry h3:after,#onl #uiOnlineEntryError h2:after{content:'';display:block;margin:9px auto 0;width:90px;height:1px;background:linear-gradient(90deg,transparent,#e2be7c,transparent)}
+#uiFriendlyEntry p,#onl #uiOnlineEntryError p,#onl #uiOnlineFeePending p,#onl #uiOnlineReconnect p{
+ font:450 15px/1.8 var(--tj-font)!important;color:#eef6eb;overflow-wrap:anywhere;text-wrap:balance
+}
+#onl #uiOnlineReconnect{max-height:70%}#onl #uiOnlineFeePending{max-height:78%}
+#uiFriendlyEntry>div>div,#onl #uiOnlineEntryError section>div{gap:10px!important;flex-direction:column}
+#onl #uiOnlineEntryError section p{margin:0 auto 17px}
+#uiFriendlyEntry button,#onl :is(#uiOnlineEntryError,#uiOnlineFeePending,#uiOnlineReconnect) button,#specNotice button{
+ min-height:44px!important;padding:9px 12px!important;border-radius:13px!important;font:560 14px/1.42 var(--tj-font)!important;
+ background:#001e184d!important;border:1px solid #e6d4aa70!important;color:var(--tj-ink)!important;box-shadow:none!important;
+}
+#uiFriendlyEntry button[hidden],#onl :is(#uiOnlineEntryError,#uiOnlineFeePending,#uiOnlineReconnect) button[hidden]{display:none!important}
+#uiFriendlyEntry button:disabled{opacity:.65}
+#specNotice #specDismissBtn,#uiFriendlyEntry :is(#uiFriendlyEntryPlay,#uiFriendlyEntryRetry),
+#onl #uiOnlineEntryError [data-entry-retry],#onl #uiOnlineFeePending button,#onl #uiOnlineReconnect button,
+body #mjRanked #mjBody .mi-intro .mi-actions button[data-rk="resume"]{
+ background:var(--tj-gold)!important;border:1px solid #fff1bc!important;color:#342107!important;text-shadow:none!important;
+ box-shadow:0 2px 0 #9a652f,0 4px 8px #0003!important
+}
+body #specNotice.uiSpectatorNotice{max-height:calc(100% - 24px - var(--ui-safe-top,0px) - var(--ui-safe-bottom,0px));padding:17px}
+#specNotice #specLeaveBtn{background:#612c2a4f!important;border-color:#ec938477!important;color:#ffc6b8!important}
+#specNotice #specNoticeTxt{font:420 13px/1.65 var(--tj-font);color:#c6e2d4}
+#specNotice .uiNoticeEmblem{border-color:#d6b06f90;color:#ffdc93;border-radius:50%}
+body #mjRanked #mjBody .mi-intro .mi-actions button{border-radius:14px}
+body #mjRanked #mjBody .mi-intro #mjCountdown .mi-timer{font-variant-numeric:tabular-nums;color:#ffdb8c}
+#onl[inert] :is(#uiOnlineReconnect,#uiOnlineEntryError,#uiOnlineFeePending),#specNotice[inert]{visibility:hidden}
+/* Taj Najd · menu dialogs. The full screens and the table have separate themes.
+   Use panel backgrounds for the double rim so scrolling never moves the rim,
+   and leave each panel's display, hidden state and stacking to its controller. */
+body.mj-layali :is(
+  #homeInviteSeal .nqLetter, .mjFriendInviteOverlay .mjFriendInviteCard,
+  dialog#mjJoinCode, #sessionsModal .scDetail,
+  #mjEntryOffer .mjEntryOfferPanel, #mjEntryLoading .mjEntryOfferPanel,
+  dialog#uiJokerConfirm, dialog#khRentConfirm, #vipDialog .vipDialog,
+  #miniProfileCard, #uiFriendRemove > section, #uiProfileRetry > section,
+  dialog.mpDialog, #inboxModal > div, #helpModal > div,
+  #rewardScr > div > div, #dailyScr > div > div,
+  #ranksModal, #uiMoreMenu .uiMorePanel, dialog.ly-guide, #mjVoicePanel .mjVoiceCard
+) {
+  --fb: var(--tj-font);
+  --fh: var(--tj-font);
+  --tj-low: #cce1d6;
+  --tj-accent: #ffda91;
+  --tj-hairline: #edc88259;
+  box-sizing: border-box;
+  background: repeating-linear-gradient(-45deg,#fff1 0 1px,transparent 1px 4px) top / 100% 100% no-repeat padding-box,
+              var(--tj-surface) padding-box, var(--tj-foil) border-box !important;
+  background-blend-mode: soft-light,normal,normal;
+  border: 2px solid transparent !important;
+  border-radius: 24px !important;
+  box-shadow: inset 0 0 0 4px #0b3029, inset 0 0 0 5px #edc88280,
+              0 2px 0 #633b1a, 0 0 0 2px #291c12, 0 20px 45px -8px #000a !important;
+  color: var(--tj-ink) !important;
+  font-family: var(--tj-font);
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px;
+}
+
+body.mj-layali dialog:is(#homeInviteSeal,#mjJoinCode,#uiJokerConfirm,#khRentConfirm,.mpDialog,.ly-guide)::backdrop,
+body.mj-layali :is(
+  .mjFriendInviteOverlay, #mjEntryOffer, #mjEntryLoading, #vipDialog, #miniProfileOverlay,
+  #uiFriendRemove, #uiProfileRetry, #inboxModal, #helpModal, #rewardScr > div, #dailyScr > div,
+  #uiMoreMenu .uiMoreBackdrop, #mjVoicePanel
+) {
+  background: var(--tj-dim) !important;
+  -webkit-backdrop-filter: blur(3px) !important;
+  backdrop-filter: blur(3px) !important;
+}
+
+/* Keep the native dialog and the keyboard-aware password form's own positioning. */
+body.mj-layali dialog:is(#mjJoinCode,#uiJokerConfirm,#khRentConfirm) {
+  width: min(358px,calc(100vw - 32px));
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  padding: clamp(17px,4.8vw,22px);
+  overflow-y: auto;
+}
+body.mj-layali :is(#uiFriendRemove,#uiProfileRetry,#vipDialog,#mjEntryOffer,#mjEntryLoading) {
+  box-sizing: border-box;
+  padding: max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));
+  grid-template-rows: minmax(0,1fr);
+  grid-template-columns: minmax(0,1fr);
+}
+body.mj-layali :is(#uiFriendRemove > section,#uiProfileRetry > section,.mjEntryOfferPanel) {
+  width: min(100%,358px);
+  max-height: 100%;
+  overflow-y: auto;
+  text-align: center;
+  padding: 22px clamp(16px,5vw,22px);
+}
+
+/* Titles with a centered lozenge at either side. The ornaments shrink first. */
+body.mj-layali :is(
+  #mjJoinCode, #uiFriendRemove, #uiProfileRetry, #mjEntryLoading, dialog.ly-guide
+) h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-align: center;
+  text-wrap: balance;
+}
+body.mj-layali :is(#mjJoinCode,#uiFriendRemove,#uiProfileRetry,#mjEntryLoading,dialog.ly-guide) h2::before,
+body.mj-layali :is(#mjJoinCode,#uiFriendRemove,#uiProfileRetry,#mjEntryLoading,dialog.ly-guide) h2::after {
+  content: "";
+  flex: 0 2 38px;
+  height: 10px;
+  opacity: .84;
+  background: linear-gradient(90deg,transparent,var(--tj-trim));
+  clip-path: polygon(0 45%,calc(100% - 10px) 45%,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,calc(100% - 10px) 55%,0 55%);
+}
+body.mj-layali :is(#mjJoinCode,#uiFriendRemove,#uiProfileRetry,#mjEntryLoading,dialog.ly-guide) h2::before {
+  transform: scaleX(-1);
+}
+body.mj-layali :is(
+  #mjJoinCode h2, #uiFriendRemove h2, #uiProfileRetry h2, #mjEntryOffer h2, #mjEntryLoading h2,
+  #vipDialog h2, dialog.ly-guide h2, #uiJokerConfirm h3, #khRentConfirm h3, #miniProfileCard #mpName
+) {
+  color: var(--tj-ink);
+  font: 670 clamp(19px,5.6vw,23px)/1.45 var(--tj-font);
+  text-shadow: 0 2px #042b22;
+  overflow-wrap: anywhere;
+}
+body.mj-layali :is(#uiJokerConfirm,#khRentConfirm,#mjEntryOffer,#mjEntryLoading,#uiProfileRetry) p,
+body.mj-layali :is(#uiFriendRemoveDesc,dialog.mpDialog > p) {
+  font: 420 clamp(14px,3.9vw,16px)/1.8 var(--tj-font);
+  color: #f3f6e9;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+body.mj-layali :is(#uiFriendRemoveDesc b,#mjEntryOffer .mjEntryOfferPlus,#vipDialog .vipEmblem + small) {
+  color: var(--tj-accent);
+  font-weight: 580;
+}
+body.mj-layali :is(
+  .mjFriendInviteCard > header, #sessionsModal .scDetail > header, dialog.mpDialog > header,
+  #inboxModal > div > div:first-child, #helpModal .mjHelpPanel > div:first-child,
+  #ranksModal .plHeader, #uiMoreMenu .uiMorePanel > header, #mjVoicePanel .mjVoiceCard > header
+) {
+  background: transparent;
+  border-bottom: 1px solid var(--tj-hairline);
+  box-shadow: none;
+}
+body.mj-layali :is(
+  .mjFriendInviteCard h2, #sessionsModal .scDetail > header strong, dialog.mpDialog > header h2,
+  #inboxModal > div > div:first-child > span, #helpModal #helpTitle,
+  #ranksModal .plHeader h2, #uiMoreMenu #uiMoreTitle, #mjVoicePanel #mjVoiceTitle
+) {
+  color: var(--tj-ink) !important;
+  font: 660 clamp(17px,5.15vw,21px)/1.45 var(--tj-font) !important;
+  text-shadow: 0 2px #042b22;
+  overflow-wrap: anywhere;
+}
+body.mj-layali :is(.mjFriendInviteCard header p,#ranksModal .plEyebrow,#uiMoreMenu header small,#mjVoicePanel header small) {
+  color: var(--tj-accent);
+  font: 500 12px/1.5 var(--tj-font);
+}
+
+/* Text close controls in the voice panel keep their labels. */
+body.mj-layali :is(
+  .mjFriendInviteCard [data-close], #sessionsModal .scDetail > header button,
+  #mjEntryOffer .mjEntryOfferClose, #vipDialog .vipClose, #miniProfileCard #mpClose,
+  dialog.mpDialog .mpX, #inboxModal #inboxClose, #helpModal #helpClose, #ranksModal #ranksClose,
+  #rewardScr #rewardX, #dailyScr #dailyX, #uiMoreMenu #uiMoreClose
+) {
+  box-sizing: border-box;
+  width: 44px !important;
+  height: 44px !important;
+  padding: 0;
+  flex: none;
+  border: 1px solid #edc882a6 !important;
+  border-radius: 50% !important;
+  color: var(--tj-accent) !important;
+  background: radial-gradient(ellipse at 50% 0%,#22604e,#092e29 75%) !important;
+  box-shadow: inset 0 0 0 3px #09292180,0 2px 4px #00181166;
+  font: 420 22px/1 var(--tj-font) !important;
+}
+body.mj-layali :is(#rewardScr #rewardX,#dailyScr #dailyX,#inboxModal #inboxClose,#helpModal #helpClose,#miniProfileCard #mpClose) { font-size: 17px !important; }
+body.mj-layali :is(#vipDialog .vipClose,#mjEntryOffer .mjEntryOfferClose) { top: 13px; left: 13px; }
+
+/* Gold marks the existing primary or safe action. No state or billing changes. */
+body.mj-layali :is(
+  #homeInviteSeal #sealAccept, #mjJoinCode button[type=submit], .mjFriendInviteCard .mjFriendInviteSend:enabled,
+  #mjEntryOffer .mjEntryOfferSubscribe, #uiJokerConfirm #uiJokerConfirmSubmit, #khRentConfirm [data-approve],
+  #vipDialog .vipConfirm, #miniProfileCard #mpFriendBtn:enabled, #uiFriendRemove [data-remove-cancel],
+  #uiProfileRetry [data-profile-retry], dialog.mpDialog .mpGold, dialog.mpDialog #pfResetPassword,
+  #inboxModal .inboxClaim, #helpModal #helpSubmit, #dailyScr #dailyClaim, dialog.ly-guide > button,
+  #mjVoicePanel .mjVoiceFee [data-voice=fee-confirm], #mjVoicePanel .mjVoiceMain [data-voice=join]
+) {
+  min-height: 46px;
+  min-width: 0;
+  border: 1px solid #fff1bc !important;
+  border-radius: 14px !important;
+  background: var(--tj-gold) !important;
+  color: #342107 !important;
+  font: 620 clamp(14px,3.9vw,16px)/1.45 var(--tj-font) !important;
+  text-shadow: 0 1px #fff6ac;
+  box-shadow: 0 3px #9a652f,0 5px 9px #0014107d,inset 0 -2px #ffe29c !important;
+  overflow-wrap: anywhere;
+}
+body.mj-layali :is(
+  #homeInviteSeal #sealDecline, #mjJoinCode button[type=button], .mjFriendInviteCard .mjFriendInviteSend:disabled,
+  #mjEntryOffer .mjEntryOfferWatch, #mjEntryLoading .mjEntryOfferWatch, #uiJokerConfirm #uiJokerConfirmCancel,
+  #khRentConfirm [data-back], #vipDialog .vipReload, #uiProfileRetry [data-profile-signout],
+  #mjVoicePanel [data-voice=close], #mjVoicePanel [data-voice=fee-refresh]
+) {
+  min-height: 44px;
+  min-width: 0;
+  border: 1px solid #edc88273;
+  border-radius: 14px;
+  background: #031e1b66;
+  color: var(--tj-ink);
+  font: 510 14px/1.45 var(--tj-font);
+  box-shadow: none;
+}
+body.mj-layali :is(
+  #uiFriendRemove [data-remove-confirm], dialog.mpDialog .mpDanger, #inboxModal .inboxDel,
+  #mjVoicePanel [data-voice=block][data-blocked=false], #miniProfileCard [data-voice=block][data-blocked=false]
+) {
+  min-height: 44px;
+  min-width: 0;
+  border: 1px solid #ec938477;
+  border-radius: 14px;
+  background: #612c2a4f;
+  color: #ffc6b8;
+  font: 530 14px/1.45 var(--tj-font);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+body.mj-layali :is(dialog.mpDialog .mpActions,.uiFriendRemoveActions) { gap: 10px; align-items: stretch; }
+body.mj-layali :is(dialog.mpDialog .mpActions,.uiFriendRemoveActions) button { padding: 8px; }
+body.mj-layali dialog.mpDialog textarea { margin-bottom: 10px; }
+body.mj-layali dialog.mpDialog textarea::placeholder { color: var(--tj-low); }
+body.mj-layali dialog.mpEditor .mpEditLine { grid-template-columns: 68px minmax(0,1fr); }
+body.mj-layali :is(dialog.mpDialog .mpEditLine label,#mjVoicePanel .mjVoiceSetting > div) { min-width: 0; }
+body.mj-layali #mjJoinCode label { color: var(--tj-low); font-size: 14px; font-weight: 460; }
+body.mj-layali #mjJoinCode input { border-color: #edc88292; background: #06241f; caret-color: var(--tj-accent); }
+body.mj-layali #mjJoinCode [role=alert]:not(:empty) { margin-block: 10px; }
+
+/* Rental previews use the actual artwork at its native aspect ratio. */
+body.mj-layali :is(#uiJokerConfirm,#khRentConfirm) > img {
+  display: block;
+  max-width: 100%;
+  max-height: min(195px,28dvh);
+  object-fit: contain;
+  margin-inline: auto;
+  filter: drop-shadow(0 3px 6px #021b168c);
+}
+body.mj-layali :is(#uiJokerConfirm,#khRentConfirm) h3 { margin: 10px 0 4px; }
+body.mj-layali :is(#uiJokerConfirm,#khRentConfirm) p { margin: 4px 0 16px; font-size: 14px; }
+body.mj-layali :is(#uiJokerConfirm,#khRentConfirm) p :is(strong,b) {
+  color: var(--tj-accent);
+  font-weight: 630;
+  font-variant-numeric: tabular-nums;
+}
+body.mj-layali :is(#uiJokerConfirm,#khRentConfirm) > button { margin: 0; min-height: 48px; }
+body.mj-layali :is(#uiJokerConfirm,#khRentConfirm) > button + button { margin-top: 11px; min-height: 44px; }
+body.mj-layali :is(#mjEntryOffer .mjEntryOfferMark,#vipDialog .vipEmblem) {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  background: radial-gradient(ellipse at 50% 25%,#20664f,#072b24 70%) padding-box,var(--tj-foil) border-box;
+  color: var(--tj-accent);
+  box-shadow: inset 0 0 0 1px #725128,0 0 0 2px #402915,0 4px 12px #001811b5;
+  text-shadow: 0 2px #001811;
+  transform: none;
+  margin: 2px auto 10px;
+}
+body.mj-layali #vipDialog .vipPlan,
+body.mj-layali #helpModal #helpKindTabs button,
+body.mj-layali :is(#mjVoicePanel,#miniProfileCard) nav [data-voice] { min-height: 44px; }
+body.mj-layali #vipDialog .vipPlan[aria-pressed=true] {
+  background: #ffcf6c21;
+  border-color: var(--tj-accent);
+  box-shadow: inset 0 0 0 1px #ffcf6c45;
+}
+body.mj-layali #vipDialog .vipPlan > span { min-width: 0; overflow-wrap: anywhere; }
+body.mj-layali #vipDialog :is(.vipTerms,.vipFoot) { color: var(--tj-low); }
+body.mj-layali #homeInviteSeal .nqSeal { background: var(--tj-foil); }
+body.mj-layali #homeInviteSeal .nqAnswer { grid-template-columns: minmax(0,1.7fr) minmax(0,1fr); }
+body.mj-layali #homeInviteSeal .nqAnswer button { padding: 8px 6px; }
+body.mj-layali #homeInviteSeal #sealCountdown { font-variant-numeric: tabular-nums; }
+
+/* List panels keep their own scrolling regions. */
+body.mj-layali #sessionsModal .scDetail {
+  inset: 5px;
+  overflow: hidden;
+}
+body.mj-layali #sessionsModal .scDetailContent { box-sizing: border-box; min-width: 0; }
+body.mj-layali #sessionsModal .scDetail .scFee { color: var(--tj-accent); }
+body.mj-layali #mjVoicePanel .mjVoiceCard > header,
+body.mj-layali #uiMoreMenu .uiMorePanel > header { padding-bottom: 10px; }
+body.mj-layali #mjVoicePanel .mjVoiceCard > header button { flex: none; }
+body.mj-layali #mjVoicePanel .mjVoiceFee { background: #072b25b3; border-color: #edc88292; }
+body.mj-layali #mjVoicePanel .mjVoiceFeeAmount { color: var(--tj-accent); }
+body.mj-layali :is(#mjVoicePanel,#miniProfileCard) .mjVoiceReport { grid-template-columns: minmax(0,1fr); }
+body.mj-layali :is(#mjVoicePanel,#miniProfileCard) .mjVoiceReport select { min-width: 0; }
+body.mj-layali #miniProfileCard::before { font: 600 15px/1.55 var(--tj-font); color: var(--tj-accent); }
+body.mj-layali #miniProfileCard #mpStats > div { background: #051f1d80; border-color: var(--tj-hairline); }
+body.mj-layali #miniProfileCard #mpStats b { color: var(--tj-ink); font-size: clamp(17px,5vw,23px); overflow-wrap: anywhere; max-width: 100%; }
+body.mj-layali #miniProfileCard #mpStats span { color: var(--tj-low); }
+body.mj-layali #uiMoreMenu { padding: 0 10px max(10px,env(safe-area-inset-bottom,0px)); }
+body.mj-layali #uiMoreMenu .uiMorePanel { gap: 12px; padding-bottom: 16px; }
+body.mj-layali #uiMoreMenu .uiMoreIcon { color: var(--tj-accent); background: transparent; }
+body.mj-layali #uiMoreMenu .uiMoreAction:not([aria-current=page]) { border-color: var(--tj-hairline); background: #0929236b; }
+body.mj-layali #ranksModal .plSummary { background: #0b352ece; border-color: #edc88292; }
+body.mj-layali #ranksModal .plRankRow:not(.is-current) { background: #08292394; }
+body.mj-layali :is(#helpModal,#inboxModal) {
+  box-sizing: border-box;
+  align-items: center !important;
+  padding: max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px));
+}
+body.mj-layali :is(#helpModal > .mjHelpPanel,#inboxModal > div) {
+  padding: 0 16px 18px !important;
+  max-height: 100% !important;
+}
+body.mj-layali :is(#helpModal,#inboxModal) > div > div:first-child {
+  margin: 0 0 12px !important;
+  padding: 12px 0;
+}
+body.mj-layali #helpModal #helpKindTabs button.on { background: var(--tj-gold) !important; }
+body.mj-layali #inboxModal #inboxList .inboxRow { background: #072b25a6 !important; }
+body.mj-layali #inboxModal #inboxList .inboxRow b { font-weight: 620 !important; line-height: 1.5; }
+body.mj-layali #inboxModal #inboxList .inboxDel { width: 44px; flex: none; padding: 0; }
+body.mj-layali #inboxModal #inboxList .inboxClaim,
+body.mj-layali .mjFriendInviteOverlay .mjFriendInviteCard .mjFriendInviteSend {
+  padding-inline: 11px !important;
+  font-size: 13px !important;
+  min-height: 44px;
+}
+body.mj-layali :is(#rewardScr,#dailyScr) > div { padding-inline: 14px !important; }
+body.mj-layali :is(#rewardScr,#dailyScr) > div > div > div:first-of-type {
+  color: var(--tj-ink) !important;
+  font: 660 clamp(16px,5.15vw,20px)/1.5 var(--tj-font) !important;
+  margin: 0 0 0 48px;
+  text-shadow: 0 2px #042b22;
+  text-wrap: balance;
+}
+body.mj-layali #dailyScr #dailySub { margin-top: 13px !important; }
+body.mj-layali #dailyScr #dailyGrid > [data-day=now] { background: var(--tj-gold) !important; }
+body.mj-layali #dailyScr #dailyGrid > [data-day=now] > div { color: #342107 !important; }
+body.mj-layali #rewardScr :is(#rwDaily,#rwAd) { padding: 13px 10px !important; gap: 9px !important; }
+body.mj-layali #rewardScr :is(#rwDaily,#rwAd) > span + span { min-width: 0; overflow-wrap: anywhere; }
+body.mj-layali #rewardScr :is(#rwDaily,#rwAd) > span:first-child {
+  border: 1px solid var(--tj-trim);
+  box-shadow: inset 0 0 0 3px #06221db3;
+}
+
+body.mj-layali :is(
+  #homeInviteSeal,.mjFriendInviteCard,#mjJoinCode,#sessionsModal .scDetail,#mjEntryOffer,#mjEntryLoading,
+  #uiJokerConfirm,#khRentConfirm,#vipDialog,#miniProfileCard,#uiFriendRemove,#uiProfileRetry,dialog.mpDialog,
+  #inboxModal,#helpModal,#rewardScr,#dailyScr,#ranksModal,#uiMoreMenu .uiMorePanel,dialog.ly-guide,#mjVoicePanel
+) :is(button,input,textarea,select):focus-visible {
+  outline: 2px solid #fff4cd;
+  outline-offset: 2px;
+}
+@media (max-height: 470px) {
+  body.mj-layali :is(#uiJokerConfirm,#khRentConfirm) > img { max-height: 19dvh; }
+  body.mj-layali :is(#mjEntryOffer,#mjEntryLoading) .mjEntryOfferPanel { padding-block: 14px; }
+  body.mj-layali :is(#helpModal,#inboxModal) > div > div:first-child { padding-block: 8px; }
+  body.mj-layali #uiMoreMenu .uiMorePanel { gap: 8px; }
+}

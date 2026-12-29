@@ -1,4 +1,4 @@
-#onlWait.mjLobbyGuest #uiLobbySettingsTab,#onlWait.mjLobbyGuest #uiLobbySettingsPanel,#onlWait.mjLobbyGuest .uiLobbyInvites{display:none!important}
+#onlWait.mjLobbyGuest #uiLobbySettingsTab,#onlWait.mjLobbyGuest #uiLobbySettingsPanel,#onlWait:not(.mjLobbyCanInvite) .uiLobbyInvites{display:none!important}
 #mjLobbyJoin[hidden],#mjLobbyKick[hidden]{display:none!important}
 #mjLobbyJoin{width:100%;min-height:44px;border:1px solid #dec382;border-radius:12px;background:#e9ca86;color:#163c2d;font:700 16px var(--fb);padding:8px 14px}
 #mjLobbyJoin:disabled{opacity:.55}

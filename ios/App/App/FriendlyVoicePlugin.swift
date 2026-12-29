@@ -335,7 +335,8 @@ public final class FriendlyVoicePlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { call.reject("الصوت غير متاح", "E_VOICE_SESSION"); return }
             guard self.current(call) else { return }
-            let result = self.engine?.adjustPlaybackSignalVolume(call.getBool("enabled") == false ? 0 : 100)
+            let volume = min(100, max(0, call.getInt("volume") ?? 100))
+            let result = self.engine?.adjustPlaybackSignalVolume(call.getBool("enabled") == false ? 0 : .init(volume))
             if result == 0 { call.resolve() } else { call.reject("تعذر ضبط صوت اللاعبين", "E_VOICE_PLAYBACK") }
         }
     }

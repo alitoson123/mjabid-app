@@ -112,7 +112,7 @@ test('all 12 steps navigate in order, with bundled original artwork and a final 
    if(file==='court_JOKER_v352.png'||version!==undefined){
     const hash=createHash('sha256').update(fs.readFileSync(full)).digest('hex');
     assert.equal(asset,file+'?v='+hash.slice(0,12));
-    if(file==='court_JOKER_v352.png')assert.equal(hash,'1e3dfe8212047a35f7347c59c4279c0436656ba00ae30bfe44f474a489def394');
+    if(file==='court_JOKER_v352.png')assert.equal(hash,'1cd70841c0e1a12740664262449b8d7671c1a5c42bd3e970fe3244c05845a19b');
    }
   }
   f.node('rulesOk').onclick();

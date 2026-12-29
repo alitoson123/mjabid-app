@@ -10,7 +10,7 @@
   let owner;
   let clock;
   function friendlyRoom() {
-    return ONL.active && ONL.status === 'lobby' && ONL.lobby && !ONL.cup && !ONL.league && !ONL.tournament && !ONL.lobby.tier?.fee && !ONL.room?.startsWith('pub-') && !ONL.spectateOnly ? ONL.room : null;
+    return window.MajabeedFriendlyLobby?.inviteRoom();
   }
 
   function normalize(text) {
@@ -53,6 +53,7 @@
       if (invite) {
         invite.hidden = !canInvite;
         invite.dataset.room = room || '';
+        invite.dataset.visit = String(ONL.generation);
       }
       const direct = row.querySelector('.frPrimary [data-dm]');
       if (direct) direct.hidden = canInvite;
@@ -82,7 +83,7 @@
     const button = event.target.closest('[data-quick-invite]');
     if (!button || button.disabled || button.hidden) return;
     const uid = button.dataset.quickInvite, room = friendlyRoom();
-    if (!room || room !== button.dataset.room || !FR.list().some(f => f.uid === uid)) return;
+    if (!room || room !== button.dataset.room || String(ONL.generation) !== button.dataset.visit || !FR.list().some(f => f.uid === uid)) return;
     button.disabled = true;
     try {
       if (!await WBMsg.sendInvite(uid, room, 'invite')) throw Error();

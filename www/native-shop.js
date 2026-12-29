@@ -1241,17 +1241,52 @@
   // native/shop-entry.js
   var KEYS = { ios: "appl_DaFDRgTQyjQCUPyelvtRtyklBBC", android: "" };
   var PRODUCTS = {
-    "mjabid.gold.500": { kind: "gold", tierKey: "tier1" },
-    "mjabid.gold.1100": { kind: "gold", tierKey: "tier2" },
-    "mjabid.gold.3000": { kind: "gold", tierKey: "tier3" },
-    "mjabid.gold.6500": { kind: "gold", tierKey: "tier4" },
-    "mjabid.gold.14000": { kind: "gold", tierKey: "tier5" },
-    "mjabid.vip.monthly": { kind: "vip", title: "\u0634\u0647\u0631 \u0648\u0627\u062D\u062F", period: "\u0634\u0647\u0631" },
-    "mjabid.vip.quarterly": { kind: "vip", title: "\u062B\u0644\u0627\u062B\u0629 \u0623\u0634\u0647\u0631", period: "3 \u0623\u0634\u0647\u0631" },
-    "mjabid.vip.yearly": { kind: "vip", title: "\u0633\u0646\u0629 \u0643\u0627\u0645\u0644\u0629", period: "\u0633\u0646\u0629" }
+    "mjabid.gold.1500": {
+      "kind": "gold",
+      "tierKey": "tier1",
+      "baseGold": 1500
+    },
+    "mjabid.gold.3300": {
+      "kind": "gold",
+      "tierKey": "tier2",
+      "baseGold": 3300
+    },
+    "mjabid.gold.7500": {
+      "kind": "gold",
+      "tierKey": "tier3",
+      "baseGold": 7500
+    },
+    "mjabid.gold.21000": {
+      "kind": "gold",
+      "tierKey": "tier4",
+      "baseGold": 21e3
+    },
+    "mjabid.gold.45000": {
+      "kind": "gold",
+      "tierKey": "tier5",
+      "baseGold": 45e3
+    },
+    "com.mjabid.play.plus.monthly": {
+      "kind": "vip",
+      "plan": "monthly",
+      "title": "\u0634\u0647\u0631 \u0648\u0627\u062D\u062F",
+      "period": "\u0634\u0647\u0631"
+    },
+    "com.mjabid.play.plus.quarterly": {
+      "kind": "vip",
+      "plan": "quarterly",
+      "title": "\u062B\u0644\u0627\u062B\u0629 \u0623\u0634\u0647\u0631",
+      "period": "3 \u0623\u0634\u0647\u0631"
+    },
+    "com.mjabid.play.plus.yearly": {
+      "kind": "vip",
+      "plan": "yearly",
+      "title": "\u0633\u0646\u0629 \u0643\u0627\u0645\u0644\u0629",
+      "period": "\u0633\u0646\u0629"
+    }
   };
   var platform = () => window.Capacitor?.getPlatform?.();
-  var native = () => ["ios", "android"].includes(platform());
+  var native = () => platform() === "ios" && typeof GAME_SRV !== "undefined" && GAME_SRV === "majabeed-sandbox.samisalimhdmaol.workers.dev" && typeof FB !== "undefined" && FB.auth?.app?.options?.projectId === "majabeed-sandbox";
   var user = () => typeof FB !== "undefined" && FB.user && FB.auth?.currentUser?.uid === FB.user.uid ? FB.user : null;
   var number = (n) => Number(n).toLocaleString("ar-SA");
   var adapter = null;
@@ -1260,6 +1295,7 @@
   var renderEpoch = 0;
   var previousFocus = null;
   async function api(path, body) {
+    if (!native()) throw Error("\u062E\u0627\u062F\u0645 \u0627\u0644\u062A\u062C\u0631\u0628\u0629 \u063A\u064A\u0631 \u0645\u062D\u062F\u062F");
     const u = user();
     if (body && (!u || u.isAnonymous)) throw Error("\u0633\u062C\u0651\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u0628\u062D\u0633\u0627\u0628 \u0645\u062D\u0641\u0648\u0638 \u0623\u0648\u0644\u064B\u0627");
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15e3);
@@ -1270,18 +1306,24 @@
       const d = await r.json();
       if (body && user()?.uid !== u.uid) throw Error("\u062A\u063A\u064A\u0631 \u0627\u0644\u062D\u0633\u0627\u0628\u061B \u0639\u064F\u062F \u0628\u0627\u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0630\u064A \u0628\u062F\u0623 \u0627\u0644\u0634\u0631\u0627\u0621");
       if (!r.ok || !d.ok) throw Error("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0628\u062E\u062F\u0645\u0629 \u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A. \u062D\u0627\u0648\u0644 \u0644\u0627\u062D\u0642\u064B\u0627.");
+      if (path === "/commerce") validateAppleTiers(d);
       return d;
     } finally {
       clearTimeout(timer);
     }
   }
+  function validateAppleTiers(d) {
+    const expected = Object.values(PRODUCTS).filter((x) => x.kind === "gold");
+    if (!Array.isArray(d.packages) || d.packages.length !== expected.length || expected.some((x) => !d.packages.some((p) => p.key === x.tierKey && p.baseGold === x.baseGold && p.gold === x.baseGold))) throw Error("\u0628\u0627\u0642\u0627\u062A \u0627\u0644\u062A\u062C\u0631\u0628\u0629 \u063A\u064A\u0631 \u0645\u062A\u0637\u0627\u0628\u0642\u0629. \u0627\u0644\u0634\u0631\u0627\u0621 \u0645\u062A\u0648\u0642\u0641.");
+  }
   async function ready() {
     if (!native() || !KEYS[platform()]) throw Error("\u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632 \u0628\u0639\u062F.");
     const d = await api("/native/readiness");
-    if (!d.enabled || d.stores?.[platform()] !== true) throw Error("\u0627\u0644\u0645\u062A\u062C\u0631 \u0642\u064A\u062F \u0627\u0644\u062A\u062C\u0647\u064A\u0632. \u062D\u0627\u0648\u0644 \u0644\u0627\u062D\u0642\u064B\u0627.");
+    if (d.environment !== "SANDBOX" || !d.enabled || d.stores?.ios !== true || d.stores?.android !== false) throw Error("\u0627\u0644\u0645\u062A\u062C\u0631 \u0642\u064A\u062F \u0627\u0644\u062A\u062C\u0647\u064A\u0632. \u062D\u0627\u0648\u0644 \u0644\u0627\u062D\u0642\u064B\u0627.");
     return d;
   }
   function client() {
+    if (!native()) throw Error("\u062E\u0627\u062F\u0645 \u0627\u0644\u062A\u062C\u0631\u0628\u0629 \u063A\u064A\u0631 \u0645\u062D\u062F\u062F");
     if (adapter) return adapter;
     adapter = createNativePurchases({
       getUser: user,
@@ -1289,7 +1331,10 @@
       publicApiKey: KEYS[platform()],
       products: PRODUCTS,
       api,
-      beforePurchase: ready,
+      beforePurchase: async () => {
+        await ready();
+        await api("/commerce");
+      },
       onConfirmed: async (r) => {
         if (r.kind === "gold") {
           await freshGold();
@@ -1416,7 +1461,7 @@
       detail("\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A", p.priceString);
       action("\u0634\u0631\u0627\u0621 \xB7 " + p.priceString, () => buy(p, ctx));
       action("\u0631\u062C\u0648\u0639", close, true);
-      foot(pkg.offer ? "\u0628\u0648\u0646\u0635 \u0627\u0644\u0639\u0631\u0636 \u064A\u0639\u062A\u0645\u062F \u0639\u0644\u0649 \u0648\u0642\u062A \u0625\u062A\u0645\u0627\u0645 \u0627\u0644\u0634\u0631\u0627\u0621 \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631. \u064A\u064F\u0636\u0627\u0641 \u0627\u0644\u0630\u0647\u0628 \u0628\u0639\u062F \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0633\u064A\u0631\u0641\u0631." : "\u064A\u064F\u0636\u0627\u0641 \u0627\u0644\u0630\u0647\u0628 \u0628\u0639\u062F \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0634\u0631\u0627\u0621 \u0645\u0646 \u0627\u0644\u0633\u064A\u0631\u0641\u0631.");
+      foot(pkg.offer ? "\u0628\u0648\u0646\u0635 \u0627\u0644\u0639\u0631\u0636 \u064A\u0639\u062A\u0645\u062F \u0639\u0644\u0649 \u0648\u0642\u062A \u0625\u062A\u0645\u0627\u0645 \u0627\u0644\u0634\u0631\u0627\u0621 \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631. \u064A\u064F\u0636\u0627\u0641 \u0627\u0644\u0630\u0647\u0628 \u0628\u0639\u062F \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0633\u064A\u0631\u0641\u0631." : "\u0623\u0648\u0644 \u0634\u062D\u0646\u0629 \u0645\u0624\u0643\u062F\u0629 \u0644\u0644\u062D\u0633\u0627\u0628 \u062A\u0645\u0646\u062D\u0643 \u0636\u0639\u0641 \u0630\u0647\u0628 \u0627\u0644\u0628\u0627\u0642\u0629 \u0645\u0631\u0629 \u0648\u0627\u062D\u062F\u0629.");
     } catch (e) {
       if (live(ctx)) unavailable(e);
     }
@@ -1436,17 +1481,17 @@
   }
   async function openVip() {
     const ctx = shell();
-    state("\u0639\u0636\u0648\u064A\u0629 \u0645\u062C\u0627\u0628\u064A\u062F VIP", "\u0644\u0639\u0628 \u0628\u062F\u0648\u0646 \u0625\u0639\u0644\u0627\u0646\u0627\u062A\u060C \u062A\u0641\u0627\u0639\u0644\u0627\u062A \u0645\u062C\u0627\u0646\u064A\u0629\u060C \u062F\u062E\u0648\u0644 \u062C\u0644\u0633\u0627\u062A \u0627\u0644\u0623\u0635\u062F\u0642\u0627\u0621\u060C \u0648\u0634\u0627\u0631\u0629 VIP.", true);
+    state("\u0645\u062C\u0627\u0628\u064A\u062F \u0628\u0644\u0633", "\u0627\u0634\u062A\u0631\u0627\u0643 \u062A\u062C\u0631\u064A\u0628\u064A \u0639\u0628\u0631 App Store", true);
     try {
       await ready();
       const products = await client().list("vip");
       if (!live(ctx)) return;
-      state("\u0627\u062E\u062A\u0631 \u0645\u062F\u0629 \u0639\u0636\u0648\u064A\u062A\u0643", "\u0646\u0641\u0633 \u0627\u0644\u0645\u0632\u0627\u064A\u0627 \u0644\u062C\u0645\u064A\u0639 \u0627\u0644\u0645\u062F\u062F. \u0631\u0633\u0648\u0645 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u062C\u0644\u0633\u0629 \u0648\u0627\u0644\u062A\u0646\u0627\u0641\u0633\u064A \u0645\u0633\u062A\u0642\u0644\u0629.");
+      state("\u0627\u062E\u062A\u0631 \u0645\u062F\u0629 \u0639\u0636\u0648\u064A\u062A\u0643", "\u0623\u0633\u0639\u0627\u0631 \u0645\u062A\u062C\u0631 Apple \xB7 \u0627\u062E\u062A\u0628\u0627\u0631 \u0639\u0628\u0631 TestFlight");
       for (const [id, info] of Object.entries(PRODUCTS).filter(([, p]) => p.kind === "vip")) {
         const p = products.find((p2) => p2.identifier === id);
         const b = action(info.title + " \xB7 " + (p?.priceString || "\u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627"), () => {
           if (!live(ctx)) return;
-          state("\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643", info.title + " \u0641\u064A \u0639\u0636\u0648\u064A\u0629 \u0645\u062C\u0627\u0628\u064A\u062F VIP");
+          state("\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643", info.title + " \u0641\u064A \u0645\u062C\u0627\u0628\u064A\u062F \u0628\u0644\u0633");
           detail("\u0627\u0644\u0633\u0639\u0631", p.priceString + " / " + info.period);
           action("\u0627\u0634\u062A\u0631\u0627\u0643 \xB7 " + p.priceString, () => buy(p, ctx));
           action("\u0631\u062C\u0648\u0639", openVip, true);
@@ -1478,7 +1523,7 @@
       const vip = await window.VipClient?.refresh(true);
       if (!live(ctx)) return true;
       if (vip?.active) {
-        state("\u0639\u0636\u0648\u064A\u062A\u0643 \u0645\u0641\u0639\u0651\u0644\u0629", "\u062A\u0645 \u062A\u0623\u0643\u064A\u062F \u0627\u0634\u062A\u0631\u0627\u0643 VIP \u0645\u0646 \u0627\u0644\u0633\u064A\u0631\u0641\u0631.");
+        state("\u0639\u0636\u0648\u064A\u062A\u0643 \u0645\u0641\u0639\u0651\u0644\u0629", "\u062A\u0645 \u062A\u0623\u0643\u064A\u062F \u0627\u0634\u062A\u0631\u0627\u0643 \u0645\u062C\u0627\u0628\u064A\u062F \u0628\u0644\u0633 \u0645\u0646 \u0627\u0644\u0633\u064A\u0631\u0641\u0631.");
         action("\u0627\u0644\u0639\u0648\u062F\u0629 \u0644\u0644\u0645\u062C\u0644\u0633", close);
         return true;
       }
@@ -1534,6 +1579,7 @@
     if (!live(ctx)) return;
     state("\u0646\u0633\u062A\u0639\u064A\u062F \u0627\u0634\u062A\u0631\u0627\u0643\u0643", "\u062C\u0627\u0631\u064D \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0645\u062A\u062C\u0631 \u062C\u0647\u0627\u0632\u0643 \u0648\u0627\u0644\u0633\u064A\u0631\u0641\u0631\u2026", true);
     try {
+      await ready();
       const status = await client().restore();
       if (!live(ctx)) return;
       await window.VipClient?.refresh(true);

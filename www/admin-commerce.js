@@ -12,7 +12,7 @@
   const abort=new AbortController();let timer;const current=()=>!abort.signal.aborted&&version===epoch&&auth.currentUser?.uid===user.uid;
   try{return await Promise.race([new Promise((_,reject)=>{timer=setTimeout(()=>{abort.abort();reject(Error('تعذّر الاتصال؛ أعد المحاولة.'));},15000);}),(async()=>{
    const token=await user.getIdToken();if(!current())throw Error('تغير الحساب أو انتهت مهلة الطلب');
-   const r=await fetch('https://waggif-baloot.samisalimhdmaol.workers.dev/commerce',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body),signal:abort.signal});const d=await r.json();if(!current())throw Error('تغير الحساب أو انتهت مهلة الطلب');if(!r.ok||!d.ok)throw Error(d.error||'تعذر التنفيذ');return d;
+   const r=await fetch('https://majabeed-sandbox.samisalimhdmaol.workers.dev/commerce',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body),signal:abort.signal});const d=await r.json();if(!current())throw Error('تغير الحساب أو انتهت مهلة الطلب');if(!r.ok||!d.ok)throw Error(d.error||'تعذر التنفيذ');return d;
   })()]);}finally{clearTimeout(timer);}
  }
  const validFee=value=>Number.isSafeInteger(value)&&value>=0&&value<=100000;

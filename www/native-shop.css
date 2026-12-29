@@ -1,0 +1,70 @@
+/* TestFlight purchase sheets share the existing Taj Najd palette. */
+#shop .mjShopHead strong:has(.mjIapBeta){text-align:center;line-height:1.3}
+#shop .mjIapBeta{display:block;font:700 11px/1.45 var(--fb);color:#ffda91}
+#shop #uiGoldPanel{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:12px;padding:4px 0 12px}
+#shop #uiGoldPanel.hidden{display:none!important}
+#shop #uiGoldPanel .mjGoldArt{padding:0}
+#shop #uiGoldPanel .mjGoldArt .uiGoldArt{width:clamp(60px,18vw,88px)}
+#shop .mjGoldIntro{text-align:start}
+#shop #uiGoldPanel h2{font-size:clamp(18px,5.4vw,24px)}
+#shop .mjGoldIntro span,#shop .mjIapTest{font:600 13px/1.6 var(--fb);color:#d3e9df}
+#shop .mjIapTest,#shop #goldPkgList{grid-column:1/-1}
+#shop #goldPkgList{display:block;line-height:1.85;font-weight:650}
+#shop #goldPkgList:has(>.uiGoldPackage){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2.7vw,14px)}
+#shop #goldPkgList button{min-height:44px;touch-action:manipulation}
+#shop #goldPkgList .uiGoldPackage{padding:9px;gap:3px;border-color:#ffe7ad;background:radial-gradient(ellipse at 50% 12%,#fffbed,#ffe6af);box-shadow:0 3px #946320,0 6px 12px #001b1366}
+#shop #goldPkgList .uiGoldArt{width:auto;height:clamp(50px,8.8dvh,85px);margin:0 auto;filter:drop-shadow(0 3px 4px #81500f24)}
+#shop #goldPkgList strong{font:800 clamp(15px,4.2vw,20px)/1.45 var(--fb);color:#392710;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#shop #goldPkgList .uiGoldPackagePrice{font:800 clamp(13px,3.9vw,16px)/1.5 var(--fb);background:linear-gradient(135deg,#1c5849,#05382d);color:#fff4d8;margin-top:1px;overflow-wrap:anywhere;min-width:0;unicode-bidi:plaintext}
+#shop #goldPkgList .uiGoldPackage:last-child{grid-template-columns:38% minmax(0,1fr);gap:2px 10px}
+#shop #goldPkgList .uiGoldPackage:last-child .uiGoldArt{grid-row:1/3}
+#shop #goldPkgList .uiGoldPackage:disabled{filter:saturate(.4);opacity:.77}
+#shop #goldPkgList button:not(.uiGoldPackage){padding:8px 20px;margin:8px auto;display:block;color:#402709;border:1px solid #ffe2a0;border-radius:12px;background:var(--store-gold);font-weight:800}
+#shop #mjStorePlans{display:block;margin:6px auto 4px;max-width:360px}
+#shop #mjStorePlans button{width:100%;padding:10px 6px;min-height:52px}
+#shop #mjStorePlans button small{display:block;font:650 13px/1.45 var(--fb)}
+#shop .mjPlanNote{font-size:12px}
+#nativePurchaseDialog,#nativePurchaseDialog *{box-sizing:border-box}
+#nativePurchaseDialog{
+ position:fixed;inset:0;z-index:2147483600;display:flex;justify-content:center;align-items:center;direction:rtl;
+ padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ background:#011713ce;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);isolation:isolate
+}
+#nativePurchaseDialog .gcDialog{
+ position:relative;width:min(100%,396px);max-height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+ font:600 14px/1.65 var(--tj-font,var(--fb,sans-serif));text-align:center;color:#fff4d6;padding:18px clamp(16px,5vw,28px) 22px;
+ border-radius:26px;border:2px solid transparent;
+ background:var(--tj-surface,linear-gradient(145deg,#155545,#072b25)) padding-box,var(--tj-foil,linear-gradient(140deg,#fff2bd,#b4813c,#ffde90)) border-box;
+ box-shadow:inset 0 0 0 4px #0b3029,inset 0 0 0 5px #edc88280,0 2px 0 #633b1a,0 0 0 2px #291c12,0 20px 45px -8px #000a
+}
+#nativePurchaseDialog button{font:800 15px/1.55 var(--tj-font,var(--fb,sans-serif));cursor:pointer;touch-action:manipulation;min-height:44px}
+#nativePurchaseDialog .gcClose{position:sticky;float:left;top:0;margin:0 -5px -44px 0;z-index:2;width:44px;height:44px;display:grid;place-items:center;font:500 28px/1 sans-serif;border:1px solid #f7ce7a88;border-radius:50%;color:#fff4d9;background:#092e28}
+#nativePurchaseDialog .gcMedallion{margin:0 auto 6px;display:grid;place-items:center;width:48px;height:48px;font-size:26px;border-radius:50%;background:var(--tj-gold,linear-gradient(#ffefb2,#efbb5c));box-shadow:inset 0 0 0 3px #61340020,0 2px 6px #011f1a;color:#633910}
+#nativePurchaseDialog .gcEyebrow{font-size:12px;color:#ffda91}
+#nativePurchaseDialog .gcEyebrow:after{content:" · تجربة TestFlight"}
+#nativePurchaseDialog h2{margin:2px auto 4px;font:800 clamp(20px,5.5vw,24px)/1.55 var(--tj-font,var(--fb,sans-serif));color:#fff1cc}
+#nativePurchaseDialog .nativeStatus{margin:0 auto 12px;color:#cce1d6;overflow-wrap:anywhere}
+#nativePurchaseDialog .gcDetail{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 2px;border-bottom:1px solid #f5ca7840;text-align:start}
+#nativePurchaseDialog .gcDetail strong{color:#ffdf9a;text-align:end;unicode-bidi:plaintext}
+#nativePurchaseDialog .nativeActions{display:grid;gap:9px;margin-top:14px}
+#nativePurchaseDialog .nativeActions button{min-width:0;padding:10px 12px;border-radius:14px;overflow-wrap:anywhere}
+#nativePurchaseDialog .gcPrimary{color:#382405;background:var(--tj-gold,linear-gradient(#ffefb2,#efbb5c));border:1px solid #ffefb0;box-shadow:0 2px #916026}
+#nativePurchaseDialog .gcSecondary{color:#fff3d1;background:#021e1a88;border:1px solid #f7ce7a66}
+#nativePurchaseDialog .nativeActions button:disabled{cursor:default;opacity:.60}
+#nativePurchaseDialog .nativeFootnote{display:block;font-size:12px;line-height:1.7;color:#d9eadf;margin-top:11px}
+#nativePurchaseDialog .nativeFootnote:empty{display:none}
+#nativePurchaseDialog .nativeLegal{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:4px auto 0;font-size:12px;color:#f2d499}
+#nativePurchaseDialog .nativeLegal a{display:inline-flex;align-items:center;min-height:44px;color:#ffdf99;text-decoration:underline}
+#nativePurchaseDialog :is(button,a):focus-visible{outline:3px solid #fff;outline-offset:2px}
+#nativePurchaseDialog button:active{filter:brightness(.9)}
+@media(prefers-reduced-motion:no-preference){
+ #nativePurchaseDialog .gcLoading{animation:mjIapPulse 1.1s ease-in-out infinite alternate}
+ @keyframes mjIapPulse{to{transform:scale(.91);filter:brightness(1.1)}}
+}
+@media(max-height:650px){
+ #nativePurchaseDialog .gcDialog{padding:14px 16px}
+ #nativePurchaseDialog .nativeActions{gap:6px;margin-top:9px}
+ #nativePurchaseDialog .nativeActions button{padding:7px}
+ #nativePurchaseDialog .nativeStatus{font-size:13px;margin-bottom:7px}
+ #nativePurchaseDialog .gcMedallion{width:42px;height:42px}
+}

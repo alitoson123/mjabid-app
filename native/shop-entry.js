@@ -3,22 +3,60 @@ import {createNativePurchases} from './purchases-adapter.js';
 // This is an SDK public key, not an App Store/private API key.
 const KEYS={ios:'appl_DaFDRgTQyjQCUPyelvtRtyklBBC',android:''};
 const PRODUCTS={
- 'mjabid.gold.500':{kind:'gold',tierKey:'tier1'},
- 'mjabid.gold.1100':{kind:'gold',tierKey:'tier2'},
- 'mjabid.gold.3000':{kind:'gold',tierKey:'tier3'},
- 'mjabid.gold.6500':{kind:'gold',tierKey:'tier4'},
- 'mjabid.gold.14000':{kind:'gold',tierKey:'tier5'},
- 'mjabid.vip.monthly':{kind:'vip',title:'شهر واحد',period:'شهر'},
- 'mjabid.vip.quarterly':{kind:'vip',title:'ثلاثة أشهر',period:'3 أشهر'},
- 'mjabid.vip.yearly':{kind:'vip',title:'سنة كاملة',period:'سنة'}
+  "mjabid.gold.1500": {
+    "kind": "gold",
+    "tierKey": "tier1",
+    "baseGold": 1500
+  },
+  "mjabid.gold.3300": {
+    "kind": "gold",
+    "tierKey": "tier2",
+    "baseGold": 3300
+  },
+  "mjabid.gold.7500": {
+    "kind": "gold",
+    "tierKey": "tier3",
+    "baseGold": 7500
+  },
+  "mjabid.gold.21000": {
+    "kind": "gold",
+    "tierKey": "tier4",
+    "baseGold": 21000
+  },
+  "mjabid.gold.45000": {
+    "kind": "gold",
+    "tierKey": "tier5",
+    "baseGold": 45000
+  },
+  "com.mjabid.play.plus.monthly": {
+    "kind": "vip",
+    "plan": "monthly",
+    "title": "شهر واحد",
+    "period": "شهر"
+  },
+  "com.mjabid.play.plus.quarterly": {
+    "kind": "vip",
+    "plan": "quarterly",
+    "title": "ثلاثة أشهر",
+    "period": "3 أشهر"
+  },
+  "com.mjabid.play.plus.yearly": {
+    "kind": "vip",
+    "plan": "yearly",
+    "title": "سنة كاملة",
+    "period": "سنة"
+  }
 };
 const platform=()=>window.Capacitor?.getPlatform?.();
-const native=()=>['ios','android'].includes(platform());
+const native=()=>platform()==='ios'&&typeof GAME_SRV!=='undefined'&&
+ GAME_SRV==='majabeed-sandbox.samisalimhdmaol.workers.dev'&&typeof FB!=='undefined'&&
+ FB.auth?.app?.options?.projectId==='majabeed-sandbox';
 // Firebase auth changes before profile loading. Both identities must match.
 const user=()=>typeof FB!=='undefined'&&FB.user&&FB.auth?.currentUser?.uid===FB.user.uid?FB.user:null;
 const number=n=>Number(n).toLocaleString('ar-SA');
 let adapter=null,dialog=null,epoch=0,renderEpoch=0,previousFocus=null;
 async function api(path,body){
+ if(!native())throw Error('خادم التجربة غير محدد');
  const u=user();if(body&&(!u||u.isAnonymous))throw Error('سجّل الدخول بحساب محفوظ أولًا');
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
  try{
@@ -26,18 +64,24 @@ async function api(path,body){
   if(body)headers.authorization='Bearer '+await u.getIdToken();
   const r=await fetch('https://'+GAME_SRV+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:controller.signal});
   const d=await r.json();if(body&&user()?.uid!==u.uid)throw Error('تغير الحساب؛ عُد بالحساب الذي بدأ الشراء');
-  if(!r.ok||!d.ok)throw Error('تعذّر الاتصال بخدمة المشتريات. حاول لاحقًا.');return d;
+  if(!r.ok||!d.ok)throw Error('تعذّر الاتصال بخدمة المشتريات. حاول لاحقًا.');if(path==='/commerce')validateAppleTiers(d);
+  return d;
  }finally{clearTimeout(timer);}
+}
+function validateAppleTiers(d){
+ const expected=Object.values(PRODUCTS).filter(x=>x.kind==='gold');
+ if(!Array.isArray(d.packages)||d.packages.length!==expected.length||expected.some(x=>!d.packages.some(p=>p.key===x.tierKey&&p.baseGold===x.baseGold&&p.gold===x.baseGold)))throw Error('باقات التجربة غير متطابقة. الشراء متوقف.');
 }
 async function ready(){
  if(!native()||!KEYS[platform()])throw Error('المشتريات غير متاحة على هذا الجهاز بعد.');
  const d=await api('/native/readiness');
- if(!d.enabled||d.stores?.[platform()]!==true)throw Error('المتجر قيد التجهيز. حاول لاحقًا.');
+ if(d.environment!=='SANDBOX'||!d.enabled||d.stores?.ios!==true||d.stores?.android!==false)throw Error('المتجر قيد التجهيز. حاول لاحقًا.');
  return d;
 }
 function client(){
+ if(!native())throw Error('خادم التجربة غير محدد');
  if(adapter)return adapter;
- adapter=createNativePurchases({getUser:user,platform:platform(),publicApiKey:KEYS[platform()],products:PRODUCTS,api,beforePurchase:ready,
+ adapter=createNativePurchases({getUser:user,platform:platform(),publicApiKey:KEYS[platform()],products:PRODUCTS,api,beforePurchase:async()=>{await ready();await api('/commerce');},
   onConfirmed:async r=>{
    if(r.kind==='gold'){await freshGold();refreshHome();}
    if(r.kind==='vip')await window.VipClient?.refresh(true);
@@ -74,18 +118,18 @@ async function openGold(key){
   await ready();const [catalog,products]=await Promise.all([api('/commerce'),client().list('gold')]);if(!live(ctx))return;
   const pkg=catalog.packages.find(x=>x.key===key),id=Object.keys(PRODUCTS).find(id=>PRODUCTS[id].tierKey===key),p=products.find(x=>x.identifier===id);if(!pkg||!p)throw Error('الباقة غير متاحة في متجر جهازك.');
   state(pkg.offer?.title||'زادك للجولة',number(pkg.gold)+' ذهب لحسابك');detail('ذهب الباقة',number(pkg.baseGold));if(pkg.offer)detail('هدية العرض','+ '+number(pkg.offer.bonusGold));detail('الإجمالي',p.priceString);
-  action('شراء · '+p.priceString,()=>buy(p,ctx));action('رجوع',close,true);foot(pkg.offer?'بونص العرض يعتمد على وقت إتمام الشراء في المتجر. يُضاف الذهب بعد تأكيد السيرفر.':'يُضاف الذهب بعد تأكيد الشراء من السيرفر.');
+  action('شراء · '+p.priceString,()=>buy(p,ctx));action('رجوع',close,true);foot(pkg.offer?'بونص العرض يعتمد على وقت إتمام الشراء في المتجر. يُضاف الذهب بعد تأكيد السيرفر.':'أول شحنة مؤكدة للحساب تمنحك ضعف ذهب الباقة مرة واحدة.');
  }catch(e){if(live(ctx))unavailable(e);}
 }
 function legal(){
  const row=document.createElement('p');row.className='nativeLegal';for(const [title,href]of [['سياسة الخصوصية','privacy.html'],['شروط الاستخدام','terms.html']]){const a=document.createElement('a');a.textContent=title;a.href=href;a.target='_blank';a.rel='noopener';row.append(a,document.createTextNode(' · '));}dialog.querySelector('.nativeDetails').append(row);
 }
 async function openVip(){
- const ctx=shell();state('عضوية مجابيد VIP','لعب بدون إعلانات، تفاعلات مجانية، دخول جلسات الأصدقاء، وشارة VIP.',true);
+ const ctx=shell();state('مجابيد بلس','اشتراك تجريبي عبر App Store',true);
  try{
   await ready();const products=await client().list('vip');if(!live(ctx))return;
-  state('اختر مدة عضويتك','نفس المزايا لجميع المدد. رسوم إنشاء الجلسة والتنافسي مستقلة.');
-  for(const [id,info]of Object.entries(PRODUCTS).filter(([,p])=>p.kind==='vip')){const p=products.find(p=>p.identifier===id);const b=action(info.title+' · '+(p?.priceString||'غير متاح حاليًا'),()=>{if(!live(ctx))return;state('تأكيد الاشتراك',info.title+' في عضوية مجابيد VIP');detail('السعر',p.priceString+' / '+info.period);action('اشتراك · '+p.priceString,()=>buy(p,ctx));action('رجوع',openVip,true);foot('اشتراك يتجدد تلقائيًا كل '+info.period+' بالسعر المعروض ما لم تُلغِه. يمكنك إدارة الاشتراك وإلغاؤه من إعدادات متجر جهازك.');legal();});b.disabled=!p;}
+  state('اختر مدة عضويتك','أسعار متجر Apple · اختبار عبر TestFlight');
+  for(const [id,info]of Object.entries(PRODUCTS).filter(([,p])=>p.kind==='vip')){const p=products.find(p=>p.identifier===id);const b=action(info.title+' · '+(p?.priceString||'غير متاح حاليًا'),()=>{if(!live(ctx))return;state('تأكيد الاشتراك',info.title+' في مجابيد بلس');detail('السعر',p.priceString+' / '+info.period);action('اشتراك · '+p.priceString,()=>buy(p,ctx));action('رجوع',openVip,true);foot('اشتراك يتجدد تلقائيًا كل '+info.period+' بالسعر المعروض ما لم تُلغِه. يمكنك إدارة الاشتراك وإلغاؤه من إعدادات متجر جهازك.');legal();});b.disabled=!p;}
   action('استعادة المشتريات',()=>restore(ctx),true);foot('يتجدد الاشتراك تلقائيًا. يمكنك إلغاؤه من إعدادات متجر جهازك.');legal();
  }catch(e){if(live(ctx)){unavailable(e);if(native()&&KEYS[platform()])action('استعادة المشتريات',()=>restore(ctx),true);}}
 }
@@ -93,7 +137,7 @@ async function showResult(results,ctx){
  if(!live(ctx))return true;
  const done=results.find(r=>r.status==='completed'&&r.kind==='gold');
  if(done){state('وصل ذهبك!','تم تأكيد إضافة '+number(done.gold)+' ذهب إلى حسابك.');detail('رصيدك',number(done.wallet?.gold??0)+' ذهب');action('العودة للمجلس',close);return true;}
- if(results.some(r=>r.status==='subscription_recorded')){const vip=await window.VipClient?.refresh(true);if(!live(ctx))return true;if(vip?.active){state('عضويتك مفعّلة','تم تأكيد اشتراك VIP من السيرفر.');action('العودة للمجلس',close);return true;}}
+ if(results.some(r=>r.status==='subscription_recorded')){const vip=await window.VipClient?.refresh(true);if(!live(ctx))return true;if(vip?.active){state('عضويتك مفعّلة','تم تأكيد اشتراك مجابيد بلس من السيرفر.');action('العودة للمجلس',close);return true;}}
  if(results.some(r=>['refund_review','subscription_cancelled'].includes(r.status))){state('راجع حالة العملية','العملية مسجلة للمراجعة أو الإلغاء؛ لن نطلب منك الدفع مجددًا.');action('إغلاق',close);return true;}
  return false;
 }
@@ -113,7 +157,7 @@ async function buy(p,ctx){
 }
 async function restore(ctx){
  if(!live(ctx))return;state('نستعيد اشتراكك','جارٍ التحقق من متجر جهازك والسيرفر…',true);
- try{const status=await client().restore();if(!live(ctx))return;await window.VipClient?.refresh(true);if(!live(ctx))return;state(status.active?'عضويتك مفعّلة':'اكتملت مراجعة الاستعادة',status.active?'تم تأكيد الاشتراك من السيرفر.':'لا يظهر اشتراك نشط حاليًا. إذا اشتريت للتو، أعد التحقق بعد قليل.');action('تحقق مجددًا',()=>restore(ctx));action('إغلاق',close,true);foot('الذهب المستهلك لا يُصرف مرة أخرى عند الاستعادة.');}
+ try{await ready();const status=await client().restore();if(!live(ctx))return;await window.VipClient?.refresh(true);if(!live(ctx))return;state(status.active?'عضويتك مفعّلة':'اكتملت مراجعة الاستعادة',status.active?'تم تأكيد الاشتراك من السيرفر.':'لا يظهر اشتراك نشط حاليًا. إذا اشتريت للتو، أعد التحقق بعد قليل.');action('تحقق مجددًا',()=>restore(ctx));action('إغلاق',close,true);foot('الذهب المستهلك لا يُصرف مرة أخرى عند الاستعادة.');}
  catch(e){if(live(ctx))unavailable(e);}
 }
 async function resume(){if(!native()||!user()||!KEYS[platform()])return;try{await client().resume();}catch(_){}}

@@ -12,5 +12,8 @@
         "apple.com"
       ]
     }
+  },
+  "server": {
+    "hostname": "majabeed-sandbox.localhost"
   }
 }

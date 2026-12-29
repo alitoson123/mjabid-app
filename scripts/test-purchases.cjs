@@ -1,31 +1,151 @@
+'use strict';
+// Exercise the native shop source without loading an SDK, making network requests or spending money.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
-const root=path.resolve(__dirname,'..');let count=0;
+const root=path.resolve(__dirname,'..'),host='majabeed-sandbox.samisalimhdmaol.workers.dev';
+const source=name=>fs.readFileSync(path.join(root,'native',name+'.js'),'utf8').replace(/^import .*;$/gm,'').replace(/^export /gm,'');
+const code='(function(){\n'+source('purchases-adapter')+'\n'+source('shop-entry')+'\n})();';
+const quantities=[1500,3300,7500,21000,45000],prices=[4.99,9.99,19.99,49.99,99.99];
+const gold=quantities.map(n=>'mjabid.gold.'+n);
+const plus=['monthly','quarterly','yearly'].map(p=>'com.mjabid.play.plus.'+p);
+const skus=[...gold,...plus],amounts=[...prices,17.99,34.99,99.99];
+const account=uid=>({uid,isAnonymous:false,getIdToken:async()=>'mock-'+uid});
+const routes=['/native/readiness','/commerce','/native/purchase-status','/vip-status'];
+let count=0;
 function setup(){
- const dom=new JSDOM('<button id="home">Home</button><div id="goldPkgList"></div>',{url:'https://localhost',runScripts:'outside-only'}),w=dom.window;
- let enabled=true,status='awaiting_confirmation',vip=false,buys=0,refreshes=0,cancel=false,switchDuring=false;
- const product={identifier:'mjabid.gold.500',priceString:'€1.49'};
- w.Capacitor={getPlatform:()=> 'ios'};w.FB={user:{uid:'u1',getIdToken:async()=> 'token'},auth:{currentUser:{uid:'u1'}}};w.GAME_SRV='example.test';w.AbortController=AbortController;
- w.freshGold=async()=>refreshes++;w.refreshHome=()=>{};w.VipClient={refresh:async()=>({active:vip})};
+ const dom=new JSDOM('<button id="home">Home</button><div id="goldPkgList"></div>',{url:'https://localhost',runScripts:'outside-only'});
+ const w=dom.window,doc=w.document,uid=account('test-1');
+ const s={enabled:true,environment:'SANDBOX',android:false,status:'awaiting_confirmation',active:false,
+  calls:[],errors:[],queries:[],accounts:[],bought:[],wallet:0,restored:0,prices:{},catalog:quantities.map((n,i)=>({key:'tier'+(i+1),baseGold:n,gold:n,sar:prices[i],offer:null}))};
+ function check(valid,message){if(!valid){s.errors.push(message);throw Error(message);}}
+ w.Capacitor={getPlatform:()=>s.platform||'ios'};
+ w.FB={user:uid,auth:{currentUser:uid,app:{options:{projectId:'majabeed-sandbox'}}}};
+ w.GAME_SRV=host;w.AbortController=AbortController;
+ w.freshGold=async()=>{s.wallet++;};w.refreshHome=()=>{};
+ w.VipClient={active:()=>s.active,refresh:async()=>({active:s.active})};
  w.setTimeout=(fn,ms)=>{if(ms===4000)queueMicrotask(fn);return 1;};w.clearTimeout=()=>{};
- w.fetch=async(url)=>({ok:true,json:async()=>url.endsWith('/native/readiness')?{ok:true,enabled,stores:{ios:enabled}}:url.endsWith('/commerce')?{ok:true,packages:[{key:'tier1',baseGold:500,gold:500,sar:5}]}:url.endsWith('/vip-status')?{ok:true,active:vip}:{ok:true,status,kind:product.identifier.includes('.vip.')?'vip':'gold',gold:500,wallet:{gold:700}}});
- w.Purchases={configure:async()=>{},logIn:async()=>{},getProducts:async()=>({products:[product]}),restorePurchases:async()=>({customerInfo:{entitlements:{active:{vip:{isActive:true}}}}}),purchaseStoreProduct:async()=>{buys++;if(cancel)throw {userCancelled:true};if(switchDuring){w.FB.user={uid:'u2',getIdToken:async()=> 'token2'};w.FB.auth.currentUser.uid='u2';}return {transaction:{transactionIdentifier:'tx1'}};}};
- const adapter=fs.readFileSync(root+'/native/purchases-adapter.js','utf8').replace(/^import .*;$/gm,'').replace('export function','function');
- const entry=fs.readFileSync(root+'/native/shop-entry.js','utf8').replace(/^import .*;$/gm,'');w.eval(adapter+'\n'+entry);
- const button=t=>[...w.document.querySelectorAll('button')].find(b=>b.textContent.includes(t));
- return {w,dom,product,button,text:()=>w.document.body.textContent,setReady:x=>enabled=x,setStatus:x=>status=x,setVip:x=>vip=x,cancel:()=>cancel=true,switchUser:()=>switchDuring=true,buys:()=>buys,refreshes:()=>refreshes};
+ w.fetch=async(raw,opt={})=>{
+  const {origin,pathname:p}=new URL(raw);
+  check(origin==='https://'+host&&routes.includes(p),'Unexpected route '+p);
+  s.calls.push(p);
+  const post=['/native/purchase-status','/vip-status'].includes(p);
+  check(opt.method===(post?'POST':'GET'),'Unexpected method '+p);
+  if(post)check(opt.headers.authorization==='Bearer mock-'+w.FB.user.uid,'Account mismatch on '+p);
+  let data;
+  if(p==='/native/readiness')data={ok:true,enabled:s.enabled,environment:s.environment,stores:{ios:s.enabled,android:s.android}};
+  if(p==='/commerce')data={ok:true,packages:s.catalog};
+  if(p==='/vip-status')data={ok:true,active:s.active,ready:true};
+  if(p==='/native/purchase-status'){
+   const request=JSON.parse(opt.body);
+   check(request.store==='APP_STORE'&&request.transactionId==='receipt-test-1','Invalid receipt lookup');
+   const i=skus.indexOf(s.bought.at(-1)),vip=i>=gold.length;
+   data={ok:true,status:s.status,kind:vip?'vip':'gold',gold:vip?0:quantities[i]*2,wallet:{gold:vip?100:quantities[i]*2+100}};
+  }
+  return {ok:true,json:async()=>data};
+ };
+ w.Purchases={
+  configure:async({appUserID})=>s.accounts.push(appUserID),
+  logIn:async({appUserID})=>s.accounts.push(appUserID),
+  getProducts:async({productIdentifiers,type})=>{
+   const ids=Array.from(productIdentifiers);
+   s.queries.push({ids,type});
+   check(ids.length>0&&ids.every(id=>(gold.includes(id)&&type==='NON_SUBSCRIPTION')||(plus.includes(id)&&type==='SUBSCRIPTION')),'Unknown ID/category');
+   return {products:ids.filter(id=>id!==s.missing).map(identifier=>({identifier,priceString:s.prices[identifier]||amounts[skus.indexOf(identifier)].toFixed(2)+' SAR'}))};
+  },
+  restorePurchases:async()=>{s.restored++;return {customerInfo:{entitlements:{active:{vip:{isActive:true}}}}};},
+  purchaseStoreProduct:async({product})=>{
+   s.bought.push(product.identifier);
+   if(s.cancel)throw {userCancelled:true};
+   if(s.switchDuring)w.FB.user=w.FB.auth.currentUser=account('test-2');
+   return {transaction:{transactionIdentifier:'receipt-test-1'}};
+  }
+ };
+ w.eval(code);
+ const sheet=()=>doc.getElementById('nativePurchaseDialog');
+ const buttons=()=>Array.from(sheet()?.querySelectorAll('button')||[]);
+ const button=text=>buttons().find(b=>b.textContent.includes(text));
+ const press=async text=>{const b=button(text);assert.ok(b&&!b.disabled,'No enabled action '+text);await b.onclick();};
+ return {s,w,dom,shop:w.NativeShop,doc,sheet,button,press,text:()=>sheet()?.textContent||'',
+  openGold:(i=0)=>w.NativeShop.openGold('tier'+(i+1)),
+  payGold:()=>press('شراء'),
+  plan:async i=>{await w.NativeShop.openVip();const b=sheet().querySelectorAll('.gcPrimary')[i];assert.ok(b&&!b.disabled);await b.onclick();},
+  payPlus:()=>press('اشتراك ·')};
 }
-async function test(name,fn){const t=setup();try{await fn(t);count++;console.log('PASS '+name);}finally{t.dom.window.close();}}
+async function test(name,fn){
+ const t=setup();
+ try{await fn(t);assert.deepEqual(t.s.errors,[]);count++;console.log('PASS '+name);}
+ finally{t.dom.window.close();}
+}
 (async()=>{
- await test('disabled backend never offers payment',async t=>{t.setReady(false);await t.w.NativeShop.openGold('tier1');assert.match(t.text(),/قيد التجهيز/);assert.equal(t.button('شراء'),undefined);assert.equal(t.buys(),0);});
- await test('gold displays localized store price, not planned SAR',async t=>{await t.w.NativeShop.openGold('tier1');assert.match(t.text(),/€1.49/);assert.doesNotMatch(t.text(),/5 ر.س/);});
- await test('pending purchase only retries verification',async t=>{await t.w.NativeShop.openGold('tier1');await t.button('شراء').onclick();assert.match(t.text(),/قيد التحقق/);assert.equal(t.buys(),1);assert.equal(t.refreshes(),0);await t.button('تحقق مجددًا').onclick();assert.equal(t.buys(),1);});
- await test('confirmed gold refreshes wallet and shows success',async t=>{t.setStatus('completed');await t.w.NativeShop.openGold('tier1');await t.button('شراء').onclick();assert.match(t.text(),/وصل ذهبك/);assert.equal(t.refreshes(),1);});
- await test('cancelled store sheet never shows success',async t=>{t.cancel();await t.w.NativeShop.openGold('tier1');await t.button('شراء').onclick();assert.match(t.text(),/أُلغيت/);assert.equal(t.refreshes(),0);});
- await test('account switch suppresses success and retains original receipt',async t=>{t.switchUser();t.setStatus('completed');await t.w.NativeShop.openGold('tier1');await t.button('شراء').onclick();assert.doesNotMatch(t.text(),/وصل ذهبك/);assert.equal(t.refreshes(),0);assert.match(t.w.localStorage.getItem('mjabid-native-pending-u1'),/tx1/);});
- await test('readiness is checked again immediately before payment',async t=>{await t.w.NativeShop.openGold('tier1');t.setReady(false);await t.button('شراء').onclick();assert.equal(t.buys(),0);});
- await test('VIP ledger record alone does not activate benefits',async t=>{t.product.identifier='mjabid.vip.monthly';t.setStatus('subscription_recorded');await t.w.NativeShop.openVip();await t.button('شهر واحد').onclick();assert.match(t.text(),/يتجدد تلقائيًا/);assert.equal(t.w.document.querySelectorAll('.nativeLegal a').length,2);await t.button('اشتراك ·').onclick();assert.match(t.text(),/قيد التحقق/);assert.doesNotMatch(t.text(),/عضويتك مفعّلة/);});
- await test('VIP becomes successful only after server reports active',async t=>{t.product.identifier='mjabid.vip.monthly';t.setStatus('subscription_recorded');t.setVip(true);await t.w.NativeShop.openVip();await t.button('شهر واحد').onclick();await t.button('اشتراك ·').onclick();assert.match(t.text(),/عضويتك مفعّلة/);});
- await test('restore ignores SDK active flag and follows server',async t=>{await t.w.NativeShop.openVip();await t.button('استعادة').onclick();assert.match(t.text(),/لا يظهر اشتراك نشط/);assert.equal(t.buys(),0);});
- console.log(count+' native UI cases passed');
+ await test('native shop only contacts the selected iOS sandbox',async t=>{
+  for(const change of ['host','project','platform']){
+   t.w.GAME_SRV=change==='host'?'prod.invalid':host;
+   t.w.FB.auth.app.options.projectId=change==='project'?'production':'majabeed-sandbox';
+   t.s.platform=change==='platform'?'android':'ios';
+   await t.openGold();assert.ok(!t.button('شراء'));
+  }
+  assert.deepEqual(t.s.calls,[]);assert.deepEqual(t.s.bought,[]);
+ });
+ for(const config of [{enabled:false},{android:true},{environment:'PRODUCTION'}]){
+  await test('closed before checkout when '+JSON.stringify(config),async t=>{
+   Object.assign(t.s,config);await t.openGold();assert.ok(!t.button('شراء'));assert.deepEqual(t.s.bought,[]);
+   await t.shop.openVip();assert.equal(t.sheet().querySelectorAll('.gcPrimary').length,0);
+  });
+ }
+ await test('lists the exact five consumables and three subscriptions with localized prices',async t=>{
+  await t.shop.renderGold(t.doc.getElementById('goldPkgList'));
+  const items=[...t.doc.querySelectorAll('.uiGoldPackagePrice')];
+  assert.deepEqual(items.map(b=>b.textContent),prices.map(x=>x.toFixed(2)+' SAR'));
+  await t.shop.openVip();assert.deepEqual(t.s.queries,[{ids:gold,type:'NON_SUBSCRIPTION'},{ids:plus,type:'SUBSCRIPTION'}]);
+  for(const value of amounts.slice(5))assert.ok(t.text().includes(value.toFixed(2)+' SAR'));
+  assert.deepEqual(t.s.accounts,['test-1']);assert.deepEqual(t.s.bought,[]);
+ });
+ await test('uses SDK price and stops if it changes during confirmation',async t=>{
+  t.s.prices[gold[0]]='€1.49';await t.openGold();assert.match(t.text(),/€1.49/);assert.doesNotMatch(t.text(),/4\.99/);
+  t.s.prices[gold[0]]='€1.99';await t.payGold();assert.deepEqual(t.s.bought,[]);
+ });
+ await test('readiness checked again immediately before payment',async t=>{
+  await t.openGold();t.s.enabled=false;await t.payGold();assert.deepEqual(t.s.bought,[]);
+ });
+ await test('legacy catalog cannot be used before or after preview',async t=>{
+  await t.openGold();t.s.catalog[0].baseGold=500;t.s.catalog[0].gold=500;await t.payGold();assert.deepEqual(t.s.bought,[]);
+  await t.openGold();assert.ok(!t.button('شراء'));
+ });
+ await test('pending transactions retry only status and recover on confirmation',async t=>{
+  await t.openGold();await t.payGold();assert.match(t.text(),/قيد التحقق/);assert.equal(t.s.wallet,0);
+  t.s.status='completed';await t.press('تحقق مجددًا');assert.match(t.text(),/وصل ذهبك/);
+  assert.deepEqual(t.s.bought,[gold[0]]);assert.equal(t.s.wallet,1);
+ });
+ for(const [i,id]of gold.entries())await test('confirmed wallet grant for '+id,async t=>{
+  t.s.status='completed';await t.openGold(i);await t.payGold();
+  assert.match(t.text(),/وصل ذهبك/);assert.deepEqual(t.s.bought,[id]);assert.equal(t.s.wallet,1);
+  assert.ok(t.text().includes((quantities[i]*2).toLocaleString('ar-SA')));
+  await t.shop.resume();assert.equal(t.s.wallet,1);
+ });
+ await test('cancelled sheet does not submit a receipt or grant currency',async t=>{
+  t.s.cancel=true;await t.openGold();await t.payGold();
+  assert.match(t.text(),/أُلغيت/);assert.equal(t.s.wallet,0);assert.ok(!t.s.calls.includes('/native/purchase-status'));
+ });
+ await test('account changes keep the receipt only with the original account',async t=>{
+  t.s.switchDuring=true;t.s.status='completed';await t.openGold();await t.payGold();
+  assert.doesNotMatch(t.text(),/وصل ذهبك/);assert.equal(t.s.wallet,0);
+  assert.match(t.w.localStorage.getItem('mjabid-native-pending-test-1'),/receipt-test-1/);
+  await t.shop.resume();assert.equal(t.s.wallet,0);assert.ok(!t.s.calls.includes('/native/purchase-status'));
+  t.w.FB.user=t.w.FB.auth.currentUser=account('test-1');await t.shop.resume();assert.equal(t.s.wallet,1);
+ });
+ await test('subscription ledger alone cannot grant access',async t=>{
+  t.s.status='subscription_recorded';await t.plan(0);assert.match(t.text(),/يتجدد تلقائيًا/);
+  assert.equal(t.doc.querySelectorAll('.nativeLegal a').length,2);await t.payPlus();
+  assert.match(t.text(),/قيد التحقق/);assert.doesNotMatch(t.text(),/عضويتك مفعّلة/);assert.equal(t.s.wallet,0);
+ });
+ for(const [i,id]of plus.entries())await test('active server subscription for '+id,async t=>{
+  t.s.status='subscription_recorded';await t.plan(i);t.s.active=true;await t.payPlus();
+  assert.match(t.text(),/عضويتك مفعّلة/);assert.deepEqual(t.s.bought,[id]);assert.equal(t.s.wallet,0);
+ });
+ for(const value of [false,true])await test('restore follows server active='+value+' and never grants gold',async t=>{
+  await t.shop.openVip();t.s.active=value;await t.press('استعادة');
+  assert.match(t.text(),value?/عضويتك مفعّلة/:/لا يظهر اشتراك نشط/);
+  assert.deepEqual(t.s.bought,[]);assert.equal(t.s.restored,1);assert.equal(t.s.wallet,0);assert.ok(t.s.calls.includes('/vip-status'));
+ });
+ console.log(count+' isolated iOS purchase cases passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -31,8 +31,8 @@ const enabled={enabled:true,endpoint:'https://voice.example.test'};
 test('missing runtime config creates no voice controller, UI or requests',async()=>{
  const b=browser({loadConfig:false});b.sync();await flush();assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG,undefined);assert.equal(b.controller(),null);assert.equal(b.shown(),false);assert.equal(b.requests.length,0);assert.equal(b.calls.length,0);
 });
-test('public release config probes only the explicitly approved origin and still starts muted',async()=>{
- const b=browser();b.sync();await flush();assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG.enabled,true);assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG.allowLocalhost,false);assert.equal(b.requests.length,1);assert.equal(b.requests[0].url,'https://waggif-baloot.samisalimhdmaol.workers.dev/voice/status');assert.equal(b.shown(),true);assert.equal(b.controller().snapshot().microphone,false);assert.equal(b.calls.some(x=>x[0]==='join'),false);
+test('TestFlight build probes only the isolated sandbox origin and still starts muted',async()=>{
+ const b=browser();b.sync();await flush();assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG.enabled,true);assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG.allowLocalhost,false);assert.equal(b.requests.length,1);assert.equal(b.requests[0].url,'https://majabeed-sandbox.samisalimhdmaol.workers.dev/voice/status');assert.equal(b.shown(),true);assert.equal(b.controller().snapshot().microphone,false);assert.equal(b.calls.some(x=>x[0]==='join'),false);
 });
 test('public release config remains invisible against the old server even though probing is enabled',async()=>{
  const b=browser({response:async()=>({ok:false,status:404,json:async()=>({ok:false})})});b.sync();await flush();assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG.enabled,true);assert.equal(b.shown(),false);assert.equal(b.calls.some(x=>x[0]==='join'),false);

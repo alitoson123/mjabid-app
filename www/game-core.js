@@ -37,15 +37,15 @@ const $=s=>document.querySelector(s);
 // ⚠️ الصق مفاتيح مشروعك هنا (من إعدادات Firebase → تطبيق الويب).
 // هذه المفاتيح آمنة للنشر في كود الواجهة (مصمّمة لذلك).
 // رقم إصدار التطبيق — يُحدَّث يدويًا مع كل نسخة تُرفع للمتاجر (مو نفس رقم كاش الـSW)
-const APP_VERSION='3.4.1';
+const APP_VERSION='3.4.2';
 for(const label of document.querySelectorAll('[data-loading-version]'))label.textContent=APP_VERSION; // V435: result ticket and authenticated match feedback.
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCZZrU2tip4efYEfYhUi9F_DNfuRZ22adU",
-  authDomain: "jops-e508d.firebaseapp.com",
-  projectId: "jops-e508d",
-  storageBucket: "jops-e508d.firebasestorage.app",
-  messagingSenderId: "918859951453",
-  appId: "1:918859951453:web:4985d5ebfa6428ee51ccb4"
+  "apiKey": "AIzaSyCHL_DN4ExFouBpg9aaR8IzbBI8tdEKNV4",
+  "authDomain": "majabeed-sandbox.firebaseapp.com",
+  "projectId": "majabeed-sandbox",
+  "storageBucket": "majabeed-sandbox.firebasestorage.app",
+  "messagingSenderId": "1052647251911",
+  "appId": "1:1052647251911:web:eb102672851c08571a43e2"
 };
 let FB={ready:false,auth:null,db:null,user:null,_booted:false};
 // وعد "حالة المصادقة استقرّت" — يُحل مرة واحدة أول ما يردّ onAuthStateChanged فعليًا (بمستخدم أو null)،
@@ -57,6 +57,7 @@ function fbInit(){
     if(FIREBASE_CONFIG.apiKey==="REPLACE_ME"){ FB.ready=false; return false; }
     if(!window.firebase){ FB.ready=false; return false; }
     if(!firebase.apps||!firebase.apps.length){ firebase.initializeApp(FIREBASE_CONFIG); }
+    if(firebase.app().options.projectId!=='majabeed-sandbox'||firebase.app().options.appId!==FIREBASE_CONFIG.appId)throw Error('Sandbox Firebase is required');
     FB.auth=firebase.auth();
     // احفظ الجلسة محلياً حتى يبقى اللاعب مسجّلاً بين الفتحات (خصوصاً في PWA المثبّت)
     try{ FB.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){}
@@ -2312,9 +2313,9 @@ async function withIdToken(payload){
   return result;
 }
 // ===== إعداد خادم الطاولات =====
-// للتبديل لخادم Cloudflare: ضع رابط الـWorker هنا (مثل 'waggif-baloot.اسمك.workers.dev')
+// للتبديل لخادم Cloudflare: ضع رابط الـWorker هنا (مثل 'majabeed-sandbox.samisalimhdmaol.workers.dev')
 // اتركه على Higgsfield حالياً حتى يجهز نشر Cloudflare.
-const GAME_SRV='waggif-baloot.samisalimhdmaol.workers.dev';
+const GAME_SRV='majabeed-sandbox.samisalimhdmaol.workers.dev';
 // AdMob is configured in index.html through the native Capacitor bridge.
 // FIX — استدعاء نقطة إعلان المكافأة سيرفرياً — يُستدعى بعد نجاح showRewardedAd فعلياً فقط، لا قبله أبداً
 async function claimAdRewardClient(user){
@@ -3800,7 +3801,7 @@ $('#oSnd').onclick=()=>{muted=!muted;uiSoundButtons();if(!muted){ac();SFX.tick()
 /* ================= المتجر ================= */
 // طاولات: تغيّر تدرّج خلفية الطاولة. ظهر الورق: يغيّر تدرّج ظهر البطاقة.
 const SHOW_STORE=true; // V382: themes, Plus and rewards remain available.
-const SHOW_GOLD_PURCHASES=false;
+const SHOW_GOLD_PURCHASES=true;
 function openShop(tab){uiOpenShop(tab);}
 function renderShop(){uiRenderShop();}
 // ═══ NEW CODE — باقات شراء الذهب (Paymob): عرض فقط هنا (الأسعار الحقيقية والحاسمة تعيش بالسيرفر
@@ -5030,153 +5031,7 @@ async function doSignup(){
   try{ const r=await FB.auth.createUserWithEmailAndPassword(em,pw); window.wbLog&&window.wbLog('  ✅ الحساب أُنشئ! أنتقل للرئيسية'); await afterAuth(r.user,true); }
   catch(e){ window.wbLog&&window.wbLog('  ❌ فشل الإنشاء: '+(e&&e.code||e.message||e)); toast2(authErr(e)); }
 }
-// Apple: obtain a native credential, then sign in to the web Auth used by the game.
-// https://github.com/capawesome-team/capacitor-firebase/blob/main/packages/authentication/docs/firebase-js-sdk.md
-let _appleSignInBusy=false, _appleHandledUid=null;
-async function doApple(){
-  if(_appleSignInBusy)return;
-  _appleSignInBusy=true;
-  _appleHandledUid=null;
-  const button=document.getElementById('lgApple');
-  const label=button&&button.querySelector('span');
-  const oldLabel=label&&label.textContent;
-  const oldDisabled=button&&button.disabled;
-  const oldBusy=button&&button.getAttribute('aria-busy');
-  let phase='prepare';
-  if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
-  if(label)label.textContent='جارٍ تسجيل الدخول…';
-  try{
-    const cap=window.Capacitor;
-    const plugin=cap&&cap.Plugins&&cap.Plugins.FirebaseAuthentication;
-    if(!cap||!cap.getPlatform||cap.getPlatform()!=='ios'||!plugin||
-       typeof plugin.signInWithApple!=='function'||
-       (cap.isPluginAvailable&&!cap.isPluginAvailable('FirebaseAuthentication'))){
-      toast2('الدخول بحساب Apple غير متاح في هذا الإصدار؛ حدّث التطبيق');return;
-    }
-    if(!(await ensureFB())){toast2('تعذّر الاتصال بخدمة الدخول؛ تحقق من اتصالك وأعد المحاولة');return;}
-    await FB.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    phase='apple';
-    const result=await plugin.signInWithApple({skipNativeAuth:true});
-    const nativeCredential=result&&result.credential;
-    if(!nativeCredential||typeof nativeCredential.idToken!=='string'||!nativeCredential.idToken||
-       typeof nativeCredential.nonce!=='string'||!nativeCredential.nonce){
-      const error=new Error('Incomplete Apple credential');error.code='apple/missing-credential';throw error;
-    }
-    phase='firebase';
-    const credential=new firebase.auth.OAuthProvider('apple.com').credential({
-      idToken:nativeCredential.idToken,rawNonce:nativeCredential.nonce
-    });
-    const signedIn=await FB.auth.signInWithCredential(credential);
-    const user=signedIn.user;
-    // The Auth observer may fire before OR after this promise. This flow owns afterAuth.
-    _appleHandledUid=user.uid;
-    const appleName=result.user&&typeof result.user.displayName==='string'?result.user.displayName.trim():'';
-    if(appleName&&!user.displayName){
-      try{await user.updateProfile({displayName:appleName});}
-      catch(_){console.warn('[Apple sign-in] profile name could not be saved');}
-    }
-    // Apple's relay address is private contact information, not a player nickname.
-    if(!localStorage.getItem('wb-name'))localStorage.setItem('wb-name',user.displayName||appleName||'لاعب');
-    phase='profile';
-    await afterAuth(user,signedIn.additionalUserInfo?.isNewUser===true);
-    if(FB.auth.currentUser&&FB.auth.currentUser.uid===user.uid)toast2('تم الدخول بنجاح ✓');
-  }catch(e){
-    const rawCode=String(e&&e.code||'');
-    const code=/^[a-z0-9/_-]{1,80}$/i.test(rawCode)?rawCode.toLowerCase().replace(/^auth\//,''):'unknown';
-    const message=String(e&&e.message||'');
-    if(phase==='apple'&&(code==='1001'||/cancel|popup-closed-by-user/.test(code)||
-       /cancel|\b1001\b|إلغاء|ألغيت|أُلغي/i.test(message)))return;
-    // Do not log tokens, nonce, email, or raw error objects.
-    console.warn('[Apple sign-in]',{phase,code});
-    const messages={
-      'network-request-failed':'انقطع الاتصال أثناء الدخول؛ تحقق من الشبكة وأعد المحاولة',
-      'account-exists-with-different-credential':'هذا البريد مرتبط بحساب سابق؛ ادخل بالطريقة التي استخدمتها أول مرة',
-      'credential-already-in-use':'حساب Apple مرتبط بحساب موجود؛ ادخل بالطريقة السابقة',
-      'operation-not-allowed':'الدخول بحساب Apple غير متاح حاليًا؛ استخدم طريقة دخول أخرى',
-      'invalid-credential':'انتهت صلاحية محاولة الدخول أو تعذّر التحقق منها؛ حاول مرة أخرى',
-      'missing-or-invalid-nonce':'تعذّر التحقق من محاولة الدخول؛ أعد المحاولة',
-      'apple/missing-credential':'لم تكتمل موافقة Apple؛ أعد المحاولة',
-      'user-disabled':'هذا الحساب موقوف؛ تواصل مع الدعم',
-      'too-many-requests':'محاولات كثيرة؛ انتظر قليلًا ثم أعد المحاولة'
-    };
-    toast2(phase==='profile'?'تم تسجيل الدخول، لكن تعذّر تحميل بيانات اللاعب؛ أعد فتح التطبيق':
-      messages[code]||'تعذّر الدخول بحساب Apple؛ أعد المحاولة أو استخدم طريقة دخول أخرى');
-  }finally{
-    _appleSignInBusy=false;
-    if(button){
-      button.disabled=oldDisabled;
-      if(oldBusy===null)button.removeAttribute('aria-busy');else button.setAttribute('aria-busy',oldBusy);
-    }
-    if(label)label.textContent=oldLabel;
-  }
-}
-let UI_GOOGLE_AUTH_RESULT=null;
-async function doGoogle(){
-  // Google on mobile uses the browser handoff below. Email uses the Firebase web SDK.
-  const isNative=window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform();
-  if(isNative){
-    // FIX — تخلّينا نهائياً عن نافذة النظام الأصلية (تُرسم شفافة معطوبة على بعض الأجهزة الحديثة رغم إعداد
-    // سليم ١٠٠٪ — أثبتته اللوقات). المسار المضمون على كل جهاز: المتصفح الحقيقي، حيث دخول جوجل يعمل أصلاً
-    // بلا أي قيود. التطبيق يولّد رمز ربط عشوائي، يفتح صفحة الموقع بالمتصفح، الموقع بعد الدخول يسلّم الجلسة
-    // للسيرفر تحت هذا الرمز، والتطبيق يستطلع السيرفر ويستلمها — مع استطلاع فوري لحظة رجوعك للتطبيق.
-    if(ONL._gloginPolling){ toast2('عملية دخول جارية أصلاً — أكملها بالمتصفح ثم ارجع هنا'); return; }
-    if(!(await ensureFB())){toast2('تعذّر الاتصال بالخوادم — تحقّق من الإنترنت وأعد المحاولة');return}
-    const abc='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    const handoff=[...crypto.getRandomValues(new Uint8Array(24))].map(b=>abc[b%62]).join('');
-    window.open('https://www.mjabid.com/?glogin='+handoff,'_blank'); // Capacitor يرسل الروابط الخارجية _blank لمتصفح النظام
-    toast2('أكمل الدخول بصفحة المتصفح ثم ارجع للتطبيق');
-    ONL._gloginPolling=true;
-    const deadline=Date.now()+3*60*1000;
-    let busy=false,stopped=false;
-    const stop=()=>{ if(stopped)return; stopped=true; ONL._gloginPolling=false; clearInterval(iv); document.removeEventListener('visibilitychange',onVis); };
-    const poll=async()=>{
-      if(busy||stopped)return;
-      if(Date.now()>deadline){ stop(); toast2('انتهت مهلة الدخول — اضغط زر Google من جديد'); return; }
-      busy=true;
-      try{
-        const r=await fetch('https://'+GAME_SRV+'/auth/app-token?handoff='+handoff);
-        const d=await r.json().catch(()=>null);
-        if(d&&d.token){
-          stop();
-          const res=await FB.auth.signInWithCustomToken(d.token);
-          await afterAuth(res.user,d.newAccount===true&&d.uid===res.user.uid);
-          toast2('تم الدخول بنجاح ✓');
-          return;
-        }
-        if(d&&d.expired){ stop(); toast2('انتهت صلاحية الجلسة — اضغط زر Google من جديد'); return; }
-      }catch(e){}
-      busy=false;
-    };
-    const iv=setInterval(poll,2500);
-    const onVis=()=>{ if(document.visibilityState==='visible')poll(); }; // لحظة رجوعك للتطبيق: استطلاع فوري — الدخول يكتمل خلال ثانية
-    document.addEventListener('visibilitychange',onVis);
-    return;
-  }
-  toast2('جارٍ فتح Google...');
-  if(!(await ensureFB())){toast2('تعذّر الاتصال بالخوادم — تحقّق من الإنترنت وأعد المحاولة');return}
-  const prov=new firebase.auth.GoogleAuthProvider();
-  // FIX — النافذة المنبثقة أولاً على *كل* المنصات (الجوال أيضاً): كانت إعادة التوجيه للجوال تضيع "حالة الرجوع"
-  // ببعض بيئات المتصفحات الحديثة (تقييد كوكيز الطرف الثالث) فترجع لزر الدخول فاضية بلا أي خطأ ظاهر — جوجل
-  // نفسها توصي الآن بالمنبثقة. المنبثقة تُحسم بنفس الصفحة بلا أي مغادرة، وأي خطأ حقيقي يظهر مرئياً.
-  // إعادة التوجيه بقيت حلاً احتياطياً فقط لو المتصفح حجب المنبثقة فعلياً.
-  // The auth observer may run before the popup promise. The browser relay must
-  // wait for this exact result rather than guess from an absent player profile.
-  let finishGoogleResult;
-  const googleResult=new Promise(resolve=>{finishGoogleResult=resolve;});
-  UI_GOOGLE_AUTH_RESULT=googleResult;
-  try{
-    const r=await FB.auth.signInWithPopup(prov);
-    finishGoogleResult(r);
-    if(window._GLOGIN_ACTIVE)return; // FIX — بوضع ربط التطبيق: مستمع حالة الدخول بالإقلاع يتكفل بالتسليم (gloginFinish) — لا ندخل واجهة اللعب هنا
-    await afterAuth(r.user,r.additionalUserInfo?.isNewUser===true);
-  }catch(e){
-    finishGoogleResult(null);
-    if(e.code&&(e.code.includes('popup-blocked')||e.code.includes('popup-closed')||e.code.includes('cancelled'))){
-      if(e.code.includes('popup-blocked')){ try{ await FB.auth.signInWithRedirect(prov); }catch(e2){ toast2(authErr(e2)); } } // FIX — محجوبة فعلاً: جرّب التوجيه كخطة أخيرة
-      // أغلقها المستخدم بنفسه: لا رسالة خطأ
-    }else toast2(authErr(e));
-  }finally{if(UI_GOOGLE_AUTH_RESULT===googleResult)UI_GOOGLE_AUTH_RESULT=null;}
-}
+/* MJABID_IAP_SANDBOX_EMAIL_ONLY */
 // v347 — change only the current authenticated user's password; no recovery email.
 let UI_PROFILE_RESET={uid:null,pending:false,message:'',expanded:false};
 function uiClearProfilePassword(){
@@ -5238,9 +5093,22 @@ async function doForgot(){
 bindTap('lgGo', doLogin);
 bindTap('lgNew', openSignup);
 bindTap('lgSignupLink', openSignup);
-bindTap('lgGoogle', doGoogle);
-bindTap('lgApple', doApple);
-if(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'){ const ab=document.getElementById('lgApple'); if(ab)ab.style.display=''; } // NEW CODE — نفس فحص isIOS المعتمد أصلاً لمعرّفات AdMob
+(function sandboxEmailNotice(){
+ const fields=document.getElementById('lgFields');
+ if(!fields)return;
+ for(const element of fields.querySelectorAll('.lgOr,.lgSoc,#lgApple,#lgGoogle')){
+  element.hidden=true; element.style.setProperty('display','none','important');
+ }
+ const notice=document.createElement('div');
+ notice.id='sandboxEmailNotice';notice.setAttribute('role','note');notice.dir='rtl';
+ notice.textContent='دخول التجربة · أنشئ حسابًا جديدًا بالبريد وكلمة مرور مختلفة. رصيدك الأساسي محفوظ.';
+ notice.style.cssText='background:#123c33;color:#ffe1a6;border:1px solid #c9a35a85;padding:8px 10px;border-radius:12px;text-align:center;font-size:13px;line-height:1.55';
+ fields.prepend(notice);
+ const signup=document.getElementById('lgSignupLink');
+ if(signup)signup.textContent='إنشاء حساب تجريبي جديد';
+ const pass=document.getElementById('lgPass');
+ if(pass)pass.autocomplete='off';
+})();
 bindTap('lgForgot', doForgot);
 // زر فحص الاتصال: يختبر وصول جهازك لخوادم Firebase ويكتب النتيجة على الشريط
 async function runDiag(){
@@ -5259,7 +5127,7 @@ async function runDiag(){
   await test('https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js','jsdelivr');
   await test('https://unpkg.com/firebase@10.12.2/firebase-app-compat.js','unpkg');
   await test('https://identitytoolkit.googleapis.com','مصادقة-google');
-  await test('https://jops-e508d.firebaseapp.com','firebaseapp');
+  await test('https://majabeed-sandbox.firebaseapp.com','firebaseapp');
   window.wbLog('🔧 انتهى الفحص. صوّر الشريط وأرسله.');
 }
 bindTap('lgDiag', runDiag);
@@ -7042,91 +6910,21 @@ async function bootTo(){
   // (onAuthStateChanged وحده كان يتجاوز شاشة إكمال الحساب الجديد لمستخدمي Google على الجوّال)
   startActiveSessionsListener(); // NEW CODE — قائمة الجلسات النشطة: تبدأ فور جاهزية Firebase، بغض النظر عن تسجيل الدخول (قراءة عامة مسموحة للجميع)
   syncSystemMessages(); // NEW CODE — رسائل النظام من لوحة التحكم: نفس المنطق، قراءة عامة
-  // NEW CODE — استقبال دخول التطبيق (browser-relay): التطبيق فتحنا بـ?glogin=<رمز ربط> — مهمتنا الوحيدة:
-  // دخّل المستخدم بجوجل (المسار الوبي الشغّال أصلاً بالمتصفح)، سلّم هويته الموثّقة للسيرفر تحت رمز الربط،
-  // واعرض "ارجع للتطبيق". ما ندخله واجهة اللعب هنا إطلاقاً — هذي نافذة عبور مؤقتة فقط.
-  // FIX — رمز الربط ينتقل فوراً من الرابط لتخزين الجلسة (بمهلة ١٠ دقائق) ويُمسح من الرابط من أول لحظة:
-  // يبقى حياً عبر ذهاب/عودة إعادة التوجيه (تخزين الجلسة يخص التبويب نفسه)، والرابط نظيف من البداية —
-  // فما يعود ممكناً أصلاً أن "يتلوث" التبويب بوضع الربط لأي استخدام لاحق مهما صار.
-  const _glRaw=new URLSearchParams(location.search).get('glogin')||''; // NEW CODE
-  if(_glRaw){ try{sessionStorage.setItem('wb-glogin',JSON.stringify({h:_glRaw,ts:Date.now()}));}catch(_){} try{history.replaceState(null,'',location.pathname);}catch(_){} } // FIX
-  let GLOGIN=''; // FIX
-  try{ const s=JSON.parse(sessionStorage.getItem('wb-glogin')||'null'); // FIX
-    if(s&&s.h&&/^[A-Za-z0-9_-]{16,64}$/.test(s.h)&&(Date.now()-(s.ts||0))<10*60*1000)GLOGIN=s.h; // FIX — تجاهل أي رمز أقدم من ١٠ دقائق (بقايا محاولة قديمة ما اكتملت)
-  }catch(_){} // FIX
-  function showGloginScreen(ok){ // NEW CODE
-    try{sessionStorage.removeItem('wb-glogin');}catch(_){} // FIX — انتهى دور رمز الربط نهائياً (الرابط نظيف من لحظة التحميل أصلاً) — التبويب رجع تبويب موقع عادي بالكامل
-    window._GLOGIN_ACTIVE=false; // FIX — أي دخول لاحق بنفس التبويب يتصرف طبيعياً تماماً
-    const d=document.createElement('div'); // NEW CODE
-    d.style.cssText='position:fixed;inset:0;z-index:9999;background:#14180d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center'; // NEW CODE
-    d.innerHTML=ok // NEW CODE
-      ?'<div style="font-size:52px">✓</div><div style="color:#ccdbb2;font-weight:800;font-size:20px">تم تسجيل الدخول بنجاح</div><div style="color:#8a9678;font-weight:700;font-size:14px">ارجع الآن لتطبيق مجابيد — دخولك بيكتمل تلقائياً خلال ثانية</div>' // NEW CODE
-      :'<div style="font-size:52px">✕</div><div style="color:#e2925c;font-weight:800;font-size:20px">تعذّر إكمال الربط</div><div style="color:#8a9678;font-weight:700;font-size:14px">ارجع للتطبيق واضغط زر Google من جديد</div>'; // NEW CODE
-    const b=document.createElement('button'); // FIX — مخرج لمن يبي يكمل بالمتصفح بدل التطبيق: تحديث نظيف بلا وضع الربط
-    b.textContent='أو تابع اللعب من المتصفح'; // FIX
-    b.style.cssText='margin-top:10px;background:rgba(255,255,255,.1);color:#ccdbb2;border:1.5px dashed rgba(204,219,178,.4);border-radius:12px;padding:10px 18px;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer'; // FIX
-    b.onclick=()=>location.replace(location.pathname); // FIX
-    d.appendChild(b); // FIX
-    document.body.appendChild(d); // NEW CODE
-  } // NEW CODE
-  async function gloginFinish(user){ // NEW CODE — تُرجع true لو نحن بوضع glogin (المستدعي يوقف تدفقه العادي)
-    if(!GLOGIN)return false; // NEW CODE
-    if(gloginFinish._done)return true; gloginFinish._done=true; // NEW CODE — مرة واحدة مهما تعددت مصادر النداء
-    try{ // NEW CODE
-      const result=await (UI_GOOGLE_AUTH_RESULT||googleRedirectResult).catch(()=>null);
-      if(FB.auth.currentUser?.uid!==user.uid){gloginFinish._done=false;return true;}
-      const newAccount=result?.user?.uid===user.uid&&result.additionalUserInfo?.isNewUser===true;
-      const idToken=await user.getIdToken(); // NEW CODE
-      if(FB.auth.currentUser?.uid!==user.uid){gloginFinish._done=false;return true;}
-      const r=await fetch('https://'+GAME_SRV+'/auth/app-handoff',{method:'POST', // NEW CODE
-        headers:{'content-type':'application/json'},body:JSON.stringify({handoff:GLOGIN,idToken,...(newAccount?{newAccount:true}:{})})}); // Cosmetic tutorial hint, never an authorization or reward claim.
-      const d=await r.json().catch(()=>({})); // NEW CODE
-      showGloginScreen(!!(d&&d.ok)); // NEW CODE
-    }catch(e){ showGloginScreen(false); } // NEW CODE
-    return true; // NEW CODE
-  } // NEW CODE
-  let _redirectHandled=false;
-  let _redirectChecked=false; // FIX — صار getRedirectResult محسوماً (بنتيجة أو بدون)؟ — بوابة شاشة الربط أدناه
-  window._GLOGIN_ACTIVE=!!GLOGIN; // FIX — علم يقرأه doGoogle: بوضع الربط لا يدخل واجهة اللعب بعد نجاح المنبثقة — التسليم عبر مستمع حالة الدخول هنا
-  function showGloginPrompt(){ // FIX — بديل الإطلاق التلقائي: المنبثقة تتطلب نقرة مستخدم حقيقية (المتصفح يحجبها بدونها) —
-    // فنعرض شاشة ربط بزر واحد واضح؛ نقرته تعطي سياق النقرة الشرعي فتفتح المنبثقة وتُحسم بنفس الصفحة بلا أي مغادرة
-    if(showGloginPrompt._done||!GLOGIN)return; showGloginPrompt._done=1; // FIX
-    const d=document.createElement('div'); // FIX
-    d.id='gloginPrompt'; // FIX
-    d.style.cssText='position:fixed;inset:0;z-index:9998;background:#14180d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:30px;text-align:center'; // FIX
-    d.innerHTML='<div style="font-size:44px">🎮</div><div style="color:#ccdbb2;font-weight:800;font-size:19px">إكمال دخول تطبيق مجابيد</div><div style="color:#8a9678;font-weight:700;font-size:13.5px">اضغط الزر وسجّل بحسابك — بعدها ارجع للتطبيق ودخولك بيكتمل تلقائياً</div>'; // FIX
-    const b=document.createElement('button'); // FIX
-    b.innerHTML='المتابعة بحساب Google'; // FIX
-    b.style.cssText='background:#fff;color:#1a1a1a;border:none;border-radius:999px;padding:14px 26px;font-family:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.4)'; // FIX
-    b.onclick=()=>{ doGoogle(); }; // FIX — نقرة حقيقية = المنبثقة مسموحة
-    d.appendChild(b); document.body.appendChild(d); // FIX
-  } // FIX
-  const googleRedirectResult=FB.auth.getRedirectResult();
-  googleRedirectResult.then(async(r)=>{
-    _redirectChecked=true; // FIX
-    if(r&&r.user){ _redirectHandled=true; if(await gloginFinish(r.user))return; await afterAuth(r.user,r.additionalUserInfo?.isNewUser===true); } // NEW CODE — glogin أولاً
-    else if(GLOGIN&&!(FB.auth&&FB.auth.currentUser))showGloginPrompt(); // FIX — محسومة بلا مستخدم: اعرض شاشة الربط (بزرها) بدل أي إطلاق تلقائي
-  }).catch(e=>{ _redirectChecked=true; if(GLOGIN&&!(FB.auth&&FB.auth.currentUser))showGloginPrompt(); try{toast2(authErr(e))}catch(x){} }); // FIX
-  // راقب حالة الدخول: لا رئيسية إلا بحساب مسجّل (لا ضيف)
+  // Sandbox sessions are restored by Firebase web email authentication only.
   FB.auth.onAuthStateChanged(async(user)=>{
     window.MajabeedTrophies?.accountChanged(user?.uid||null);
     if(FB.user?.uid!==user?.uid){window.MajabeedSessionChat?.resetMajabeed?.();uiStopVoices();uiFinishSpectatorJoin('',{cancel:false});}
     window.VipClient?.reset();
     FB._resolveAuthReady(user||null); // أول ردّ فعلي من Firebase عن حالة الدخول — أي كود منتظر يتحرر الآن بغضّ النظر عن afterAuth أدناه
     if(user){
-      const gp=document.getElementById('gloginPrompt'); if(gp)gp.remove(); // FIX — دخل فعلاً: أزل شاشة الربط تحت شاشة "✓ تم"
-      if(GLOGIN){ await gloginFinish(user); return; } // NEW CODE — مسجّل أصلاً بالمتصفح: سلّم الهوية فوراً بلا أي دخول جديد
-      if(_appleSignInBusy||_appleHandledUid===user.uid)return; // Apple already owns this profile load.
-      if(_redirectHandled)return; // already handled directly above — تجنّب التكرار
+
       await afterAuth(user);
       window.VipClient?.refresh().catch(()=>{});
     }else{
       uiCostReset(null);FB.user=null;
 
       window.MajabeedJokers?.account(null);
-      _appleHandledUid=null;
-      if(GLOGIN){ if(_redirectChecked)showGloginPrompt(); return; } // FIX — بوضع الربط: شاشة الربط فقط (بعد حسم العودة)، لا ترحيب عادي ولا أي إطلاق تلقائي
-      // غير مسجّل: أظهر شاشة الترحيب مع زر الدخول
+
       window.MajabeedBoot?.set('ready');
       const lb=$('#wLogin'), ld=$('#wLoading');
       if(lb)lb.style.display='';

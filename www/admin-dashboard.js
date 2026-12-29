@@ -1,7 +1,7 @@
 /* Majabeed admin v366. One-shot, bounded reads; no presence polling or listeners. */
 (function(global){
   'use strict';
-  const BASE='https://waggif-baloot.samisalimhdmaol.workers.dev';
+  const BASE='https://majabeed-sandbox.samisalimhdmaol.workers.dev';
   const state={uid:null,generation:0,controllers:new Set(),metrics:null,metricsAt:0,metricsJob:null,reportRun:0,reportFilter:'open',reportCursor:null,reports:[],reportBusy:false,bulk:false,bulkCancel:false,playerRun:0,player:null,playerRequest:null,unlinkedReportName:null,playerBusy:false,focus:null,roomsRun:0};
   const el=id=>document.getElementById(id);
   const escape=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

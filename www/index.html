@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- AdSense — كود تحقق الملكية فقط (client=ca-pub-9959043037119536)، لا يعرض إعلانات فعلية بذاته -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9959043037119536" crossorigin="anonymous"></script>
+<!-- Ads disabled for TestFlight sandbox. -->
 <link rel="manifest" href="manifest.json?v=458-signature-launch-1">
 <meta name="theme-color" content="#102e25">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><!-- FIX (من نسخة آيفون) — viewport-fit=cover إلزامي وإلا env(safe-area-inset-*) = 0 على iOS -->
@@ -23,7 +23,8 @@
 <link rel="stylesheet" href="ui-polish.css?v=510-khatfa-only">
 <link rel="stylesheet" href="ui-friendly-v369.css?v=370">
 
-<script defer src="ui-results-store.js?v=516-mj-shop"></script>
+<script defer src="native-shop.js?v=apple-sandbox-1"></script>
+<script defer src="ui-results-store.js?v=apple-sandbox-1"></script>
 <link rel="stylesheet" href="ui-joker-store.css?v=518-sadu-art">
 <script defer src="ui-joker-store.js?v=544-sadu-339"></script>
 <link rel="stylesheet" href="ui-match-ticket.css?v=523-return">
@@ -59,8 +60,8 @@
 <link rel="stylesheet" href="ui-friendly-session.css?v=510-khatfa-only">
 <script src="ui-deck-order-core.js?v=465-friendly-duel-1"></script>
 <link rel="stylesheet" href="ui-fixes-v381.css?v=477-face-match">
-<script defer src="ui-vip.js?v=516-mj-shop"></script>
-<link rel="stylesheet" href="ui-vip.css?v=383">
+<script defer src="ui-vip.js?v=apple-sandbox-1"></script>
+<link rel="stylesheet" href="ui-vip.css?v=apple-sandbox-1">
 
 <link rel="stylesheet" href="ui-game-help.css?v=399-project-1">
 <link rel="stylesheet" href="ui-rules-tutorial.css?v=431-rules-1">
@@ -182,7 +183,7 @@
   </div>
   <div id="pageLoader" class="hidden">
     <img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد">
-    <div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div class="mjLoadStatus"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version>3.4.1</bdi></small></p><div id="pageLoaderTxt" role="status" aria-live="polite">نجهّز جلستك…</div><span class="mjLoadDiamonds" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div class="mjLoadStatus"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version>3.4.2</bdi></small></p><div id="pageLoaderTxt" role="status" aria-live="polite">نجهّز جلستك…</div><span class="mjLoadDiamonds" aria-hidden="true"><i></i><i></i><i></i></span></div>
   </div>
 
   <!-- الإعداد -->
@@ -356,7 +357,7 @@
   <div class="screen" id="welcome" data-mj-launch data-boot-stage="prepare">
     <div id="wWrap">
       <div id="wMid"><div id="wTitle"><img class="mjLoadMark" src="ui-art/majlis-signature-v455.webp" width="856" height="514" alt="مجابيد"></div><div class="mjDealFan" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""><img src="ui-art/majlis-card-back-v460.webp" width="320" height="468" alt=""></div></div>
-      <div class="nyFloor"><div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div id="wBtns"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version>3.4.1</bdi></small></p>
+      <div class="nyFloor"><div class="nyCut" aria-hidden="true"><div class="nyArc"><i></i><b></b></div></div><div id="wBtns"><p class="loadingHeritage">مجابيد من تراثنا <small>الإصدار <bdi dir="ltr" data-loading-version>3.4.2</bdi></small></p>
         <div id="wLoading" role="status" aria-live="polite" aria-atomic="true">
           <div class="entryStatusRow"><span id="entryStatus">نجهّز لك المجلس</span></div>
           <div id="entryDetail">لحظات وتبدأ الحكاية</div>
@@ -546,9 +547,9 @@
   <!-- المتجر -->
   <div class="screen hidden" id="shop">
     <div data-navholder style="position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(130% 90% at 50% 22%,#2f5138 0%,#16281c 85%)">
-      <div class="mjShopHead">
+      <div class="mjShopHead" data-native-apple-sandbox="1">
         <button type="button" id="shopBack" aria-label="العودة للرئيسية"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="m25 9-12 12 12 12" stroke-width="4"/></svg></button>
-        <strong>متجر مجابيد</strong>
+        <strong>متجر مجابيد<small class="mjIapBeta">نسخة تجريبية</small></strong>
         <button type="button" data-shop="gold" class="mjPurse"><img src="icons/gold-coin.png" alt="ذهب"><bdi id="shopGold">0</bdi></button>
       </div>
       <div class="uiStoreTabs" role="tablist" aria-label="أقسام المتجر"><button id="uiJokersTab" type="button" data-shop="jokers" role="tab" aria-controls="uiJokersPanel" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="m15 10-6 24 16 4 6-24z" fill="currentColor" opacity=".35"/><path d="m26 7 13 5-7 23-4-2M9 12l-4 2 6 19 2-1"/><rect x="12" y="5" width="19" height="30" rx="3" fill="currentColor"/><path d="m21.5 12 5 7.5-5 7.5-5-7.5z" fill="var(--cut)" stroke="none"/></svg><span>الجواكر</span></button>
@@ -582,9 +583,10 @@
         </section>
         <section id="uiGoldPanel" class="hidden" role="tabpanel" aria-labelledby="uiGoldTab">
           <div class="mjGoldArt" aria-hidden="true"></div>
-          <h2>الذهب</h2>
-          <p>قريبًا</p>
-          <div id="goldPkgList" hidden></div>
+          <div class="mjGoldIntro"><h2>باقات الذهب</h2>
+          <span>هدية أول شحنة مؤكدة تضاعف ذهب الباقة مرة واحدة للحساب.</span></div>
+          <div id="goldPkgList" aria-live="polite" aria-label="باقات الذهب وأسعارها"></div>
+          <small class="mjIapTest">للـتجربة عبر TestFlight فقط. رصيد التجربة منفصل عن رصيد اللعبة.</small>
         </section>
         <section id="uiPlusPanel" class="hidden" role="tabpanel" aria-labelledby="uiPlusTab">
   <div class="mjBrochure">
@@ -599,14 +601,16 @@
         <button type="button" data-slide-step="1" aria-label="الميزة التالية"><svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="m25 9-12 12 12 12" stroke-width="4"/></svg></button>
       </div>
     </div>
-    <p class="mjSoon">معاينة للمزايا القادمة</p>
+    <p class="mjSoon">معاينة للمزايا القادمة · الاشتراك للتجربة فقط</p>
   </div>
   <div class="mjSubscriptions">
     <h3>الاشتراكات</h3>
-    <div id="mjStorePlans"></div>
-    <button class="mjPlanMore" type="button">تفاصيل اشتراكي <svg aria-hidden="true" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"><path d="m25 9-12 12 12 12" stroke-width="4"/></svg></button>
+    <div id="mjStorePlans">
+      <button type="button" aria-haspopup="dialog" disabled><strong>عرض الباقات والأسعار</strong>
+        <small>شهر · ٣ أشهر · سنة</small></button>
+    </div>
   </div>
-  <p class="mjPlanNote">الأسعار بالذهب. يُخصم المبلغ بعد التأكيد فقط، دون تجديد تلقائي.</p>
+  <p class="mjPlanNote">اشتراكات تجريبية متجددة تلقائيًا عبر App Store. تجد استعادة المشتريات ضمن الباقات.</p>
 </section>
       </div>
     </div>
@@ -830,7 +834,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
     ? 'ca-app-pub-9959043037119536/8270674543' // وحدة إعلانات الآيفون بمكافأة
     : 'ca-app-pub-9959043037119536/6716828418'; // وحدة إعلانات الأندرويد بمكافأة
 
-  function getAdMob(){ return window.Capacitor?.Plugins?.AdMob; }
+  function getAdMob(){ return null; }
   const _AdMob=getAdMob();
   if(_AdMob){
     // Keep existing game-audio restoration after native dismissal.
@@ -967,5 +971,6 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
 <link rel="stylesheet" href="khatfa/host.css?v=510-khatfa-only">
 <script defer src="khatfa/table.js?v=552-tap-347"></script>
 <link rel="stylesheet" href="layali/store.css?v=545-taj-340">
+<link rel="stylesheet" href="native-shop.css?v=apple-sandbox-1">
 </body>
 </html>

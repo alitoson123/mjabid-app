@@ -262,9 +262,18 @@ function uiRenderShop(){
   }
   if(page==='plus')window.VipClient?.showPlans();
 }
-function uiRenderGoldPackages(){const wrap=document.getElementById('goldPkgList');if(wrap){wrap.replaceChildren();wrap.hidden=true;}}
+async function uiRenderGoldPackages(){
+  const wrap=document.getElementById('goldPkgList');if(!wrap)return;
+  wrap.hidden=false;
+  try{
+    await window.NativeShop.renderGold(wrap);
+    wrap.querySelectorAll('.uiGoldPackage').forEach((button,index)=>{
+      if(!button.querySelector('.uiGoldArt'))button.insertAdjacentHTML('afterbegin',uiGoldArt(index));
+    });
+  }catch{wrap.textContent='تعذّر تحميل المتجر. أعد فتح تبويب الذهب للمحاولة.';}
+}
 
-// The preview controls presentation only. Purchases stay in VipClient's confirmation sheet.
+// The benefit carousel previews planned features. Prices come from StoreKit.
 function uiBenefitSlide(index){
   const wrap=document.getElementById('mjBenefits');
   const views=wrap.querySelectorAll('[data-benefit-page]');

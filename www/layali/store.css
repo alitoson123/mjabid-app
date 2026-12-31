@@ -523,3 +523,28 @@ body.mj-layali :is(
   body.mj-layali :is(#helpModal,#inboxModal) > div > div:first-child { padding-block: 8px; }
   body.mj-layali #uiMoreMenu .uiMorePanel { gap: 8px; }
 }
+#shop #uiJokersPanel #uiJokerCaption,#shop #uiJokersPanel #uiJokerActivate[hidden],#shop #uiJokersPanel .mjJokerUpdate:not(:has(> :not([hidden]))){display:none!important}
+#shop #uiJokersPanel .mjStoreEyebrow h2{color:#ffdd8f;font:700 17px/1.5 var(--fb);margin:0}
+#shop #uiJokersPanel .uiCatalogHeading h3{font:600 14px/1.5 var(--fb)}
+
+ #shop #uiJokersPanel .uiStoreIntro{margin:0 0 8px!important;padding:0!important}
+ #shop #uiJokersPanel .mjStoreEyebrow{justify-content:space-between!important;margin:0!important}
+ #shop #uiJokersPanel #uiJokerEquipped{font-size:13px!important}
+ #shop #uiJokersPanel #uiJokerTerms{font-size:13px!important;white-space:normal!important}
+ #shop #uiJokersPanel #uiJokerDuration{margin:8px 0!important;font-size:14px!important}
+ #shop #uiJokersPanel #uiJokerShowcase{min-height:0!important}
+ #shop #uiJokersPanel #uiJokerServiceNote{background:transparent!important;color:#ffdfb3!important;text-align:center!important;line-height:1.6!important;padding:9px 0!important;margin:0!important;font-size:14px!important}
+ #shop #uiJokersPanel #uiJokerRetry{width:100%!important;background:linear-gradient(#fff0b2,#e7af4c)!important;color:#321f0a!important;font:700 15px/1.5 var(--fb)!important;min-height:44px!important;margin:0 0 8px!important;border-radius:15px!important}
+ #shop #uiJokersPanel .uiCatalogHeading{margin-block:6px!important;padding-block:0!important}
+
+/* Keep all three destinations above the dock on short displays. */
+#shop[data-section=main] .uiStoreScroll {container:store-front / size}
+@container store-front (max-height:345px) {
+ #shop #uiMainPanel:not(.hidden) {min-height:282px;gap:8px;grid-template-rows:1fr 1fr .76fr}
+ #shop #uiMainPanel .mjWindow {padding-block:4px}
+ #shop #uiMainPanel .mjWindowText {gap:2px}
+ #shop #uiMainPanel .mjWindowText strong {font-size:17px;line-height:1.35}
+ #shop #uiMainPanel .mjWindowText>span {padding:5px 10px;font-size:12px}
+ #shop #uiMainPanel .mjWindowPlus .mjMedal {width:52px}
+}
+/* Compact just the gold-plan presentation, not the scrollable catalogues. */

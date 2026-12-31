@@ -34,7 +34,7 @@
   C.open=false;C.continuationNotice=null;$('majabeedCup')?.setAttribute('hidden','');lockPage(false);
   Object.assign(C,{uid,data:null,leaders:null,confirm:false,requestId:null,autoEnter:false,error:'',busy:false,loading:false,entering:false,navigation:null,entryIntent:null,entryPending:false,cancelAfterJoin:null,cancelling:false,feedback:'',resultMatch:null,resultData:null,resultSeen:null});
   H.controller?.abort();clearTimeout(H.timer);H.seq++;
-  Object.assign(H,{uid,pending:null,tries:0,data:null,at:0,offset:0,controller:null,inflight:null,timer:0,error:false});
+  Object.assign(H,{uid,pending:null,tries:0,retryAt:0,data:null,at:0,offset:0,controller:null,inflight:null,timer:0,error:false});
   paintHome();
  }
  function homeVisible(){return !document.hidden&&!C.open&&currentGame()==='majabeed'&&(H.route===null?!$('home')?.classList.contains('hidden'):H.route==='home');}
@@ -110,15 +110,18 @@
    return false;
   }
   H.pending=null;H.tries=0;
-  H.data=d;H.at=Date.now();H.offset=(Number(d.serverNow)||Date.now())-Date.now();H.error=false;paintHome();scheduleHomeDay();return true;
+  H.data=d;H.at=Date.now();H.retryAt=0;H.offset=(Number(d.serverNow)||Date.now())-Date.now();H.error=false;paintHome();scheduleHomeDay();return true;
  }
  async function refreshHomeState(force=false){
   resetIdentity();paintHome();if(!H.uid||!homeVisible())return;
   if(H.inflight)return H.inflight;
+  // Reopening home must not loop on a malformed, empty or failed response.
+  // Pending results, an explicit refresh and a new account always bypass this.
+  if(!force&&!H.pending&&H.error&&H.retryAt>Date.now()&&H.retryAt-Date.now()<=12000)return;
   if(!force&&H.data&&Date.now()-H.at<60000&&H.data.entry?.day===homeDay()){scheduleHomeDay();return;}
   const uid=H.uid,seq=++H.seq,controller=new AbortController();H.controller=controller;
-  H.inflight=(async()=>{try{const d=await api('/ranked/cup-home?protocol=1&mode=cup&matchRules=2',null,controller.signal);if(seq===H.seq&&uid===user()?.uid)acceptHome(d);}
-   catch(_){if(seq===H.seq&&!controller.signal.aborted){H.error=true;if(!H.data)paintHome();}}
+  H.inflight=(async()=>{try{const d=await api('/ranked/cup-home?protocol=1&mode=cup&matchRules=2',null,controller.signal);if(seq===H.seq&&uid===user()?.uid&&!acceptHome(d)&&!H.pending&&(!d?.entry||!d?.rules||d?.profile?.uid!==uid))throw Error('incomplete-cup');}
+   catch(_){if(seq===H.seq&&!controller.signal.aborted){H.error=true;H.retryAt=Date.now()+12000;if(!H.data)paintHome();}}
    finally{if(seq===H.seq){H.inflight=null;H.controller=null;}}})();
   return H.inflight;
  }
@@ -258,8 +261,8 @@
   return '<div class="mcHero"><div class="mcTrophy">'+trophy+'</div><div><small>جائزة بطل الكأس</small><strong><bdi>'+n(r.championGold)+'</bdi> <span>ذهب</span></strong><p>وبطولة تُضاف إلى سجل أبطالك</p></div></div>'+
    '<div class="mcProfile">'+avatar(profile.avatar,profile.name)+'<div><b>'+esc(profile.name||user()?.displayName||'رحلتك إلى الكأس')+'</b><small>'+n(profile.titles)+' بطولة مجابيد</small></div><span><bdi>'+n(profile.rank)+'</bdi><small>نقاط التصنيف</small></span></div>'+
    '<div class="mcStageIntro"><h2>طريقك إلى البطولة</h2><span>3 مراحل</span></div><div class="mcStages">'+stages+'</div>'+
-   '<div class="mcAttempt"><div><b>'+(finished?'أنت بطل كأس مجابيد!':lost?'انتهت المحاولة':active?'المرحلة '+n(stage+1)+' · نكمل من هنا':'ابدأ رحلتك')+'</b><p>'+(finished?'أُضيفت البطولة والمكافأة بعد تأكيد النتيجة.':lost?'المشاركة التالية تبدأ من المرحلة الأولى.':active?'تقدّمك محفوظ؛ يمكنك إكمال الكأس لاحقًا.':'اجمع الانتصارات قبل خسارة الفرص الثلاث في المرحلة.')+'</p></div>'+hearts(lost?3:active?Number(p.losses)||0:0,3)+'</div>'+
-   '<div class="mcGameRules"><span><b>'+n(r.basras)+'</b> بواصر</span><span><b>'+n(r.jokers)+'</b> جواكر</span><span><b>2 × 2</b> جماعي</span></div>'+
+   '<div class="mcAttempt"><div><b>'+(finished?'أنت بطل كأس مجابيد!':lost?'انتهت المحاولة':active?'المرحلة '+n(stage+1)+' · نكمل من هنا':'محاولة جديدة')+'</b><p>'+(finished?'أُضيفت البطولة والمكافأة بعد تأكيد النتيجة.':lost?'المشاركة التالية تبدأ من المرحلة الأولى.':active?'تقدّمك محفوظ؛ يمكنك إكمال الكأس لاحقًا.':'اجمع الانتصارات قبل خسارة الفرص الثلاث في المرحلة.')+'</p></div>'+hearts(lost?3:active?Number(p.losses)||0:0,3)+'</div>'+
+   '<div class="mcGameRules"><span><b>'+n(r.basras)+'</b> رزم</span><span><b>'+n(r.jokers)+'</b> جواكر</span><span><b>2 × 2</b> جماعي</span></div>'+
    '<p class="mcRankNote">الفوز <bdi>+'+n(r.rankWin)+'</bdi> · الخسارة <bdi>−'+n(r.rankLoss)+'</bdi> تصنيف<br><small>مكافأة إكمال كل مرحلة مرة واحدة يوميًا</small></p>';
  }
  function leadersView(){
@@ -267,7 +270,7 @@
   if(!C.leaders.length)return '<div class="mcEmpty"><div class="mcTrophy">'+trophy+'</div><h2>الصدارة تنتظر أول أبطالها</h2><p>أكمل مراحل الكأس لتضيف أول بطولة إلى سجلك.</p></div>';
   return '<div class="mcLeadersIntro"><h2>أبطال مجابيد</h2><p>ترتيب عام حسب عدد البطولات</p></div><ol class="mcLeaders">'+C.leaders.map(p=>'<li class="'+(p.position===1?'leader':p.position===2?'runner':'')+'"><b class="mcPosition">'+n(p.position)+'</b>'+avatar(p.avatar,p.name)+'<div><strong>'+esc(p.name||'لاعب')+'</strong><small>'+esc(p.position===1?'الزعيم':p.position===2?'الوصيف':'المركز '+n(p.position))+'</small></div><span><b>'+n(p.titles)+'</b><small>بطولة</small></span></li>').join('')+'</ol>';
  }
- function rulesView(){const r=rules();return '<article class="mcRules"><h2>كل فوز يقرّبك من الكأس</h2><ol><li>المرحلة الأولى '+n(r.stages[0])+' انتصار، والثانية '+n(r.stages[1])+', والثالثة '+n(r.stages[2])+'.</li><li>لك '+n(r.lossesPerStage)+' فرص خسارة في كل مرحلة، تتجدد عند الانتقال للمرحلة التالية. الخسارة الثالثة تنهي المحاولة، والمشاركة التالية من البداية.</li><li>مشاركة مجانية كل يوم، تتجدد عند 00:00 بتوقيت السعودية. المشاركة التالية '+n(r.entryPrice)+' ذهب. مواصلة المحاولة نفسها مجانية.</li><li>تُؤكد المشاركة عند اكتمال الطاولة والبدء. إلغاء البحث قبل تثبيت المباراة لا يخصم المشاركة.</li><li>بطل الكأس يربح '+n(r.championGold)+' ذهب وبطولة مجابيد. ترتيب الأبطال يجمع كل البطولات، والأول الزعيم والثاني الوصيف.</li><li>الفوز +'+n(r.rankWin)+' والخسارة −'+n(r.rankLoss)+' تصنيف، ومكافآت المراحل '+r.stageBonuses.map(n).join(' / ')+' تصنيف. مكافأة كل مرحلة مرة واحدة يوميًا.</li><li>البحث واحد لجميع المراحل. كل مباراة جماعية 2 × 2، برزمة '+n(r.basras)+' بواصر و'+n(r.jokers)+' جواكر.</li><li>الخروج بين المباريات يحفظ تقدمك. مغادرة مباراة بدأت تُعامل وفق نتيجة الانسحاب المعتمدة من الخادم.</li></ol></article>';}
+ function rulesView(){const r=rules();return '<article class="mcRules"><h2>كل فوز يقرّبك من الكأس</h2><ol><li>المرحلة الأولى '+n(r.stages[0])+' انتصار، والثانية '+n(r.stages[1])+', والثالثة '+n(r.stages[2])+'.</li><li>لك '+n(r.lossesPerStage)+' فرص خسارة في كل مرحلة، تتجدد عند الانتقال للمرحلة التالية. الخسارة الثالثة تنهي المحاولة، والمشاركة التالية من البداية.</li><li>مشاركة مجانية كل يوم، تتجدد عند 00:00 بتوقيت السعودية. المشاركة التالية '+n(r.entryPrice)+' ذهب. مواصلة المحاولة نفسها مجانية.</li><li>تُؤكد المشاركة عند اكتمال الطاولة والبدء. إلغاء البحث قبل تثبيت المباراة لا يخصم المشاركة.</li><li>بطل الكأس يربح '+n(r.championGold)+' ذهب وبطولة مجابيد. ترتيب الأبطال يجمع كل البطولات، والأول الزعيم والثاني الوصيف.</li><li>الفوز +'+n(r.rankWin)+' والخسارة −'+n(r.rankLoss)+' تصنيف، ومكافآت المراحل '+r.stageBonuses.map(n).join(' / ')+' تصنيف. مكافأة كل مرحلة مرة واحدة يوميًا.</li><li>البحث واحد لجميع المراحل. كل مباراة جماعية 2 × 2، برزمة '+n(r.basras)+' رزم و'+n(r.jokers)+' جواكر.</li><li>الخروج بين المباريات يحفظ تقدمك. مغادرة مباراة بدأت تُعامل وفق نتيجة الانسحاب المعتمدة من الخادم.</li></ol></article>';}
  function footer(){
   const d=C.data,disabled=C.busy||C.loading||C.entering;
   if(C.entering)return '<p class="mcEntryNote">جارٍ الاتصال بطاولة الكأس…</p><button class="mcPrimary" disabled><span class="mcSpinner"></span> جارٍ الانتقال إلى المباراة…</button>';
@@ -308,6 +311,7 @@
   if(online()?.active&&!['over','closed'].includes(online().status)){C.error='أنت في طاولة أخرى. اخرج منها قبل بدء البحث عن الكأس.';render();return;}
   const uid=user()?.uid;if(!uid||C.uid!==uid||C.data.profile?.uid!==uid)return false;
   const maxEntryPrice=Number(C.data.entry.price)||0,continuationOnly=!!window.MajabeedRanked?.open,expectedAttemptId=C.data.progress?.attemptId;
+  if(!continuationOnly&&maxEntryPrice>0&&window.uiWaitForWallet?.())return false;
   clearTimeout(C.timer);C.feedback='';const intent={confirmed:false};C.entryIntent=intent;C.entryPending=true;C.busy=true;C.error='';C.autoEnter=false;C.confirm=false;render();
   clearTimeout(C.entryTimer);C.entryTimer=setTimeout(()=>{if(C.entryIntent===intent){C.entryIntent=null;C.entryPending=false;C.busy=false;C.autoEnter=false;C.error='لم يكتمل تأكيد الدخول. أعد المحاولة للتحقق من المشاركة.';render();}},90000);
   const current=()=>C.entryIntent===intent&&C.open&&C.tab==='journey'&&C.uid===uid&&user()?.uid===uid&&currentGame()==='majabeed'&&!C.data?.search&&!C.data?.assignment&&!(online()?.active&&!['over','closed'].includes(online().status));
@@ -425,7 +429,7 @@
  }
  function lobby(state){
   const wait=$('onlWait');if(!wait)return;wait.dataset.majabeedCup='true';
-  const title=wait.querySelector('h2'),sub=wait.querySelector('.sub');if(title)title.textContent='كأس مجابيد';if(sub)sub.textContent=(state.cup?.test?'تجربة · ':'')+'10 بواصر · 9 جواكر · جماعي 2 × 2';
+  const title=wait.querySelector('h2'),sub=wait.querySelector('.sub');if(title)title.textContent='كأس مجابيد';if(sub)sub.textContent=(state.cup?.test?'تجربة · ':'')+'10 رزم · 9 جواكر · جماعي 2 × 2';
   const count=$('uiLobbyCount');if(count)count.innerHTML='<bdi>'+n(state.seats?.length)+' / 4</bdi><small>لاعبون</small>';
   const help=$('uiLobbySeatHelp');if(help)help.textContent=state.cup?.entryStatus==='confirmed'?'اكتمل تأكيد المشاركة؛ تبدأ المباراة الآن.':'ننتظر اتصال اللاعبين وتأكيد المشاركة قبل بدء المباراة.';
   // The shared oHandle already escapes lobby names; decode that one layer before our own escaping.
@@ -474,7 +478,7 @@
   if(watching()||msg.view?.viewerStatus==='spectator'){clearTimeout(C.resultTimer);$('mcResult')?.remove();if(msg.status==='closed'&&on?.active)leaveOnline();return;}
   if(msg.status==='closed'){C.autoEnter=false;if(on?.active)leaveOnline();open();return;}
   if($('uiOnlineTitle'))$('uiOnlineTitle').textContent='كأس مجابيد'+(msg.cup.test?' · تجربة':'');
-  if($('uiOnlineMode'))$('uiOnlineMode').textContent=msg.status==='playing'&&on?.view?uiMatchLabels(on.view).detail:'10 بواصر · 9 جواكر · جماعي 2 × 2';
+  if($('uiOnlineMode'))$('uiOnlineMode').textContent=msg.status==='playing'&&on?.view?uiMatchLabels(on.view).detail:'10 رزم · 9 جواكر · جماعي 2 × 2';
   if(msg.status==='lobby'||msg.status==='waiting')lobby(on);
   if(msg.status==='over'){
    // Terminal state may arrive before the final-card presentation ends.

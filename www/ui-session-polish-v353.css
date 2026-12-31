@@ -10,21 +10,35 @@
 .uiSessionStartCost small{font:700 9px/1.25 var(--fb);direction:rtl}
 .uiSessionFeePaid{font:700 11px var(--fb);color:#365938;white-space:nowrap}
 #uiSessionFeeToast{
-  position:absolute;z-index:1400;top:42%;left:50%;width:max-content;max-width:86%;
-  padding:17px 25px;border:1px solid #d9bc77;border-radius:19px;
-  background:linear-gradient(145deg,#173f30f5,#092b22f5);color:#f1dfb4;
-  box-shadow:0 10px 28px #071c2355;pointer-events:none;text-align:center;
-  font:700 13px/1.6 var(--fb);transform:translate(-50%,-50%);
+  position:absolute;z-index:1400;top:calc(67% - 34px);left:50%;transform:translateX(-50%);
+  box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:min(348px,92%);padding:12px 15px;pointer-events:none;
+  background:radial-gradient(ellipse at 95% 0%,#19543f,transparent 72%),linear-gradient(120deg,#072b23,#0e372e);
+  border:1px solid #e8be73;border-radius:18px;box-shadow:inset 0 1px #fff2,0 7px 20px #07170f59;
+  color:#fff5da;font:700 clamp(13px,3.6vw,15px)/1.6 var(--fb);text-align:start;
   animation:uiSessionDebit 2.4s ease both;
 }
-#uiSessionFeeToast p{margin:0}
-#uiSessionFeeToast small{display:block;color:#c4d1b8;font-size:11px}
-.uiSessionDebitAmount{display:flex;align-items:center;justify-content:center;gap:7px;margin:4px 0 6px;color:#f5d586;font:800 32px/1.35 var(--fb);direction:ltr}
-.uiSessionDebitAmount .uiGoldCoin{width:34px;height:34px;animation:uiSessionCoin .65s ease-out both}
+#uiSessionFeeToast .uiDebitText{min-width:0}
+#uiSessionFeeToast strong{display:block;font-weight:800}
+#uiSessionFeeToast small{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:550;color:#c1e4d5;margin-top:2px}
+#uiSessionFeeToast small bdi{font-weight:750;color:#f9e4b8;font-variant-numeric:tabular-nums}
+#uiSessionFeeToast small img{width:15px;height:15px}
+.uiSessionDebitAmount{display:flex;align-items:center;justify-content:center;gap:4px;padding-right:12px;
+  border-right:1px solid #ebc17d55;color:#ffda8c;font:800 clamp(18px,5.1vw,22px)/1.65 var(--fb);
+  font-variant-numeric:tabular-nums;direction:ltr;white-space:nowrap}
+.uiSessionDebitAmount .uiGoldCoin{width:23px;height:23px;animation:uiSessionCoin .65s ease-out both}
+@media(max-width:355px){
+  #uiSessionFeeToast{padding:10px;gap:6px}
+  .uiSessionDebitAmount{padding-right:7px}
+  .uiSessionDebitAmount .uiGoldCoin{width:20px;height:20px}
+}
+#uiSessionFeeToast.compact{padding-block:4px;font-size:12px}
+#uiSessionFeeToast.compact small{margin-top:0;font-size:11px}
+#uiSessionFeeToast.compact .uiSessionDebitAmount{font-size:18px}
 @keyframes uiSessionDebit{
-  0%{opacity:0;transform:translate(-50%,calc(-50% + 14px)) scale(.96)}
-  15%,75%{opacity:1;transform:translate(-50%,-50%) scale(1)}
-  100%{opacity:0;transform:translate(-50%,calc(-50% - 12px)) scale(1)}
+  0%{opacity:0;transform:translate(-50%,-9px)}
+  14%,82%{opacity:1;transform:translate(-50%,0)}
+  100%{opacity:0;transform:translate(-50%,-7px)}
 }
 @keyframes uiSessionCoin{from{transform:translateY(-8px) rotate(-18deg)}to{transform:translateY(0) rotate(0)}}
 @media(prefers-reduced-motion:reduce){

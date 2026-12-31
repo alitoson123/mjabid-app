@@ -93,7 +93,7 @@ test('spectator recovery preserves watch intent and does not claim a player seat
  const f=fixture();f.ONL.spectateOnly=true;f.c.oConnect();f.sockets[0].close();f.fire(1200);f.sockets[1].close();f.fire(2500);await flush();assert.equal(f.requests[0].body.spectate,true);assert.match(f.requests[0].url,/spectate=1/);assert.equal(f.calls.leave,0);
 });
 test('a new explicit Return request can retry after the automatic budget, without changing session identity',async()=>{
- const f=fixture();let adapter;f.c.window.UISessionReturn.configure=(_,a)=>adapter=a;f.c.uiSessionReturnIdentity=()=>({uid:'alice'});vm.runInContext(cut('function uiSessionReturnConfigure(){','function uiConnectionMessage('),f.c);f.c.uiSessionReturnConfigure();
+ const f=fixture();let adapter;f.c.window.UISessionReturn.configure=(_,a)=>adapter=a;f.c.uiSessionReturnIdentity=()=>({uid:'alice'});vm.runInContext(cut('function uiRememberDeparture(r){','function uiConnectionMessage('),f.c);f.c.uiSessionReturnConfigure();
  f.ONL.reconnectAttempts=4;f.ONL.reconnectUntil=f.now-1;f.ONL.stateReady=false;f.ONL.transport='poll';adapter.reconnect();await flush();assert.equal(f.ONL.stateReady,true);assert.equal(f.requests[0].body.sessionResume.awayId,'same-away');assert.equal(f.calls.leave,0);
 });
 test('leaving clears handshake/recovery timers and the recovery card',async()=>{

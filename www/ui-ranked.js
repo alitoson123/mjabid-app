@@ -264,7 +264,7 @@
   const waiting=!e.continuation&&!e.remaining;
   return button('join',R.busy?'جارٍ تأكيد الدخول…':e.continuation?'متابعة المحاولة':waiting?'بانتظار التجديد':'استخدام التذكرة المجانية',true,R.busy||R.loading||!d.enabled||waiting);
  }
- function hearts(p){if(['lost','won'].includes(p?.status))return '<div class="mj-cup-hearts mj-closed-attempt"><strong>'+(p.status==='lost'?'انتهت الفرص الثلاث':'اكتملت الرحلة')+'</strong><small>كل تذكرة تبدأ محاولة بثلاث فرص</small></div>';const remaining=p?.status==='active'?Math.max(0,3-(Number(p.losses)||0)):3;return '<div class="mj-cup-hearts"><div><strong>الفرص المتبقية</strong><small>'+ (p?.status==='lost'?'انتهت هذه المحاولة':p?.status==='won'?'اكتملت هذه المحاولة':'باقي لك '+num(remaining)+' من 3 فرص في هذه المحاولة')+'</small></div><div class="mj-heart-icons" role="img" aria-label="'+num(remaining)+' من 3 فرص متبقية">'+[0,1,2].map(i=>'<span class="'+(i>=remaining?'mj-heart-spent':'')+'" aria-hidden="true">'+(i<remaining?'♥':'♡')+'</span>').join('')+'</div></div>';}
+ function hearts(p){if(['lost','won'].includes(p?.status))return '<div class="mj-cup-hearts mj-closed-attempt"><strong>'+(p.status==='lost'?'انتهت الفرص الثلاث':'اكتملت الرحلة')+'</strong><small>كل تذكرة تبدأ محاولة بثلاث فرص</small></div>';const remaining=p?.status==='active'?Math.max(0,3-(Number(p.losses)||0)):3;return '<div class="mj-cup-hearts"><div><strong>الفرص المتبقية</strong><small>'+ (p?.status==='lost'?'انتهت هذه المحاولة':p?.status==='won'?'اكتملت هذه المحاولة':remaining===3?'تبقّت لك 3 فرص':remaining===2?'تبقّت لك فرصتان':remaining===1?'تبقّت لك فرصة واحدة':'نفدت الفرص')+'</small></div><div class="mj-heart-icons" role="img" aria-label="'+num(remaining)+' من 3 فرص متبقية">'+[0,1,2].map(i=>'<span class="'+(i>=remaining?'mj-heart-spent':'')+'" aria-hidden="true">'+(i<remaining?'♥':'♡')+'</span>').join('')+'</div></div>';}
  function leadersView(){
   const rows=L.rows||[],more=L.legacy?rows.length<L.legacy.length:!!L.cursor;
   return '<div class="mj-screen mj-champions"><div class="mj-champions-heading"><h2>أبطال مجابيد</h2><p>الترتيب حسب عدد البطولات</p></div>'+button('journey','العودة إلى رحلتي')+
@@ -295,7 +295,7 @@
   return 'بطولة مجابيد · جارٍ تأكيد المشاركة';
  }
  const cupContent=markup=>'<div class="mj-cup-content">'+markup+'</div>';
- function cupLobby(d,champions=''){const p=d.progress,stage=Math.max(0,Math.min(2,p.stage||0)),won=p.status==='won',active=p.status==='active';return '<div class="mj-cup-hero"><div class="mj-cup-emblem"><img src="ui-art/majabeed-cup.svg" alt="" /></div><h2>كأس مجابيد</h2><p>'+ (won?'أنت بطل الكأس':p.status==='lost'?'انتهت المحاولة':active?'المرحلة '+['الأولى','الثانية','الثالثة'][stage]:'ابدأ رحلتك')+'</p></div>'+hearts(p)+nightStats(d,true)+'<div class="ly-cup-tools">'+champions+'<button type="button" class="ly-journey" aria-expanded="false">مراحل الكأس <span aria-hidden="true">⌄</span></button></div>'+
+ function cupLobby(d,champions=''){const p=d.progress,stage=Math.max(0,Math.min(2,p.stage||0)),won=p.status==='won',active=p.status==='active';return '<div class="mj-cup-hero"><div class="mj-cup-emblem"><img src="ui-art/majabeed-cup.svg" alt="" /></div>'+(won||active||p.status==='lost'?'<h2>'+(won?'أنت بطل الكأس':p.status==='lost'?'انتهت المحاولة':'المرحلة '+['الأولى','الثانية','الثالثة'][stage])+'</h2>':'')+'</div>'+hearts(p)+nightStats(d,true)+'<div class="ly-cup-tools">'+champions+'<button type="button" class="ly-journey" aria-expanded="false">مراحل الكأس <span aria-hidden="true">⌄</span></button></div>'+
   '<div class="mj-cup-route" aria-label="مراحل الكأس">'+[2,3,4].map((target,i)=>{const done=won||active&&i<stage,selected=!won&&(active?stage:0)===i;return '<div class="'+(done?'mj-stage-done':selected?'mj-stage-current':'')+'"><span>'+(done?'✓':num(i+1))+'</span><strong>'+['الأولى','الثانية','الثالثة'][i]+'</strong><small>'+(done?'مكتملة':selected?num(active?p.wins:0)+' من '+target+' انتصارات':target+' انتصارات')+'</small></div>';}).join('')+'</div>'+
   '<div class="mj-cup-reward"><div><span>مكافأة اجتياز المرحلة</span><strong><bdi>+'+num([100,150,250][active?stage:0])+'</bdi><small>نقطة</small></strong></div><small>'+(active&&d.progress.stageBonusAvailable===false?'استُلمت مكافأة هذه المرحلة اليوم':'مرة واحدة لكل مرحلة يوميًا')+'</small></div><div class="mj-cup-prize"><span>جائزة البطل</span><strong>3000 ذهب <span>+ لقب البطل</span></strong></div><details class="mj-details"><summary>قوانين الكأس</summary><div>لا تُضاف أو تُخصم نقاط التصنيف عند نتيجة المباراة نفسها. نقاط الكأس لاجتياز المراحل فقط. الفرص الثلاث لا تتجدد بين المراحل ولا بتغيّر اليوم؛ الخسارة الثالثة تنهي المحاولة. الانسحاب يستهلك فرصة، والتعادل لا يستهلك فرصة.<br>تذكرة يومية، أو 3 تذاكر لمشتركي بلس. تتجدد عند منتصف الليل بتوقيت السعودية ولا تتراكم. لكل تذكرة محاولة بثلاث فرص. مواصلة المحاولة مجانية.</div></details>';
  }
@@ -320,7 +320,7 @@
    journey=journey.replace(hearts(p),'<div class="mj-cup-hearts"><div><strong>الفرص المتبقية</strong><small>لهذه المرحلة من المحاولة القائمة</small></div><div class="mj-heart-icons" role="img" aria-label="'+num(left)+' من '+num(total)+' فرص متبقية">'+Array.from({length:total},(_,i)=>'<span class="'+(i>=left?'mj-heart-spent':'')+'" aria-hidden="true">'+(i<left?'♥':'♡')+'</span>').join('')+'</div></div>');
    const instructions='تستمر هذه المحاولة بالقواعد التي بدأت بها: '+num(total)+' فرص في كل مرحلة، وتتجدد عند اجتيازها. الفوز +'+num(rules.rankWin)+' والخسارة −'+num(rules.rankLoss)+' نقطة تصنيف. مكافآت المراحل '+(rules.stageBonuses||[100,150,250]).map(num).join(' / ')+' نقطة، مرة لكل مرحلة يوميًا. مواصلة المحاولة مجانية. بعد نهايتها، تبدأ محاولتك التالية بالقواعد الجديدة.';
    journey=journey.replace(/<details class="mj-details">[\s\S]*?<\/details>/,'<details class="mj-details"><summary>قواعد المحاولة القائمة</summary><div>'+instructions+'</div></details>');
-   body='<div class="mj-screen mj-lobby">'+journey+'<div class="mj-rules"><span>2 ضد 2</span><span>'+num(rules.basras||10)+' بواصر</span><span>'+num(rules.jokers||9)+' جوكرات</span></div></div>';
+   body='<div class="mj-screen mj-lobby">'+journey+'<div class="mj-rules"><span>2 ضد 2</span><span>'+num(rules.basras||10)+' رزم</span><span>'+num(rules.jokers||9)+' جوكرات</span></div></div>';
    footer=(requestId?btn('cancel','إلغاء البحث'):btn('start','متابعة البحث',true))+'<p class="mj-rules-note">'+cupEntryNote(d)+'</p>';
   }
   if(error)footer=btn('refresh','تحديث الحالة')+((q||requestId)?btn('cancel','إلغاء البحث',false,busy):'');
@@ -368,7 +368,7 @@
    '<section class="mpJourney"><div class="mpRow"><strong>طريق الكأس</strong><button type="button" data-rk="leaders">أبطال مجابيد <span aria-hidden="true">‹</span></button></div>'+
     '<div class="mpTrack" aria-label="مراحل الكأس">'+track+'</div>'+
     '<div class="mpRow mpPrize"><span><img src="layali/cup-art.svg" alt="">جائزة البطل <bdi>3,000</bdi><img src="ui-art/gold-coin.svg" alt="ذهب"></span><button type="button" data-rk="cup-guide">شروط الكأس <span aria-hidden="true">ⓘ</span></button></div>'+
-    '<div class="mj-details" hidden><div>تذكرة يومية، أو 3 تذاكر لمشتركي بلس. تتجدد عند منتصف الليل بتوقيت السعودية ولا تتراكم.<br>تمنحك التذكرة 3 فرص للمحاولة كلها. الانسحاب يستهلك فرصة، والتعادل يحسمه عدد الأوراق. متابعة المحاولة مجانية.<br>اللعب 2 ضد 2 مع 10 بواصر و9 جوكرات. اجتياز المراحل يمنحك 100 ثم 150 ثم 250 نقطة، مرة واحدة لكل مرحلة يوميًا. لا تتغير نقاط التصنيف بنتيجة المباراة نفسها.<br>جائزة البطل 3,000 ذهب ولقب البطل.'+(active&&p.stageBonusAvailable===false?'<br>استلمت مكافأة هذه المرحلة اليوم.':'')+'</div></div></section>'+
+    '<div class="mj-details" hidden><div>تذكرة يومية، أو 3 تذاكر لمشتركي بلس. تتجدد عند منتصف الليل بتوقيت السعودية ولا تتراكم.<br>تمنحك التذكرة 3 فرص للمحاولة كلها. الانسحاب يستهلك فرصة، والتعادل يحسمه عدد الأوراق. متابعة المحاولة مجانية.<br>اللعب 2 ضد 2 مع 10 رزم و9 جوكرات. اجتياز المراحل يمنحك 100 ثم 150 ثم 250 نقطة، مرة واحدة لكل مرحلة يوميًا. لا تتغير نقاط التصنيف بنتيجة المباراة نفسها.<br>جائزة البطل 3,000 ذهب ولقب البطل.'+(active&&p.stageBonusAvailable===false?'<br>استلمت مكافأة هذه المرحلة اليوم.':'')+'</div></div></section>'+
    '<div class="mpState"><div><strong>'+title+'</strong><small>'+subtitle+'</small></div>'+marks+'</div>'+
    '<div class="mj-action-area mpActions">'+botChoice(d)+'<div class="mpRenew">'+renew+'</div>'+
     (R.requestId?button('cancel','إلغاء البحث'):ticketButton(d))+'</div></div>';
@@ -384,7 +384,7 @@
     (R.requestId?button('cancel','إلغاء البحث'):button('face-next','التالي · '+MajabeedFace.number(d.face.fee)+' ذهب',true,disabled))+'</div></div>';
   }
   if(R.mode==='cup'&&ticketReady(d.entry)&&window.mjPlayerCard)return cupDashboard(d);
-  const isCup=R.mode==='cup',journey=(isCup?cupLobby(d,'<div class="mj-champions-entry">'+button('leaders','أبطال مجابيد')+'</div>'):rankedLobby(d))+'<div class="mj-rules"><span>2 ضد 2</span><span>10 بواصر</span><span>9 جوكرات</span></div>';
+  const isCup=R.mode==='cup',journey=(isCup?cupLobby(d,'<div class="mj-champions-entry">'+button('leaders','أبطال مجابيد')+'</div>'):rankedLobby(d))+'<div class="mj-rules"><span>2 ضد 2</span><span>10 رزم</span><span>9 جوكرات</span></div>';
   return '<div class="mj-screen mj-lobby">'+(isCup?cupContent(journey):journey)+'<div class="mj-action-area">'+(isCup?ticketInfo(d.entry):'')+botChoice(d)+(R.requestId?button('cancel','إلغاء البحث'):isCup?ticketButton(d):button('join',R.busy?'جارٍ تأكيد الدخول…':'ابحث عن لاعبين',true,R.busy||R.loading||!d.enabled))+'<p>'+(isCup?cupEntryNote(d):'رسوم الدخول عند تأكيد المباراة')+'</p></div></div>';
  }
 // One shared card-and-players illustration. Only show portraits supplied by this match.
@@ -415,7 +415,7 @@
   let cells;
   if(d.face)cells=nightStat(coin,fmt(d.face.win)+' ذهب','جائزة الفوز')+nightStat(team,'1 ضد 1','اللاعبون');
   else if(cup&&ticketReady(entry))cells=nightStat(team,'2 ضد 2','اللعب')+nightStat(cards,active?'مستمرة':entry.verifyPending?'—':entry.remaining?'متاحة':'انتظار','المحاولة');
-  else if(cup)cells=nightStat(team,'2 ضد 2','اللعب')+nightStat(point,active?'مستمرة':entry?.freeAvailable===true?'1 / 1':entry?.price===0?'مجانية':entry?.price>0?fmt(entry.price)+' ذهب':'—','المحاولة');
+  else if(cup)cells=nightStat(team,'2 ضد 2','اللعب')+nightStat(point,active?'مستمرة':entry?.freeAvailable===true?'1 / 1':entry?.price===0?'مجانية':entry?.price>0?'جديدة':'—','المحاولة');
   else cells=nightStat(point,Number.isFinite(d.profile?.rank)?fmt(d.profile.rank):'—','نقاطك التنافسية')+nightStat(cards,'الكلاسيكي','أسلوب اللعب');
   return '<div class="ly-stats">'+cells+'</div>';
  }
@@ -753,6 +753,7 @@
   const current=()=>R.gate===intent&&R.open&&R.uid===uid&&user()?.uid===uid&&R.mode===mode&&game()==='majabeed'&&!(on()?.active&&!['over','closed'].includes(on().status));
   R.gateTimer=setTimeout(()=>{if(R.gate===intent){R.gate=null;intent.controller.abort();R.autoEnterRequest=null;R.busy=false;if(R.unconfirmed)recover(Error('admission interrupted'));else R.error='لم يكتمل البحث. حدّث الحالة.';render();schedule();}},90000);
   try{
+   if(price>0&&window.uiWaitForWallet?.())return;
    if(!window.MajabeedEntryGate?.run)throw Error('entry gate unavailable');
    await window.MajabeedEntryGate.run(async()=>{
     if(!current()||document.hidden||intent.interrupted)return false;

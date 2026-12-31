@@ -30,12 +30,12 @@ let count=0;
 function setup(){
  const dom=new JSDOM('<button id="home">Home</button><div id="goldPkgList"></div><span id="hSubscriptionStatus"></span>',{url:'https://localhost',runScripts:'outside-only'});
  const w=dom.window,doc=w.document,uid=account('test-1');
- const s={enabled:true,environment:env,android:false,clock:0,store:'app_store',status:'awaiting_confirmation',active:false,
+ const s={enabled:true,canRestore:true,environment:env,android:false,clock:0,store:'app_store',status:'awaiting_confirmation',active:false,
   calls:[],errors:[],queries:[],accounts:[],bought:[],wallet:0,restored:0,prices:{},catalog:quantities.map((n,i)=>({key:'tier'+(i+1),baseGold:n,gold:n,sar:prices[i],offer:null}))};
  function check(valid,message){if(!valid){s.errors.push(message);throw Error(message);}}
  w.Capacitor={getPlatform:()=>s.platform||'ios'};
  w.FB={user:uid,auth:{currentUser:uid,app:{options:{projectId}}}};
- w.MajabeedStoreEnvironment=env;w.GAME_SRV=host;w.AbortController=AbortController;
+ w.MajabeedStoreEnvironment=env;w.GAME_SRV=host;w.APP_VERSION='3.4.5';w.AbortController=AbortController;
  w.freshGold=async()=>{s.wallet++;};w.refreshHome=()=>{};
  w.eval(period);
  w.Date.now=()=>now+s.clock;
@@ -46,16 +46,20 @@ function setup(){
    gracePeriod:!!s.grace,...(live?{iosStoreV1:s.active&&s.store==='app_store',planChangePending:!!s.changePending}:{}),store:s.active?s.store:null,...(s.extra||{})});
  w.setTimeout=(fn,ms)=>{if(ms===4000)queueMicrotask(fn);else if(ms===s.captureDelay)s.expire=fn;return 1;};w.clearTimeout=()=>{};
  w.fetch=async(raw,opt={})=>{
-  const {origin,pathname:p}=new URL(raw);
+  const {origin,pathname:p,search,hash}=new URL(raw);
   check(origin==='https://'+host&&routes.includes(p),'Unexpected route '+p);
   check(opt.redirect==='error'&&opt.cache==='no-store','No redirect or cache allowed');
   s.calls.push(p);
   const post=[purchase,membershipPath].includes(p);
   check(opt.method===(post?'POST':'GET'),'Unexpected method '+p);
+  const expected=live&&!post&&typeof w.APP_VERSION==='string'?'?appVersion='+encodeURIComponent(w.APP_VERSION):'';
+  check(!hash&&search===expected,'Unexpected release query on '+p);
+  const selected=!live||search==='?appVersion=3.4.5';
+  const enabled=s.enabled&&selected;
   if(post)check(opt.headers.authorization==='Bearer mock-'+w.FB.user.uid,'Account mismatch on '+p);
   let data;
-  if(p===readiness)data={ok:true,enabled:s.enabled,environment:s.environment,stores:{ios:s.enabled,android:s.android}};
-  if(p===catalog)data={ok:true,packages:s.catalog};
+  if(p===readiness)data={ok:true,enabled,environment:s.environment,stores:{ios:enabled,android:s.android},...(live&&selected?{canRestore:s.canRestore}:{})};
+  if(p===catalog){check(enabled,'Catalog requested outside sales window');data={ok:true,packages:s.catalog};}
   if(p===membershipPath)data=JSON.parse(opt.body).uid?{ok:true,active:true,serverTime:now}:membership();
   if(p===purchase){
    const request=JSON.parse(opt.body);
@@ -78,7 +82,7 @@ function setup(){
    const ids=Array.from(productIdentifiers);
    s.queries.push({ids,type});
    check(ids.length>0&&ids.every(id=>(gold.includes(id)&&type==='NON_SUBSCRIPTION')||(plus.includes(id)&&type==='SUBSCRIPTION')),'Unknown ID/category');
-   return {products:ids.filter(id=>id!==s.missing).map(identifier=>({identifier,priceString:s.prices[identifier]||amounts[skus.indexOf(identifier)].toFixed(2)+' SAR'}))};
+   return {products:ids.filter(id=>id!==s.missing).map(identifier=>({identifier,price:amounts[skus.indexOf(identifier)],currencyCode:s.codes?.[identifier]||'SAR',priceString:s.prices[identifier]||amounts[skus.indexOf(identifier)].toFixed(2)+' SAR'}))};
   },
   restorePurchases:async()=>{s.restored++;return {customerInfo:{entitlements:{active:{vip:{isActive:true}}}}};},
   purchaseStoreProduct:async({product})=>{
@@ -116,6 +120,46 @@ async function test(name,fn){
    await t.openGold();assert.ok(!t.button('شراء'));
   }
   assert.deepEqual(t.s.calls,[]);assert.deepEqual(t.s.bought,[]);
+ });
+ if(live)await test('only the selected release may start checkout, while membership reads stay available',async t=>{
+  for(const version of [undefined,'3.4.3','3.4.4','3.4.6','3.4.5&appVersion=3.4.4']){
+   t.w.APP_VERSION=version;
+   await t.openGold();assert.ok(!t.button('شراء'));
+   await t.shop.openVip();assert.equal(t.sheet().querySelectorAll('.gcPrimary').length,0);t.shop.close();
+   assert.equal(await t.shop.launchOptions('test-1'),null);
+  }
+  assert.ok(t.s.calls.includes(membershipPath));assert.ok(!t.s.calls.includes(catalog));
+  assert.deepEqual(t.s.queries,[]);assert.deepEqual(t.s.bought,[]);
+  t.w.APP_VERSION='3.4.5';await t.openGold();assert.ok(t.button('شراء'));
+  t.w.APP_VERSION='3.4.4';await t.payGold();assert.deepEqual(t.s.bought,[]);
+ });
+ if(live)await test('production fails closed if the server cannot confirm settlement',async t=>{
+  for(const value of [false,undefined,'true',1]){
+   t.s.canRestore=value;
+   await t.openGold();assert.ok(!t.button('شراء'));
+   await t.shop.openVip();assert.ok(!t.button('استعادة'));assert.equal(t.sheet().querySelectorAll('.gcPrimary').length,0);
+  }
+  assert.deepEqual(t.s.accounts,[]);assert.deepEqual(t.s.bought,[]);
+ });
+ await test('launch offer uses the complete local price list and never starts a payment',async t=>{
+  const offer=await t.shop.launchOptions('test-1');
+  assert.equal(offer.at,now);
+  assert.deepEqual(Array.from(offer.rows,r=>[r.months,r.price,r.saving]),[[1,'17.99 SAR',0],[3,'34.99 SAR',35],[12,'99.99 SAR',53]]);
+  t.s.codes={[plus[1]]:'USD'};t.s.prices[plus[1]]='$9.99';
+  const changed=await t.shop.launchOptions('test-1');
+  assert.equal(changed.rows[1].saving,0);assert.equal(changed.rows[1].price,'$9.99');
+  t.s.missing=plus[2];assert.equal(await t.shop.launchOptions('test-1'),null);
+  assert.deepEqual(t.s.bought,[]);assert.equal(t.s.wallet,0);assert.equal(t.s.restored,0);
+ });
+ await test('no launch offer for another player, membership, grace, closed sales or open checkout',async t=>{
+  const offer=()=>t.shop.launchOptions('test-1');
+  assert.equal(await t.shop.launchOptions('other'),null);
+  t.s.active=true;assert.equal(await offer(),null);
+  t.s.active=false;t.s.grace=true;assert.equal(await offer(),null);
+  t.s.grace=false;t.s.enabled=false;assert.equal(await offer(),null);
+  assert.deepEqual(t.s.queries,[]);
+  t.s.enabled=true;await t.openGold();assert.equal(await offer(),null);
+  assert.deepEqual(t.s.bought,[]);
  });
  for(const config of [{enabled:false},{android:true},{environment:wrong},{environment:null}]){
   await test('closed before checkout when '+JSON.stringify(config),async t=>{
@@ -238,6 +282,23 @@ async function test(name,fn){
   await t.shop.openVip();t.s.active=value;await t.press('استعادة');
   assert.match(t.text(),value?/عضويتك مفعّلة/:/لا يظهر اشتراك نشط/);
   assert.deepEqual(t.s.bought,[]);assert.equal(t.s.restored,1);assert.equal(t.s.wallet,0);assert.ok(t.s.calls.includes(membershipPath));
+ });
+ await test('paused checkout allows only explicitly authorized production restoration',async t=>{
+  t.s.enabled=false;t.s.canRestore=true;
+  await t.shop.openVip();
+  assert.equal(t.sheet().querySelectorAll('.gcPrimary').length,0);
+  assert.equal(!!t.button('استعادة'),live);
+  if(live){
+   t.s.active=true;await t.press('استعادة');
+   assert.equal(t.w.VipClient.active(),true);assert.match(t.text(),/عضويتك مفعّلة/);
+  }
+  assert.equal(t.s.restored,live?1:0);assert.deepEqual(t.s.queries,[]);
+  assert.deepEqual(t.s.bought,[]);assert.equal(t.s.wallet,0);assert.ok(!t.s.calls.includes(catalog));
+ });
+ await test('restore permission is checked again at the tap before using the SDK',async t=>{
+  await t.shop.openVip();t.s.enabled=false;t.s.canRestore=false;
+  await t.press('استعادة');assert.equal(t.s.restored,0);assert.deepEqual(t.s.bought,[]);
+  assert.match(t.text(),/استعادة المشتريات غير متاحة/);
  });
  await test('active duration and latest seven perks, no change assumed from ledger',async t=>{
   Object.assign(t.s,{active:true,plan:'monthly',status:'awaiting_confirmation'});

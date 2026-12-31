@@ -1,0 +1,334 @@
+/* Kept inside #mjTrend's shadow tree. */
+:host{position:fixed;inset:0;z-index:300;display:block;background:#061c1b;direction:rtl;color-scheme:dark;--paper:#fff4da;--yl:#ffd98d;--ink:#093d35;--gold:linear-gradient(#ffedb4,#f4c66f 76%,#d89447);color:var(--paper);font:500 15px/1.5 KhatfaReadex,Tahoma,sans-serif;text-align:right;--back:url(ui-art/majlis-card-back-v460.webp);--sky:url(layali/najd-sky.svg);text-size-adjust:100%;-webkit-text-size-adjust:100%;user-select:none}
+.safe{position:absolute;inset:max(var(--ui-safe-top,0px),env(safe-area-inset-top,0px)) max(0px,env(safe-area-inset-right,0px)) max(var(--ui-safe-bottom,0px),env(safe-area-inset-bottom,0px)) max(0px,env(safe-area-inset-left,0px));overflow:hidden}
+article{position:absolute;top:50%;left:50%;transform-origin:center;transform:translate(-50%,-50%) scale(var(--fit,1));width:390px;height:806px;background:#041c1b;overflow:hidden;touch-action:manipulation;isolation:isolate}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}h2,h3,p{margin:0}button:disabled{cursor:default}
+button{border:0;background:none;color:inherit;cursor:pointer;font:inherit;font-weight:650;padding:0;user-select:none}button:active{filter:brightness(.84)}button:focus-visible,input:focus-visible{outline:3px solid #efab40;outline-offset:2px}svg{width:22px;height:22px;display:block;flex:none}img{user-select:none;pointer-events:none;display:block}.logo{width:69px;height:47px;object-fit:contain;filter:drop-shadow(0 2px 2px #0007)}
+.inline,.action,.heart,.sbtn,.more,.ctrl,.sub,.guessrow,.next,.like,.chooser,.play,.mid,.cta,.badge,.name,.time,.pill,.over,.kicker{display:flex;align-items:center;justify-content:center;gap:6px}
+.player{height:100%;position:relative;isolation:isolate;overflow:hidden;--trim:#ffe19a;--floor:#031a19;touch-action:none;background:var(--floor)}
+:is(.player,.quiz)>.art{position:absolute;z-index:-3;left:0;right:0;top:0;height:635px;background:var(--scene) 50% 43% / 100% 104% no-repeat}
+ :is(.player,.quiz)>.art:after{content:"";position:absolute;inset:0 0 -2px;background:linear-gradient(180deg,rgba(2,16,19,.94),rgba(2,16,19,.34) 15%,transparent 32% 61%,#00141636 72%,var(--floor) 97%)}
+.top{height:72px;display:flex;justify-content:space-between;align-items:center;padding:0 19px;position:relative;z-index:3}
+.brand{display:flex;align-items:center;gap:4px;font:30px 'Majabeed Title',MJCouncilTitle,sans-serif;text-shadow:0 2px 4px #1b1212}
+.brand .logo{margin-top:-7px}
+.switch{display:flex;padding:3px;border:1px solid #ecc57966;background:#041813bd;box-shadow:0 3px 9px #0003;border-radius:30px;align-items:center}
+.switch button{width:68px;height:32px;font-size:13px;border-radius:28px;color:#fff4db}
+.switch .on{background:var(--gold);color:#3f250b;box-shadow:inset 0 -1px 0 #91643366}
+.board{position:absolute;top:71px;left:0;right:0;height:460px;direction:ltr;cursor:pointer}
+.board .spot{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:90px;z-index:3}
+.sp0{left:50%;top:86%}.sp1{left:88%;top:50%}.sp2{left:50%;top:14%}.sp3{left:12%;top:50%}
+.face{width:60px;height:60px;object-fit:cover;position:relative;z-index:2;background:#173436;border-radius:50%;border:2px solid #f5dfab;box-shadow:0 0 0 3px #1d211c,0 4px 9px #0009}
+.sp1 .face,.sp3 .face{width:55px;height:55px}
+.name{font-size:13px;font-weight:700;direction:rtl;box-shadow:0 3px 8px #0007;min-width:70px;color:#fff2d1;background:linear-gradient(#183632,#051916);padding:1px 9px 2px;border-radius:18px;z-index:3;border:1px solid #c5a878;margin-top:-4px}
+.activeSeat .face,.selected .face{border-color:#fffce3;box-shadow:0 0 0 3px #d89525,0 0 0 5px #ffed99,0 0 30px 8px #e9ad406e}
+.activeSeat .name{color:#422005;background:var(--gold);border-color:#fff1be}
+.wings{position:absolute;left:50%;top:-10px;transform:translateX(-50%);display:flex}
+.wings i{display:block;background:var(--back) center/cover;width:22px;height:35px;box-shadow:0 1px 4px #15080099;border:1px solid #fff3d9;border-radius:2px;transform-origin:center 120%;transform:rotate(calc(10deg * var(--i)));margin:0 -5px}
+.state{position:absolute;top:26%;left:50%;transform:translateX(-50%);width:max-content;max-width:205px;height:31px;color:#ffedbe;font-size:14px;font-weight:600;text-shadow:0 2px 3px #000;display:flex;align-items:center;gap:9px;direction:rtl}
+.state:after,.state:before{content:"";width:22px;height:1px;background:linear-gradient(90deg,#ffdc8888,#ffd77e)}
+.holder{position:absolute;left:50%;transform:translateX(-50%);top:67%;color:#fff8dc;text-align:center;min-width:160px;direction:rtl;font-size:14px;font-weight:650;text-shadow:0 2px 5px #000}
+.holder strong{color:#ffd784}.obs{font-size:13px;color:#dfddd3}.hintPlay{position:absolute;width:58px;height:58px;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);background:#0a1116ba;border:1px solid #ffe8be9c;border-radius:50%}.hintPlay svg{width:30px;height:30px}
+.caption{position:absolute;bottom:126px;left:21px;right:21px}
+.kicker{font-size:14px;color:#ffda8f;justify-content:start;font-weight:600}
+.kicker svg{width:19px;height:19px}.headline{font:32px/1.38 'Majabeed Title',MJCouncilTitle,sans-serif;margin:5px 0 0;color:#fff7e8}
+.sub{font-size:14px;color:#efe8d8;justify-content:start;gap:10px}.sub i{height:4px;width:4px;background:#d1a768;display:block;border-radius:50%}
+.reaction{position:absolute;left:1px;bottom:0;text-align:center;display:grid;justify-items:center;gap:5px}
+.heart{font-size:13px;flex-direction:column;gap:0;min-width:48px;min-height:48px}.heart svg{width:28px;height:28px}
+.fave svg{color:#ff6a72;fill:currentColor}
+.obs svg{width:17px;height:17px}
+.controls{position:absolute;left:15px;right:16px;bottom:59px;display:flex;align-items:center;gap:10px;direction:ltr}
+.ctrl{width:37px;height:42px}.ctrl svg{width:24px;height:24px}
+.speed{width:42px;height:32px;border:1px solid #fff4cf57;border-radius:11px;font-size:14px}
+input{margin:0;flex:1;min-width:0;cursor:pointer;height:40px;appearance:none;background:transparent;touch-action:none}
+input::-webkit-slider-runnable-track{height:5px;border-radius:8px;background:linear-gradient(90deg,#ffdb8b var(--at),#faf0db44 var(--at))}
+input::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#ffe49e;margin-top:-4px;box-shadow:0 1px 4px #0007}
+.time{font-size:12px;color:#eedfbd;font-variant-numeric:tabular-nums}
+.next{position:absolute;bottom:5px;height:45px;left:50%;transform:translateX(-50%);font-size:14px;gap:8px;width:max-content;color:var(--yl)}
+.next svg{width:19px;height:19px}
+.mini{font-size:12px;color:var(--yl);border:1px solid #ffe1a34f;background:#061b1dcc;box-shadow:0 1px 5px #0003;border-radius:20px;padding:6px 12px}
+.return{display:flex;align-items:center;font:25px 'Majabeed Title',MJCouncilTitle,sans-serif;gap:5px;min-height:44px}
+.return svg{width:23px}
+
+/* ترتيب أقوى اللقطات */
+.catalog{height:100%;position:relative;background:#fff5e0;color:#133e39;overflow:hidden}
+.hero{height:346px;background:linear-gradient(180deg,#04162d77,#05172400 60%,#092635d6),var(--sky) center top / cover,#113348;color:white;position:relative;isolation:isolate}
+.hero:after{position:absolute;inset:0;content:"";background:radial-gradient(ellipse at 27% 58%,#ffcb6570,transparent 40%),linear-gradient(90deg,#0e1f2d10,#051c39a6);z-index:-1}
+.hero .top{padding:0 20px;height:79px}.hero .switch{background:#041729a8}
+.hero .brand{font-size:29px}
+.hero .rule{height:1px;background:linear-gradient(90deg,transparent,#ffdb948c,transparent);margin:0 8px}
+.featured{position:relative;width:100%;height:229px;display:block;text-align:right;overflow:hidden}
+.featurecopy{position:absolute;right:22px;top:25px;z-index:3}
+.featurecopy .kicker{color:#ffe4a5;font-weight:700;font-size:15px}.kicker .win{width:25px;height:25px}
+.featurecopy h3{font:29px/1.44 'Majabeed Title',MJCouncilTitle,sans-serif;max-width:183px;margin-top:9px;text-shadow:0 2px 6px #0b142c}
+.featurecopy .desc{font-size:14px;color:#fff5d7;display:block;margin:1px 0 12px}
+.cta{padding:8px 15px;width:fit-content;background:var(--gold);border-radius:12px;color:#382510;border:1px solid #ffefb9;box-shadow:0 4px 0 #996228,0 6px 10px #0002;font-size:15px;font-weight:700;gap:9px}
+.cta svg{width:17px;height:17px}
+
+.star{position:absolute;left:23%;top:8%;width:125px;height:165px;transform:translateX(-50%);z-index:2;pointer-events:none}
+.star i{background:#fff7d9;position:absolute;width:17px;height:24px;clip-path:polygon(50% 0%,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+.star i:nth-child(2){top:19%;right:-22%;scale:.66}.star i:nth-child(3){bottom:-6%;left:0;scale:.64}.star i:first-child{left:21%;top:8%}
+.list{position:absolute;top:314px;left:0;right:0;bottom:0;border-radius:27px 27px 0 0;background:linear-gradient(180deg,#fff8e9,#fff2d7);padding:0 15px;box-shadow:0 -3px 0 #ebbc68}
+.listHead{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 0 7px;height:68px}.listHead h3{font:27px 'Majabeed Title',MJCouncilTitle,sans-serif}
+.listHead small{font-size:13px;color:#846032}
+.item{position:relative;display:flex;width:100%;gap:11px;align-items:center;height:103px;border-top:1px solid #e8cfab;text-align:right}
+.num{width:23px;flex:none;font-weight:750;font-size:19px;text-align:center;color:#93652e}
+.thumb{position:relative;overflow:hidden;display:block;height:75px;width:93px;border-radius:13px;background:var(--scene) center / 100% 173%;box-shadow:inset 0 0 6px #0008;flex:none}
+
+.thumb .dur{position:absolute;left:4px;bottom:3px;font-size:10px;color:#fff;background:#080910c9;border-radius:5px;padding:1px 5px;line-height:16px}
+.rowtext{flex:1;min-width:0}.rowtext strong{font-size:14px;font-weight:700;white-space:nowrap}.rowtext span{font-size:13px;color:#685737;font-weight:550;margin-top:6px}
+.rowtext .inline{justify-content:start;gap:5px}.rowtext svg{width:16px;height:16px}.rowtext .inline em{width:1px;height:13px;background:#cfbaa1;margin:0 3px}
+.item .play{border:1px solid #c2b18c;background:#fffbf1;color:#0d554a;width:38px;height:38px;border-radius:50%;flex:none}
+.item .play svg{width:18px;height:18px}
+article .player{--floor:#061d2e}
+article .next{bottom:5px}
+/* توقّع الحسم */
+.quiz{height:100%;background:linear-gradient(#220d0e 0%,#3d1819 50%,#331415 100%);position:relative;isolation:isolate}
+.quiz .top{height:74px;background:linear-gradient(#240608dc,#30081026)}
+.quiz .top>span{font-size:14px;color:#fce7bb}
+.quiz .top .brand{font-size:28px}.track{display:flex;gap:6px;align-items:center;padding:0 18px;position:absolute;top:69px;width:100%}.track button{flex:1;height:22px;display:flex;align-items:center}.track i{width:100%;height:4px;display:block;border-radius:5px;background:#ffefd447}.track .on i{background:#ffda91}
+.quiz>.art{height:580px;background-size:104% 111%;background-position:center 28%}.quiz>.art:after{background:linear-gradient(#2d0c0ef2,#450e1261 23%,#44030717 44%,#34030940 58%,#381016 81%)}
+.qScene{height:340px;position:relative;margin-top:13px;overflow:hidden}
+
+.qLabel{width:fit-content;height:35px;padding:0 14px;border-radius:40px;border:1px solid #ffd99288;background:#2d0b0bed;color:#ffdfa6;margin:16px auto;display:flex;gap:8px;align-items:center;font-size:15px}
+.qLabel svg{width:17px;height:17px}.qOwner{position:absolute;bottom:32px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px}.qOwner img{width:36px;height:36px;border:2px solid #ffdc91;border-radius:50%;object-fit:cover}
+.qOwner b{color:#ffdc91}.qbox{position:absolute;left:0;right:0;bottom:0;height:380px;background:linear-gradient(180deg,#fff7e6,#fae6c2);color:#562820;border-top:3px solid #e4b365;border-radius:34px 34px 0 0;text-align:center;padding:25px 21px 12px}
+.seal{position:absolute;width:54px;height:54px;left:50%;top:0;border-radius:50%;transform:translate(-50%,-52%);background:#77282b;box-shadow:0 0 0 4px #fdf0d5,0 4px 8px #47190644;border:2px solid #dfaf58;display:flex;align-items:center;justify-content:center;color:#ffe3a2}
+.seal svg{width:30px;height:30px}
+.qbox h3{font:32px/1.3 'Majabeed Title',MJCouncilTitle,sans-serif;margin:7px 0 2px}.qbox p{font-size:14px;color:#774934}.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 16px}
+.pick{display:flex;align-items:center;justify-content:start;gap:10px;position:relative;height:66px;border:1px solid #d6ac6b;padding:0 10px;background:#fffaf0;border-radius:17px;box-shadow:0 3px 0 #e5c796;font-size:15px;color:#492e21}
+.pick .face{width:44px;height:44px;border-width:1px;box-shadow:0 0 0 1px #ba945a}.pick i{position:absolute;width:15px;height:15px;border-radius:50%;border:1px solid #c6a674;left:12px}
+.pick:hover{border-color:#98342f;background:#fff}
+.pick.correct{background:#145547;color:#fff8e3;border-color:#397560;box-shadow:0 3px 0 #0b3a32}.correct i{border:3px solid #b2f7da;background:#34b878}
+.pick.wrong{background:#f5c8be;border-color:#e0997f}
+.skip,.qnext{height:44px;font-size:15px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;color:#752d23}
+.skip svg,.qnext svg{width:17px;height:17px}
+.qbottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.qnext{color:#ffefd5;background:linear-gradient(#91393b,#661d24);border:1px solid #742128;box-shadow:0 3px 0 #4b1219;flex:1}
+.qbottom .skip:not(:only-child){width:46%}.qbottom .skip:only-child{border-top:1px solid #e2c69b;height:58px;border-radius:0;margin-top:3px}
+.locked{pointer-events:none}.locked .pick:not(.chosen){opacity:.58}.pick.chosen{background:#ffe1a2;box-shadow:0 2px 0 #b48047}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Same table atlas, 5:7 paper, compact seat-oriented pile and edge depth. */
+.pile{position:absolute;inset:0;pointer-events:none;direction:ltr}
+.piece{position:absolute;display:block;aspect-ratio:5/7;border-radius:4.7%;transform:translate(-50%,-50%) rotate(var(--a));box-shadow:var(--paper-edges,none);pointer-events:none}
+.piece .art,.piece .paper{position:absolute;inset:0;display:block;border-radius:inherit}
+.piece .art{background-color:#fffefb;box-shadow:0 0 0 .65px #2d201a82,0 1px 1px #2010096e,1px 2.1px 3px #1b0c0433,1px 4px 8px -3px #19090066}
+.piece .paper{background:linear-gradient(107deg,#fff1,transparent 30%,#fbdfb009 72%,#2009000d);box-shadow:inset 0 0 0 .75px #48372a47,inset 0 -2px 1px #4934270d}
+.piece .art.X99{background:#fffefb url('khatfa/assets/jester.webp?v=0fbb9703e094') center/100% 100% no-repeat}
+.piece.active .art{box-shadow:0 0 0 1px #3a23158a,-2px 2px 4px #18060040,-4px 4px 14px #21080647}
+.player>.art,.quiz>.art{height:calc(632px + var(--extra))}
+.player .board{height:calc(460px + var(--extra))}
+
+.player .board .spot{pointer-events:none}
+.piece .art{background-color:#fffefb;background-size:800% 700%;background-repeat:no-repeat;z-index:0}
+.piece .art:after{display:none}
+.piece .art.X99{background-size:100% 100%}
+.thumb .pile,.hero .pile{filter:drop-shadow(0 5px 6px #0005)}
+.hero .pile{width:49%;right:auto}
+.thumb .pile{transform:translateY(-2px)}
+#message{position:absolute;z-index:90;bottom:56px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:98%;text-align:center;border-radius:20px;background:#192323f9;color:#fff8df;border:1px solid #f5bb68;box-shadow:0 3px 15px #0004;padding:9px 17px;pointer-events:none}
+#message:empty{display:none}
+.back{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#061a23a8;color:var(--yl);border:1px solid #fad6886b}
+.headMark{display:flex;align-items:center;gap:9px}
+.brand{font-size:27px}.brand .logo{width:62px}
+.hero .top{height:68px;padding:0 14px}
+.modes{display:flex;align-items:center;justify-content:space-evenly;gap:1px;padding:0 8px}
+.modes button{font-size:13px;color:#f7efdc;height:40px;white-space:nowrap;padding:0 8px;border-bottom:3px solid transparent}
+.modes .chosen{border-bottom-color:#ffce7b;color:#ffde91}
+.hero{height:348px}
+.featured{height:209px}
+.featurecopy{top:15px}
+.featurecopy h3{font-size:27px;line-height:1.32;max-width:181px;max-height:76px}
+.featurecopy .desc{font-size:13px;margin:5px 0 14px}
+.featurecopy .kicker{font-size:13px}
+.featured .star{top:6%}
+.list{top:320px;display:flex;flex-direction:column}
+.listHead{height:59px;flex:none}
+.listHead h3{font-size:25px}
+.listHead button{min-height:42px;color:#7d4a24;font-size:13px}
+.rows{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#af8b506b transparent;overscroll-behavior:contain;touch-action:pan-y;flex:1 1 auto}
+.item{height:clamp(92px,calc(103px + var(--extra) / 5),113px)}
+.rowtext strong{display:block;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.rowtext .kind{font-size:12px;display:block;color:#815124;margin:1px 0}
+.rowtext .inline{margin-top:1px}
+.demo{border:1px solid #ffd6868c;color:#ffe5ad;background:#382418ad;font-size:12px;line-height:1.55;border-radius:9px;padding:3px 7px;white-space:nowrap}
+.busy{display:grid;align-content:center;justify-items:center;gap:17px;min-height:58%;text-align:center;color:#fce3aa;padding:25px}
+.busy p{font-size:16px;line-height:1.8;max-width:290px;color:#fff6e1}
+.busy button{min-height:46px}
+.blank{height:100%;background:linear-gradient(#01152652,#061e22 70%),var(--sky) center top / 150% auto no-repeat}
+.blank .top{height:69px;padding:0 14px}
+.blank>.brand{justify-content:center;margin-top:30px}
+.blank .modes{background:#071c27b3}
+.spin{animation:turn 1.2s infinite linear}@keyframes turn{to{transform:rotate(360deg)}}
+.controlRow{display:flex;gap:6px;align-items:center}
+.solo{height:100%;display:grid;place-items:center;color:#775933;text-align:center}
+.player .top,.quiz .top{height:65px;padding:0 14px}
+.return{font-size:22px}
+.top .kind{font-size:13px;color:#fff2cc}
+.next{padding:0 11px}
+.reaction{left:0}
+.caption{bottom:115px}
+.headline{font-size:30px;white-space:nowrap;max-width:270px;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:13px}
+.heart{height:52px}
+.state{top:24%}
+.holder{top:67%}
+.wings{top:-7px}
+.pill{border:1px solid #ffdf9187;background:#0e2223da;color:#ffde99;border-radius:22px;padding:7px 12px;font-size:14px;min-height:42px}
+.pill svg{width:19px}
+.quiz>.art{height:calc(580px + var(--extra))}
+.quiz .qScene{height:calc(340px + var(--extra) * .64);margin-top:11px}
+.quiz .qbox{height:calc(388px + var(--extra) * .36)}
+.qOwner{bottom:26px}
+.qLabel{margin-top:10px}
+.qOwner img{width:32px;height:32px}
+.qLabel{font-size:14px}
+.qbox .choices{margin:16px 0}
+.qbox .choices.two{margin:30px 0}
+.qbox .pick{height:clamp(54px,calc(66px + var(--extra) * .09),70px)}
+.qbox .qbottom button{min-height:45px}
+.qbox .qbottom{gap:8px}
+.qbox .qbottom .skip{font-size:14px}
+.qbox h3{font-size:29px}
+.pick:disabled{opacity:1}
+.questionHint{color:#fbe8c4;font-size:14px}
+.ended{font-size:16px;color:#ffdfab}
+.short .qbox .choices{margin:10px 0}
+.short .qbox .choices.two{margin:22px 0}
+.short .state{top:26%}
+.short .holder{top:65%}
+.short .spot .face{width:49px;height:49px}
+.short .qOwner{bottom:22px}
+.short .quiz .qScene{margin-top:3px}
+.short .qLabel{margin-top:5px}
+.featurecopy h3{font-size:26px}
+.featurecopy{top:10px}
+
+
+[hidden]{display:none!important}
+.switch button.on{width:95px;height:38px;font-size:16px}
+.library{height:100%;display:flex;flex-direction:column;background:linear-gradient(#04192259,#06332b 48%),var(--sky) center top / 150% auto no-repeat}
+.library h3,.blank .top h3{font-size:23px;color:#fff0cb}
+.reload{min-height:44px;font-size:14px;color:#ffdf97}
+.awards,.clip,.entry,.replacing,.tabs,.cardCount{display:flex;align-items:center;gap:10px}
+.awards{justify-content:center;color:var(--yl);min-height:38px;font-weight:700;margin:-6px 0 10px}
+.shelf{display:flex;flex-direction:column;background:linear-gradient(135deg,#fff7e6,#f6e8cf);border-top:3px solid #d1aa68;border-radius:28px 28px 0 0;min-height:0;flex:1;padding:15px 16px 8px;color:#193d35}
+.shelf p{font-size:13px;line-height:1.65;color:#66523b;padding:9px 3px;text-align:center}
+.tabs{padding:4px;gap:0;border-radius:17px;background:#e8d8b9}
+.tabs button{flex:1;min-height:43px;border-radius:14px;font-size:15px}
+.tabs [aria-pressed=true],.pin{color:#fff3cd;background:linear-gradient(#176154,#083b34);box-shadow:inset 0 1px #ffffff3d,0 2px 4px #60330926}
+.entries{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.entry{border-top:1px solid #dbc7a5;gap:4px;min-height:clamp(87px,calc(98px + var(--extra) / 6),112px)}
+.clip{flex:1;text-align:start;min-width:0;line-height:1.6;align-self:stretch}
+.clip strong{font-size:16px}.clip small{display:block;font-size:12px;color:#635039}
+.clip .thumb{width:77px;height:66px}
+.go{display:grid;place-items:center;position:absolute;bottom:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#09221ce8;color:#ffdc8b}
+.go svg{width:14px}
+.pin,.stored,.replacing button{width:73px;font-size:14px;text-align:center;min-height:44px;border-radius:14px}
+.stored{font-size:12px;line-height:44px;color:#075748;font-weight:800}
+.alt,.replacing button{color:#802911;background:#f5dfbd}
+.replacing{font-size:14px;font-weight:700;justify-content:space-between}
+.empty{padding-top:100px;text-align:center;font-weight:650;color:#6c5c46}
+.empty svg{margin:12px auto;width:46px;height:46px}
+.cardCount{gap:5px;color:#ffdf97;font-size:14px;font-weight:bold}
+.mjFame,.mjFame svg{width:19px;height:19px;flex:none;display:inline-block}
+.sp1 .name,.sp3 .name{max-width:87px;padding-inline:4px;gap:1px}
+.name{max-width:134px}.name bdi,.pick bdi,.qOwner span,.holder strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.pick bdi{max-width:68px}.qOwner span{max-width:220px}
+.holder strong{max-width:110px;display:inline-block;vertical-align:middle}
+.spot .rank{display:block;font-size:11px;font-weight:800;color:#ffe7a9;text-shadow:0 2px 3px #000;position:absolute;top:100%;white-space:nowrap}
+.short .library .top{height:58px}
+.short .awards{min-height:27px;margin-bottom:7px;font-size:14px}
+.short .entry{min-height:81px}
+.short .shelf{padding-top:9px;padding-bottom:2px}
+.short .shelf p{font-size:12px;padding:7px 0}
+.qbox h3{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Short preset labels stay on the sender's side of the board. */
+.quickLine{position:absolute;display:block;z-index:6;text-align:center;direction:rtl;color:#3d290e;background:linear-gradient(#fffbe7,#ffdea2);border:1px solid #ffcf79;box-shadow:0 3px 9px #0006;border-radius:13px;font-size:13px;font-weight:800;line-height:1.4;width:max-content;max-width:126px;padding:4px 8px;pointer-events:none}
+.sp0 .quickLine{right:98%;bottom:16px;max-width:133px}
+.sp2 .quickLine{left:98%;top:12px;max-width:133px}
+.sp1 .quickLine,.sp3 .quickLine{bottom:calc(100% + 14px);max-width:107px}
+.sp1 .quickLine{right:4px}.sp3 .quickLine{left:4px}
+.qScene>.quickLine{top:16%;left:50%;transform:translateX(-50%);max-width:90%}
+.replacing button[data-back]{background:#14493e;color:#fff1c6}
+.entry [data-match].pin{font-size:13px}
+.library .clip small{line-height:1.55}
+.library .clip strong{font-size:15px}
+
+/* Adjacent clips share an edge, including when the stage is scaled. */
+.player.preview{position:absolute;inset:0;pointer-events:none}
+.preview .board .piece.active{visibility:hidden}
+.sliding{will-change:transform;pointer-events:none}
+.quiz{touch-action:none;overflow:hidden}
+.face.monogram{display:grid;place-items:center;font-weight:800;font-size:21px;color:#fff3ca;background:radial-gradient(ellipse at 50% 0,#46746b,#143836 80%)}
+.sp1 .monogram,.pick .monogram{background:linear-gradient(155deg,#4e6276,#102436)}
+.sp2 .monogram{background:linear-gradient(150deg,#94623c,#472616)}
+.sp3 .monogram{background:linear-gradient(150deg,#9d5351,#4a2020)}
+.qOwner .face{width:32px;height:32px;font-size:15px;flex-shrink:0}
+.spot{grid-template-columns:minmax(0,1fr)}
+.spot .name{min-width:64px;width:max-content;max-width:148px;line-height:1.34;padding-block:3px}
+.spot:is(.sp1,.sp3) .name{max-width:88px}
+.spot .name bdi,.pick bdi,.board.won .holder strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.spot .name bdi{font-size:12px}
+.qbox .pick{padding-inline:7px 27px;gap:6px}
+.qbox .pick .face{flex-shrink:0}
+.qbox .pick i{left:8px}
+.qbox .pick bdi{font-size:13px;line-height:1.45;max-width:78px}
+.board:not(.won) .holder{width:205px;line-height:1.5}
+.board.won .state{display:none}
+.board.won .holder{top:50%;left:50%;transform:translate(-50%,-50%);min-width:0;width:158px;padding:7px 5px 9px;display:grid;justify-items:center;gap:3px;z-index:2;background:linear-gradient(165deg,#163e39fa,#041e1cfc 74%);border:1px solid #ffdb8c;border-radius:18px;box-shadow:0 6px 20px #10080070,inset 0 0 0 3px #081d1a,inset 0 0 0 4px #f4c47045;line-height:1.36;pointer-events:none}
+.board.won .holder span{display:flex;align-items:center;gap:5px;color:#ffe0a1;font-size:12px}
+.board.won .holder svg{width:17px;height:17px}
+.board.won .holder strong{max-width:144px;font-size:16px;color:#fffafa;font-weight:800}
+.board.won .holder b{font-size:14px;color:#ffda85;font-weight:800}
+.board.won.collecting .holder{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .board.won:not(.collecting) .holder{animation:awardIn .24s ease-out}
+ @keyframes awardIn{from{opacity:0;transform:translate(-50%,-42%) scale(.92)}}
+}
+
+.packet{position:absolute;inset:0;pointer-events:none;transform-origin:center}
+.qScene .qOwner{z-index:2}
+.qScene.awarded .qOwner{bottom:50%;transform:translateY(56%);flex-direction:column;gap:11px;font-size:17px}
+.qScene.awarded .qOwner .face{width:68px;height:68px;font-size:27px;box-shadow:0 0 0 3px #b37627,0 0 26px #ffd57388}
+.qScene.awarded .qOwner span{max-width:320px}
+@media(prefers-reduced-motion:no-preference){
+ .qScene.awarded .qOwner{animation:captureName .28s ease-out}
+ @keyframes captureName{from{opacity:.3;transform:translateY(75%) scale(.88)}}
+}
+
+.freshTitle{display:block;color:#ffdf90;font:30px/1.6 'Majabeed Title',MJCouncilTitle,sans-serif;margin:0 0 6px}
+.busy p:has(.freshTitle){font-size:17px}
+.monogram>img,.monogram>svg{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.shareClip{display:grid;justify-items:center;gap:2px;min-width:52px;min-height:46px;font-size:12px;color:#fff5d9;text-shadow:0 2px 4px #001923}
+.shareClip svg{width:23px;height:23px}
+.shareOverlay{position:absolute;inset:0;z-index:25;background:#010d18ac;display:flex;align-items:end;touch-action:pan-y}
+.shareOverlay section{max-height:76%;width:100%;display:flex;flex-direction:column;background:linear-gradient(150deg,#fff6e2,#ffedcf);color:#123f38;padding:16px 21px 13px;border-radius:29px 29px 0 0;border-top:3px solid #e4b664}
+.shareOverlay header{font:28px/1.45 'Majabeed Title',MJCouncilTitle,sans-serif;display:flex;align-items:center;justify-content:space-between}
+.shareOverlay header button{width:44px;height:44px;font:28px/1 Arial;color:#80522e}
+.shareOverlay p{font-size:14px;color:#714827;line-height:1.65;margin:5px 0 13px}
+.shareOverlay small{min-height:22px;overflow-wrap:anywhere;margin-top:5px;text-align:center}
+.shareList{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.shareRow{display:flex;align-items:center;gap:12px;padding:10px 2px;border-top:1px solid #6b3d182b}
+.shareRow .face{width:42px;height:42px;box-shadow:0 1px 3px #481e0c54;border:1px solid #be8e51}
+.shareRow bdi{flex:1;min-width:0;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.shareRow button{background:#104e44;color:white;min-width:87px;min-height:44px;border-radius:15px;font-size:14px}
+.shareRow button:disabled{background:#d9e4cd;color:#1a4938;font-size:12px}
+
+/* Keep simultaneous presets in distinct lanes outside the bid number. */
+.spot:is(.sp1,.sp3) .quickLine{bottom:calc(100% + 6px);max-width:94px;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.sp1 .quickLine{right:1px}.sp3 .quickLine{left:1px}
+.sp2 .quickLine{top:0;left:94%;max-width:106px;font-size:12px;line-height:1.25}
+.spot:is(.sp1,.sp3) .name.wideName bdi{-webkit-line-clamp:3}
+.short .shareClip,.short .heart,.short .next{min-height:54px}
+.short .next{bottom:0}
+.short .controls{bottom:56px}
+.short .reaction{gap:1px}
+.shareClip:disabled,.heart:disabled{opacity:.48}
+
+.sp0 .quickLine{bottom:calc(100% - 48px);right:100%;max-width:128px;font-size:12px;line-height:1.25}
+.short .sp0 .quickLine{bottom:calc(100% - 42px)}
+
+.short .shareClip{min-width:54px}
+.pin[data-pin]{font-size:13px;padding-inline:2px}

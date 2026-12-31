@@ -77,7 +77,10 @@ test('Riyadh cutoff, UTC metadata, missing or invalid values, and anonymous acco
 test('first gift preview, swipe and arrows wrap, activation and free fallback are local',t=>{
  const {api,$,calls,wallets,events,schedules,preview,apply}=setup(t);
  assert.equal(api.items.length,17);
- assert.equal(api.current(),9);
+ assert.equal(api.freeId,7);
+ assert.equal(api.current(),7);
+ assert.equal(api.access(7),true);
+ assert.equal(api.access(9),true);
  assert.equal(api.qadeemak(),false);
  assert.equal($('.khPicks').firstElementChild.dataset.preview,'0');
  assert.equal($('.khTitle bdi').textContent,'18');
@@ -94,11 +97,12 @@ test('first gift preview, swipe and arrows wrap, activation and free fallback ar
  apply();
  assert.equal($('[aria-current=true]').dataset.preview,'0');
  assert.equal(api.qadeemak(),true);
- assert.equal(api.current(),9);
+ assert.equal(api.current(),7);
  assert.equal($('.khEquip').disabled,true);
  preview(9);apply();
  assert.equal(api.qadeemak(),false);
  assert.equal($('[aria-current=true]').dataset.preview,'9');
+ assert.equal(api.current(),9);
  assert.deepEqual(events,[true,false]);
  assert.equal(schedules(),2);
  assert.deepEqual(calls,[]);
@@ -128,8 +132,11 @@ test('selection persists per UID on relaunch and is rechecked after sign-out and
  w.FB.user=null;
  api.render();
  assert.equal(api.qadeemak(),false);
- assert.equal(api.current(),9);
+ assert.equal(api.current(),7);
  assert.equal($('[data-preview="0"]'),null);
+ w.FB.user=account('bob');
+ assert.equal(api.current(),9);
+ assert.equal(api.qadeemak(),false);
 });
 
 test('gift and Mashab can be selected during status refresh and offline',async t=>{
@@ -150,6 +157,46 @@ test('gift and Mashab can be selected during status refresh and offline',async t
  assert.equal(api.equip(9),true);
  assert.equal(api.qadeemak(),false);
  assert.deepEqual(calls,[{action:'status'},{action:'status'}]);
+});
+
+test('both free scenes switch locally after a failed fetch and emit exactly once per change',async t=>{
+ const {api,server,calls,preview,apply,$,events,schedules,wallets}=setup(t);
+ server.offline=true;
+ assert.equal(await api.sync(),false);
+ const start=schedules();
+ for(const id of [0,7,0,9,7,9]){
+   preview(id);
+   assert.equal($('.khEquip').disabled,false);
+   assert.equal($('.khEquip').textContent,id?'استخدم هذه الجلسة':'استخدم هديتك');
+   apply();
+   assert.equal($('[aria-current=true]').dataset.preview,String(id));
+   assert.equal(api.qadeemak(),id===0);
+   if(id)assert.equal(api.current(),id);
+ }
+ assert.equal(schedules()-start,6);
+ assert.deepEqual(events,[true,false,true,false,false,false]);
+ assert.deepEqual(calls,[{action:'status'}]);
+ assert.deepEqual(wallets,[]);
+ assert.equal(api.access(2),false);
+ assert.equal(api.equip(2),false);
+});
+
+test('changing a server-equipped rental to either free scene still requires a successful equip',async t=>{
+ for(const id of [7,9]){
+   const {api,server,calls,preview,apply,wallets}=setup(t);
+   server.equipped='camp';server.rented.add('camp');
+   assert.equal(await api.sync(),true);
+   assert.equal(api.current(),2);
+   api.equip(0);server.offline=true;preview(id);apply();await flush();
+   assert.equal(api.current(),2);
+   assert.equal(api.qadeemak(),true);
+   assert.deepEqual(calls.at(-1),{action:'equip',sceneId:'mashab'});
+   server.offline=false;apply();await flush();
+   assert.equal(api.current(),id);
+   assert.equal(api.qadeemak(),false);
+   assert.equal(calls.filter(r=>r.action==='equip').length,2);
+   assert.deepEqual(wallets,[]);
+ }
 });
 
 test('existing rental remains server-owned, offline failures preserve the gift, expiry and renewal require confirmation',async t=>{
@@ -174,7 +221,7 @@ test('existing rental remains server-owned, offline failures preserve the gift, 
  server.rented.clear();
  await api.sync(true);
  assert.equal(api.qadeemak(),true);
- assert.equal(api.current(),9);
+ assert.equal(api.current(),7);
  assert.equal(api.equip(2),false);
  preview(2);apply();
  assert.equal($('#khRentConfirm').open,true);
@@ -204,6 +251,6 @@ test('stale confirmations cannot cross accounts and the 17-item response contrac
  assert.equal($('[data-preview="0"]'),null);
  server.extra=true;
  assert.equal(await api.sync(true),false);
- assert.equal(api.current(),9);
+ assert.equal(api.current(),7);
  assert.equal(api.access(0),false);
 });

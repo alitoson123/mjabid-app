@@ -3,7 +3,7 @@
 
 workflows:
   capacitor-ios-workflow:
-    name: Majabeed 3.4.4 - App Store Distribution
+    name: Majabeed 3.4.5 - App Store Distribution
     max_build_duration: 120
     instance_type: mac_mini_m1
     integrations:
@@ -42,7 +42,7 @@ workflows:
       - name: Set up build number
         script: |
           cd ios/App
-          agvtool new-version -all $((117 + ${BUILD_NUMBER:-0}))
+          agvtool new-version -all $((118 + ${BUILD_NUMBER:-0}))
 
       - name: Install Pods
         script: |

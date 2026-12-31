@@ -175,3 +175,81 @@ body.mj-layali #pageLoader[data-scene="signature"] .loadingHeritage small{color:
  body.mj-layali #welcome[data-boot-waiting="true"] #wWrap{--ny-art:max(82px,calc(var(--ny-h)*.32))}
  body.mj-layali #welcome #wBtns{gap:6px}
 }
+
+/* Compact signup. Auto margins release the extra space if the keyboard reduces the viewport. */
+body.mj-layali #signup.screen{
+ color:#fff5dd;background:linear-gradient(175deg,#174e41,#0a332e 32%,#05241f);font-family:var(--fb)
+}
+body.mj-layali #signup #suWrap{
+ --field-height:clamp(44px,6.7vh,57px);
+ display:flex;flex-flow:column nowrap;align-items:stretch;gap:clamp(4px,1.15vh,12px);
+ width:min(100%,490px);margin-inline:auto;min-height:0;box-sizing:border-box;
+ padding:calc(8px + max(env(safe-area-inset-top,0px),var(--ui-safe-top,0px))) 18px calc(8px + max(env(safe-area-inset-bottom,0px),var(--ui-safe-bottom,0px)));
+ overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:12px
+}
+body.mj-layali #signup #suWrap>*{flex:none;min-width:0}
+body.mj-layali #signup .suTopHead{
+ display:flex;align-items:center;gap:8px;min-height:44px;margin:auto 0 0;padding:0 0 7px;
+ border-bottom:1px solid #f0d79655
+}
+body.mj-layali #signup .suTopHead .t{margin:0;color:#ffebbc;font:750 23px/1.5 var(--fb)}
+body.mj-layali #signup #suBack{border-radius:50%!important;border:1px solid #d5ad5e;background:#082c28;color:#ffdd9c}
+body.mj-layali #signup #suWrap .lgField,
+body.mj-layali #signup .uiEntryAvatarPicker{
+ box-sizing:border-box;min-height:var(--field-height);margin:0;border:1px solid #98c2b36b;
+ border-radius:15px;background:#041f1ebd
+}
+body.mj-layali #signup #suWrap .lgField{
+ display:flex;align-items:center;gap:8px;padding:0 10px
+}
+body.mj-layali #signup #suWrap .lgField:focus-within{border-color:#f7d789;box-shadow:0 0 0 2px #edc27435}
+body.mj-layali #signup #suWrap .lgLbl{
+ flex:none;width:clamp(89px,27vw,110px);margin:0;padding:0;text-align:start;
+ font:650 clamp(13px,3.65vw,15px)/1.4 var(--fb);color:#f0d49e
+}
+body.mj-layali #signup #suWrap .lgField input{
+ flex:1;min-width:0;min-height:calc(var(--field-height) - 2px);height:auto;width:auto;
+ padding:0!important;border:0;box-shadow:none;outline:none;
+ color:#fff;background:transparent;text-align:right!important;font:500 15px/1.6 var(--fb);
+ scroll-margin-block:10px
+}
+body.mj-layali #signup #suWrap .lgField input::placeholder{font-size:14px;color:#a6c1b8}
+body.mj-layali #signup #suWrap .fic{display:none}
+body.mj-layali #signup #suUserHint{
+ margin:0;color:#c6dfd3;font:550 12px/1.5 var(--fb)
+}
+body.mj-layali #signup .uiEntryAvatarPicker summary{
+ display:flex;align-items:center;min-height:calc(var(--field-height) - 2px);margin:0;
+ padding:0 12px;color:#fff3d7;font:650 15px/1.5 var(--fb)
+}
+body.mj-layali #signup .uiEntryAvatarPicker summary span{color:#bed9cc;font-size:13px}
+body.mj-layali #signup .uiEntryAvatarPicker summary::after{
+ content:'‹';margin-inline-start:auto;color:#f9d28c;font:600 24px/1 Arial
+}
+body.mj-layali #signup .uiEntryAvatarPicker[open] summary::after{content:'تم';font:700 15px var(--fb)}
+/* The disclosure reuses the native details element. Inputs keep their values while choosing a photo. */
+body.mj-layali #signup #suWrap:has(.uiEntryAvatarPicker[open])>:is(.lgField,#suUserHint,#suGo,#suToLogin){display:none}
+body.mj-layali #signup #suWrap:has(.uiEntryAvatarPicker[open]) .suTopHead{margin-top:0}
+body.mj-layali #signup #suGo{
+ display:grid;place-items:center;min-height:var(--field-height);margin:3px 0 0;padding:4px 14px;
+ color:#41250a!important;background:linear-gradient(#fff1b5,#edb551)!important;border:1px solid #ffdf92;
+ border-radius:28px!important;box-shadow:0 3px #905b27!important;font:750 18px/1.6 var(--fb)
+}
+body.mj-layali #signup #suToLogin{
+ min-height:44px;margin:0 0 auto;padding:4px;color:#bed9cc;font:600 14px/1.5 var(--fb)
+}
+body.mj-layali #signup #suToLogin b{color:#ffdd91}
+body.mj-layali #signup .uiEntryAvatarPicker[open]{background:#082e29;border-color:#88ac9b}
+body.mj-layali #signup .uiEntryAvatarPicker[open] summary{
+ border-color:#bcddc638;margin-bottom:10px
+}
+body.mj-layali #signup .uiEntryAvatarPicker .suLbl2{color:#e7f3dc}
+body.mj-layali #signup #suUploadBtn{color:#ffdf94!important;background:#113c34!important;border-color:#e8c17a!important}
+body.mj-layali #signup #suAvGrid{
+ max-height:min(250px,40vh);scroll-padding:10px
+}
+body.mj-layali #signup #suAvGrid .suAv.sel{box-shadow:0 0 0 2px #ffde8e}
+@media(max-height:640px){
+ body.mj-layali #signup #suWrap{gap:4px;padding-block:max(5px,var(--ui-safe-top,0px),env(safe-area-inset-top,0px)) max(5px,var(--ui-safe-bottom,0px),env(safe-area-inset-bottom,0px))}
+ body.mj-layali #signup #suWrap .suTopHead{padding-bottom:4px}
+}

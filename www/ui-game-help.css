@@ -20,3 +20,5 @@
 #helpSubmit{background:linear-gradient(#f2dca9,#d6ba78)!important;color:#123727!important;font:700 17px/1.5 var(--fh)!important;min-height:46px;margin-top:10px!important;cursor:pointer}
 #helpModal button:disabled,#helpText:disabled{opacity:.65;cursor:wait}
 @media(max-height:580px){#blGame .blTop>.mjSakkaTools{gap:4px}#blGame .mjSakkaTools>.mjGameHelp{width:36px;height:40px;padding:7px}#helpModal .mjHelpPanel{padding:10px 14px!important}#helpTitle{font-size:18px!important}#helpText{min-height:88px}#helpModal .mjHelpPanel>div:first-child{margin-bottom:8px!important}}
+
+#helpModal #helpStatus:empty{display:none}

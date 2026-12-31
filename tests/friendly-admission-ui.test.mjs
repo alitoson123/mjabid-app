@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {coreSource} from './helpers/source.mjs';
-const core=coreSource(),start=core.indexOf('function uiFriendlyEntryCancel('),end=core.indexOf('\nconst ONL=',start),code=core.slice(start,end);
+const core=coreSource(),start=core.indexOf('function uiFriendlyEntryCancel('),end=core.indexOf('\nconst ONL=',start),code=core.slice(start,end)+core.slice(core.indexOf('function uiWalletUnverified(){'),core.indexOf('function uiWalletRender(){'));
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function fixture(overrides={}){
  const nodes=new Map(),toasts=[],joins=[],timers=new Map(),location={pathname:'/index.html',search:'?room=friends',hash:''};let serial=0,calls=0;
@@ -28,6 +28,15 @@ test('wallet pending stays outside the lobby and retry obtains a fresh allowed q
  const f=fixture({admission:{allowed:false,code:'wallet_pending',amount:100}});await f.open();assert.match(f.node('uiFriendlyEntryText').textContent,/تعذّر التحقق من رصيدك/);assert.equal(f.joins.length,0);
  f.state.info.admission={allowed:true,code:'allowed',amount:100,balance:100};f.node('uiFriendlyEntryRetry').onclick();await flush();assert.equal(f.calls(),2);assert.equal(f.node('uiFriendlyEntryPlay').hidden,false);assert.equal(f.joins.length,0);f.node('uiFriendlyEntryPlay').onclick();assert.equal(f.joins.length,1);assert.equal(f.joins[0].approval.version,369);assert.equal(f.joins[0].approval.participationId,'visit');
 });
+test('a fresh paid entry waits for wallet verification while watching remains available',async()=>{
+ const f=fixture({admission:{allowed:true,code:'allowed',amount:100,balance:100}})
+ f.context.FB.unverifiedWallet='u1'
+ let reads=0;f.context.pullServerStats=()=>reads++
+ await f.open();f.node('uiFriendlyEntryPlay').onclick()
+ assert.equal(f.joins.length,0);assert.equal(reads,1)
+ f.node('uiFriendlyEntryWatch').onclick();assert.equal(f.joins.length,1)
+ assert.match(f.joins[0].route,/spectate=1/)
+})
 test('room-change denial is explicit and cannot auto-restore a falsely marked paid quote',async()=>{
  const f=fixture({paid:true,entryAmount:0,admission:{allowed:false,code:'room_changed',amount:0}});await f.open({restore:true});assert.match(f.node('uiFriendlyEntryText').textContent,/تغيّرت الجلسة/);assert.equal(f.joins.length,0);assert.equal(f.node('uiFriendlyEntryPlay').hidden,true);
 });

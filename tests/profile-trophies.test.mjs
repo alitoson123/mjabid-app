@@ -30,7 +30,7 @@ test('all seven verified trophies use fixed transparent assets with counts and r
  assert.equal(f.requests[0].options.method,'GET');assert.equal(f.requests[0].options.headers.authorization,'Bearer fixture-token');assert.ok(f.requests[0].url.endsWith('/profile/trophies?uid=alice'));assert.equal(f.timers.size,0);assert.ok(f.removed()>0);
 });
 test('confirmed zero is an honest empty state with no locked or unearned trophies',async()=>{
- const f=fixture();f.c.localStorage.getItem=()=> 'المركز الأول';await f.render();assert.match(f.html(),/لا توجد بطولات مسجلة بعد/);assert.doesNotMatch(f.html(),/<img|ptCard|المركز الأول|سجل الأسبوعية/);assert.equal(f.hidden(),false);
+ const f=fixture();f.c.localStorage.getItem=()=> 'المركز الأول';await f.render();assert.match(f.html(),/>0<\/bdi> بطولات/);assert.doesNotMatch(f.html(),/✦|✧|لا توجد بطولات/);assert.doesNotMatch(f.html(),/<img|ptCard|المركز الأول|سجل الأسبوعية/);assert.equal(f.hidden(),false);
 });
 test('old top10 achievement remains separate from verified Cup trophies and never invents a counter',async()=>{
  const f=fixture();f.c.fetch=async()=>({ok:true,json:async()=>reply('alice',{cup:3},{legacyBest:{name:'من أفضل 10',date:Date.UTC(2026,8,8)}})});await f.render();
@@ -41,7 +41,7 @@ test('an old first-place text can remain without a receipt but does not duplicat
 });
 test('invalid counters or incomplete/duplicate categories fail closed instead of painting partial or zero awards',async()=>{
  for(const change of [d=>d.trophies[0].count=-1,d=>d.trophies[0].count=1.5,d=>d.trophies[0].count=Number.MAX_SAFE_INTEGER+1,d=>d.trophies[0].count='2',d=>d.trophies.pop(),d=>d.trophies[1].id='cup']){
-  const f=fixture(),data=reply('alice',{cup:5});change(data);f.c.fetch=async()=>({ok:true,json:async()=>data});await f.render();assert.match(f.html(),/تعذّر تحميل البطولات/);assert.doesNotMatch(f.html(),/<img|لا توجد بطولات/);
+  const f=fixture(),data=reply('alice',{cup:5});change(data);f.c.fetch=async()=>({ok:true,json:async()=>data});await f.render();assert.match(f.html(),/تعذّر تحميل البطولات/);assert.doesNotMatch(f.html(),/<img|ptEmpty|لا توجد بطولات/);
  }
 });
 test('wrong response UID and missing target UID cannot display another profile or fall back to own awards',async()=>{

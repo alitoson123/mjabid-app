@@ -69,6 +69,22 @@
     const feed = document.getElementById('chList');
     const head = document.getElementById('chHead');
     const viewport = window.visualViewport;
+    // Size restored drafts as well as typed text, without moving readers of older messages.
+    function sizeInput() {
+      if (!input.clientWidth) return;
+      const tail = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 8;
+      input.style.height = 'auto';
+      input.style.height = (input.scrollHeight + 2) + 'px';
+      if (tail) feed.scrollTop = feed.scrollHeight;
+    }
+    input.addEventListener('input', sizeInput);
+    let inputWidth = 0;
+    new ResizeObserver(() => {
+      if (input.clientWidth !== inputWidth) {
+        inputWidth = input.clientWidth;
+        sizeInput();
+      }
+    }).observe(input);
     let start = null;
     const rememberTail = () => {
       start.atEnd = feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 8;
@@ -104,7 +120,7 @@
         const room = height - start.safeTop - (start.mode === 'dm' ? 44 : 0);
         // Keep the original title and tab geometry unless the feed would
         // otherwise have less than one message left on a short screen.
-        const size = room < 244 ? 'inline' : room < start.header + 146 ? 'compact' : 'open';
+        const size = room < 316 ? 'inline' : room < start.header + 146 ? 'compact' : 'open';
         wrap.style.setProperty('--chat-top', top + 'px');
         wrap.style.setProperty('--chat-height', height + 'px');
         if (wrap.dataset.chatKeyboard !== size) wrap.setAttribute('data-chat-keyboard', size);

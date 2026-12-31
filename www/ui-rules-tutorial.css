@@ -84,3 +84,23 @@ body.mjTutorialOpen{overflow:hidden!important}
 @media(max-height:660px){#rules.mjTutorial #rulesHead{padding-top:10px;padding-bottom:7px}.mjLessonProgress{padding-bottom:7px;gap:5px}#rules.mjTutorial #rulesList{gap:10px;padding-top:5px}.mjLessonDiagram{min-height:145px;padding-block:13px}.mjLessonValues{min-height:215px}.mjLessonZones .mjLessonCard{width:39px}.mjLessonDeal{gap:13px}.mjLessonDeal .mjLessonCard{width:37px}.mjLessonFan .mjLessonCard+img{margin-left:-19px}.mjLessonFooter{padding-top:9px;padding-bottom:10px}#mjLessonTitle{font-size:22px}.mjLessonNote{padding:8px 10px}}
 @media(max-height:460px) and (min-width:500px){#rules.mjTutorial #rulesCard{max-width:740px}#rules.mjTutorial #rulesList{display:grid;grid-template-columns:1fr 1fr;gap:9px 18px;align-content:start}#mjLessonTitle{grid-column:1/-1}.mjLessonDiagram{grid-column:1;grid-row:2/5;align-self:start}.mjLessonBody,.mjLessonNote,.mjLessonDetails{grid-column:2}.mjLessonDiagram{min-height:150px}.mjLessonFooter{padding-block:8px}.mjLessonProgress{padding-bottom:4px}#rules.mjTutorial #rulesHead{padding-block:7px}}
 @media(prefers-reduced-motion:reduce){#rules.mjTutorial #rulesCard{animation:none}.mjLessonProgress i{transition:none}}
+
+/* Fit each guided step on compact screens. Details temporarily replace its illustration. */
+ #rules #rulesList{gap:9px!important;padding-block:5px 7px!important}
+ #rules #rulesList .mjLessonBody{font-size:15px!important;line-height:1.56!important}
+ #rules #rulesList .mjLessonNote{font-size:13px!important;line-height:1.52!important}
+ @media(max-height:660px){
+ #rules #rulesList{gap:6px!important;padding-inline:12px!important}
+ #rules #rulesList .mjLessonBody{font-size:14px!important;line-height:1.52!important}
+ #rules #rulesList .mjLessonNote{padding-block:5px!important}
+ #rules[data-step="deal"] #rulesList .mjLessonDiagram{gap:3px!important;padding:7px!important}
+ #rules[data-step="winner"] #rulesList .mjLessonDiagram{padding:6px!important}
+ #rules #rulesList .mjLessonDiagram{padding:10px!important;min-height:0!important;gap:9px!important}
+ #rules #rulesList .mjLessonDiagram .mjLessonGroup{gap:5px!important}
+ #rules #rulesList .mjLessonDiagram .mjLessonCard{max-width:40px!important}
+ #rules #rulesList .mjLessonValues .mjLessonCard{max-width:34px!important}
+ #rules #rulesList .mjLessonDiagram .mjLessonTeam{gap:5px!important;padding-block:8px!important}
+ }
+
+#rules #rulesList:has(.mjLessonDetails[open]) > :is(.mjLessonDiagram,.mjLessonBody){display:none}
+#rules #rulesList .mjLessonDetails summary{min-height:36px;align-content:center}

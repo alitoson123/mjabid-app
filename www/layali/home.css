@@ -50,7 +50,7 @@ body.mj-layali #home #layaliLobby .n-core{inset:8em;background:radial-gradient(e
 body.mj-layali #home #layaliLobby .n-core:before{position:absolute;content:"";inset:6em;border-radius:50%;border:1em dashed #ffefae88}
 body.mj-layali #home #layaliLobby .n-play>strong{position:absolute;top:3.04em;font-size:24em;font-weight:900;color:#fff8db;text-shadow:0 .08em .02em #003728,0 .16em .18em #002c24;line-height:1.4}
 body.mj-layali #home #layaliLobby .n-play-sub{position:absolute;display:flex;align-items:center;gap:5em;top:111em;color:#fff0b3}
-body.mj-layali #home #layaliLobby .n-play-sub b,body.mj-layali #home #layaliLobby .n-play-sub bdi{font-size:14em;font-weight:700}
+body.mj-layali #home #layaliLobby .n-play-sub b,body.mj-layali #home #layaliLobby .n-play-sub bdi{font-size:max(11px,14em);font-weight:700}
 body.mj-layali #home #layaliLobby .n-play>i:first-of-type{top:20em;right:13em;width:25em;height:25em}
 body.mj-layali #home #layaliLobby .n-play>i:last-of-type{left:-5em;bottom:54em}
 body.mj-layali #home #layaliLobby .n-fleck{position:absolute;bottom:2.75em;font-size:9.7em;color:#ffdf8a}
@@ -73,13 +73,13 @@ body.mj-layali #home #layaliLobby .n-newdeck:before{content:"";position:absolute
 body.mj-layali #home #layaliLobby .n-divider{position:absolute;top:541em;left:15em;right:15em;height:14em;display:grid;place-items:center;z-index:2;pointer-events:none}
 body.mj-layali #home #layaliLobby .n-divider:before{content:"";width:100%;height:1em;background:linear-gradient(90deg,transparent,#e6bd75 20%,#efda963f,#e6bd75 80%,transparent);position:absolute}
 body.mj-layali #home #layaliLobby .n-divider span{display:block;width:20em;height:20em;rotate:45deg;background:#8d2520;border:2em solid #d89c51;box-shadow:0 0 0 3em var(--c),inset 0 0 0 2em #641e10,inset 0 0 0 4em #fff1c8}
-body.mj-layali #home #layaliLobby .n-events{position:absolute;top:549em;width:100%;height:198em;display:flex;background:radial-gradient(ellipse at 22% 35%,#b7465144,transparent 43%),radial-gradient(ellipse at 77% 35%,#efad3638,transparent 39%),linear-gradient(90deg,#441528,#301726 43%,var(--c) 51%,var(--b) 100%);box-shadow:inset 0 8em 18em #0107077d}
-body.mj-layali #home #layaliLobby .n-events:before{content:"";position:absolute;inset:0 auto 0 50%;width:1em;background:linear-gradient(transparent,#efce84ab 37%,#efce847a 68%,transparent)}
-body.mj-layali #home #layaliLobby .n-events button{width:50%;flex-direction:column;justify-content:flex-start;padding-top:11em;gap:3em;z-index:1}
+body.mj-layali #home #layaliLobby .n-events{position:absolute;top:549em;width:100%;height:198em;display:flex;background:radial-gradient(ellipse at 16% 35%,#b7465144,transparent 30%),radial-gradient(ellipse at 50% 35%,#bf69104a,transparent 27%),radial-gradient(ellipse at 84% 35%,#efad3638,transparent 30%),linear-gradient(90deg,#441528,#301726 33.33%,#301e21 33.33%,#18232a 66.66%,var(--c) 66.66%,var(--b) 100%);box-shadow:inset 0 8em 18em #0107077d}
+body.mj-layali #home #layaliLobby .n-events:before{content:"";position:absolute;inset:0 33.333%;background:linear-gradient(transparent,#efce84ab 37%,#efce847a 68%,transparent) left/1px 100% no-repeat,linear-gradient(transparent,#efce84ab 37%,#efce847a 68%,transparent) right/1px 100% no-repeat}
+body.mj-layali #home #layaliLobby .n-events button{width:33.333%;flex-direction:column;justify-content:flex-start;padding-top:11em;gap:3em;z-index:1}
 body.mj-layali #home #layaliLobby .n-prize{display:block;width:125em;height:99em;filter:drop-shadow(0 6em 4em #12060094)}
 body.mj-layali #home #layaliLobby .n-events b{font-size:19.5em;font-weight:850;color:#fff1cc;text-shadow:0 .12em .12em #170c08}
 body.mj-layali #home #layaliLobby .n-hearts{display:flex;align-items:center;justify-content:center;gap:3em;height:24em;color:var(--g);font-weight:700}
-body.mj-layali #home #layaliLobby .n-hearts :is(em,bdi){font-size:13em}
+body.mj-layali #home #layaliLobby .n-hearts :is(em,bdi){font-size:max(11px,13em)}
 body.mj-layali #home #layaliLobby .n-hearts>i{width:17em;height:17em}
 body.mj-layali #home #layaliLobby .n-duel .n-hearts i{width:20em;height:20em}
 /* Fit the existing screen and system insets. All type and artwork stay inside the dock. */
@@ -98,16 +98,16 @@ body.mj-layali #home #layaliLobby.homeWrap{display:block;position:absolute;inset
 #frame #home #layaliLobby #hAvaContent img{width:100%!important;height:100%!important;object-fit:cover;border-radius:50%}
 #frame #home #layaliLobby #hName{position:absolute;right:3.6em;top:0;text-align:start;font-size:19em;color:#fff2cf;line-height:1.55;max-width:5.6em;text-overflow:ellipsis;overflow:hidden}
 #frame #home #layaliLobby #rankCard{position:absolute;right:65em;bottom:-6em;min-height:34em;color:#fff1ce;gap:6em;box-shadow:none;background:none;padding:0;margin:0;max-width:56%}
-#frame #home #layaliLobby #rankCard bdi{font-size:14em;line-height:1.3;font-weight:700}
+#frame #home #layaliLobby #rankCard bdi{font-size:max(11px,14em);line-height:1.3;font-weight:700}
 #frame #home #layaliLobby #rankCard #rcEmblem{width:22em;height:22em}
 #frame #home #layaliLobby #rankCard u{height:13em;background:#d3bf9355;width:1px;margin-inline:2em}
 #frame #home #layaliLobby #hSubscriptionBtn{position:absolute;right:175em;top:-1em;min-height:32em;gap:3em;border:none;background:transparent;color:#ffde95}
-#frame #home #layaliLobby #hSubscriptionBtn b{font-size:12.5em}
+#frame #home #layaliLobby #hSubscriptionBtn b{font-size:max(11px,12.5em)}
 #frame #home #layaliLobby #hSubscriptionBtn i{width:16em;height:16em}
 #frame #home #layaliLobby #hSubscriptionBtn:not([data-subscribed=true]) i{display:none}
 #frame #home #layaliLobby .n-wallet{position:absolute;left:0;top:0;max-width:34%;margin-top:3em}
 #frame #home #layaliLobby #hGoldBtn{min-width:113em;max-width:100%;height:37em;gap:5em;justify-content:space-between}
-#frame #home #layaliLobby #hGold{font-size:16em;font-weight:bold;line-height:1.4;color:#ffefbf}
+#frame #home #layaliLobby #hGold{font-size:max(12px,16em);font-weight:bold;line-height:1.4;color:#ffefbf}
 #frame #home #layaliLobby #hGoldBtn:has(#hGold:nth-child(2)){padding-inline:4em}
 #frame #home #layaliLobby #hWalletPending:not([hidden]){font-size:10em;position:absolute;top:104%;left:0;z-index:3;max-width:14em;background:#072321;color:#ffdd8e;border-radius:1em;padding:3px 6px;white-space:normal}
 #frame #home #layaliLobby #hGoldBtn:has(#hWalletPending:not([hidden]))+#lyCollect{display:none}
@@ -133,12 +133,19 @@ body.mj-layali #home #layaliLobby.homeWrap{display:block;position:absolute;inset
 #frame #home #layaliLobby .n-events button{height:100%;min-height:0;padding:0 0 15em;justify-content:center;gap:2em;text-align:center;background:transparent;overflow:visible;border:none;border-radius:0;box-shadow:none;margin:0}
 #frame #home #layaliLobby .n-events button:before,#frame #home #layaliLobby .n-events button:after{display:none}
 #frame #home #layaliLobby .n-events button b{font:bold 19.5em/1.45 var(--fb);color:#fff1cc}
+#frame #home #layaliLobby .n-trend-art{flex:none;width:118em;height:96em;filter:drop-shadow(0 6em 4em #190a0094)}
+/* The raised Home navigation icon sits below the middle action. */
+#frame #home #layaliLobby[data-short=true] #hTrend .n-hearts{visibility:hidden}
+#frame #home #layaliLobby[data-wide=true] #hTrend .n-hearts{display:none}
+@media(max-height:620px){
+ #frame #home #layaliLobby #hTrend .n-hearts{visibility:hidden}
+}
 #frame #home #layaliLobby #hTournament .cupButtonIcon,#frame #home #layaliLobby .n-prize{position:static;display:block;flex:none;width:125em;height:96em;filter:drop-shadow(0 6em 4em #12060094)}
 #frame #home #layaliLobby .n-prize img,#frame #home #layaliLobby #hTournament .cupButtonIcon img{height:100%;width:100%;object-fit:contain;display:block}
 #frame #home #layaliLobby #hTournament .cupButtonText{flex:none;display:block;font-size:inherit}
 #frame #home #layaliLobby #hTournament .mcHomeMeta{position:absolute;inset:0;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 #frame #home #layaliLobby #hTournament .cupButtonTime{align-self:center;height:23em;display:flex;align-items:center;justify-content:center;background:transparent;color:#ffd88e;margin:0;padding:0;gap:4em;font-size:inherit;direction:ltr}
-#frame #home #layaliLobby #hTournament .cupButtonTime bdi{font:bold 13.5em/1.2 var(--fb)}
+#frame #home #layaliLobby #hTournament .cupButtonTime bdi{font:bold max(11px,13.5em)/1.2 var(--fb)}
 #frame #home #layaliLobby #hTournament .cupButtonTime>span{display:none}
 #frame #home #layaliLobby #hTournament .cupButtonTime .mcHomeHearts{display:flex;align-items:center;justify-content:center;position:static;gap:2em;line-height:1;direction:rtl}
 #frame #home #layaliLobby #hTournament .cupButtonTime .mcHomeHearts i{display:inline;color:#ff5754;text-shadow:0 1px 1px #380404;width:auto;height:auto;font:normal 18em/1 Arial}
@@ -197,22 +204,22 @@ body.mj-layali :is(#frame,#mjRanked,#majabeedCup) .navBar .navBtn.on[data-nav=ho
  @keyframes ly-welcome{from{opacity:.35;scale:.94}to{opacity:1;scale:1}}
 }
 #frame #home #layaliLobby #hGroup>.n-spot{font-size:inherit!important}
-#frame #home #layaliLobby #hGroup>span:nth-child(3){font-size:12.7em!important}
-#frame #home #layaliLobby #hGroup>b{font-size:15em!important}
-#frame #home #layaliLobby #hSessions>b{font-size:15em}
+#frame #home #layaliLobby #hGroup>span:nth-child(3){font-size:max(11px,12.7em)!important}
+#frame #home #layaliLobby #hGroup>b{font-size:max(12px,15em)!important}
+#frame #home #layaliLobby #hSessions>b{font-size:max(12px,15em)}
 #frame #home #layaliLobby #hTournament .cupButtonTime .mcHomeHearts{font-size:inherit}
 #frame #home #layaliLobby #hSubscriptionBtn{min-width:50em}
 #frame #home #layaliLobby #hOnl strong{font-size:26em;top:2.82em}
 #frame #home #layaliLobby #hGoldBtn i[data-i=plus]{background:linear-gradient(#ffefad,#ffc75e 52%,#e48b2d);border-radius:50%;width:23em;height:23em;color:#5f310e;padding:3em;box-shadow:0 2em 0 #874015,inset 0 0 1em 1em #ffeeb8}
 #frame #home #layaliLobby #hGold{font-variant-numeric:tabular-nums;min-width:0;white-space:nowrap}
-#frame #home #layaliLobby #hGoldBtn[data-long=true] #hGold{font-size:13em}
+#frame #home #layaliLobby #hGoldBtn[data-long=true] #hGold{font-size:max(11px,13em)}
 #frame #home #layaliLobby #hGoldBtn[data-long=true] i[data-i=plus]{display:none}
 
 #frame #home #layaliLobby #rankCard{display:flex;align-items:center;justify-content:flex-start;gap:5em;max-width:calc(100% - 196em);overflow:visible}
-#frame #home #layaliLobby #rankCard #lyRankName{display:inline-block;position:relative;flex:none;color:#ffde94;font:bold 14em/1.5 var(--fb);white-space:nowrap}
+#frame #home #layaliLobby #rankCard #lyRankName{display:inline-block;position:relative;flex:none;color:#ffde94;font:bold max(11px,14em)/1.5 var(--fb);white-space:nowrap}
 #frame #home #layaliLobby #rankCard #lyRankName:empty{display:none}
 #frame #home #layaliLobby #rankCard[data-compact=true]{gap:3em}
-#frame #home #layaliLobby #rankCard[data-compact=true] :is(bdi,#lyRankName){font-size:12em}
+#frame #home #layaliLobby #rankCard[data-compact=true] :is(bdi,#lyRankName){font-size:max(11px,12em)}
 #frame #home #layaliLobby #rankCard[data-compact=true] #rcEmblem{width:17em;height:17em}
 #frame #home #layaliLobby #rankCard[data-compact=true] i{width:15em;height:15em}
 #frame #home #layaliLobby #hFace .n-prize{position:relative}
@@ -235,3 +242,26 @@ body.mj-layali :is(#frame,#mjRanked,#majabeedCup) .navBar .navBtn.on[data-nav=ho
  @keyframes ly-spark{0%,24%,64%,100%{transform:scale(.2) rotate(0);opacity:0}36%{transform:scale(1.2) rotate(45deg);opacity:1}50%{transform:scale(.68) rotate(68deg);opacity:.25}}
  @keyframes ly-bridge{0%,23%,29%,42%,55%,100%{opacity:0}26%,35%,45%{opacity:.95}30%,46%{transform:scaleY(1)}38%{transform:scaleY(.65)}}
 }
+
+/* Extra touch area stays clear of the adjacent rank and collection buttons. */
+#frame #home #layaliLobby #hGoldBtn{position:relative;overflow:visible}
+#frame #home #layaliLobby #hSubscriptionBtn{overflow:visible}
+#frame #home #layaliLobby #hGoldBtn::after,#frame #home #layaliLobby #hSubscriptionBtn::after{content:"";position:absolute;inset:-9px -4px 0}
+#frame #home #layaliLobby #hSubscriptionBtn::after{inset:-8px 0 -9px -9px;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),65% calc(100% - 9px),65% 100%,0 100%)}
+#frame #home #layaliLobby .n-quick>span:nth-child(3){font-size:max(11px,12.7em)}
+
+/* The artwork moves inside its original hit area. Pause behind the viewer. */
+@media(prefers-reduced-motion:no-preference){
+ body:not(:has(#mjTrend)) #frame #home:not(.hidden) #layaliLobby #hTrend .n-trend-art>g>path:first-of-type{transform-box:fill-box;transform-origin:50% 92%;animation:mjFlame 6s ease-in-out infinite}
+ body:not(:has(#mjTrend)) #frame #home:not(.hidden) #layaliLobby #hTrend .n-trend-art>g>g{animation:mjFan 6s ease-in-out infinite}
+ body:not(:has(#mjTrend)) #frame #home:not(.hidden) #layaliLobby #hTrend .n-trend-art>g>g:first-child{--fan-shift:-3px}
+ body:not(:has(#mjTrend)) #frame #home:not(.hidden) #layaliLobby #hTrend .n-trend-art>path{animation:mjStars 6s ease-in-out infinite}
+ body:not(:has(#mjTrend)) #frame #home:not(.hidden) #layaliLobby #hTournament .cupButtonIcon img{transform-origin:50% 82%;animation:mjCupLift 6s ease-in-out infinite}
+ body:not(:has(#mjTrend)) #frame #home:not(.hidden) #layaliLobby #hTournament .cupButtonIcon:after{content:"";position:absolute;pointer-events:none;top:8%;left:33%;width:17%;aspect-ratio:1;opacity:0;background:radial-gradient(#fff 8%,#ffe49c 60%,#ffd46500 72%);clip-path:polygon(50% 0,60% 39%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 39%);animation:mjCupGlint 6s ease-in-out infinite}
+ #frame #home #layaliLobby #hTournament .cupButtonIcon{position:relative}
+}
+@keyframes mjFlame{0%,28%,100%{transform:none}7%{transform:scale(.98,1.065) skewX(-2deg)}13%{transform:scale(1.03,.975)}19%{transform:scale(.99,1.05) skewX(2deg)}}
+@keyframes mjFan{0%,26%,100%{translate:0 0}11%{translate:var(--fan-shift,3px) -3px}}
+@keyframes mjStars{0%,26%,100%{opacity:.8}6%,17%{opacity:.22}11%,21%{opacity:1}}
+@keyframes mjCupLift{0%,48%,75%,100%{transform:none}59%{transform:translateY(-4%) rotate(-3deg) scale(1.045)}67%{transform:translateY(-1%) rotate(2deg)}}
+@keyframes mjCupGlint{0%,51%,69%,100%{opacity:0;transform:scale(.25) rotate(0deg)}60%{opacity:1;transform:scale(1.1) rotate(85deg)}}

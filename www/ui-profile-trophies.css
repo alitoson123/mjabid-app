@@ -51,7 +51,7 @@
 .ptGallery .ptState{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:180px;gap:10px;padding:25px 18px;border:1px solid #d8ba7350;border-radius:20px;background:linear-gradient(145deg,#244a36,#102e24);color:#fff;text-align:center}
 .ptGallery .ptState strong{color:#fff;font:800 15px/1.6 var(--fb)}
 .ptGallery .ptState p{max-width:250px;margin:0;color:#fff;font:500 12px/1.8 var(--fb)}
-.ptGallery .ptEmpty>span{font-size:39px;line-height:1;color:#a58a4c}
+
 .ptGallery .ptLoadingMark{display:block;width:28px;height:28px;border:2px solid #d5dfc9;border-top-color:#a58a4c;border-radius:50%;animation:ptSpin 1s linear infinite}
 .ptGallery .ptState button{min-height:44px;margin-top:4px;padding:10px 21px;border:1px solid #bc9f5c;border-radius:12px;background:#234b35;color:#f8e8bd;font:800 12px/1.5 var(--fb);cursor:pointer}
 .ptGallery .ptState button:focus-visible{outline:3px solid #be8f3b;outline-offset:3px}
@@ -70,3 +70,14 @@
 .ptGallery .ptState p,.ptGallery .ptLegacy :is(p,small){color:#c5ded2;font:550 13px/1.5 var(--fb)}
 .ptGallery .ptState button{min-height:44px}
 .ptGallery .ptLegacy strong{font-size:15px}
+
+body.mj-layali #profile .ptGallery .ptEmpty{
+ --tone:#ffdf98;display:flex;align-items:center;justify-content:center;gap:18px;min-height:124px;
+ padding:18px 12px;border-block:1px solid #e2bc6b46;border-radius:0;
+ background:linear-gradient(90deg,transparent,#0b332c91 32%,#16463a9e 66%,transparent);
+ text-align:start;color:var(--tone)
+}
+body.mj-layali #profile .ptEmpty svg{width:clamp(65px,20vw,90px);height:auto;flex:none}
+body.mj-layali #profile .ptEmpty strong{display:flex;align-items:baseline;gap:8px;font:750 21px/1.25 var(--fb);color:#fff3da}
+body.mj-layali #profile .ptEmpty strong bdi{font:750 34px/1.15 var(--fb);color:var(--tone)}
+body.mj-layali #profile .ptEmpty p{margin:5px 0 0;color:#c4e0d3;font:550 14px/1.55 var(--fb)}

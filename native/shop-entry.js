@@ -79,6 +79,9 @@ let adapter=null,dialog=null,epoch=0,renderEpoch=0,previousFocus=null;
 async function api(path,body){
  const service=route(),endpoint=service?.paths[path];
  if(!endpoint)throw Error('متجر Apple غير متاح على هذا الجهاز');
+ // The release selects the production catalog. It never authenticates a customer or a receipt.
+ const versioned=service===routes.PRODUCTION&&(path==='/readiness'||path==='/commerce');
+ const query=versioned&&typeof APP_VERSION==='string'?'?appVersion='+encodeURIComponent(APP_VERSION):'';
  const u=user();
  if(body){
   if(!accountMatches(u?.uid))throw Error('سجّل الدخول بحساب محفوظ أولًا');
@@ -99,7 +102,7 @@ async function api(path,body){
    if(controller.signal.aborted||route()!==service||(body&&!accountMatches(u.uid)))throw Error('تعذّر التحقق من الحساب والمتجر.');
   };
   check();
-  const r=await fetch('https://'+service.host+endpoint,{method:body?'POST':'GET',headers,redirect:'error',cache:'no-store',
+  const r=await fetch('https://'+service.host+endpoint+query,{method:body?'POST':'GET',headers,redirect:'error',cache:'no-store',
    body:body?JSON.stringify(body):undefined,signal:controller.signal});
   const d=await r.json();check();
   if(!r.ok||r.redirected||d?.ok!==true||(d.environment!=null&&d.environment!==window.MajabeedStoreEnvironment)||
@@ -132,11 +135,16 @@ function validateAppleTiers(d){
  const expected=Object.values(PRODUCTS).filter(x=>x.kind==='gold');
  if(!Array.isArray(d.packages)||d.packages.length!==expected.length||expected.some(x=>!d.packages.some(p=>p.key===x.tierKey&&p.baseGold===x.baseGold&&p.gold===x.baseGold)))throw Error('باقات الذهب غير متطابقة. الشراء متوقف.');
 }
-async function availability(){
+async function readiness(){
  if(!native()||!KEYS[platform()])throw Error('المشتريات غير متاحة على هذا الجهاز بعد.');
  const d=await api('/readiness');
  if(!native()||d.environment!==window.MajabeedStoreEnvironment||typeof d.enabled!=='boolean'||d.stores?.ios!==d.enabled||d.stores?.android!==false)throw Error('المتجر غير متاح حاليًا.');
- return d.enabled;
+ // Production can keep restoring settled subscriptions during a pause in new sales.
+ const canRestore=route()===routes.PRODUCTION?d.canRestore===true:d.enabled;
+ return {enabled:d.enabled&&canRestore,canRestore};
+}
+async function availability(){
+ return (await readiness()).enabled;
 }
 async function ready(){
  if(!await availability())throw Error('المتجر قيد التجهيز. حاول لاحقًا.');
@@ -287,7 +295,7 @@ function showPlan(p,info,ctx,active,enabled){
 async function openVip(){
  const ctx=shell();state('مجابيد بلس','نتحقق من حالة عضويتك…','wait');
  try{
-  const [enabled,active]=await Promise.all([availability(),window.VipClient.refresh(true)]);
+  const [{enabled,canRestore},active]=await Promise.all([readiness(),window.VipClient.refresh(true)]);
   if(!live(ctx))return;
   if(!active||active.ready===false||typeof active.active!=='boolean')throw Error('تعذّر التحقق من العضوية. حاول من جديد.');
   if(protectedMembership(active)){
@@ -310,7 +318,7 @@ async function openVip(){
    const period=document.createElement('strong');period.textContent=info.title+(selected?' · الحالية':'');
    b.replaceChildren(period,price);
   }
-  if(enabled)action('استعادة المشتريات',()=>restore(ctx),true);
+  if(canRestore)action('استعادة المشتريات',()=>restore(ctx),true);
   foot(!enabled?'الشراء غير متاح حاليًا.':active.active?'تُدار الاشتراكات من إعدادات Apple.':'راجع السعر قبل الدفع. يتجدد الاشتراك تلقائيًا حتى تلغيه من إعدادات Apple.');legal();
  }catch(e){if(live(ctx))unavailable(e);}
 }
@@ -411,7 +419,8 @@ async function restore(ctx){
  if(!live(ctx))return;
  state('نستعيد اشتراكك','نتحقق من حالة بلس لدى Apple…','wait');
  try{
-  await ready();if(!live(ctx))return;
+  const {canRestore}=await readiness();if(!live(ctx))return;
+  if(!canRestore)throw Error('استعادة المشتريات غير متاحة حاليًا. حاول لاحقًا.');
   const status=await client().restore();if(!live(ctx))return;
   const current=await window.VipClient.refresh(true);if(!live(ctx))return;
   if(!current||current.ready===false||status.active!==current.active)throw Error('حالة الاشتراك تتحدّث الآن. أعد التحقق بعد قليل.');
@@ -431,4 +440,20 @@ async function resume(){
  }catch(_){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
-window.NativeShop={renderGold,openGold,openVip,resume,close,readMembership,accountMatches,statusTtl};
+async function launchOptions(uid){
+ if(platform()!=='ios'||!accountMatches(uid)||dialog||!await availability()||!accountMatches(uid))return null;
+ const status=await readMembership(uid);
+ if(!accountMatches(uid)||status?.active!==false||!status.ready||status.gracePeriod||!Number.isSafeInteger(status.serverTime))return null;
+ const items=await client().list('vip');
+ if(!accountMatches(uid)||dialog)return null;
+ const plans=['monthly','quarterly','yearly'].map(plan=>items.find(p=>PRODUCTS[p.identifier]?.kind==='vip'&&PRODUCTS[p.identifier].plan===plan));
+ if(!plans.every(hasPrice))return null;
+ const base=plans[0];
+ return {at:status.serverTime,rows:plans.map((p,i)=>{
+  const months=[1,3,12][i],saving=i>0&&base.currencyCode&&p.currencyCode===base.currencyCode&&Number.isFinite(base.price)&&base.price>0&&Number.isFinite(p.price)&&p.price>0?
+   Math.floor(100*(1-p.price/(base.price*months))+1e-8):0;
+  return {months,price:displayPrice(p),saving:saving>0&&saving<100?saving:0};
+ })};
+}
+
+window.NativeShop={launchOptions,renderGold,openGold,openVip,resume,close,readMembership,accountMatches,statusTtl};

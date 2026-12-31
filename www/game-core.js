@@ -1,4 +1,3 @@
-
 "use strict";
 /* ================= مصيدة أخطاء مرئية (تشخيص الجوّال) ================= */
 /* تعرض أي خطأ فعلي على الشاشة بدل أن يتعطّل كل شيء بصمت.
@@ -32,12 +31,11 @@ var WB_DEBUG=false;
 })();
 /* ================= أدوات ================= */
 const $=s=>document.querySelector(s);
-
 /* ================= Firebase — الحسابات والاقتصاد ================= */
 // ⚠️ الصق مفاتيح مشروعك هنا (من إعدادات Firebase → تطبيق الويب).
 // هذه المفاتيح آمنة للنشر في كود الواجهة (مصمّمة لذلك).
 // رقم إصدار التطبيق — يُحدَّث يدويًا مع كل نسخة تُرفع للمتاجر (مو نفس رقم كاش الـSW)
-const APP_VERSION='3.4.4';
+const APP_VERSION='3.4.5';
 for(const label of document.querySelectorAll('[data-loading-version]'))label.textContent=APP_VERSION; // V435: result ticket and authenticated match feedback.
 const MJ_ISOLATED=window.MajabeedGameEnvironment.sandbox;
 const FIREBASE_CONFIG = MJ_ISOLATED ? {
@@ -120,6 +118,63 @@ async function ensureFB(){
 }
 // خريطة الحقول المحفوظة سحابياً ↔ localStorage
 const CLOUD_KEYS=['gold','level','games','wins','best','avatar','av-owned','owned','eq-theme','eq-back','daily-last','daily-streak','username','rank','dayPts','weekPts','monthPts','achievement','achievementDate','lastAdRewardTime']; // NEW CODE — أضفنا achievement/achievementDate: كانا يعتمدان فقط على pullServerStats اللاحقة (غير مضمونة التوقيت)، صارا يُحمَّلان فورًا وقت تسجيل الدخول مثل rank تمامًا. FIX — أضفنا lastAdRewardTime لعرض حالة تبريد إعلان المكافأة الصحيحة فور فتح المتجر
+// The active profile is a projection of one authenticated owner. Do not
+// reuse legacy values with no trustworthy owner for a new or sparse profile.
+const UI_ACCOUNT={login:null,signup:null,deleting:null,returning:new Map()};
+function uiProfileOwner(uid){
+  if(uid&&localStorage.getItem('wb-profile-uid')===uid)return;
+  for(const k of [...CLOUD_KEYS,'name','email','welcomed','xp'])localStorage.removeItem('wb-'+k);
+  uiSyncProfileName('');
+  for(const id of ['gcName','gcUser','frSearch','nameIn','lobbyName']){
+    const element=document.getElementById(id);if(element)element.value='';
+  }
+  const upload=document.getElementById('gcUploadBtn');
+  if(upload){upload.textContent='📷 أو ارفع صورتك من جهازك';upload.disabled=false;}
+  if(uid)localStorage.setItem('wb-profile-uid',uid);else localStorage.removeItem('wb-profile-uid');
+}
+function uiAccountDetach(){
+  const uid=FB.user?.uid;
+  if(!uid||(!ONL.active&&!MATCH.on))return;
+  // Disconnect without sending leave, starting a rematch, or retaining a hand.
+  // A short-lived seat claim is usable only by its original owner in this app.
+  const api=window.UISessionReturn;
+  if(ONL.active&&ONL.status==='playing'&&api?.detach){
+    uiSessionReturnConfigure();
+    if(api.background('majabeed')){
+      const lease=api.detach('majabeed');
+      if(lease&&lease.uid===uid&&lease.deadline>Date.now()){
+        const {pid,you,friendlyParticipationId,friendlyMatchId,friendlyEconomyVersion,pendingTier,pendingMode,assignmentPid}=ONL;
+        const info={lease,pid,you,friendlyParticipationId,friendlyMatchId,friendlyEconomyVersion,pendingTier,pendingMode,assignmentPid};
+        UI_ACCOUNT.returning.set(uid,info);
+        setTimeout(()=>{if(UI_ACCOUNT.returning.get(uid)===info)UI_ACCOUNT.returning.delete(uid);},lease.deadline-Date.now());
+      }
+    }
+  }
+  api?.reset('majabeed');
+  uiSessionDismiss();
+  UI_SESSION_RETURN_HOME=false;
+  Object.assign(ONL,{pid:null,sessionToken:null,sessionMatch:null,connections:{},seats:[],result:null,lobby:null,
+    uids:{},wallet:null,reward:null,friendlyParticipationId:null,friendlyMatchId:null,friendlyEconomy:null,
+    friendlyEconomyVersion:null,competitiveMatchId:null,spectateOnly:false,spectatorAdmission:null,sel:null,lastLog:''});
+  window.MJKhatfa?.schedule();
+}
+function uiAccountReturn(uid,accepted=false){
+  const info=UI_ACCOUNT.returning.get(uid);
+  if(!info||FB.user?.uid!==uid||FB.auth.currentUser?.uid!==uid)return false;
+  UI_ACCOUNT.returning.delete(uid);
+  const {lease,...saved}=info;
+  if(lease.deadline<=Date.now()||lease.uid!==uid||ONL.active||MATCH.on)return false;
+  Object.assign(ONL,saved,{room:lease.room,sessionToken:lease.token,sessionMatch:lease.match,active:true,
+    status:'playing',view:null,transport:'ws',stateReady:false,namedSent:false,wsFails:0,pollSeq:0,bidPollSeq:0});
+  uiSessionReturnConfigure();
+  if(!window.UISessionReturn.attach('majabeed',lease)){uiSessionDismiss();return false;}
+  const params=new URLSearchParams(location.search);
+  params.set('room',lease.room);params.delete('spectate');
+  history.replaceState(null,'',location.pathname+'?'+params.toString()+location.hash);
+  show('onl');
+  if(!document.hidden)window.UISessionReturn.foreground('majabeed',accepted);
+  return true;
+}
 // Keep the table's hidden name fields in sync with the current profile.
 function uiSyncProfileName(name){
   const input=globalThis.document?.getElementById('nameIn');
@@ -136,21 +191,28 @@ async function fbLoadProfile(uid){
     // A failed/offline read must never authorize creating or overwriting a profile.
     const doc=await uiReadPlayerProfile(uid);
     if(FB.user?.uid!==uid||accountGeneration!==UI_COST.generation)return undefined;
-    FB.profileReadyUid=uid;
+    if(doc.metadata?.fromCache)return undefined;
     if(doc.exists){
       const d=doc.data();
+      // A missing rank is the server's unranked default. Missing gold is never a zero.
+      const confirmed=Number.isSafeInteger(d.gold)&&d.gold>=0&&(d.rank===undefined||Number.isSafeInteger(d.rank)&&d.rank>=0);
+      FB.unverifiedWallet=confirmed?null:uid;
+      if(!confirmed)UI_COST.statsAt=0;
+      if(confirmed&&d.rank===undefined&&walletRevision===UI_WALLET.revision)localStorage.setItem('wb-rank','0');
       if(!d['eq-theme'])localStorage.setItem('wb-eq-theme','theme-persian');
       for(const k of CLOUD_KEYS){
-        if(['gold','rank'].includes(k)&&(walletRevision!==UI_WALLET.revision||doc.metadata?.fromCache))continue;
+        if(['gold','rank'].includes(k)&&(!confirmed||walletRevision!==UI_WALLET.revision||doc.metadata?.fromCache))continue;
         if(d[k]!==undefined&&d[k]!==null){
           localStorage.setItem('wb-'+k, typeof d[k]==='object'?JSON.stringify(d[k]):String(d[k]));
         }
       }
-      if(walletRevision===UI_WALLET.revision&&!doc.metadata?.fromCache)uiWalletRememberProfile(readStartedAt);
+      if(confirmed&&walletRevision===UI_WALLET.revision&&!doc.metadata?.fromCache)uiWalletRememberProfile(readStartedAt);
       if(d.name){localStorage.setItem('wb-name',d.name);uiSyncProfileName(d.name);}
       if(typeof uiPlayerPanelsProfileLoaded==='function')uiPlayerPanelsProfileLoaded(uid,d);
+      FB.profileReadyUid=uid;
       return d;
     }
+    FB.unverifiedWallet=null;FB.profileReadyUid=uid;
   }catch(e){ console.warn('load profile failed',e?.code||'unavailable');return undefined; }
   return null;
 }
@@ -239,19 +301,24 @@ function fbSaveProfile(immediate){ // FIX — immediate=true: تنفيذ فور�
   _fbSaveTimer=setTimeout(()=>{_fbSaveTimer=null;_fbSaveProfileNow(session);},800);
   return Promise.resolve();
 }
-
 /* v339: UI-only read budgets; nothing here belongs to the JSON-cloned game state. */
 const UI_COST={uid:null,generation:0,statsAt:0,badgeAt:0,chatOffset:0,docs:new Map(),pages:{},replyStops:new Set(),deleting:new Set()};
 function uiCostChatVisible(){const el=document.getElementById('chat');return !!el&&!el.classList.contains('hidden');}
 function uiCostStop(){
   uiStopThreads();uiStopFeeds();
   for(const key of ['pubUnsub','prvUnsub','invUnsub','freqUnsub','frUnsub']){if(WBMsg[key])WBMsg[key]();WBMsg[key]=null;}
-  for(const stop of UI_COST.replyStops)stop();UI_COST.replyStops.clear();
-  if(typeof INV_WATCHERS!=='undefined')INV_WATCHERS.splice(0).forEach(stop=>stop());
+  UI_COST.backgroundVisit=(UI_COST.backgroundVisit||0)+1;
+  for(const stop of UI_COST.replyStops)stop.pause?stop.pause():stop();
+  clearTimeout(UI_COST.inviteRetry);UI_COST.inviteRetry=null;
   _inviteListening=false;_freqListening=false;_friendsListening=false;
 }
 function uiCostReset(uid){
   window.MajabeedTrophies?.accountChanged(uid);
+  window.MjTrend?.accountChanged?.(uid);
+  if(FB.user?.uid!==uid)uiAccountDetach();
+  UI_ACCOUNT.cold?.cancel();
+  UI_ACCOUNT.login=null;clearTimeout(_fbSaveTimer);_fbSaveTimer=null;_fbProfileSaveSession=null;
+  FB.unverifiedWallet=null;uiProfileOwner(uid);uiWalletForAccount(uid);
   if(typeof hideIncomingInvite==='function' && document.getElementById('inviteBar')?.classList.contains('hidden')===false)hideIncomingInvite();
   window.MajabeedTicket?.resetHomeFeedback?.();
   const homePoints=document.getElementById('hCompetitivePoints');if(homePoints)homePoints.textContent='—';
@@ -265,25 +332,59 @@ function uiCostReset(uid){
   window.MajabeedCup?.accountChanged(uid);
   if(typeof uiPlayerPanelsReset==='function')uiPlayerPanelsReset(uid);
   if(typeof uiNavReset==='function')uiNavReset();
-  uiCostStop();UI_COST.uid=uid;UI_COST.generation++;UI_COST.docs.clear();UI_COST.pages={};UI_COST.deleting.clear();
+  if(typeof inbStop==='function')inbStop(true);
+  uiCostStop();
+  for(const stop of UI_COST.replyStops)stop();UI_COST.replyStops.clear();
+  UI_COST.giftClaims=null;UI_COST.claimedGifts=null;syncSystemMessages._repeat=false;
+  UI_COST.uid=uid;UI_COST.generation++;UI_COST.docs.clear();UI_COST.pages={};UI_COST.deleting.clear();
   UI_COST.chatOffset=0;UI_COST.statsAt=0;UI_COST.badgeAt=0;
   window.MajabeedFriendPresence?.reset();
   FB_FRIENDS=[];FB_FREQS=[];UI_COST.chatIndex=null;uiChatReset();
-  if(uiCostChatVisible()){$('#chList').replaceChildren();$('#chMsg').value='';}
+  UI_COST.friendActions?.clear();UI_COST.friendInvite=null;
+  UI_COST.invites=null;UI_COST.reports?.clear();
+  hideGameNotice();
+  CHAT_DM=null;CHAT_MODE='friends';
+  $('#chat').dataset.chatMode='friends';
+  $('#chList').replaceChildren();
+  $('#chList').classList.add('uiChatContacts');
+  $('#chTitle').textContent='الدردشة';
+  $('#chMsg').value='';$('#chMsg').placeholder='اكتب رسالتك…';
+  $('#chInput').style.display='none';$('#chTabs').style.display='flex';
+  $('#chClearBtn').onclick=null;$('#chClearBtn').classList.add('hidden');
+  for(const tab of document.querySelectorAll('.chTab')){
+    const active=tab.dataset.ct==='friends';
+    tab.classList.toggle('on',active);tab.setAttribute('aria-pressed',String(active));
+  }
+  setDmBadgeCount(0);
+  if(uiCostChatVisible())uiRenderInbox({items:new Map()});
+  $('#frBody').replaceChildren();$('#frSearch').value='';
+  $('#frRefreshStatus').textContent='';$('#frRequestCount').textContent='';
+  $('#afStatus').textContent='';$('#afMyCode').textContent='';$('#afResults').replaceChildren();$('#afRecent').replaceChildren();$('#afSearch').value='';
+  clearTimeout(afSearchTimer);AF.searchId=(AF.searchId||0)+1;
   startActiveSessionsListener._at=0;startActiveSessionsListener._pending=null;
   syncSystemMessages._at=0;syncSystemMessages._pending=null;
+  document.getElementById('inboxModal')?.classList.add('hidden');
+  document.getElementById('inboxList')?.replaceChildren();
 }
 function uiCostResume(){
   if(document.hidden||!FB.user)return;
-  if(typeof ONL==='undefined'||!ONL.active)startInviteListener();
+  for(const stop of UI_COST.replyStops)stop.resume?.();
+  if(uiInviteRouteAllowed())startInviteListener();
+  uiNextInvite();
   if(uiCostChatVisible())uiResumeFeed();
   if(!document.getElementById('home')?.classList.contains('hidden')){startActiveSessionsListener();syncSystemMessages();window.MajabeedTicket?.refreshHomeFeedback?.();}
 }
 function uiCostRoute(id){
-  if(['game','onl','setup','match','results'].includes(id)){
+  UI_COST.route=id;UI_COST.routeVisit=(UI_COST.routeVisit||0)+1;
+  if(id!=='onl'){
+    UI_COST.friendInvite=null;
+    for(const stop of UI_COST.replyStops)stop();
+  }
+  if(!uiInviteRouteAllowed()){
+    if(document.getElementById('homeInviteSeal')?.open)hideIncomingInvite();
     for(const key of ['invUnsub','freqUnsub','frUnsub']){if(WBMsg[key])WBMsg[key]();WBMsg[key]=null;}
     _inviteListening=false;_freqListening=false;_friendsListening=false;
-  }else if(FB.user&&!document.hidden){startInviteListener();}
+  }else if(FB.user&&!document.hidden){startInviteListener();uiNextInvite();}
   if(id!=='chat'){uiStopThreads();uiStopFeeds();}
   if(id==='home'){startActiveSessionsListener();syncSystemMessages();window.MajabeedTicket?.refreshHomeFeedback?.();window.VipClient?.refresh().catch(()=>{});}
 }
@@ -298,28 +399,55 @@ async function uiCostDoc(path){
   while(UI_COST.docs.size>200)UI_COST.docs.delete(UI_COST.docs.keys().next().value);
   return promise;
 }
-function uiCostPageSnapshot(kind,snap,onChange){
-  const page=UI_COST.pages[kind]||(UI_COST.pages[kind]={extra:[],busy:false});
-  page.first=snap.docs;page.onChange=onChange;
-  if(!page.extra.length){page.cursor=snap.docs[snap.docs.length-1];page.more=snap.docs.length===50;}
+// Keep one live, bounded prefix per list. A new first row cannot displace a
+// loaded row into a gap between an old cursor and a fresh first page.
+function uiCostPageSnapshot(kind,snap,onChange,size=50){
+  const page=UI_COST.pages[kind]||(UI_COST.pages[kind]={});
+  page.size=size;page.busy=false;page.onChange=onChange;
+  page.first=snap.docs.slice(0,50);page.extra=snap.docs.slice(50,size);
+  page.more=snap.docs.length>size;
   uiCostEmitPage(kind);
 }
 function uiCostEmitPage(kind){
   const page=UI_COST.pages[kind];if(!page)return;
-  const rows=new Map();for(const d of [...page.first,...page.extra])if(!rows.has(d.id))rows.set(d.id,d.data());
+  const rows=new Map();
+  for(const d of [...page.first,...page.extra])if(!rows.has(d.id))rows.set(d.id,d.data());
+  const list=document.getElementById('frBody'),top=list?.scrollTop;
   page.onChange([...rows.values()]);
+  if(top&&list)list.scrollTop=top;
 }
-async function uiCostMore(kind){
-  const page=UI_COST.pages[kind];if(!page||page.busy||!page.more||!page.cursor||!FB.user)return;
-  page.busy=true;const generation=UI_COST.generation;
+function uiWatchFriendPage(kind,onChange,size=UI_COST.pages[kind]?.size||50){
+  const owner=FB.user?.uid,generation=UI_COST.generation;
+  if(!FB.ready||!owner||document.hidden)return;
+  const friends=kind==='friends',key=friends?'frUnsub':'freqUnsub';
+  const query=FB.db.collection(friends?'friends':'friend_reqs').doc(owner)
+    .collection(friends?'list':'items').orderBy('ts','desc').limit(size+1);
+  WBMsg[key]?.();
+  let unsubscribe,active=true;
+  const stop=()=>{active=false;unsubscribe?.();const page=UI_COST.pages[kind];if(page)page.busy=false;};
+  WBMsg[key]=stop;
+  if(UI_COST.pages[kind])UI_COST.pages[kind].busy=true;
+  const current=()=>active&&FB.user?.uid===owner&&UI_COST.generation===generation&&WBMsg[key]===stop;
+  const failed=()=>{
+    if(!current())return;
+    stop();WBMsg[key]=null;
+    const page=UI_COST.pages[kind];
+    if(page&&size>page.size){
+      toast2('تعذّر تحميل المزيد — حاول مجددًا');
+      uiWatchFriendPage(kind,onChange,page.size);
+    }else if(friends)_friendsListening=false;
+    else _freqListening=false;
+  };
   try{
-    const root=kind==='friends'?'friends':'friend_reqs',sub=kind==='friends'?'list':'items';
-    const snap=await FB.db.collection(root).doc(FB.user.uid).collection(sub).orderBy('ts','desc').startAfter(page.cursor).limit(50).get();
-    if(generation!==UI_COST.generation)return;
-    page.extra.push(...snap.docs);page.cursor=snap.docs[snap.docs.length-1]||page.cursor;page.more=snap.docs.length===50;
-    uiCostEmitPage(kind);
-  }catch(e){toast2('تعذّر تحميل المزيد — حاول مجددًا');}
-  finally{page.busy=false;}
+    unsubscribe=query.onSnapshot(snap=>{
+      if(!current())return;
+      uiCostPageSnapshot(kind,snap,onChange,size);
+    },failed);
+  }catch(_){failed();}
+}
+function uiCostMore(kind){
+  const page=UI_COST.pages[kind];if(!page||page.busy||!page.more||!FB.user||document.hidden)return;
+  uiWatchFriendPage(kind,page.onChange,page.size+50);
 }
 function uiCostMoreButton(el,kind){
   if(!UI_COST.pages[kind]?.more)return;
@@ -338,7 +466,6 @@ function uiCostChatPages(el,total){
   if(UI_COST.pages.friends?.more){const b=document.createElement('button');b.className='frBtn';b.textContent='تحميل أصدقاء أقدم';
     b.onclick=async()=>{b.disabled=true;await uiCostMore('friends');if(uiCostChatVisible()&&CHAT_MODE==='friends')setChatTab('friends');};el.appendChild(b);}
 }
-
 /* ================= الرسائل والدعوات عبر Firebase ================= */
 const WBMsg={
   pubUnsub:null, prvUnsub:null, invUnsub:null, freqUnsub:null, frUnsub:null,
@@ -349,17 +476,26 @@ const WBMsg={
   myUser(){ return localStorage.getItem('wb-username')||''; },
   // معرّف محادثة خاصة ثابت بين طرفين (مرتّب أبجدياً)
   dmId(a,b){ return [a,b].sort().join('__'); },
-
   // ===== الدردشة العامة =====
-  async sendReport(kind, payload){
-    if(!FB.ready||!FB.user)return false;
-    try{
-      await FB.db.collection('reports').add({
-        kind, reporterUid:FB.user.uid, reporterName:this.myName(),
-        ...payload, ts:Date.now(), status:'open'
-      });
-      return true;
-    }catch(e){ return false; }
+  async sendReport(kind,payload){
+    const reporterUid=FB.user?.uid;
+    if(!FB.ready||!reporterUid)return false;
+    const ts=Date.now(),reports=UI_COST.reports??=new Map();
+    for(const [k,report] of reports)if(!report.pending&&report.until<=ts)reports.delete(k);
+    const key=(kind==='profile'||kind==='message')&&JSON.stringify([reporterUid,kind,payload.reportedUid,
+      payload.reportedPid,payload.room,payload.channel,payload.messageId||payload.messageText,payload.reason]);
+    const prior=key&&reports.get(key);
+    if(prior?.pending)return prior.pending;
+    if(prior?.done)return true;
+    const entry=prior||{ref:FB.db.collection('reports').doc(),until:ts+60000};
+    if(key)reports.set(key,entry);
+    // The same attempted report uses the same create-only document on retry.
+    entry.pending=Promise.resolve().then(async()=>{
+      if(FB.user?.uid!==reporterUid)return false;
+      await entry.ref.set({...payload,kind,reporterUid,reporterName:this.myName(),ts,status:'open'});
+      entry.done=true;return true;
+    }).catch(()=>false).finally(()=>{entry.pending=null;});
+    return entry.pending;
   },
   async sendPublicInvite(room, mode){
     if(!FB.ready||!FB.user)return false;
@@ -388,124 +524,200 @@ const WBMsg={
   async clearDM(otherUid){
     if(!FB.ready||!FB.user)return false;
     const me=FB.user.uid,index=uiChatIndex(),id=this.dmId(me,otherUid);
+    const current=()=>FB.user?.uid===me&&UI_COST.chatIndex===index;
     try{
-      const snap=await FB.db.collection('dms').doc(id).collection('msgs').orderBy('ts','desc').limit(499).get();
-      const batch=FB.db.batch();
-      snap.forEach(doc=>batch.delete(doc.ref));
-      batch.set(FB.db.collection('dms').doc(id), {last:'',lastTs:0}, {merge:true});
-      await batch.commit();
-      if(snap.size===499)toast2('تم مسح أحدث 499 رسالة؛ يمكن مسح الدفعة الأقدم بطلب جديد');
-      if(FB.user?.uid===me&&UI_COST.chatIndex===index){
-        UI_COST.docs.delete(me+':dms/'+id);
-        for(const [key,entry] of index.outbox)if(entry.peer===otherUid&&entry.state!=='pending')index.outbox.delete(key);
-        uiSetThread(index,otherUid,null,true);uiPaintCount(index);
-      }
-      return true;
-    }catch(e){ console.warn('clearDM failed:',e.message||e); return false; } // NEW CODE — تسجيل السبب الفعلي (مثل رفض صلاحية) بدل ابتلاعه بصمت
-  },
-
-  stopPrivate(){ if(this.prvUnsub){this.prvUnsub();this.prvUnsub=null;} this.curChat=null; },
-
-  // ===== الدعوات =====
-  async sendInvite(toUid, room, mode){
-    if(!FB.ready||!FB.user)return false;
-    try{
-      await FB.db.collection('invites').doc(toUid).collection('items').doc(FB.user.uid).set({
-        fromUid:FB.user.uid, fromName:this.myName(), fromAva:this.myAva(), fromUser:this.myUser(),
-        room, mode:mode||'solo', ts:Date.now(), status:'pending'
-      });
-      return true;
-    }catch(e){ return false; }
-  },
-  // يستمع لدعواتي الواردة
-  listenInvites(onInvite){
-    if(!FB.ready||!FB.user)return;
-    if(this.invUnsub){this.invUnsub();this.invUnsub=null;}
-    this._invStart=Date.now();
-    this.invUnsub=FB.db.collection('invites').doc(FB.user.uid).collection('items').orderBy('ts','desc').limit(20)
-      .onSnapshot(snap=>{
-        snap.docChanges().forEach(ch=>{
-          if(ch.type==='added'||ch.type==='modified'){
-            const d=ch.doc.data();
-            // اعرض أي دعوة معلّقة حديثة (خلال ٥ دقائق) — بلا فلتر زمني صارم
-            if(d && d.status==='pending' && d.ts && (Date.now()-d.ts < 300000)) onInvite(d);
-          }
+      const thread=FB.db.collection('dms').doc(id);
+      // One look-ahead document distinguishes exactly one batch from a partial clear.
+      const [snap,initial]=await Promise.all([
+        thread.collection('msgs').orderBy('ts','desc').limit(UI_DM_CLEAR_LIMIT+1).get({source:'server'}),
+        thread.get({source:'server'})
+      ]);
+      const baseline=initial.exists&&initial.data();
+      if(!current())return false;
+      const docs=snap.docs.slice(0,UI_DM_CLEAR_LIMIT),older=snap.docs[UI_DM_CLEAR_LIMIT];
+      if(!docs.length)return {deleted:0,older:false};
+      const tail=older?.data(),before=index.items.get(otherUid);
+      const summary=tail?{last:window.MajabeedContentFilter.preview(tail.text||'',60),lastTs:tail.ts,lastFrom:tail.from,
+        lastMessageId:older.id,stampTs:tail.ts,stampFrom:tail.from,stampText:window.MajabeedContentFilter.preview(tail.text||'',60),committedAt:tail.committedAt||null}
+        :{last:'',lastTs:0,lastFrom:null,lastMessageId:null,stampTs:0,stampFrom:null,stampText:'',committedAt:null};
+      const preview=data=>window.MajabeedContentFilter.preview(data.text||'',60);
+      const replaced=await FB.db.runTransaction(async tx=>{
+        const latest=await tx.get(thread);
+        if(!current())throw Error('account');
+        const data=latest.exists&&latest.data();
+        const id=data?.stampTs===data?.lastTs&&data?.stampFrom===data?.lastFrom&&data?.stampText===data?.last&&data?.lastMessageId;
+        // Legacy clients merge only last/lastTs/lastFrom. Never trust a pointer
+        // left by an older write if these fields no longer describe that row.
+        const unchanged=baseline&&data&&baseline.last===data.last&&baseline.lastTs===data.lastTs&&baseline.lastFrom===data.lastFrom;
+        const matches=!data||!data.lastTs||docs.some(d=>{
+          if(id)return d.id===id;
+          const m=d.data();
+          return m.from===data.lastFrom&&(m.ts===data.lastTs||unchanged&&d===docs[0]&&m.ts<data.lastTs)&&preview(m)===data.last;
         });
-      },err=>{ if(window.wbLog)window.wbLog('استماع الدعوات: '+(err&&err.code||err)); });
+        for(const doc of docs)tx.delete(doc.ref);
+        if(matches)tx.set(thread,summary,{merge:true});
+        return matches;
+      });
+      if(!current())return false;
+      UI_COST.docs.delete(me+':dms/'+id);
+      const removed=new Set(docs.map(doc=>doc.id));
+      for(const [key,entry] of index.outbox)if(entry.peer===otherUid&&removed.has(key)&&entry.state!=='pending')index.outbox.delete(key);
+      if(replaced&&index.items.get(otherUid)===before)uiSetThread(index,otherUid,summary,true);
+      uiPaintCount(index);
+      const feed=UI_CHAT_STATE.feed;
+      if(feed?.peer===otherUid&&uiChatCurrent(feed)){
+        // Keep any newer snapshot, drafts and messages that arrived while clearing.
+        feed.messages=feed.messages.filter(m=>!removed.has(m.documentId));
+        if(older&&!feed.messages.length)feed.messages.push({...tail,documentId:older.id});
+        UI_CHAT_STATE.keys=null;
+        uiRenderFeed(feed);
+        if(!this.prvUnsub)uiConnectFeed(feed);
+      }
+      return {deleted:docs.length,older:!!older};
+    }catch(e){console.warn('clearDM failed:',e.name);return false;}
   },
-  // يراقب ردّ المدعوّ (للداعي)
-  watchInviteReply(inviteeUid, onReply){
-    if(!FB.ready||!FB.user)return null;
-    let unsub=null,timer=null,closed=false;
-    const close=()=>{closed=true;if(unsub)unsub();clearTimeout(timer);UI_COST.replyStops.delete(close);};
-    unsub=FB.db.collection('invites').doc(inviteeUid).collection('items').doc(FB.user.uid)
-      .onSnapshot(doc=>{if(closed)return;if(doc.exists){const d=doc.data();if(d.status&&d.status!=='pending'){close();onReply(d.status);}}},close);
-    if(closed){unsub();return close;}
-    timer=setTimeout(close,300000);UI_COST.replyStops.add(close);return close;
-  },
-  async replyInvite(fromUid, accept){
-    if(!FB.ready||!FB.user)return;
+  stopPrivate(){ if(this.prvUnsub){this.prvUnsub();this.prvUnsub=null;} this.curChat=null; },
+  // ===== الدعوات =====
+  async sendInvite(toUid,room,mode,receipt){
+    const owner=FB.user?.uid;
+    if(!FB.ready||!owner||!toUid||!room)return false;
     try{
-      await FB.db.collection('invites').doc(FB.user.uid).collection('items').doc(fromUid)
-        .set({status:accept?'accepted':'declined', replyTs:Date.now()},{merge:true});
-    }catch(e){}
+      const inbox=FB.db.collection('invites').doc(toUid).collection('items');
+      const ts=Date.now(),inviteId=inbox.doc().id;
+      await inbox.doc(owner).set({
+        fromUid:owner,fromName:this.myName(),fromAva:this.myAva(),fromUser:this.myUser(),
+        room,mode:mode||'solo',ts,inviteId,expiresAt:ts+20000,status:'pending'
+      });
+      if(receipt)receipt.inviteId=inviteId;
+      return true;
+    }catch(_){return false;}
   },
-  async clearInvite(fromUid){
-    if(!FB.ready||!FB.user)return;
-    try{ await FB.db.collection('invites').doc(FB.user.uid).collection('items').doc(fromUid).delete(); }catch(e){}
+  listenInvites(onInvite){
+    const owner=FB.user?.uid,generation=UI_COST.generation;
+    if(!FB.ready||!owner)return;
+    this.invUnsub?.();
+    let live=true;
+    const stop=FB.db.collection('invites').doc(owner).collection('items').orderBy('ts','desc').limit(20)
+      .onSnapshot(snap=>{
+        if(!live||owner!==FB.user?.uid||generation!==UI_COST.generation||document.hidden)return;
+        const list=[];
+        snap.forEach(doc=>{
+          const d=doc.data();
+          if(d?.status==='pending'&&d.fromUid===doc.id&&d.room&&d.ts&&Date.now()-d.ts<300000&&
+             !['baloot','sakka'].includes(d.mode))list.push(d);
+        });
+        // A newer invite from the same person invalidates the old one.
+        const state=uiInviteInbox(),keys=new Set(list.map(uiInviteKey));
+        state.queue=state.queue.filter(v=>keys.has(v.key));
+        if(INV?.fromUid&&!INV.follow&&!keys.has(INV.key))hideIncomingInvite();
+        // A committed acceptance is absent from pending results. A replacement still invalidates it.
+        if(state.follow&&list.some(d=>d.fromUid===state.follow.fromUid&&uiInviteKey(d)!==state.follow.key))state.follow=null;
+        if(INV?.follow&&list.some(d=>d.fromUid===INV.fromUid&&uiInviteKey(d)!==INV.key))hideIncomingInvite();
+        for(const d of list)onInvite(d);
+        uiNextInvite();
+      },err=>{
+        if(live&&generation===UI_COST.generation)_inviteListening=false;
+        window.wbLog?.('استماع الدعوات '+(err?.code||''));
+      });
+    this.invUnsub=()=>{live=false;stop();};
   },
-
+  watchInviteReply(inviteeUid,onReply,inviteId,isCurrent=()=>true){
+    const owner=FB.user?.uid;
+    if(!FB.ready||!owner)return null;
+    const generation=UI_COST.generation,until=Date.now()+300000;
+    let unsub=null,timer=null,closed=false,round=0;
+    const pause=()=>{++round;const off=unsub;unsub=null;off?.();};
+    const close=()=>{if(closed)return;closed=true;pause();clearTimeout(timer);UI_COST.replyStops.delete(close);};
+    const current=()=>!closed&&generation===UI_COST.generation&&FB.user?.uid===owner&&Date.now()<until&&isCurrent();
+    close.pause=pause;
+    close.resume=()=>{
+      if(!current()){close();return;}
+      if(unsub||document.hidden)return;
+      const run=++round;
+      try{
+        const off=FB.db.collection('invites').doc(inviteeUid).collection('items').doc(owner)
+          .onSnapshot(doc=>{
+            if(run!==round||document.hidden)return;
+            if(!current()){close();return;}
+            if(!doc.exists)return;
+            const d=doc.data();
+            if(inviteId&&d.inviteId!==inviteId){if(!doc.metadata?.fromCache)close();return;}
+            if(d.status==='accepted'||d.status==='declined'){close();onReply(d.status);}
+          },()=>{if(run===round)close();});
+        if(run!==round||closed)off?.();else unsub=off;
+      }catch(_){close();}
+    };
+    UI_COST.replyStops.add(close);timer=setTimeout(close,300000);close.resume();
+    return close;
+  },
+  async replyInvite(invite,accept){
+    const owner=FB.user?.uid,generation=UI_COST.generation;
+    if(!FB.ready||!owner||invite.owner!==owner||!invite.fromUid)return false;
+    const ref=FB.db.collection('invites').doc(owner).collection('items').doc(invite.fromUid);
+    return FB.db.runTransaction(async tx=>{
+      const doc=await tx.get(ref),d=doc.exists&&doc.data();
+      if(FB.user?.uid!==owner||generation!==UI_COST.generation||!d||d.status!=='pending'||
+         (accept&&Date.now()>=invite.expiresAt)||
+         d.fromUid!==invite.fromUid||d.room!==invite.room||uiInviteKey(d)!==invite.key)return false;
+      // Keep the acknowledgement until the sender reads or replaces this slot.
+      tx.set(ref,{status:accept?'accepted':'declined',replyTs:Date.now()},{merge:true});
+      return true;
+    });
+  },
   // ===== طلبات الصداقة =====
   async sendFriendReq(toUid){
-    if(!FB.ready||!FB.user||toUid===FB.user.uid)return false;
+    const owner=FB.user?.uid,generation=UI_COST.generation;
+    if(!FB.ready||!owner||!toUid||toUid===owner)return false;
     try{
-      await FB.db.collection('friend_reqs').doc(toUid).collection('items').doc(FB.user.uid).set({
-        fromUid:FB.user.uid, fromName:this.myName(), fromAva:this.myAva(), fromUser:this.myUser(), ts:Date.now()
+      const list=FB.db.collection('friend_reqs').doc(toUid).collection('items');
+      const ref=list.doc(owner),request={fromUid:owner,fromName:this.myName(),fromAva:this.myAva(),fromUser:this.myUser(),ts:Date.now(),requestId:list.doc().id};
+      return await FB.db.runTransaction(async tx=>{
+        const pending=await tx.get(ref);
+        if(FB.user?.uid!==owner||generation!==UI_COST.generation)return false;
+        if(!pending.exists){
+          const friend=await tx.get(FB.db.collection('friends').doc(owner).collection('list').doc(toUid));
+          if(friend.exists||FB.user?.uid!==owner||generation!==UI_COST.generation)return false;
+          tx.set(ref,request);
+        }
+        return true;
       });
-      return true;
-    }catch(e){ return false; }
+    }catch(_){return false;}
   },
-  listenFriendReqs(onChange){
-    if(!FB.ready||!FB.user)return;
-    if(this.freqUnsub){this.freqUnsub();this.freqUnsub=null;}
-    this.freqUnsub=FB.db.collection('friend_reqs').doc(FB.user.uid).collection('items').orderBy('ts','desc').limit(50)
-      .onSnapshot(snap=>{
-        uiCostPageSnapshot('requests',snap,onChange);
-      },err=>{ if(window.wbLog)window.wbLog('طلبات الصداقة: '+(err&&err.code||err)); });
-  },
-  async clearFriendReq(fromUid){
-    if(!FB.ready||!FB.user)return;
+  listenFriendReqs(onChange){uiWatchFriendPage('requests',onChange);},
+  async clearFriendReq(fromUid,request){
+    if(!FB.ready||!FB.user||!request)return false;
     const uid=FB.user.uid,key=uid+':'+fromUid,generation=UI_COST.generation;
-    if(UI_COST.deleting.has(key))return;UI_COST.deleting.add(key);
-    try{await FB.db.collection('friend_reqs').doc(uid).collection('items').doc(fromUid).delete();
-      if(generation!==UI_COST.generation)return;
-      const page=UI_COST.pages.requests;if(page){page.extra=page.extra.filter(d=>d.id!==fromUid);page.first=page.first.filter(d=>d.id!==fromUid);uiCostEmitPage('requests');}
-    }catch(e){}finally{UI_COST.deleting.delete(key);}
-  },
-
-  // ===== الصداقة المركزية (تُخزَّن للطرفين في Firestore) =====
-  // عند القبول: أكتب الصداقة في قائمتي وقائمة الطرف الآخر
-  async addFriendship(otherUid, otherName, otherUser, otherAva){
-    if(!FB.ready||!FB.user)return;
-    const me=FB.user.uid;
-    const meData={uid:me, name:this.myName(), user:this.myUser(), ava:this.myAva(), ts:Date.now()};
-    const otherData={uid:otherUid, name:otherName||'لاعب', user:otherUser||'', ava:otherAva||'🎭', ts:Date.now()};
+    if(UI_COST.deleting.has(key))return false;
+    UI_COST.deleting.add(key);
     try{
-      // في قائمتي: الطرف الآخر
-      await FB.db.collection('friends').doc(me).collection('list').doc(otherUid).set(otherData);
-      // في قائمته: أنا
-      await FB.db.collection('friends').doc(otherUid).collection('list').doc(me).set(meData);
-    }catch(e){ if(window.wbLog)window.wbLog('addFriendship: '+(e&&e.code||e)); }
+      const saved=await this.addFriendship(fromUid,request,false);
+      if(!saved||generation!==UI_COST.generation||FB.user?.uid!==uid)return false;
+      uiForgetFriendRequest(fromUid,request);
+      return true;
+    }catch(_){return false;}
+    finally{if(generation===UI_COST.generation)UI_COST.deleting.delete(key);}
+  },
+  async addFriendship(otherUid,request,accept=true){
+    const me=FB.user?.uid,generation=UI_COST.generation;
+    if(!FB.ready||!me||!otherUid||otherUid===me||otherUid.includes('/')||request?.fromUid!==otherUid)return false;
+    const ts=Date.now(),friends=FB.db.collection('friends');
+    const ref=FB.db.collection('friend_reqs').doc(me).collection('items').doc(otherUid);
+    return FB.db.runTransaction(async tx=>{
+      const doc=await tx.get(ref),data=doc.exists&&doc.data();
+      if(generation!==UI_COST.generation||FB.user?.uid!==me||!data||data.fromUid!==otherUid||
+         data.ts!==request.ts||data.requestId!==request.requestId)return false;
+      if(accept){
+        tx.set(friends.doc(me).collection('list').doc(otherUid),
+          {uid:otherUid,name:data.fromName||'لاعب',user:data.fromUser||'',ava:data.fromAva||'🎭',ts});
+        tx.set(friends.doc(otherUid).collection('list').doc(me),
+          {uid:me,name:this.myName(),user:this.myUser(),ava:this.myAva(),ts});
+      }
+      tx.delete(ref);
+      return true;
+    });
   },
   // استمع لقائمة أصدقائي لحظياً
-  listenFriends(onChange){
-    if(!FB.ready||!FB.user)return;
-    if(this.frUnsub){this.frUnsub();this.frUnsub=null;}
-    this.frUnsub=FB.db.collection('friends').doc(FB.user.uid).collection('list').orderBy('ts','desc').limit(50)
-      .onSnapshot(snap=>{
-        uiCostPageSnapshot('friends',snap,onChange);
-      },err=>{ if(window.wbLog)window.wbLog('listenFriends: '+(err&&err.code||err)); });
-  },
+  listenFriends(onChange){uiWatchFriendPage('friends',onChange);},
   async removeFriend(otherUid){
     if(!FB.ready||!FB.user)throw Error('سجّل الدخول أولًا');
     const me=FB.user.uid,generation=UI_COST.generation;
@@ -523,8 +735,6 @@ const WBMsg={
     return true;
   }
 };
-
-
 const toH=n=>String(n); // أرقام إنجليزية
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); // تعقيم أي نص قادم من مستخدم آخر قبل إدخاله كـHTML
 const SUITS=['♠','♥','♦','♣'];
@@ -546,7 +756,6 @@ function sortHandPriority(cards){
 const rankAr=r=>r===JOKER?'الجوكر':(r===14?'الإكّة':r===13?'الشايب':r===12?'البنت':r===11?'الولد':toH(r));
 const sleep=ms=>new Promise(r=>G.timers.push(setTimeout(r,ms)));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a};
-
 /* ================= الأصوات (مولّدة — بلا ملفات) ================= */
 let AC=null, muted=false;
 // V401 IOS AUDIO: common lifecycle, bounded recovery, no stale effect backlog.
@@ -617,7 +826,6 @@ function swish(dur,freq,vol,when){
     src.connect(f).connect(g).connect(a.destination);uiTrackAudioSource(src,[f,g]);src.start(t);
   });
 }
-
 // A single short, non-musical cue aligned with mi-arrive and mi-sweep.
 // Track every node with the shared effects bus so pause and mute still win.
 function uiMatchIntroSound(valid){
@@ -658,7 +866,6 @@ function uiMatchIntroSound(valid){
     },50);
   });
 }
-
 const SFX={
   tick(){
     // A button can synchronously forward the same gesture to another control.
@@ -678,10 +885,8 @@ const SFX={
   win(){[523,659,784,1047].forEach((f,i)=>tone(f,f,0.16,'triangle',0.12,i*0.13))},      // فوز
   lose(){tone(392,392,0.2,'triangle',0.1);tone(311,311,0.3,'triangle',0.1,0.2)}         // خسارة
 };
-
 // Group a multi-part effect; a newer pending effect supersedes an older one.
 for(const key of Object.keys(SFX)){const play=SFX[key];SFX[key]=function(...args){const previous=UI_AUDIO.activeBatch;UI_AUDIO.activeBatch=++UI_AUDIO.batch;try{return play.apply(this,args);}finally{UI_AUDIO.activeBatch=previous;}};}
-
 /* ================= أصوات المقاطع الحقيقية (دردشة اللاعبين + مؤثرات) ================= */
 const VOICE_FILES={
   janb:'sfx/janb-warak.wav',        // جنب وراك
@@ -721,7 +926,6 @@ async function uiAudioResponseBytes(response,src){
   if(!bytes||!bytes.byteLength)throw Error('audio empty');
   return bytes;
 }
-
 class SoundManager {
   constructor(){
     this.ctx=null;this.buffers={};this.sounds={drop1:'sfx/drop1.wav',drop2:'sfx/drop2.wav',arrive:'sfx/arrive.wav',joker:'sfx/joker.wav',deckSingle:'sfx/deck-fast-single-v447.wav',deckRefill:'sfx/deck-fast-refill-v447.wav',deckDeal:'sfx/deck-fast-deal-v447.wav'};
@@ -821,8 +1025,6 @@ class SoundManager {
   stopTimerTick(){if(this.currentTimerSource){try{this.currentTimerSource.stop();}catch(_){}this.currentTimerSource=null;}if(this.timerInterval){clearInterval(this.timerInterval);this.timerInterval=null;}}
 }
 window.GameSoundManager=new SoundManager();
-
-
 const _voiceCache={};
 const _voicePlayback=new Map(),_voiceEvents=new Map();
 // NEW CODE — فتح نظام الصوت عند أول لمسة حقيقية للصفحة. المتصفح يمنع أي صوت برمجي غير مرتبط
@@ -880,7 +1082,6 @@ function uiAudioForeground(){
 document.addEventListener('visibilitychange',()=>document.hidden?uiAudioPause():uiAudioForeground());
 document.addEventListener('pause',uiAudioPause);document.addEventListener('resume',uiAudioForeground);
 window.addEventListener('pagehide',uiAudioPause);window.addEventListener('pageshow',uiAudioForeground);
-
 // NEW CODE — صوت "كسب الأكلة" يتأخر 320ms ليتزامن مع نهاية أنيميشن طيران الورقة فعلياً (مدة ghost.animate الحقيقية بـrenderScatterField)، بدل ما ينطلق فوراً مع بداية الحركة
 function uiStopVoices(){
   for(const state of _voicePlayback.values()){state.current=null;state.pending=[];}
@@ -922,7 +1123,6 @@ function playVoice(key,{eventId}={}){
   // A busy clip finishes naturally before the next distinct send; no retry timer.
   next();
 }
-
 // عبارات الدردشة السريعة المتاحة للاعب — كل عبارة نص + مقطع صوتي
 const QUICK_PHRASES=[
   {id:'salam',     t:'السلام عليكم!',           v:'salam'},
@@ -949,16 +1149,18 @@ function buildChatPanel(panelId, onSend){
 // يعرض فقاعة كلام مؤقتة فوق أفاتار اللاعب ويشغّل الصوت المرافق
 function sendQuickPhrase(ph, bubbleId, panelId){
   if(bubbleId==='oChatBubble'&&!uiOnlineCanPlay())return;
-  if(bubbleId==='oChatBubble'&&window.MajabeedSessionChat?.maySendMajabeed()===false)return;
+  if(bubbleId==='oChatBubble'&&window.MajabeedSessionChat?.maySendMajabeed()===false)return false;
+  const receipt=bubbleId==='oChatBubble'&&window.MajabeedSessionChat?.dispatch({phraseId:ph.v});
+  if(bubbleId==='oChatBubble'&&!receipt)return false;
   playVoice(ph.v);
   const bub=$('#'+bubbleId);
   if(bub){
     bub.textContent=ph.t; bub.classList.remove('hidden');
     clearTimeout(bub._t); bub._t=setTimeout(()=>bub.classList.add('hidden'),4000); // FIX — 4 ثوانٍ بدل 2.6 كما طُلب
   }
-  if(bubbleId==='oChatBubble')appendChatHistory({name:localStorage.getItem('wb-name')||'أنت', avatar:myAvatar(), text:ph.t, me:true}); // FIX — أي رسالة تظهر بسجل الصندوق أيضاً، اختصاراً كانت أو نصاً حراً
+  if(bubbleId==='oChatBubble')appendChatHistory({name:localStorage.getItem('wb-name')||'أنت', avatar:myAvatar(), text:ph.t, me:true, receipt}); // FIX — أي رسالة تظهر بسجل الصندوق أيضاً، اختصاراً كانت أو نصاً حراً
   $('#'+panelId).classList.add('hidden');
-  if(ONL.active&&ONL.ws&&ONL.ws.readyState===1)oSend({type:'chat',phraseId:ph.v});
+  return true;
 }
 function toggleChatPanel(panelId){ if(panelId==='oChatPanel'&&(!uiOnlineCanPlay()||ONL.cup))return;$('#'+panelId).classList.toggle('hidden'); }
 // NEW CODE — إغلاق تلقائي لصندوقي المحادثة معاً (الفردي والأونلاين، أيهما مفتوح فعلاً). دالة مساعدة واحدة
@@ -1008,10 +1210,10 @@ function sendFreeChatText(){ // FIX
   const inp=$('#oChatInput'); const text=(inp.value||'').trim(); if(!text)return;
   if(!window.MajabeedContentFilter.allow(text,'chat',toast2))return; // FIX
   if(!(ONL.active&&ONL.ws&&ONL.ws.readyState===1)){ toast2('الدردشة متاحة أونلاين فقط'); return; } // FIX
-  oSend({type:'chat',text}); // FIX
+  const receipt=window.MajabeedSessionChat?.dispatch({text:text.slice(0,200)}); if(!receipt)return false;
   const bub=$('#oChatBubble'); // FIX — نفس فقاعتي الشخصية اللي تستخدمها الاختصارات الجاهزة بالضبط
   if(bub){ SFX.tick(); bub.textContent=text; bub.classList.remove('hidden'); clearTimeout(bub._t); bub._t=setTimeout(()=>bub.classList.add('hidden'),4000); } // FIX — صوت نقرة عند ظهور الفقاعة
-  appendChatHistory({name:localStorage.getItem('wb-name')||'أنت', avatar:myAvatar(), text, me:true}); // FIX — عرض متفائل فوري لصاحب الرسالة، بلا انتظار البث الراجع (لا تكلفة هنا تستدعي انتظار تأكيد كالتفاعلات)
+  appendChatHistory({name:localStorage.getItem('wb-name')||'أنت', avatar:myAvatar(), text, me:true,receipt}); // FIX — عرض متفائل فوري لصاحب الرسالة، بلا انتظار البث الراجع (لا تكلفة هنا تستدعي انتظار تأكيد كالتفاعلات)
   inp.value=''; // FIX
   $('#oChatPanel').classList.add('hidden'); // FIX — إغلاق الصندوق بعد الإرسال، نفس سلوك الاختصارات الجاهزة بالضبط
 } // FIX
@@ -1025,28 +1227,28 @@ $('#oChatInput').onkeydown=(e)=>{ if(e.key==='Enter')sendFreeChatText(); }; // F
 // استخدام WBMsg.sendReport الموجودة أصلاً (تكتب لمجموعة reports، ولها قواعد أمان صحيحة فعلاً ومُختبَرة —
 // نفس الآلية المستخدمة بإبلاغ الشات العام) بدل اختراع مجموعة منفصلة — يخالف DRY وسبب العطل معاً بضربة واحدة
 // Capture the authenticated table identity when receiving the message; never infer it from a name or a runtime pid.
-function uiChatReportIdentity(fromPid){
+function uiChatReportIdentity(fromPid,ts){
   const uid=ONL.view?.uids?.[fromPid];
   return Object.freeze({uid:typeof uid==='string'&&uid.length>0&&uid.length<=128&&![...uid].some(c=>c==='/'||c.charCodeAt(0)<32||c.charCodeAt(0)===127)?uid:null,
     pid:typeof fromPid==='string'?fromPid.slice(0,128):null,room:typeof ONL.room==='string'?ONL.room.slice(0,160):null,
-    reporterUid:FB.user?.uid||null});
+    messageId:Number.isFinite(ts)?String(ts):null,reporterUid:FB.user?.uid||null});
 }
 async function reportChatMessage(fromPid,fromName,text,identity){
   if(!identity?.reporterUid||FB.user?.uid!==identity.reporterUid){toast2('تغيّر الحساب؛ افتح المحادثة من جديد');return;}
   if(!await window.MajlisUI.ask('الإبلاغ عن رسالة','هل تريد إرسال هذه الرسالة للمراجعة؟','إرسال البلاغ'))return;
   if(FB.user?.uid!==identity.reporterUid)return;
-  const ok=await WBMsg.sendReport('message',{reportedUid:identity.uid,reportedPid:identity.pid,room:identity.room,
+  const ok=await WBMsg.sendReport('message',{reportedUid:identity.uid,reportedPid:identity.pid,room:identity.room,channel:'table',messageId:identity.messageId||null,
     reportedName:fromName||'لاعب',messageText:String(text||'').slice(0,300)});
   toast2(ok?'تم إرسال البلاغ، شكراً 🙏':'تعذّر إرسال البلاغ');
 }
-function appendChatHistory({name,avatar,text,me,fromPid,reportIdentity}){ // Identity is captured from the server view at receipt.
+function appendChatHistory({name,avatar,text,me,fromPid,reportIdentity,receipt}){ // Identity is captured from the server view at receipt.
   const hist=$('#oChatHistory'); if(!hist)return; // FIX
   const empty=$('#oChatEmpty'); if(empty)empty.remove(); // FIX
   const row=document.createElement('div'); row.className='oChatMsgRow'; // FIX
   const avaWrap=document.createElement('div'); avaWrap.className='oChatMsgAva'; avaWrap.innerHTML=avatarHTML(avatar,22); // FIX
   const body=document.createElement('div'); body.className='oChatMsgBody'; body.style.cssText='flex:1;min-width:0;display:flex;align-items:flex-start;gap:5px'; // FIX
   const textWrap=document.createElement('div'); textWrap.style.cssText='flex:1;min-width:0'; // FIX
-  textWrap.innerHTML=`<div class="oChatMsgName">${esc(name||'لاعب')}${me?' (أنت)':''}</div><span class="oChatMsgText">${esc(text)}</span>`; // FIX
+  textWrap.innerHTML=`<div class="oChatMsgName">${globalThis.MjFame?.html(me?FB.user?.uid:reportIdentity?.uid||ONL.view?.uids?.[fromPid])||""}${esc(name||'لاعب')}${me?' (أنت)':''}</div><span class="oChatMsgText">${esc(text)}</span>`; // FIX
   body.appendChild(textWrap); // FIX
   if(!me){ // FIX — لا يمكن الإبلاغ عن رسالتك أنت
     const reportBtn=document.createElement('button'); // FIX
@@ -1055,6 +1257,7 @@ function appendChatHistory({name,avatar,text,me,fromPid,reportIdentity}){ // Ide
     reportBtn.onclick=()=>reportChatMessage(fromPid,name,text,reportIdentity); // FIX
     body.appendChild(reportBtn); // FIX
   } // FIX
+  if(receipt)window.MajabeedSessionChat?.attachReceipt(receipt,row,textWrap);
   row.appendChild(avaWrap); row.appendChild(body); hist.appendChild(row);globalThis.MJKhatfa?.message(row,me,fromPid,text); // FIX
   hist.scrollTop=hist.scrollHeight; // FIX — التمرير التلقائي لآخر رسالة
 } // FIX
@@ -1065,26 +1268,22 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#chatWrap'))$('#chatPanel').classList.add('hidden');
   if(!e.target.closest('#oChatWrap'))$('#oChatPanel').classList.add('hidden');
 });
-
 let G={timers:[]};
 const BOT_NAMES=['سلطان','أبو فهد','نورة','مشعل','راجح','صقر نجد','فهد','خالد','عبدالله','تركي','بندر','ناصر','عبدالعزيز','راكان','نايف','سعد','ماجد','وليد','طلال','ريان','عبدالرحمن','أبو تركي','أبو راكان','سارة','لطيفة','منيرة','هيا','دانة','فيصل','سعود'];
 // حُذفت BOT_AVAS (إيموجي بوتات قديمة) — استُبدلت بالكامل بالمجموعة الاحترافية الجديدة AV_NEW
 const SEAT_IDS=['','seatR','seatT','seatL']; // 0=أنت أسفل، الدور يسار: 0→1→2→3
 const HAND=10; // يد ثابتة تُجدَّد إلى 10 — الموزّع يبدأ بها كاملة (10) والبقية بواحدة أقل (9)
-
 const PER_RANK=32; // 32 نسخة من كل رتبة
 const JOKERS=27;   // 27 جوكر
 function buildDeck(blocksOverride){
   // New offline games only. Online hands and draw piles remain server-owned.
   return MajabeedDeckCore.buildDeck({blocks:blocksOverride==null?8:blocksOverride,reserveField:true});
 }
-
 function newGame(opts){
-  G.timers.forEach(clearTimeout); 
+  G.timers.forEach(clearTimeout);
   const preparedDeck=buildDeck();
   G={timers:[],opts,phase:'turn',turn:0,lastEater:null,sel:null,busy:false,
      deck:preparedDeck.deck,field:preparedDeck.field,log:'',tierGoal:opts.tierGoal||null};
-
   G.players=[];
   const humanName=opts.name||'أنت';
   const bots=shuffle(BOT_NAMES.map((n,i)=>({n,a:AV_NEW[i%AV_NEW.length]}))).slice(0,3); // الإصلاح الجوهري: AV_NEW بدل BOT_AVAS القديمة (إيموجي)
@@ -1096,22 +1295,20 @@ function newGame(opts){
       hand:[],pile:[],team:opts.mode==='team'?(i%2):null
     });
   }
-  // الموزّع بالقرعة يبدأ بـ13 ويلعب أولاً، والبقية 12
+  // تظل المقاعد ثابتة وتُجرى قرعة منفصلة لترتيب استلام الأيدي.
   const dealer=Math.floor(Math.random()*4);
-  for(const p of G.players)p.hand=G.deck.splice(0,p.i===dealer?HAND:HAND-1);
+  for(const p of shuffle(G.players.slice()))p.hand=G.deck.splice(0,p.i===dealer?HAND:HAND-1);
   G.turn=dealer;
   show('game'); render();
   toast(dealer===0?'توزيع جديد — أنت الموزّع، تبدأ أنت':`توزيع جديد — الموزّع ${G.players[dealer].name} يبدأ`);
   scheduleTurn();
 }
-
 const partnerOf=i=>G.opts.mode==='team'?(i+2)%4:null;
 const isOpp=(a,b)=>a!==b&&partnerOf(a)!==b;
 const pileTop=p=>p.pile.length?p.pile[p.pile.length-1]:null;
 const pilePts=p=>p.pile.reduce((s,c)=>s+cardVal(c),0);
 function goalPct(pts,goal){ return goal?Math.max(0,Math.min(100,Math.round(pts/goal*100))):0; } // NEW CODE — نسبة الاقتراب من هدف النقاط، ٠ لو ما فيه هدف
 function teamPts(p){ return p.team==null?pilePts(p):G.players.filter(q=>q.team===p.team).reduce((s,q)=>s+pilePts(q),0); } // NEW CODE — بالجماعي: مجموع نقاط الفريق كامل (نفس معادلة انتهاء الجولة)؛ بالفردي: نقطتي لحالي
-
 /* ================= الحركات القانونية ================= */
 function matchesField(rank){ // أرقام الميدان التي تطابق ورقة بهذا الرقم
   return G.field.some(f=>f.rank===rank);
@@ -1184,7 +1381,6 @@ function throwAllowed(pIdx,card){
   }
   return {ok:true};
 }
-
 /* ================= تنفيذ الحركات ================= */
 async function doEat(pIdx,card,targetRank,stealFrom){
   const p=G.players[pIdx]; G.busy=true; G.passStreak=0; stopTurnTimer(); const pileVictims=[];
@@ -1224,7 +1420,6 @@ async function doEat(pIdx,card,targetRank,stealFrom){
   const v=contested.reduce((s,c)=>s+cardVal(c),0);
   G._captureView={contested,capturePiles};
   render();
-
   if(!globalThis.MJKhatfa?.active())toast(`أكلة ${p.name} — ${toH(v)} نقطة`);
   await sleep(650);
   // نافذة وقّف — مع توضيح المصدر: مين أكل مين
@@ -1259,7 +1454,6 @@ function passTurn(pIdx){
 function drawFromDeck(pIdx){
   if(!G.deck.length)return false;
   G.players[pIdx].hand.push(G.deck.shift());
-
   return true;
 }
 function refill(i){ // تكملة يد اللاعب إلى 13 من الرزمة
@@ -1267,7 +1461,6 @@ function refill(i){ // تكملة يد اللاعب إلى 13 من الرزمة
   let drew=0;
   while(p.hand.length<HAND&&G.deck.length){p.hand.push(G.deck.shift());drew++}
   if(drew)return true;
-
   return false;
 }
 function refillAll(){for(const p of G.players)refill(p.i)}
@@ -1281,7 +1474,11 @@ function afterMove(passTurnFlag){
   // يد فاضية والرزمة خلصت = تجاوز
   let guard=0;
   while(G.players[G.turn].hand.length===0&&guard++<4)G.turn=(G.turn+1)%4;
-  refill(G.turn); // من جاء دوره يكمّل إلى 13 قبل أن يلعب
+  refill(G.turn); // من جاء دوره يكمّل يده قبل أن يلعب
+  const hand=G.players[G.turn].hand;
+  if(!G.deck.length&&!G.field.length&&hand.length&&hand.every(c=>c.rank===JOKER)&&G.players.every(p=>p.i===G.turn||!p.pile.length)){
+    doThrow(G.turn,hand[0]);return;
+  }
   G.busy=false;
   render();
   scheduleTurn();
@@ -1291,7 +1488,6 @@ function scheduleTurn(){
   const p=G.players[G.turn];
   if(p.isBot){G.timers.push(setTimeout(()=>botPlay(p.i),900+Math.random()*900))}
 }
-
 /* ================= وقّف — المزايدة ================= */
 function isEndgame(){ return G.deck.length===0; } // نفدت الرزمة → الطور الختامي
 function eligibleBidders(rank,holder){
@@ -1329,7 +1525,6 @@ function runWaqf(contested,rank,holder,src,capturePiles=[]){
       },delay));
     }
     G.phase='waqf'; G.waqf=st; G._captureView=null;
-
     show('waqf',true); renderWaqf(); // نافذة وقّف تفتح بعد كل أكلة — دائماً
     closeChatPanels(); // NEW CODE — تعارض z-index بين الكروت وصندوق المحادثة المفتوح
     SFX.waqfOpen();
@@ -1339,24 +1534,19 @@ function runWaqf(contested,rank,holder,src,capturePiles=[]){
       const before=Math.ceil(st.t); st.t-=0.1; const after=Math.ceil(st.t);
       if(after<before&&after>=1&&after<=3)if(!globalThis.MJKhatfa?.active())SFX.turnWarning();
       if(st.t<=0){st.done=true;clearInterval(iv);finish()}
-
     },100);
     G.timers.push(iv);
-
     function planBots(){
       for(const q of G.players){
         if(!q.isBot||q.i===st.holder)continue;
         if(!passWindow&&st.endgame&&q.i!==st.onlyBidder)continue;
-
         // البوت الذكي يتمهّل للحظة الحرجة: يخطف عندما يتبقّى ثانية إلى ثانيتين من العدّ (من 5ث)
         const delay=3000+Math.random()*1000;
         scheduleResponse(q,delay);
-
       }
     }
     function tryBotBid(qi){
       if(st.done||qi===st.holder||st.passed?.includes(qi))return;
-
       if(st.endgame&&qi!==st.onlyBidder)return; // الختام: فقط اللاعب التالي يخطف
       const q=G.players[qi];
       const nat=q.hand.find(c=>c.rank===st.rank);
@@ -1386,10 +1576,8 @@ function runWaqf(contested,rank,holder,src,capturePiles=[]){
       if(use)placeBid(qi,use);
     }
     st.tryBotBid=tryBotBid;
-
     function placeBid(qi,card){
       if(st.done||st.passed&&(G.waqf!==st||qi===st.holder||st.passed.includes(qi)))return;
-
       const q=G.players[qi];
       const prev=G.players[st.holder].name;
       q.hand=q.hand.filter(c=>c.id!==card.id);
@@ -1403,7 +1591,6 @@ function runWaqf(contested,rank,holder,src,capturePiles=[]){
       st.lastGrab=`«وقّف!» <b style="color:var(--peach2);font-size:22px">${qi===0?'أنت':q.name}</b> ${qi===0?'خطفتها':'خطفها'} ${prevTxt}${card.rank===JOKER?' بالجوكر':''}`;
       if(passWindow){st.grabs++;st.passed=[];}
       st.holder=qi; st.t=5.0;
-
       if(!globalThis.MJKhatfa?.active())toast(`«وقّف!» — ${qi===0?'خطفتها':q.name+' خطفها'} ${prevTxt}${card.rank===JOKER?' بالجوكر':''}`);
       renderWaqf();
       if(st.endgame){
@@ -1417,11 +1604,9 @@ function runWaqf(contested,rank,holder,src,capturePiles=[]){
       for(const b of G.players){
         if(!b.isBot||b.i===qi)continue;
         scheduleResponse(b,500+Math.random()*3000);
-
       }
     }
     st.placeBid=placeBid;
-
     function finish(){
       const w=G.players[st.holder];
       // الكومة المتنازع عليها إلى الحائز الأخير
@@ -1453,7 +1638,6 @@ function runWaqf(contested,rank,holder,src,capturePiles=[]){
 function humanBid(card){
   const st=G.waqf; if(!st||st.done)return;
   if(st.holder===0||st.passed?.includes(0))return;
-
   const me=G.players[0];
   const nat=me.hand.find(c=>c.rank===st.rank);
   const jok=me.hand.find(c=>c.rank===JOKER);
@@ -1461,19 +1645,15 @@ function humanBid(card){
   if(!use)return;
   st.placeBid(0,use);
 }
-
-
 /* ================= مؤقت الدور ================= */
 const TURN_SECONDS=30;
 let turnIv=null;
 function startTurnTimer(){
   stopTurnTimer();
   G.turnDL=Date.now()+TURN_SECONDS*1000;
-
   turnIv=setInterval(()=>{
     if(!G.turnDL){stopTurnTimer();return}
     const left=G.turnDL-Date.now();
-
     if(left<=0){stopTurnTimer();autoPlayTurn()}
   },150);
   G.timers.push(turnIv);
@@ -1481,14 +1661,12 @@ function startTurnTimer(){
 function stopTurnTimer(){
   if(turnIv){clearInterval(turnIv);turnIv=null}
   G.turnDL=null;
-
 }
 function autoPlayTurn(){ // انتهى وقتك — تُلعب لك أفضل حركة قانونية
   if(G.phase!=='turn'||G.turn!==0||G.busy)return;
   toast('انتهى وقتك — لُعبت لك حركة تلقائية');
   botPlay(0);
 }
-
 /* ================= البوتات ================= */
 function botPlay(pIdx){
   if(G.phase!=='turn'||G.turn!==pIdx||G.busy)return;
@@ -1590,7 +1768,6 @@ function botPlay(pIdx){
   }
   doThrow(pIdx,card);
 }
-
 /* ================= نهاية الجولة ================= */
 function endRound(){
   if(window.MajabeedFinale?.deferLocalEnd(G,endRound))return;
@@ -1728,7 +1905,6 @@ function confetti(){
     setTimeout(()=>c.remove(),3600);
   }
 }
-
 /* ================= الواجهة ================= */
 function show(id,overlay){window.MJKhatfa?.schedule();
   const seal=document.getElementById('homeInviteSeal'); if(seal?.open&&['onl','game','login','signup','welcome','results'].includes(id))hideIncomingInvite();
@@ -1736,11 +1912,11 @@ function show(id,overlay){window.MJKhatfa?.schedule();
   window.MajabeedRewardedAd?.cancelPending();
   if(!overlay&&document.getElementById('uiFriendlyEntry'))uiFriendlyEntryCancel(true);
   if(!overlay)uiCostRoute(id);
+  if(document.getElementById('toastGTxt')?.classList.contains('show'))requestAnimationFrame(positionGameNotice);
   if(!overlay){for(const s of['setup','game','waqf','results','onl','login','signup','gcomplete','home','match','welcome','profile','chat','friends','addfr','tiers','shop','lboard'])$('#'+s).classList.add('hidden')}
   else{$('#waqf').classList.add('hidden');$('#results').classList.add('hidden')}
   $('#'+id).classList.remove('hidden');
   if(!overlay&&typeof uiCommunityRoute==='function')uiCommunityRoute(id);
-
   if(!overlay)window.MajabeedJokers?.route(id);
   if(typeof uiNavRoute==='function')uiNavRoute(id,overlay);
   window.MajabeedScreenAwake?.sync();
@@ -1749,13 +1925,105 @@ function show(id,overlay){window.MJKhatfa?.schedule();
   if(id==='home'||id==='shop'||id==='rewardScr')window.MajabeedAds?.preload();
   if(typeof lgAutoWake==='function')lgAutoWake(); // v331: navigation explicitly wakes/stops home admission.
 }
-let toastT;
-function toast(txt){
-  const el=$('#toastGTxt');
-  if(!el){ window.wbLog&&window.wbLog('⚠️ toastGTxt مفقود، النص: '+txt); return; }
-  el.textContent=txt;el.classList.add('show');
-  clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2200);
+let toastT,toastClose,toastLayout;
+function hideGameNotice(){
+  clearTimeout(toastT);clearTimeout(toastClose);clearTimeout(toastLayout);
+  const box=document.getElementById('toastG'),text=document.getElementById('toastGTxt');
+  text?.classList.remove('show');
+  if(box?.hidePopover&&box.matches(':popover-open'))box.hidePopover();
+  if(text)text.textContent='';
 }
+function positionGameNotice(){
+  const box=document.getElementById('toastG'),text=document.getElementById('toastGTxt');
+  if(!text?.classList.contains('show'))return;
+  const vv=window.visualViewport, height=Math.min(innerHeight,vv?.height||innerHeight);
+  const top=vv?.offsetTop||0;
+  const safe=getComputedStyle(box);
+  const first=top+Math.max(8,parseFloat(safe.getPropertyValue('--ui-safe-top'))||0)+5;
+  const modal=Array.from(document.querySelectorAll('dialog[open]')).pop();
+  const table=document.getElementById('khatfa-table');
+  const shadow=!modal&&table?.getClientRects().length&&table.shadowRoot;
+  // Measure once per notification. Reserve the clock, hands and active controls before decorative content.
+  const scope=modal||shadow||document.querySelector('#mjRanked:not([hidden]),#majabeedCup:not([hidden])')||document.querySelector('.screen:not(.hidden)');
+  const compact=!!shadow&&height<=650;
+  box.toggleAttribute('data-table-compact',compact);
+  // Use the centre of the store header for short notices only when both controls stay clear.
+  const header=!modal&&!shadow&&document.querySelector('#shop:not(.hidden) .mjShopHead');
+  box.toggleAttribute('data-shop-notice',!!header);
+  if(header){
+    const back=header.querySelector('#shopBack')?.getBoundingClientRect();
+    const purse=header.querySelector('.mjPurse')?.getBoundingClientRect();
+    const title=header.querySelector('strong')?.getBoundingClientRect();
+    const badge=text.getBoundingClientRect();
+    const y=title&&Math.round((title.top+title.bottom-badge.height)/2);
+    if(back&&purse&&title&&badge.left>=purse.right+3&&badge.right<=back.left-3&&
+       badge.left<=title.left&&badge.right>=title.right&&badge.height<=back.height+2&&
+       y>=first-5&&y+badge.height<=back.bottom+3){
+      box.style.top=y+'px';
+      return;
+    }
+    box.removeAttribute('data-shop-notice');
+  }
+  const rect=text.getBoundingClientRect();
+  const last=Math.max(first,top+height-rect.height-12-(parseFloat(safe.getPropertyValue('--ui-safe-bottom'))||0));
+  const blocks=[];
+  function reserve(selector,priority){
+    for(const node of scope?.querySelectorAll(selector)||[]){
+      const b=node.getBoundingClientRect();
+      if(!b.height||!b.width||b.bottom<first||b.top>last+rect.height||b.left>=rect.right||b.right<=rect.left)continue;
+      blocks.push({top:b.top-6,bottom:b.bottom+6,priority});
+    }
+  }
+  if(shadow){
+    reserve('header,#score,.seat,.tag,.qad .tag span,.qad .tag b,.qad-points,.mj-rank,.mj-card,.dial,#controls,#rail,.piece.hand,#note .bubble,#social:not([hidden]),#modal:not([hidden])',30);
+    reserve('.piece.field,.piece.pile,.piece.pot',3);
+  }else{
+    reserve('button,input,textarea,summary,.navBar,[role=tab],#chInput,.mjEntryShared',10);
+    reserve('.uiChatMessage,.frCard,#uiJokerServiceNote,#frRefreshStatus',1);
+    reserve('h1,h2,.uiCatalogHeading,.lySocialTitle,#frHead,.uiStoreTabs',2);
+  }
+  const target=shadow?top+height*(shadow.querySelector('#app.qad') ? .325 : .27)-rect.height/2:last-Math.min(112,height*.145);
+  let best=first,cost=Infinity;
+  for(let y=first;y<=last;y+=4){
+    let value=Math.abs(y-target)*.04;
+    for(const b of blocks)value+=b.priority*Math.max(0,Math.min(b.bottom,y+rect.height)-Math.max(b.top,y));
+    if(value<cost){cost=value;best=y;}
+  }
+  box.style.top=Math.round(best)+'px';
+}
+function toast(txt,tone,afterLayout){
+  const box=document.getElementById('toastG'),el=document.getElementById('toastGTxt');
+  const message=String(txt??'').trim();
+  if(!box||!el||!message)return;
+  const kind=tone||(/^(?:تعذ|لم |لا يمكن|فشل|انقطع|خطأ|انتهت |غير متاح)/.test(message)?'warning':
+    /^(?:تم |استلمت |حصلت |أصبحتما |أُرسلت |وصلتنا |🎉)/.test(message)?'success':'info');
+  if(el.classList.contains('show')&&box.dataset.kind===kind&&el.textContent===message)return;
+  clearTimeout(toastT);clearTimeout(toastClose);clearTimeout(toastLayout);
+  const duration=Math.min(6000,Math.max(kind==='warning'?3400:2450,1350+Array.from(message).length*52));
+  box.dataset.kind=kind;
+  box.style.setProperty('--notice-ms',duration+'ms');
+  el.setAttribute('aria-atomic','true');
+  el.classList.remove('show');
+  const copy=document.createElement('bdi');copy.dir='auto';copy.textContent=message;el.replaceChildren(copy);
+  // A manual popover is above an open native dialog and never takes focus.
+  if(box.showPopover){
+    try{if(box.matches(':popover-open'))box.hidePopover();box.setAttribute('popover','manual');box.showPopover();}catch(_){box.removeAttribute('popover');}
+  }
+  const reveal=()=>{
+    void el.offsetWidth;
+    el.classList.add('show');positionGameNotice();
+    requestAnimationFrame(()=>requestAnimationFrame(positionGameNotice));
+    toastT=setTimeout(()=>{
+      el.classList.remove('show');
+      toastClose=setTimeout(hideGameNotice,185);
+    },duration);
+  };
+  // The field moves for 250 ms between the two table layouts.
+  if(afterLayout&&window.MJKhatfa?.active?.())toastLayout=setTimeout(reveal,340);
+  else reveal();
+}
+window.visualViewport?.addEventListener('resize',positionGameNotice);
+window.addEventListener('resize',positionGameNotice);
 function uiMatchLabels(v){
   const tiers={beginner:'مبتدئ',amateur:'هاوي',pro:'محترف',elite:'نخبة',legend:'أسطورة'};
   const raw=String(v.tierName||'').trim(), key=String(v.tierKey||'').replace(/^session-/,'');
@@ -1802,7 +2070,7 @@ const MiniProfile={
     this.current={uid,account:FB.user?.uid,game};
     const ov=this.ensureDom();
     ov.querySelector('#mpAva').innerHTML=avatarHTML(ava||'😎',72);
-    ov.querySelector('#mpName').textContent=name||'لاعب';
+    ov.querySelector('#mpName').textContent=name||'لاعب';globalThis.MjFame?.mark(ov.querySelector('#mpName'),uid);
     ov.querySelector('#mpBadge').innerHTML='';
     ov.querySelector('#mpWins').textContent='—'; ov.querySelector('#mpLoss').textContent='—'; ov.querySelector('#mpRate').textContent='—';
     ov.querySelector('#mpRankLine').textContent='...جارِ التحميل';
@@ -1833,10 +2101,20 @@ const MiniProfile={
     ov.querySelector('#mpRankLine').textContent='🏅 '+toH(d.rank||0)+' نقطة تصنيف';
     const fb=ov.querySelector('#mpFriendBtn'); fb.style.display=uid===FB.user?.uid?'none':'';
     if(d.isFriend){ fb.textContent='صديقك ✓'; fb.disabled=true; }
-    else if(hasSentReq(uid)){ fb.textContent='طلب مُرسل ✓'; fb.disabled=true; } // hasSentReq نفس الدالة الموجودة أصلاً — DRY
     else{
-      fb.textContent='➕ إضافة صديق'; fb.disabled=false;
-      fb.onclick=async()=>{ fb.disabled=true; await WBMsg.sendFriendReq(uid); fb.textContent='طلب مُرسل ✓'; markReqSent(uid); };
+      const pending=hasSentReq(uid);
+      fb.textContent=pending?'طلب مُرسل ✓':'إضافة صديق';fb.disabled=pending;
+      if(pending)uiCheckSentReq(uid,()=>{
+        if(this.current!==request||!fb.isConnected||FR.list().some(f=>f.uid===uid))return false;
+        fb.textContent='إضافة صديق';fb.disabled=false;
+      });
+      fb.onclick=async()=>{
+        const owner=FB.user?.uid,action=fb.onclick;fb.disabled=true;
+        const ok=await uiConfirmedFriendRequest(uid);
+        if(owner!==FB.user?.uid||fb.onclick!==action||!fb.isConnected)return;
+        fb.disabled=ok;fb.textContent=ok?'تم إرسال الطلب':'إضافة صديق';
+        if(!ok)toast2('تعذّر إرسال الطلب. حاول مجددًا.','warning');
+      };
     }
   }
 };
@@ -1877,7 +2155,6 @@ const khJokerAudio=(()=>{
   if(c?.rank===99&&strike?.version===1&&last?.id&&last.match===strike.match&&last.pid===w.holder&&last.cardId===c.id)return;
   if(c?.rank===99)uiPlayJoker(()=>ONL.active&&ONL.room+'|'+ONL.you===identity&&ONL.status==='playing'&&ONL.view?.waqf?.contested?.at(-1)?.id===c.id);
  }
-
 return audio;
 })();
 function humanEatField(rank){
@@ -1891,7 +2168,6 @@ function humanSteal(qi){
   const sel=G.sel;if(!sel||G.busy)return;
   doEat(0,sel,null,qi);
 }
-
 /* ---- واجهة وقّف ---- */
 function renderWaqf(){window.MJKhatfa?.schedule()}
 /* ================= الإعداد والتشغيل ================= */
@@ -1936,8 +2212,6 @@ $('#exitBtn').onclick=()=>{
   const leave=()=>{G.timers.forEach(clearTimeout);stopTurnTimer();goHome()};
   if(window.MajabeedTicket?.askLocal)window.MajabeedTicket.askLocal(leave);else leave();
 };
-
-
 /* ================= الأونلاين — مبارزة 1v1 ================= */
 function uiFriendlyEconomy(value){
   return value&&value.version===369&&value.ranked===false&&value.chargeUnit==='session'&&value.rewardUnit==='round'&&['creatorFee','entryFee','winGold'].every(key=>Number.isSafeInteger(value[key])&&value[key]>=0)?value:null;
@@ -2060,7 +2334,7 @@ async function uiFriendlyEntryOpen(room,{restore=false,fromSpectator=false}={}){
     if(!policy||info.paid===true||policy.freeParticipation===true||(policy.ios344&&info.entryAmount===0)){enter(false);return;}
     document.getElementById('uiFriendlyEntryText').innerHTML=(info.entryAmount===0?(info.creator?'إنشاء الجلسة مجاني.':'الانضمام مجاني.'):'رسوم '+(info.creator?'إنشاء الجلسة':'مشاركتك')+' <bdi dir="ltr" style="font-weight:900">'+toH(info.entryAmount)+'</bdi> ذهب، مرة واحدة للجلسة.')+'<br><small>'+(info.entryAmount===0?'':'تُخصم عند أول مشاركة. ')+'مكافأة كل فائز <bdi dir="ltr">'+toH(policy.winGold)+'</bdi> ذهب لكل جولة، دون نقاط تنافسية.</small>';
     if(policy.ios344)document.getElementById('uiFriendlyEntryText').textContent='دخول اللاعبين مجاني، ولا توجد جوائز ذهب. رسوم الإنشاء على المنشئ فقط عند بدء اللعب.';
-    const play=document.getElementById('uiFriendlyEntryPlay');play.hidden=false;play.textContent=info.entryAmount===0?'الانضمام مجانًا':'المشاركة · '+toH(info.entryAmount)+' ذهب';play.onclick=()=>enter(false);
+    const play=document.getElementById('uiFriendlyEntryPlay');play.hidden=false;play.textContent=info.entryAmount===0?'الانضمام مجانًا':'المشاركة · '+toH(info.entryAmount)+' ذهب';play.onclick=()=>{if(info.entryAmount>0&&uiWaitForWallet())return;enter(false);};
   }catch(_){if(UI_FRIENDLY_ENTRY.serial===serial&&FB.user?.uid===uid){if(restore){uiFriendlyEntryExit();toast2('تعذّرت استعادة الجلسة؛ يمكنك فتحها من الجلسات النشطة');}else{const text=document.getElementById('uiFriendlyEntryText');if(text)text.textContent='تعذّر التحقق من توفر الجلسة؛ حاول مجددًا.';const retry=document.getElementById('uiFriendlyEntryRetry');if(retry)retry.hidden=false;}}}
   finally{clearTimeout(timer);if(abort)controller.signal.removeEventListener('abort',abort);if(UI_FRIENDLY_ENTRY.serial===serial)UI_FRIENDLY_ENTRY.controller=null;}
 }
@@ -2079,14 +2353,32 @@ function uiWalletForAccount(uid){
   return UI_WALLET.revision;
 }
 function uiWalletRememberProfile(startedAt){UI_WALLET.profileStartedAt=startedAt;UI_WALLET.expectedGold=ST.n('gold');UI_WALLET.expectedRank=ST.n('rank');UI_WALLET.lastSnapshot=null;}
+// Advance the same revision used by profile reads and settlement snapshots.
+function uiWalletConfirmedGold(gold,revision,priorGold){
+  const uid=FB.user?.uid;
+  if(!uid||uid!==UI_WALLET.uid||!Number.isSafeInteger(gold)||gold<0)return;
+  if(revision!==UI_WALLET.revision||priorGold!==ST.n('gold')){pullServerStats(0);return;}
+  UI_WALLET.revision++;
+  localStorage.setItem('wb-gold',String(gold));
+  uiWalletRememberProfile(Date.now());
+}
+function uiWalletUnverified(){
+  return !!FB.user?.uid&&FB.unverifiedWallet===FB.user.uid;
+}
+function uiWaitForWallet(){
+  if(!uiWalletUnverified())return false;
+  pullServerStats(0);
+  toast2('جارٍ التحقق من الرصيد، حاول مجددًا');
+  return true;
+}
 function uiWalletRender(){
-  for(const id of ['hGold','shopGold','tiersGold']){const el=document.getElementById(id);if(el)el.textContent=ST.n('gold').toLocaleString('en');}
-  const rank=document.getElementById('hRankBadge');if(rank)rank.innerHTML=rankBadgeHTML(ST.n('rank'),12);
+  for(const id of ['hGold','shopGold','tiersGold']){const el=document.getElementById(id);if(el)el.textContent=uiWalletUnverified()?'—':ST.n('gold').toLocaleString('en');}
+  const rank=document.getElementById('hRankBadge');if(rank)rank.innerHTML=uiWalletUnverified()?'':rankBadgeHTML(ST.n('rank'),12);
   refreshRankCard();
 }
 function uiReceiveWallet(wallet,freshRead){
   const uid=FB.user?.uid,version=uiWalletTimestamp(wallet?.updatedAt);
-  if(!uid||wallet?.uid!==uid||!version||!Number.isSafeInteger(wallet.gold)||wallet.gold<0||!Number.isSafeInteger(wallet.rank)||wallet.rank<0)return false;
+  if(!uid||uiWalletUnverified()||wallet?.uid!==uid||!version||!Number.isSafeInteger(wallet.gold)||wallet.gold<0||!Number.isSafeInteger(wallet.rank)||wallet.rank<0)return false;
   uiWalletForAccount(uid);
   const fresh=!!(freshRead&&wallet.source==='server-read'&&freshRead.uid===uid);
   if(fresh&&(freshRead.revision!==UI_WALLET.revision||freshRead.gold!==ST.n('gold')||freshRead.rank!==ST.n('rank')))return false;
@@ -2139,6 +2431,11 @@ function uiHomeWalletLeavingRoom(room){return !!(FB.user?.uid&&UI_HOME_WALLET.ui
 function uiHomeWalletHasPending(){return !!(FB.user?.uid&&UI_HOME_WALLET.uid===FB.user.uid&&UI_HOME_WALLET.items.length);}
 function uiHomeWalletRender(){
   const status=document.getElementById('hWalletPending'),button=document.getElementById('hGoldBtn');if(!status||!button)return;
+  if(uiWalletUnverified()){
+    status.hidden=false;status.textContent='جارٍ التحقق من الرصيد · تحديث';
+    button.setAttribute('aria-label','جارٍ التحقق من الرصيد، اضغط للتحديث');
+    return;
+  }
   const pending=uiHomeWalletHasPending();status.hidden=!pending;
   if(pending){
     status.textContent=UI_HOME_WALLET.inflight?'جارٍ التحقق من تسوية سابقة…':UI_HOME_WALLET.items.every(x=>x.attempt>=4)?'تسوية سابقة معلّقة · إعادة المحاولة':'تسوية سابقة قيد التحقق · تحديث';
@@ -2232,10 +2529,82 @@ function uiWalletSyncPlan(){
   },[2000,5000,10000][UI_WALLET_SYNC.attempt]);
 }
 function oSessionCurrent(generation,room){return ONL.active&&ONL.generation===generation&&ONL.room===room;}
+// A match id is public to the whole table. Only the last confirmed human
+// seat may ask the server to resume control, never a spectator or applicant.
+function oHasReturnSeat(){
+  const v=ONL.view;
+  if(!v&&ONL.status==='playing'&&ONL.you&&!ONL.spectateOnly&&window.UISessionReturn?.blocked?.('majabeed'))return true;
+  return ONL.status==='playing'&&!ONL.spectateOnly&&!!ONL.you&&
+    (!v?.viewerStatus||v.viewerStatus==='seated')&&!!v?.seats?.includes(ONL.you)&&
+    (!Array.isArray(v.humans)||v.humans.includes(ONL.you));
+}
+function oWatchOnJoin(){
+  const role=ONL.view?.viewerStatus;
+  if(!ONL.spectateOnly)return role==='spectator'&&ONL.view?.isFriendlySession===true;
+  // Only the same, acknowledged and still-live visit may continue waiting.
+  const a=ONL.spectatorAdmission;
+  return !(role==='waiting'&&a?.waitingUntil>Date.now()&&a.uid===FB.user?.uid&&
+    a.room===ONL.room&&a.generation===ONL.generation&&a.participationId===ONL.friendlyParticipationId);
+}
 function oReconnectClear(){
   clearTimeout(ONL.joinTimer);clearTimeout(ONL.reconnectTimer);ONL.joinTimer=null;ONL.reconnectTimer=null;
   ONL.reconnectAttempts=0;ONL.reconnectUntil=0;
   document.getElementById('uiOnlineReconnect')?.remove();
+}
+// Correction is based on recent low-latency samples. A slow snapshot may
+// advance estimated server time, but cannot rewind this turn's countdown.
+function oClockSample(serverAt,sentAt,view=ONL.view){
+  if(!Number.isFinite(serverAt))return;
+  const now=Date.now(),roundTrip=now-sentAt;
+  const valid=Number.isFinite(sentAt)&&roundTrip>=0&&roundTrip<10000;
+  const key=view?.moveWindow||[view?.turn,view?.phase,view?.turnDeadline,view?.waqf?.deadline].join('/');
+  const prev=ONL.tableClock;
+  const fresh=prev&&prev.generation===ONL.generation&&prev.room===ONL.room&&now>=prev.at&&now-prev.at<=90000;
+  const lower=serverAt-now;
+  const better=valid&&(!fresh||roundTrip<=prev.rtt||now-prev.at>45000);
+  // Bound the midpoint correction: a single slow reply cannot be assumed symmetric.
+  const sample=lower+(better?Math.min(100,roundTrip/2):0);
+  const offset=fresh&&!better?Math.max(prev.offset,lower):sample;
+  const estimate=fresh&&prev.key===key?Math.max(ONL.offset||0,offset):offset;
+  ONL.offset=estimate;
+  ONL.tableClock={room:ONL.room,generation:ONL.generation,key,offset,
+    at:fresh&&!better?prev.at:now,rtt:better?roundTrip:fresh?prev.rtt:Infinity};
+}
+function oMovePending(id){
+  const p=ONL.pendingMove;
+  return !!(p&&p.id===id&&p.uid===FB.user?.uid&&oSessionCurrent(p.generation,p.room)&&
+    p.epoch===ONL.joinEpoch&&p.match===ONL.sessionMatch&&ONL.stateReady);
+}
+function oMoveRecheck(id){
+  if(!oMovePending(id))return false;
+  const p=ONL.pendingMove;
+  if(ONL.transport==='poll'){
+    if(!p.review){p.review=true;ONL._pollWake?.();}
+  }else if(!p.review&&ONL.ws?.readyState===1){
+    p.review=true;
+    try{ONL.ws.send(JSON.stringify({type:'connectionPing',reviewMoveId:id}));}
+    catch(_){oReconnectJoinFailed();return false;}
+    // If even the confirmation read is lost, recover the transport. Never resend the card.
+    setTimeout(()=>{if(oMovePending(id)&&ONL.transport==='ws'&&ONL.pendingMove===p)oReconnectJoinFailed();},3300);
+  }
+  return true;
+}
+function oMoveSnapshot(msg){
+  const p=ONL.pendingMove;if(!p)return;
+  if(!oMovePending(p.id)){ONL.reviewFinishedId=p.id;ONL.pendingMove=null;return;}
+  const v=msg.view,w=v?.waqf;
+  const changed=msg.status!=='playing'||!v||v.moveWindow!==p.window||
+    (p.card!=null&&Array.isArray(v.myHand)&&!v.myHand.some(c=>c.id===p.card))||
+    (p.vote&&(w?.holder!==p.vote.holder||w?.grabs!==p.vote.grabs||w?.passed?.includes(ONL.you)));
+  if(changed){ONL.reviewFinishedId=p.id;ONL.pendingMove=null;return;}
+  if(msg.reviewMoveId!==p.id||p.posting)return;
+  ONL.pendingMove=null;ONL.reviewFinishedId=p.id;
+  window.MJKhatfa?.reject(p.id);
+  if(!p.accepted&&((w?.deadline||v.turnDeadline||0)>Date.now()+(ONL.offset||0)+(w?1000:0)))
+    oToast('لم تُسجّل الحركة، حاول مجددًا');
+}
+function oClearProbe(){
+  clearTimeout(ONL.connectionCheck);ONL.connectionCheck=null;
 }
 function oArmJoinDeadline(current){
   clearTimeout(ONL.joinTimer);clearTimeout(ONL.reconnectTimer);ONL.reconnectTimer=null;
@@ -2253,7 +2622,7 @@ function oReconnectJoinFailed(message,automatic=true){
   if(ONL.transport==='ws')ONL.wsFails++;
   const ws=ONL.ws;ONL.ws=null;
   if(ws){ws.onopen=null;ws.onmessage=null;ws.onclose=null;ws.onerror=null;try{ws.close();}catch(_){}}
-  clearInterval(ONL.connectionTimer);ONL.connectionTimer=null;
+  clearInterval(ONL.connectionTimer);ONL.connectionTimer=null;oClearProbe();
   window.UISessionReturn?.disconnected('majabeed');window.MajabeedFriendlyVoice?.disconnect('majabeed');
   $('#connDot').classList.add('off');
   if(!ONL.reconnectUntil)ONL.reconnectUntil=Date.now()+40000;
@@ -2267,16 +2636,18 @@ function oReconnectJoinFailed(message,automatic=true){
   panel.querySelector('button').onclick=()=>{if(!current())return;ONL.reconnectAttempts=0;ONL.reconnectUntil=0;panel.querySelector('button').hidden=true;panel.querySelector('p').textContent='جارٍ إعادة الاتصال…';reconnect();};
   if(retry)ONL.reconnectTimer=setTimeout(()=>{ONL.reconnectTimer=null;reconnect();},delay);
 }
-function oDisconnectTransport(){
+function oDisconnectTransport(){oCloseTransport(false);}
+function oCloseTransport(keepWaiting){
+  ONL.pausedVisit=null;
   window.MajabeedFriendlyEditor?.sync();
   if(!ONL.active)window.MajabeedSessionChat?.resetMajabeed?.();
   oReconnectClear();ONL.joinEpoch=(ONL.joinEpoch||0)+1;
   window.MajabeedFriendlyVoice?.disconnect('majabeed');
   uiOnlineEntryClear();
   document.getElementById('uiOnlineFeePending')?.remove();
-  uiStopVoices();uiFinishSpectatorJoin('',{cancel:false});
-  ONL.stateReady=false;ONL._returnPollStarting=false;clearInterval(ONL.connectionTimer);ONL.connectionTimer=null;
-  ONL.generation++;ONL.pollGen++;
+  uiStopVoices();uiFinishSpectatorJoin('',{cancel:false,interrupted:keepWaiting});
+  ONL.stateReady=false;ONL._returnPollStarting=false;clearInterval(ONL.connectionTimer);ONL.connectionTimer=null;oClearProbe();
+  ONL.generation++;ONL.pollGen++;ONL.pendingMove=null;ONL.pollOffline=false;ONL._pollCancel?.();
   if(ONL._pollWake){ONL._pollWake();ONL._pollWake=null;}
   clearTimeout(ONL.reconnectTimer);ONL.reconnectTimer=null;
   const ws=ONL.ws;ONL.ws=null;
@@ -2284,17 +2655,18 @@ function oDisconnectTransport(){
   uiWalletSyncStop();
 }
 function oToast(txt){
-  const el=$('#oToastTxt');el.textContent=txt;el.classList.add('show');
-  clearTimeout(oToast._t);oToast._t=setTimeout(()=>el.classList.remove('show'),2400);
+  if(!$('#onl').classList.contains('hidden'))toast(txt);
 }
 function oSend(obj){
+  const immediate=obj.type==='action'||obj.type==='react'||obj.type==='chat';
+  if(immediate&&(ONL.stateReady===false||(ONL.transport!=='poll'&&ONL.ws?.readyState!==1)))return false;
   if(obj.type==='chat'&&window.MajabeedSessionChat?.maySendMajabeed()===false)return false;
   if(obj.type==='react'&&window.MajabeedSessionChat?.mayReactMajabeed()===false)return false;
-  if(window.UISessionReturn?.blocked('majabeed')&&!['sessionAway','sessionReturn','leave','sync','ping','connectionAck'].includes(obj.type))return;
+  if(window.UISessionReturn?.blocked('majabeed')&&!['sessionAway','sessionReturn','leave','sync','ping','connectionAck'].includes(obj.type))return false;
   window.MajabeedSessionPreferences?.noteMajabeed(ONL,obj); if(ONL.stateReady===false&&ONL.status!==null&&!['leave','sessionAway'].includes(obj.type)){ONL.queue.push(obj);return;}
   if(ONL.transport==='poll'){ oPost(obj); return; }
-  if(ONL.ws&&ONL.ws.readyState===1)ONL.ws.send(JSON.stringify(obj));
-  else ONL.queue.push(obj);
+  if(ONL.ws&&ONL.ws.readyState===1){try{ONL.ws.send(JSON.stringify(obj));}catch(e){if(immediate)return false;throw e;}}
+  else if(immediate)return false;else ONL.queue.push(obj);
 }
 // يرفق idToken حقيقي موقّع من Firebase (إن توفّر تسجيل دخول) بحمولة أي رسالة قبل إرسالها — بديل موحّد
 // وDRY لقراءة uid خام مباشرة؛ نقطة واحدة يستخدمها كل موضع يحتاج تعريف هوية موثّقة (join/config/ws.onopen معاً).
@@ -2329,18 +2701,33 @@ const GAME_SRV=window.MajabeedGameEnvironment.host;
 // AdMob is configured in index.html through the native Capacitor bridge.
 // FIX — استدعاء نقطة إعلان المكافأة سيرفرياً — يُستدعى بعد نجاح showRewardedAd فعلياً فقط، لا قبله أبداً
 async function claimAdRewardClient(user){
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),15000);
-  try{
-    const idToken=await user.getIdToken();
-    // A verified native reward belongs to the captured account, even if auth changed while it showed.
-    const res=await fetch('https://'+GAME_SRV+'/claim-ad-reward',{
-      method:'POST',headers:{'content-type':'application/json'},signal:controller.signal,
-      body:JSON.stringify({idToken})
-    });
-    return await res.json().catch(()=>({ok:false,error:'server-error'}));
-  }catch(e){return {ok:false,error:'network-error'};}
-  finally{clearTimeout(timeout);}
+  // Only the native reward event can start a new attempt. Persist a nonce,
+  // never an identity token, so a lost reply can be reconciled after restart.
+  const key='mj-earned-ad-v1:'+user.uid;
+  const id=uiPendingAd(user,true);
+  async function send(){
+    const controller=new AbortController();
+    let timeout;
+    try{
+      const deadline=new Promise((_,reject)=>{timeout=setTimeout(()=>{controller.abort();reject(Error('timeout'));},12000);});
+      const idToken=await Promise.race([user.getIdToken(),deadline]);
+      const res=await Promise.race([fetch('https://'+GAME_SRV+'/claim-ad-reward',{
+        method:'POST',headers:{'content-type':'application/json'},signal:controller.signal,
+        body:JSON.stringify({idToken,rewardId:id})
+      }),deadline]);
+      return await Promise.race([res.json(),deadline]);
+    }catch{return {ok:false,error:'network-error'};}
+    finally{clearTimeout(timeout);}
+  }
+  let result=await send();
+  if(['network-error','server-error'].includes(result?.error))result=await send();
+  const confirmed=result?.ok===true&&Number.isSafeInteger(result.goldAfter)&&result.goldAfter>=0&&Number.isSafeInteger(result.amount);
+  const waiting=result?.error==='cooldown'&&Number.isFinite(result.remainingMs);
+  if(confirmed||waiting){
+    if(uiPendingAd.memory.get(key)===id)uiPendingAd.memory.delete(key);
+    try{if(localStorage.getItem(key)===id)localStorage.removeItem(key);}catch{}
+  }
+  return result||{ok:false,error:'network-error'};
 }
 // V398: one shared, account-scoped allowance across the five entry choices.
 async function enterMatchWithInterstitial(tierKey,mode,intent){
@@ -2364,10 +2751,10 @@ function adRewardRemainingMs(){
 function updateAdRewardDisplay(){
   const ad=window.MajabeedAds?.getState('rewarded');
   const ready=ad?.ready===true,showing=ad?.status==='presenting';
-  const collect='اجمع '+AD_REWARD_GOLD+' ذهب';
-  const remaining=adRewardRemainingMs(),seconds=Math.ceil(remaining/1000);
+  const pending=!!uiPendingAd(FB.user),collect=pending?'تأكيد المكافأة':'اجمع '+AD_REWARD_GOLD+' ذهب';
+  const remaining=pending?0:adRewardRemainingMs(),seconds=Math.ceil(remaining/1000);
   const countdown=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
-  const collectible=ready&&!_adRewardBusy&&remaining===0;
+  const collectible=(pending||ready)&&!_adRewardBusy&&remaining===0;
   for(const id of ['adRewardBtn','rwAd']){
     const button=document.getElementById(id);if(!button)continue;
     button.disabled=_adRewardBusy||remaining>0;
@@ -2377,7 +2764,7 @@ function updateAdRewardDisplay(){
     const el=document.getElementById(id);if(el)el.textContent=collectible?collect:showing?'الإعلان قيد العرض':'إعلان المكافأة';
   }
   for(const id of ['adRewardStatus','rwAdStatus']){
-    const el=document.getElementById(id);if(el)el.textContent=remaining>0?'إعادة المشاهدة بعد':collectible?'بمشاهدة إعلان':'';
+    const el=document.getElementById(id);if(el)el.textContent=remaining>0?'إعادة المشاهدة بعد':collectible&&!pending?'بمشاهدة إعلان':'';
   }
   for(const id of ['adRewardCountdown','rwAdCountdown']){
     const el=document.getElementById(id);if(!el)continue;
@@ -2388,12 +2775,12 @@ function updateAdRewardDisplay(){
   const homeClock=document.getElementById('hAdCountdown');
   if(homeClock){
     homeClock.parentElement.hidden=!collectible&&remaining===0;
-    homeClock.previousElementSibling.textContent=collectible?'اجمع':'إعلان';
+    homeClock.previousElementSibling.textContent=pending?'تأكيد':collectible?'اجمع':'إعلان';
     homeClock.textContent=collectible?AD_REWARD_GOLD+' ذهب':countdown;
     homeClock.dir=collectible?'rtl':'ltr';
   }
   const gift=document.getElementById('hDaily');
-  if(gift)gift.setAttribute('aria-label',collectible?'الهدايا، '+collect+' بمشاهدة إعلان':remaining>0?'الهدايا، إعلان المكافأة بعد '+countdown:'الهدايا');
+  if(gift)gift.setAttribute('aria-label',pending?'الهدايا، تأكيد المكافأة':collectible?'الهدايا، '+collect+' بمشاهدة إعلان':remaining>0?'الهدايا، إعلان المكافأة بعد '+countdown:'الهدايا');
   const badge=document.getElementById('hDailyBadge');
   if(badge)badge.classList.toggle('hidden',!((window.VipClient?.active?.()&&checkDaily().due)||collectible));
   if(remaining<=0&&!_adRewardBusy){clearInterval(_adRewardTimer);_adRewardTimer=null;}
@@ -2419,35 +2806,69 @@ function uiRewardAdCanPresent(user,origin){
     !document.documentElement.classList.contains('mjRankedLocked')&&!document.documentElement.classList.contains('mcPageLocked')&&
     !visible('sessionsModal')&&!visible('blModal')&&(origin==='reward'?visible('rewardScr')&&visible('home'):origin==='shop'&&visible('shop'));
 }
-async function watchAdForGold(){
-  if(_adRewardBusy||adRewardRemainingMs()>0)return;
-  const user=FB.user;
-  if(!FB.ready||!user){toast2('سجّل دخولك أولاً لاستلام ذهب الإعلان');return;}
+function uiPendingAd(user,earned=false){
+  if(!user?.uid)return '';
+  const key='mj-earned-ad-v1:'+user.uid;
+  uiPendingAd.memory??=new Map();
+  let id=uiPendingAd.memory.get(key);
+  if(!id)try{id=localStorage.getItem(key);}catch{}
+  if(/^[a-zA-Z0-9_-]{16,80}$/.test(id||''))return id;
+  if(!earned)return '';
+  id=globalThis.crypto?.randomUUID?.()||('ad-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-earned');
+  uiPendingAd.memory.set(key,id);
+  try{localStorage.setItem(key,id);}catch{}
+  return id;
+}
+function uiResumeEarnedAd(){
+  if(document.hidden||_adRewardBusy||!FB.user?.uid||FB.profileReadyUid!==FB.user.uid||!uiPendingAd(FB.user))return;
+  // Recovery never invokes the ad SDK or presents an ad over a game.
+  return watchAdForGold(true);
+}
+async function watchAdForGold(resumeOnly=false){
+  if(_adRewardBusy)return;
+  const user=FB.user,pending=!!uiPendingAd(user);
+  if(!pending&&(resumeOnly===true||adRewardRemainingMs()>0))return;
+  if(!FB.ready||!user){if(resumeOnly!==true)toast2('سجّل دخولك أولاً لاستلام ذهب الإعلان');return;}
   const origin=document.getElementById('shop')?.classList.contains('hidden')===false?'shop':'reward';
-  if(!uiRewardAdCanPresent(user,origin))return;
+  if(!pending&&!uiRewardAdCanPresent(user,origin))return;
+  const generation=typeof UI_COST==='undefined'?null:UI_COST.generation;
+  const current=()=>FB.user===user&&(generation===null||generation===UI_COST.generation);
   _adRewardBusy=true;renderAdRewardBtn();
   try{
-    const watched=await showRewardedAd({isCurrent:()=>uiRewardAdCanPresent(user,origin)});
-    if(!watched){if(uiRewardAdCanPresent(user,origin))toast2('لم تكتمل مشاهدة الإعلان؛ حاول مرة أخرى');return;}
-    const r=await claimAdRewardClient(user);
-    if(FB.user!==user)return;
-    if(r.ok&&Number.isSafeInteger(r.goldAfter)&&Number.isSafeInteger(r.amount)){
-      localStorage.setItem('wb-gold',String(r.goldAfter));
-      localStorage.setItem('wb-lastAdRewardTime',String(Date.now()));
-      const balance=document.getElementById('shopGold');if(balance)balance.textContent=toH(r.goldAfter);
-      refreshHome();toast2('🎉 حصلت على '+r.amount+' ذهب!');
-    }else if(r.error==='cooldown'&&Number.isFinite(r.remainingMs)){
-      localStorage.setItem('wb-lastAdRewardTime',String(Date.now()-(AD_REWARD_COOLDOWN_MS-Math.max(0,r.remainingMs))));
-      toast2('المكافأة غير جاهزة بعد؛ تابع العداد');
-    }else{
-      toast2(r.error==='unauthorized'?'سجّل دخولك مجدداً لاستلام المكافأة':'تعذّر تأكيد المكافأة؛ تحقق من اتصالك');
+    if(!pending){
+      // Preserve only the nonce after a native reward, never grant locally. A lost dismissal
+      // or process restart retries the same account-bound request after returning.
+      const watched=await showRewardedAd({purpose:'gold',isCurrent:()=>uiRewardAdCanPresent(user,origin),onEarned:()=>uiPendingAd(user,true)});
+      if(!watched){if(uiRewardAdCanPresent(user,origin))toast2('لم تكتمل مشاهدة الإعلان، حاول مرة أخرى');return;}
     }
-  }catch(e){toast2('تعذّر عرض الإعلان؛ حاول مرة أخرى');}
+    const prior=localStorage.getItem('wb-gold'),revision=typeof uiWalletForAccount==='function'&&current()?uiWalletForAccount(user.uid):null;
+    const r=await claimAdRewardClient(user);
+    if(!current())return;
+    const credited=r.ok===true&&Number.isSafeInteger(r.goldAfter)&&r.goldAfter>=0&&Number.isSafeInteger(r.amount);
+    const waiting=r.error==='cooldown'&&Number.isFinite(r.remainingMs);
+    if(credited||waiting){
+      const cooldown=Number.isFinite(r.remainingMs)?Date.now()-(AD_REWARD_COOLDOWN_MS-Math.max(0,Math.min(AD_REWARD_COOLDOWN_MS,r.remainingMs))):Date.now();
+      localStorage.setItem('wb-lastAdRewardTime',String(cooldown));
+      if(Number.isSafeInteger(r.goldAfter)&&r.goldAfter>=0){
+        // This total may predate a newer spend. Apply the same revision guard as gift claims.
+        if(revision!==null&&typeof uiWalletConfirmedGold==='function')uiWalletConfirmedGold(r.goldAfter,revision,Number(prior)||0);
+        else if(prior===localStorage.getItem('wb-gold'))localStorage.setItem('wb-gold',String(r.goldAfter));
+        const balance=document.getElementById('shopGold');if(balance)balance.textContent=FB.unverifiedWallet===user.uid?'—':toH(Number(localStorage.getItem('wb-gold'))||0);
+      }else if(typeof freshGold==='function')await freshGold();
+      if(!current())return;
+      refreshHome();
+      if(resumeOnly!==true)toast2(credited?(r.replayed?'تم تأكيد مكافأة الإعلان':'🎉 حصلت على '+r.amount+' ذهب!'):'المكافأة غير جاهزة بعد، تابع العداد');
+    }else if(resumeOnly!==true){
+      toast2(r.error==='unauthorized'?'سجّل دخولك مجدداً لاستلام المكافأة':'تعذّر التأكيد، حاول مجددًا دون مشاهدة إعلان آخر');
+    }
+  }catch{if(current()&&resumeOnly!==true)toast2('تعذّر تأكيد المكافأة، حاول مرة أخرى');}
   finally{_adRewardBusy=false;renderAdRewardBtn();}
 }
 $('#adRewardBtn').onclick=watchAdForGold;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderAdRewardBtn();else{clearInterval(_adRewardTimer);_adRewardTimer=null;}});
 window.addEventListener('pageshow',renderAdRewardBtn);
+window.addEventListener('online',uiResumeEarnedAd);
+document.addEventListener('visibilitychange',uiResumeEarnedAd);
 window.addEventListener('majabeed-ads-ready',()=>window.MajabeedAds?.subscribe(updateAdRewardDisplay));
 window.addEventListener('storage',event=>{if(event.key==='wb-lastAdRewardTime')renderAdRewardBtn();});
 // حين ننشر على Cloudflare، الخادم منفصل عن الواجهة دائماً (نطاق مختلف)، فلا onSrvHost.
@@ -2456,9 +2877,9 @@ function onSrvHost(){ return location.host===GAME_SRV; }
 function oBase(){ return (onSrvHost()?location.pathname.replace(/\/+$/,''):'https://'+GAME_SRV)+'/ws/'+ONL.room; }
 function oWatchQuery(){return ONL.spectateOnly&&ONL.room?.startsWith('cm-')?'&spectate=1':'';}
 async function oMatchHeaders(){return /^(lg-|cm-)/.test(ONL.room||'')&&FB.user?{authorization:'Bearer '+await uiBoundedIdToken(FB.user)}:{};}
-async function uiOnlineJSON(url,options={}){
-  const controller=new AbortController();let timer;
-  try{return await Promise.race([(async()=>{const response=await fetch(url,{...options,signal:controller.signal});if(!response.ok)throw Error('table-http-'+response.status);return response.json();})(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('table-timeout'));},12000);})]);}
+async function uiOnlineJSON(url,options={},limit=12000,controller=new AbortController()){
+  let timer;
+  try{return await Promise.race([(async()=>{const response=await fetch(url,{...options,signal:controller.signal});if(!response.ok)throw Error('table-http-'+response.status);return response.json();})(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('table-timeout'));},limit);})]);}
   finally{clearTimeout(timer);}
 }
 function uiOnlineEntryClear(){
@@ -2474,7 +2895,6 @@ function uiRenderOnlineFeePending(){
     card.innerHTML='<p style="margin:0 0 12px;line-height:1.7">جارٍ تأكيد رسوم الدخول… لا تبدأ مهلة اللعب حتى اكتمال التأكيد.</p><button type="button" class="btn sm">إعادة التحقق</button>';
     card.querySelector('button').onclick=uiRequestWalletSync;document.getElementById('onl').appendChild(card);
   }
-
 }
 function uiOnlineEntryFailed(message){
   if(!ONL.active||ONL.stateReady||ONL.status!==null)return false;
@@ -2503,21 +2923,36 @@ async function oPost(obj){
     if((ONL.lobby?.ios344&&['start','config'].includes(obj.type)&&!obj.idToken)||obj.type==='sessionReturn'||obj.type==='sessionAway'||obj.action?.khatfaStrike||obj.type==='strikeShown'||(obj.type==='config'&&typeof obj.friendlyBidPassEnabled==='boolean'&&!obj.idToken))obj=await withIdToken(obj);
     const headers=await oMatchHeaders();if(!current())return;
     if(obj.type==='join'&&!obj.spectate&&ONL.friendlyJoinIntent)ONL.friendlyJoinIntent.sent=true;
-    const d=await uiOnlineJSON(url,{method:'POST',headers,body:JSON.stringify(obj)});if(!current())return;
+    const manual=obj.type==='action'&&obj.moveId;
+    if(manual&&(obj.moveId!==ONL.sentMoveId||ONL.pendingMove?.id!==obj.moveId))return;
+    const d=await uiOnlineJSON(url,{method:'POST',headers,body:JSON.stringify(obj)},manual?2100:12000);if(!current())return;
+    if(manual&&(obj.moveId!==ONL.sentMoveId||obj.moveId===ONL.reviewFinishedId))return;
+    if(manual&&ONL.pendingMove?.id===obj.moveId){
+      const p=ONL.pendingMove;p.posting=false;
+      if(d?.ok){p.accepted=true;ONL._pollWake?.();}
+      else if(d?.type==='error'){ONL.reviewFinishedId=p.id;ONL.pendingMove=null;}
+      else if(!d?.type)oMoveRecheck(p.id);
+    }
     uiWakeBidPoll(obj,d);
     if(d?.type&&d.type!=='error'){if(d.type==='state'||d.type==='strikeNotice')oHandle(d);else uiConnectionMessage(d);}
     if(d&&d.type==='error'){
+      if(obj.type==='action'&&obj.moveId&&obj.moveId===ONL.sentMoveId)window.MJKhatfa?.reject(obj.moveId);
       if(uiClosedFriendlyRoom(d)||window.MajabeedFriendlyLobby?.receive(d))return;
       if(obj.type==='join'&&uiOnlineEntryFailed(d.error))return;
       if(uiSpectatorJoinPending()){uiFinishSpectatorJoin(d.error);return {ok:false,retry:false,error:d.error};}
       if(obj.type==='join')return {ok:false,retry:false,error:d.error};
       if(obj.type==='sessionReturn')window.UISessionReturn?.disconnected('majabeed');
       if(obj.type==='start'){uiSessionStartFailed();window.Mj344?.reconcile(d.code,room);}
-      if(ONL.lastSent==='settle'||ONL.lastSent==='timeout'){ONL.lastSent=null;return}
+      if(obj.type==='action'&&['settle','timeout'].includes(obj.action?.t))return;
       oToast(d.error);
     }
     return {ok:(d?.ok===true||!!d?.type)&&d.type!=='error'&&d.type!=='sessionReturnRejected',retry:d?.type==='sessionReturnRejected'?false:undefined};
-  }catch(e){if(current()&&obj.type==='join'&&uiSpectatorJoinPending())uiFinishSpectatorJoin('تعذّر تأكيد المقعد؛ يمكنك متابعة المشاهدة والمحاولة مجددًا');if(current()&&obj.type==='sessionReturn')window.UISessionReturn?.disconnected('majabeed');if(current()&&obj.type==='start'){uiSessionStartFailed();oToast('تعذّر تأكيد البدء؛ تحقق من الاتصال');}return {ok:false,retry:!/^table-http-(401|403)$/.test(e?.message||'')};}
+  }catch(e){
+    if(current()&&obj.moveId&&ONL.pendingMove?.id===obj.moveId){
+      ONL.pendingMove.posting=false;
+      oMoveRecheck(obj.moveId);
+    }
+    if(current()&&obj.type==='join'&&uiSpectatorJoinPending())uiFinishSpectatorJoin('تعذّر تأكيد المقعد؛ يمكنك متابعة المشاهدة والمحاولة مجددًا');if(current()&&obj.type==='sessionReturn')window.UISessionReturn?.disconnected('majabeed');if(current()&&obj.type==='start'){uiSessionStartFailed();oToast('تعذّر تأكيد البدء؛ تحقق من الاتصال');}return {ok:false,retry:!/^table-http-(401|403)$/.test(e?.message||'')};}
 }
 // If a POST is accepted while a poll is in flight, fetch its authoritative
 // snapshot before sleeping. Never count an acknowledgement as a vote.
@@ -2545,57 +2980,111 @@ function uiBidPollDelay(got){
   }
   return 2500;
 }
-
 async function oPollLoop(){
-  const my=++ONL.pollGen,generation=ONL.generation,room=ONL.room;
-  const uid=FB.user?.uid,current=()=>oSessionCurrent(generation,room)&&FB.user?.uid===uid;
-  // FIX — استطلاع بلا إمساك: كل طلب يُرَدّ عليه فوراً (nowait=1) والإيقاع صار عندنا هنا — 2.5ث والتبويب
-  // ظاهر، 15ث وهو مخفي (أقل من مهلة الحضور 20ث بهامش)، و250مل أثناء تدفق تحديثات متتابعة (سلاسة داخل
-  // اللعب)، مع استطلاع فوري لحظة رجوع التبويب للواجهة — يقص "مدة بقاء الكائن نشطاً" المحاسَبة جذرياً.
-  if(!oPollLoop._visHooked){ oPollLoop._visHooked=1; // FIX — مستمع واحد للأبد
-    document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&ONL._pollWake)ONL._pollWake(); }); // FIX
-  } // FIX
-  while(ONL.active&&ONL.transport==='poll'&&ONL.pollGen===my){
-    let gotMsg=false; // FIX
+  const my=++ONL.pollGen,generation=ONL.generation,room=ONL.room,uid=FB.user?.uid;
+  const current=()=>oSessionCurrent(generation,room)&&FB.user?.uid===uid&&ONL.transport==='poll'&&ONL.pollGen===my;
+  if(!oPollLoop._visHooked){
+    oPollLoop._visHooked=1;
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState==='visible'&&ONL.transport==='poll'){
+        ONL._pollCancel?.();ONL._pollWake?.();
+      }
+    });
+  }
+  let failures=0,refresh=false,epoch='';
+  while(current()){
+    let got=false,cancelled=false;
+    const ctrl=new AbortController();
+    const cancel=()=>{cancelled=true;ctrl.abort();};
+    ONL._pollCancel=cancel;
+    const playing=ONL.status==='playing'&&!document.hidden&&!ONL.spectateOnly;
     try{
       const headers=await oMatchHeaders();
-      if(!current()||ONL.transport!=='poll'||ONL.pollGen!==my)break;
-      const d=await uiOnlineJSON(oBase()+'?poll=1&nowait=1&since='+ONL.pollSeq+'&pid='+encodeURIComponent(ONL.pid)+oWatchQuery(),{headers}); // FIX — أضفنا nowait=1
-      if(!current()||ONL.transport!=='poll'||ONL.pollGen!==my)break;
+      if(!current())break;
+      if(cancelled)continue;
+      const review=ONL.pendingMove?.review?ONL.pendingMove.id:null;
+      const since=refresh||review?-1:ONL.pollSeq;
+      const query='?poll=1&nowait=1&since='+since+'&pid='+encodeURIComponent(ONL.pid)+oWatchQuery()+(review?'&review=1':'')+(epoch&&since>0?'&epoch='+encodeURIComponent(epoch):'');
+      const sent=Date.now(),bid=ONL.view?.phase==='waqf';
+      const d=await uiOnlineJSON(oBase()+query,{headers},playing?(bid?1350:1800):12000,ctrl);
+      if(!current())break;
+      if(cancelled)continue;
+      if(d?.msg?.type==='error'){
+        if(d.msg.code==='ACCOUNT_BLOCKED'||uiClosedFriendlyRoom(d.msg)){
+          if(d.msg.code==='ACCOUNT_BLOCKED'){ONL.pollOffline=true;$('#connDot').classList.add('off');oReconnectJoinFailed(d.msg.error,false);}
+          break;
+        }
+        throw Error('poll-retry');
+      }
+      if(!Number.isSafeInteger(d?.seq)||d.msg&&d.msg.type!=='state'||since<0&&!d.msg||
+          !d.msg&&(d.seq!==ONL.pollSeq||epoch&&d.epoch&&d.epoch!==epoch))throw Error('missing-state');
+      if(typeof d.epoch==='string'&&d.epoch.length<=100)epoch=d.epoch;
+      if(d.msg){
+        if(review)d.msg.reviewMoveId=review;
+        if(d.msg.view)oClockSample(d.msg.view.now,sent,d.msg.view);
+        oHandle(d.msg);
+        if(!current())break;
+        got=true;
+      }
+      ONL.pollSeq=d.seq;
+      if(ONL.bidPollSeq<=d.seq)ONL.bidPollSeq=0;
+      failures=0;refresh=false;ONL.pollOffline=false;
       $('#connDot').classList.remove('off');
-      if(typeof d.seq==='number'){ONL.pollSeq=d.seq;if(ONL.bidPollSeq<=d.seq)ONL.bidPollSeq=0;}
-      if(d.msg){oHandle(d.msg);gotMsg=true;} // FIX
     }catch(e){
-      if(!current()||ONL.pollGen!==my)break;
+      if(!current())break;
+      if(cancelled)continue;
+      failures++;refresh=true;ONL.pollOffline=true;
       $('#connDot').classList.add('off');
-    }
-    if(!(ONL.active&&ONL.transport==='poll'&&ONL.pollGen===my))break; // FIX
-    const delay=uiBidPollDelay(gotMsg); // FIX
-    await new Promise(res=>{ ONL._pollWake=res; setTimeout(res,delay); }); // FIX — قابل للإيقاظ الفوري عند عودة التبويب
-    ONL._pollWake=null; // FIX
+      if(failures===1&&playing)oToast('تأخر الاتصال، نحدّث الطاولة');
+    }finally{if(ONL._pollCancel===cancel)ONL._pollCancel=null;}
+    if(!current())break;
+    const delay=failures?(document.hidden?15000:Math.min(5000,250*2**Math.min(5,failures-1))):
+      ONL.pendingMove?.review?150:uiBidPollDelay(got);
+    await new Promise(resolve=>{
+      let timer;
+      const wake=()=>{clearTimeout(timer);if(ONL._pollWake===wake)ONL._pollWake=null;resolve();};
+      ONL._pollWake=wake;timer=setTimeout(wake,delay);
+    });
   }
 }
 async function switchToPoll(){
-  if(!ONL.active||ONL.transport==='poll')return;
+  if(!ONL.active||ONL.pausedVisit||ONL.transport==='poll')return;
   const generation=ONL.generation,room=ONL.room;
   const uid=FB.user?.uid,joinEpoch=ONL.joinEpoch=(ONL.joinEpoch||0)+1,current=()=>oSessionCurrent(generation,room)&&FB.user?.uid===uid&&ONL.joinEpoch===joinEpoch;
   ONL.transport='poll';
   window.MajabeedFriendPresence?.bindMajabeed(uid,room,generation);
-  ONL.stateReady=false;oArmJoinDeadline(current);
+  ONL.stateReady=false;clearInterval(ONL.connectionTimer);oClearProbe();oArmJoinDeadline(current);
   if(ONL.ws){ONL.ws.onopen=null;ONL.ws.onmessage=null;ONL.ws.onclose=null;try{ONL.ws.close();}catch(_){}ONL.ws=null;}
-  const join=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,bidPassSolo:1,khatfaStore:1,reactionVersion:2},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(localStorage.getItem('wb-name')||$('#nameIn').value||$('#lobbyName')?.value||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined,...window.Mj344?.roomTerms(ONL.room)});
+  const join=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,bidPassSolo:1,khatfaStore:1,reactionVersion:2},sessionToken:ONL.sessionToken,sessionResume:oHasReturnSeat()?window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch):undefined,playerId:ONL.pid,name:(localStorage.getItem('wb-name')||$('#nameIn').value||$('#lobbyName')?.value||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:oWatchOnJoin()||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined,...window.Mj344?.roomTerms(ONL.room)});
   if(!current()||ONL.transport!=='poll')return;
+  if(ONL.spectateOnly&&oWatchOnJoin())join.spectate=true;
+  if(join.spectate&&ONL.friendWatch)join.friendWatch=true;
   if(FB.user&&!join.idToken){oReconnectJoinFailed('تعذّر تأكيد تسجيل الدخول. تحقق من الاتصال ثم أعد المحاولة.',join.authRetryable!==false);return;}
   const joined=await oPost(join);
   if(!current()||ONL.transport!=='poll')return;
   if(!joined?.ok){oReconnectJoinFailed(joined?.error,joined?.retry!==false);return;}
-  while(ONL.queue.length)oPost(ONL.queue.shift());
+  while(ONL.queue.length){const queued=ONL.queue.shift();if(!['action','react'].includes(queued.type))oPost(queued);}
   oPollLoop();
 }
 function oAction(a){
-
-  if(['eat','steal','throw','bid','bidPass','pass','setName','settle','timeout'].includes(a.t)&&(ONL.stateReady===false||ONL.paymentPending||ONL.spectateOnly||!uiOnlineCanPlay()))return false;
-  ONL.lastSent=a.t;oSend({type:'action',action:a});
+  const manual=['eat','steal','throw','pass','bid','bidPass'].includes(a.t);
+  const unavailable=ONL.stateReady===false||ONL.transport==='poll'&&ONL.pollOffline;
+  if((manual||['setName','settle','timeout'].includes(a.t))&&(unavailable||ONL.paymentPending||ONL.spectateOnly||!uiOnlineCanPlay())){
+    if(manual&&unavailable&&!ONL.spectateOnly)oToast('لم تُرسل الحركة، انتظر عودة الاتصال');
+    return false;
+  }
+  const id=manual?(Date.now().toString(36)+'-'+(ONL.moveSeq=(ONL.moveSeq||0)+1)):null;
+  const moveWindow=ONL.view?.moveWindow;
+  ONL.lastSent=a.t;
+  if(manual){
+    ONL.sentMoveId=id;
+    ONL.pendingMove={id,uid:FB.user?.uid,generation:ONL.generation,room:ONL.room,epoch:ONL.joinEpoch,
+      match:ONL.sessionMatch,window:moveWindow,card:a.cardId,vote:a.t==='bidPass'?a:null,posting:ONL.transport==='poll'};
+  }
+  if(oSend({type:'action',action:a,...(moveWindow?{moveWindow}:{}),...(id?{moveId:id}:{})})===false){
+    if(manual){ONL.pendingMove=null;oToast('لم تُرسل الحركة، تحقق من الاتصال');}
+    return false;
+  }
 }
 function enterOnline({restore=false}={}){
   if(window.MajabeedAdSafety?.beforeEntry()===false)return false;
@@ -2630,11 +3119,12 @@ function enterOnline({restore=false}={}){
   ONL.spectatorAdmission=null;
   ONL.paymentPending=false;ONL.reward=null;ONL.wallet=null;ONL.competitiveMatchId=null;ONL.friendlyMatchId=ONL.friendlyJoinIntent?.matchId||null;ONL.friendlyEconomy=ONL.friendlyJoinIntent?.policy||null;ONL.friendlyParticipationId=ONL.friendlyJoinIntent?.participationId||null;
   window.UISessionReturn?.reset('majabeed');ONL.sessionToken=window.UISessionReturn?.token();ONL.sessionMatch=null;ONL.connections={};
-  ONL.room=room; ONL.active=true; ONL.sel=null; ONL.namedSent=false; ONL.transport='ws'; ONL.wsFails=0; ONL.queue=[]; ONL.pollSeq=0; ONL.bidPollSeq=0; ONL.status=null; ONL.view=null;  ONL.friendlyChatEnabled=true; ONL.you=null; if(!existingRoom&&!restore&&!ONL.pendingTier)window.MajabeedSessionPreferences?.beginMajabeed(room);
-
+  ONL.pendingMove=null;ONL.pollOffline=false;ONL.tableClock=null;ONL.clockPingAt=undefined;
+  ONL.room=room; ONL.active=true; ONL.sel=null; ONL.namedSent=false; ONL.transport='ws'; ONL.wsFails=0; ONL.queue=[]; ONL.pollSeq=0; ONL.bidPollSeq=0; ONL.status=null; ONL.view=null;ONL.sessionScene=null;  ONL.friendlyChatEnabled=true; ONL.you=null; if(!existingRoom&&!restore&&!ONL.pendingTier)window.MajabeedSessionPreferences?.beginMajabeed(room);
   if(typeof uiSyncOnlineAudience==='function')uiSyncOnlineAudience();
   uiSessionStartReset();
   ONL.spectateOnly=params.get('spectate')==='1';
+  ONL.friendWatch=ONL.spectateOnly&&ONL.friendWatchHint===room;
   uiRememberRoom(room,ONL.spectateOnly?'watch':'play'); // NEW CODE — نقرأها طازجة بكل دخول (لا نعتمد على حالة سابقة قد تكون باقية من زيارة تانية)
   let pid=localStorage.getItem('wb-player-id')||sessionStorage.getItem('wb-player-id');
   if(!pid){pid='p-'+Math.random().toString(36).slice(2,10);}
@@ -2650,17 +3140,16 @@ function enterOnline({restore=false}={}){
   uiOnlineEntryBegin(generation,room);
   show('onl');
   uiLobbySetTab('seats');$('#onlWait').classList.add('uiLobbyCompact');
-
   $('#onlWait').classList.add('hidden'); // A lobby is shown only after an authoritative state arrives.
   $('#oOver').classList.add('hidden');
   oConnect();
   if(ONL.iv)clearInterval(ONL.iv);
   ONL.iv=setInterval(oTick,180);
   if(window.MajabeedFriendPresence)window.MajabeedFriendPresence.sync();
-  else if(FB.ready&&FB.user){ try{ FB.db.collection('players').doc(FB.user.uid).set({activeRoom:room,activeSince:Date.now(),activeGame:'majabeed'},{merge:true}); }catch(e){} }
+  else if(FB.ready&&FB.user){ try{ FB.db.collection('players').doc(FB.user.uid).set({activeRoom:null,activeSince:Date.now(),activeGame:'majabeed'},{merge:true}); }catch(e){} }
   if(ONL.hbIv)clearInterval(ONL.hbIv); // NEW CODE — نبضة دورية: تحدّث activeSince كل 60 ثانية طول الاتصال الفعلي، عشان "النشاط الحالي" بلوحة التحكم يعكس الواقع لا وقت الانضمام فقط
   ONL.hbIv=setInterval(()=>{
-    if(FB.ready&&FB.user&&ONL.active){if(window.MajabeedFriendPresence)window.MajabeedFriendPresence.sync({refresh:true});else try{ FB.db.collection('players').doc(FB.user.uid).set({activeSince:Date.now()},{merge:true}); }catch(e){} }
+    if(FB.ready&&FB.user&&ONL.active&&!ONL.pausedVisit){if(window.MajabeedFriendPresence)window.MajabeedFriendPresence.sync({refresh:true});else try{ FB.db.collection('players').doc(FB.user.uid).set({activeSince:Date.now()},{merge:true}); }catch(e){} }
   },60000);
   return true;
 }
@@ -2785,13 +3274,19 @@ window.addEventListener('click',event=>{
   UI_AUDIO.buttonTap=event;
   setTimeout(()=>{if(UI_AUDIO.buttonTap===event)UI_AUDIO.buttonTap=null},0);
 },true);
-
 $('#hSessions').onclick=async()=>{
-  const current=()=>!!FB.user&&!window.MajabeedEntryGate.busy&&$('#frame').dataset.majabeedGame!=='baloot'&&$('#sessionsModal').classList.contains('hidden')&&!ONL.active&&!MATCH.on&&$('#game').classList.contains('hidden');
-  if(!current())return false;
-  const uid=FB.user.uid,button=$('#hSessions');button.disabled=true;button.setAttribute('aria-busy','true');
-  const eligible=()=>FB.user?.uid===uid&&$('#frame').dataset.majabeedGame!=='baloot'&&$('#sessionsModal').classList.contains('hidden')&&!ONL.active&&!MATCH.on&&$('#game').classList.contains('hidden');
-  try{return await window.MajabeedEntryGate.run(()=>{if(!eligible())return false;startActiveSessionsListener(true);$('#sessionsModal').classList.remove('hidden');renderSessionsList();return true;},{isCurrent:eligible});}
+  const uid=FB.user?.uid,button=$('#hSessions'),route=typeof UI_COST==='undefined'?null:UI_COST.routeVisit;
+  const eligible=()=>!!uid&&FB.user?.uid===uid&&(route===null||route===UI_COST.routeVisit)&&
+    !$('#home').classList.contains('hidden')&&$('#frame').dataset.majabeedGame!=='baloot'&&$('#sessionsModal').classList.contains('hidden')&&
+    !ONL.active&&!MATCH.on&&$('#game').classList.contains('hidden')&&!document.documentElement?.classList.contains('mjRankedLocked')&&
+    !document.documentElement?.classList.contains('mcPageLocked')&&!document.getElementById('homeInviteSeal')?.open;
+  if(document.hidden||window.MajabeedEntryGate.busy||!eligible())return false;
+  button.disabled=true;button.setAttribute('aria-busy','true');
+  try{return await window.MajabeedEntryGate.run(()=>{
+    // The gate already waits for native ad dismissal. A Plus lookup can also finish behind a phone call.
+    if(document.hidden||!eligible())return false;
+    startActiveSessionsListener(true);$('#sessionsModal').classList.remove('hidden');renderSessionsList();return true;
+  },{isCurrent:eligible});}
   finally{button.disabled=false;button.removeAttribute('aria-busy');}
 };
 $('#sessionsClose').onclick=()=>$('#sessionsModal').classList.add('hidden'); // NEW CODE
@@ -2832,7 +3327,6 @@ window.MajabeedFriendlyVoice?.disconnect('majabeed');
   ONL.room=null;ONL.you=null;ONL.queue=[];ONL.sessionMatch=null;ONL.sessionToken=null;
   MATCH.on=false;QUICK_SEARCH.wanted=false;QUICK_SEARCH.tier=null;QUICK_SEARCH.assigned=false;QUICK_SEARCH.botAssigned=false;quickClose();
   if(typeof uiSyncOnlineAudience==='function')uiSyncOnlineAudience();
-
   if(ONL.hbIv){clearInterval(ONL.hbIv);ONL.hbIv=null} // NEW CODE — إيقاف النبضة عند مغادرة الطاولة فعلياً
   if(window.MajabeedFriendPresence)window.MajabeedFriendPresence.sync();
   else if(FB.ready&&FB.user){ try{ FB.db.collection('players').doc(FB.user.uid).set({activeRoom:null},{merge:true}); }catch(e){} }
@@ -2846,14 +3340,88 @@ window.MajabeedFriendlyVoice?.disconnect('majabeed');
     setTimeout(()=>{if(!ONL.active&&ONL.generation===exitGeneration)pl.classList.add('hidden');},260);
   },500); // NEW CODE
 }
-
-function uiSessionReturnIdentity(){return ONL.active&&FB.user?.uid&&ONL.room&&ONL.sessionMatch&&ONL.sessionToken?{uid:FB.user.uid,room:ONL.room,match:ONL.sessionMatch,token:ONL.sessionToken}:null;}
+function uiSessionReturnIdentity(){return ONL.active&&(oHasReturnSeat()||window.UISessionReturn?.blocked('majabeed'))&&FB.user?.uid&&ONL.room&&ONL.sessionMatch&&ONL.sessionToken?{uid:FB.user.uid,room:ONL.room,match:ONL.sessionMatch,token:ONL.sessionToken}:null;}
+// Keep a short-lived hint only for an explicitly suspended, seated visit.
+function uiRememberDeparture(r){
+  if(!r||!ONL.pid||ONL.pid!==ONL.you||!oHasReturnSeat()||ONL.tournament||/^(?:cup-|lg-)/.test(r.room))return;
+  const {uid,match,room,token,awayId,deadline}=r;
+  const {pid,friendlyParticipationId,friendlyMatchId,friendlyEconomyVersion}=ONL;
+  try{localStorage.setItem('wb-cold-return:'+uid,JSON.stringify({
+    uid,match,room,token,awayId,deadline,pid,friendlyParticipationId,friendlyMatchId,friendlyEconomyVersion
+  }));}catch(_){}
+}
+function uiForgetDeparture(r){
+  try{
+    const key='wb-cold-return:'+r.uid,raw=JSON.parse(localStorage.getItem(key)||'null');
+    if(raw?.token===r.token&&raw.match===r.match)localStorage.removeItem(key);
+  }catch(_){}
+}
+// A URL, activeRoom and the local hint do not confer a seat. Verify the
+// owner and the exact match before showing an offer, without joining.
+async function uiOfferColdReturn(user,visit,serial){
+  const uid=user.uid,key='wb-cold-return:'+uid,api=window.UIConnectionQuality;
+  if(!api?.showReturnPrompt||!window.UISessionReturn||UI_ACCOUNT.cold)return false;
+  let info;
+  try{info=JSON.parse(localStorage.getItem(key)||'null');}catch(_){return false;}
+  if(!info)return false;
+  const {room,pid,token,match,awayId,deadline}=info;
+  const active=()=>FB.user===user&&FB.auth.currentUser?.uid===uid&&FB.profileReadyUid===uid&&
+    !ONL.active&&!MATCH.on&&ONL.generation===visit&&UI_FRIENDLY_ENTRY.serial===serial&&
+    !window.MajabeedEntryGate?.busy&&!uiHomeWalletLeavingRoom(room)&&
+    document.getElementById('home')?.classList.contains('hidden')===false;
+  const start=Date.now(),tokenOK=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{16,100}$/.test(v);
+  if(info.uid!==uid||!Number.isSafeInteger(deadline)||deadline<=start||deadline-start>60000||
+    typeof room!=='string'||!/^(?!cup-|lg-)[A-Za-z0-9_-]{1,160}$/.test(room)||
+    typeof pid!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(pid)||
+    typeof match!=='string'||!match.startsWith(room+'|')||match.length>240||
+    !tokenOK(token)||!tokenOK(awayId)||uiRoomPreference(room)?.mode!=='play'){
+    uiForgetDeparture(info);return false;
+  }
+  if(!active()||document.hidden)return false;
+  const controller=new AbortController();
+  const attempt={shown:false,cancel(){
+    if(UI_ACCOUNT.cold!==attempt)return;
+    UI_ACCOUNT.cold=null;controller.abort();
+    if(attempt.shown)api.hideReturnPrompt();
+  }};
+  UI_ACCOUNT.cold=attempt;
+  const current=()=>UI_ACCOUNT.cold===attempt&&active()&&!document.hidden;
+  const timer=setTimeout(()=>controller.abort(),Math.min(4500,deadline-start));
+  try{
+    const idToken=await uiBoundedIdToken(user,false,2500);
+    if(!current()||controller.signal.aborted)return false;
+    const headers={'content-type':'application/json'};
+    if(room.startsWith('cm-'))headers.authorization='Bearer '+idToken;
+    const url='https://'+GAME_SRV+'/ws/'+room+'?send=1&pid='+encodeURIComponent(pid);
+    const reply=await fetch(url,{method:'POST',headers,body:JSON.stringify({type:'sessionCheck',idToken,match,token}),signal:controller.signal});
+    const data=await reply.json();
+    if(!reply.ok||!current()||controller.signal.aborted||!data?.ok||data.match!==match||!tokenOK(data.awayId)||
+       !Number.isSafeInteger(data.until)||!Number.isSafeInteger(data.now))return false;
+    const remaining=data.until-data.now;
+    if(remaining<=0||remaining>60000)return false;
+    const end=Math.min(deadline,start+remaining);
+    if(Date.now()>=end)return false;
+    const done=()=>{if(UI_ACCOUNT.cold!==attempt)return;uiForgetDeparture(info);attempt.cancel();};
+    const accept=()=>{
+      if(!current()||Date.now()>=end){done();return;}
+      const lease={uid,room,token,match,deadline:end,awayId:data.awayId,order:Number(/^v2_(\d+)_/.exec(awayId)?.[1])||0};
+      const {friendlyParticipationId,friendlyMatchId,friendlyEconomyVersion}=info;
+      UI_ACCOUNT.returning.set(uid,{lease,pid,you:pid,friendlyParticipationId,friendlyMatchId,friendlyEconomyVersion});
+      attempt.cancel();
+      if(!uiAccountReturn(uid,true)){uiForgetDeparture(info);toast2('تعذّرت استعادة المقعد');}
+    };
+    attempt.shown=api.showReturnPrompt({deadline:end,onReturn:accept,onLeave:done,onExpire:done})===true;
+    return attempt.shown;
+  }catch(_){return false;}
+  finally{clearTimeout(timer);if(!attempt.shown)attempt.cancel();}
+}
 function uiSessionReturnConfigure(){
   window.UISessionReturn?.configure('majabeed',{
     identity:uiSessionReturnIdentity,
+    remember:uiRememberDeparture,forget:uiForgetDeparture,
     retryReturn:()=>{if(!ONL.active)return;oDisconnectTransport();},
     retryJoin:()=>{if(ONL.active&&!ONL.stateReady)oReconnectJoinFailed();},
-    eligible:()=>ONL.status==='playing'&&!ONL.spectateOnly&&ONL.view?.seats?.includes(ONL.you),
+    eligible:()=>oHasReturnSeat(),
     away:message=>{
       if(ONL.ws?.readyState===1){try{ONL.ws.send(JSON.stringify(message));}catch(_){}return;}
       if(ONL.transport==='poll'){
@@ -2872,6 +3440,8 @@ function uiSessionReturnConfigure(){
 function uiConnectionMessage(msg){
   if((msg.type==='error'&&uiClosedFriendlyRoom(msg))||window.MajabeedFriendlyLobby?.receive(msg))return true;
   if(msg.type==='connectionProbe'){
+    if(Number.isFinite(msg.now))oClockSample(msg.now,ONL.clockPingAt);
+    ONL.clockPingAt=undefined;
     if(!document.hidden&&ONL.ws?.readyState===1)ONL.ws.send(JSON.stringify({type:'connectionAck',id:msg.id}));
     if(msg.connections){ONL.connections=msg.connections;window.UIConnectionQuality?.paintMajabeed(ONL.view,ONL.you,ONL.connections,msg.now);}
     return true;
@@ -2880,14 +3450,64 @@ function uiConnectionMessage(msg){
   return msg.type!=='state'&&window.UISessionReturn?.handle('majabeed',msg)===true;
 }
 function uiConnectionPaint(){if(!ONL.active)return;window.UIConnectionQuality?.paintMajabeed(ONL.view,ONL.you,ONL.connections,Date.now()+(ONL.offset||0));}
-function uiConnectionStart(){clearInterval(ONL.connectionTimer);const generation=ONL.generation,ws=ONL.ws;const ping=()=>{if(oSessionCurrent(generation,ONL.room)&&ONL.ws===ws&&ws?.readyState===1&&!document.hidden)ws.send(JSON.stringify({type:'connectionPing'}));};ping();ONL.connectionTimer=setInterval(ping,25000);}
-
+function uiConnectionStart(){
+  clearInterval(ONL.connectionTimer);oClearProbe();
+  const generation=ONL.generation,room=ONL.room,uid=FB.user?.uid,ws=ONL.ws;
+  const current=()=>oSessionCurrent(generation,room)&&FB.user?.uid===uid&&ONL.transport==='ws'&&
+    ONL.ws===ws&&ws?.readyState===1&&ONL.stateReady&&!document.hidden;
+  // Keep the existing heartbeat frequency on a healthy table. One missed
+  // response gets a second challenge after the server's 10s probe window.
+  function ping(retry=false){
+    if(!current()||ONL.connectionCheck!=null)return;
+    const timer=ONL.connectionCheck=setTimeout(()=>{
+      if(ONL.connectionCheck!==timer)return;
+      oClearProbe();
+      if(!current())return;
+      if(!retry){ping(true);return;}
+      // Never replay a move, fee confirmation or stale admission. The normal
+      // retry path owns the socket and its bounded fallback to authenticated HTTP.
+      ONL.queue=ONL.queue.filter(m=>m.type==='sync'||m.type==='wallet-sync');
+      uiFinishSpectatorJoin('',{cancel:false,interrupted:true});uiSessionStartFailed();oReconnectJoinFailed();
+    },11000);
+    try{ONL.clockPingAt=Date.now();ws.send(JSON.stringify({type:'connectionPing'}));}catch(_){}
+  }
+  ping();ONL.connectionTimer=setInterval(ping,25000);
+}
 let UI_SESSION_RETURN_HOME=false;
+// A short interruption in a friendly lobby or while watching is not an
+// explicit leave. Keep only the current visit in memory, never an active
+// player's return lease. Rejoin through the authenticated transport.
+function uiPauseVisit(){
+  if(ONL.pausedVisit)return true;
+  const {active,room,you,status,lobby,sessionToken,view}=ONL,uid=FB.user?.uid;
+  if(!active||!room||!you||!uid||!sessionToken||MATCH.on)return false;
+  const friendlyLobby=status==='lobby'&&lobby?.creator&&!ONL.cup&&!ONL.league&&!ONL.tournament&&
+    !ONL.pendingTier&&!lobby.tier?.fee&&!/^(?:pub-|lg-|cup-|cm-|f6-)/.test(room);
+  const viewer=status==='playing'&&view&&(ONL.spectateOnly||view.viewerStatus==='waiting'||
+    view.viewerStatus==='spectator'&&view.isFriendlySession===true);
+  if(!friendlyLobby&&!viewer)return false;
+  const admission=ONL.spectatorAdmission;
+  const preserve=admission&&admission.uid===uid&&admission.room===room&&admission.generation===ONL.generation;
+  ONL.sel=null;ONL.queue=[];oCloseTransport(true);
+  if(friendlyLobby&&typeof UI_SESSION_START!=='undefined'&&UI_SESSION_START.pending)uiSessionStartFailed();
+  if(preserve){
+    admission.generation=ONL.generation;
+    if(ONL.spectatorJoin)ONL.spectatorJoin.generation=ONL.generation;
+  }
+  ONL.pausedVisit={uid,room,you,sessionToken,generation:ONL.generation,
+    until:Date.now()+(friendlyLobby||view?.viewerStatus==='waiting'?20000:60000)};
+  UI_SESSION_RETURN_HOME=false;
+  return true;
+}
 function uiSessionBackground(source){
 if(window.MajabeedFriendlyVoice?.deferLifecycle(source))return;
 window.MajabeedFriendlyVoice?.suspend();
   if(window.MajabeedFriendlyLobby?.shareBackground?.())return;
   uiSessionReturnConfigure();if(window.UISessionReturn?.background('majabeed'))return;
+  if(uiPauseVisit())return;
+  uiSessionDismiss();
+}
+function uiSessionDismiss(){
   // Native ads may hide the app before admission. There is no seat to detach then.
   if(!ONL.active&&!MATCH.on)return;
   UI_SESSION_RETURN_HOME=true;
@@ -2902,13 +3522,25 @@ window.MajabeedFriendlyVoice?.suspend();
   ONL.pendingTier=null;ONL.pendingMode=null;ONL.queue=[];ONL.room=null;ONL.view=null;ONL.status=null;
   ONL.you=null;ONL.transport='ws';
   if(typeof uiSyncOnlineAudience==='function')uiSyncOnlineAudience();
-
   for(const id of ['onl','match','quitConfirm','specNotice','pageLoader'])document.getElementById(id)?.classList.add('hidden');
 }
 function uiSessionForeground(){
   if(window.MajabeedFriendlyLobby?.shareForeground?.()){UI_SESSION_RETURN_HOME=false;return;}
   uiSessionReturnConfigure();if(window.UISessionReturn?.foreground('majabeed'))return;
-  if(document.hidden||!UI_SESSION_RETURN_HOME)return;
+  if(document.hidden)return;
+  const visit=ONL.pausedVisit;
+  if(visit){
+    ONL.pausedVisit=null;
+    if(!oSessionCurrent(visit.generation,visit.room)||ONL.sessionToken!==visit.sessionToken||ONL.you!==visit.you)return;
+    if(FB.user?.uid===visit.uid&&Date.now()<visit.until){
+      ONL.wsFails=0;ONL.pollSeq=0;ONL.bidPollSeq=0;
+      const poll=ONL.transport==='poll';ONL.transport='ws';
+      if(poll)switchToPoll();else oConnect();
+      return;
+    }
+    uiSessionDismiss();
+  }
+  if(!UI_SESSION_RETURN_HOME)return;
   UI_SESSION_RETURN_HOME=false;
   if(ONL.active&&ONL.room?.startsWith('cm-')&&ONL.assignmentPid?.room===ONL.room)return;
   if(FB.user)goHome();else show('welcome');
@@ -2935,12 +3567,13 @@ function uiNewCaptureCard(previous,current){
   if(previous.lastSettle?.cards?.some(old=>old.id===card.id))return null;
   return card;
 }
-function oHandle(msg){if(uiClosedFriendlyRoom(msg))return;if(msg?.type==='strikeNotice'){if(msg.wallet)uiReceiveWallet(msg.wallet);if(msg.notice)toast2(window.uiNoticeDigits?.(msg.notice)??msg.notice);window.MJKhatfa?.schedule();return;}if(msg?.type==='error')window.MJKhatfa?.reject();
+function oHandle(msg){if(uiClosedFriendlyRoom(msg))return;if(msg?.type==='strikeNotice'){if(msg.wallet)uiReceiveWallet(msg.wallet);if(msg.notice)toast2(window.uiNoticeDigits?.(msg.notice)??msg.notice);window.MJKhatfa?.schedule();return;}if(msg?.type==='error'&&msg.moveId&&msg.moveId===ONL.sentMoveId&&msg.moveId!==ONL.reviewFinishedId){ONL.reviewFinishedId=msg.moveId;ONL.pendingMove=null;window.MJKhatfa?.reject(msg.moveId);}
   if(msg.type!=='state'){uiConnectionMessage(msg);return;}
   if(ONL.status===null&&['lobby','waiting'].includes(msg.status)&&(!Array.isArray(msg.seats)||!msg.seats.length)){uiOnlineEntryFailed('هذه الطاولة لم تعد متاحة. ارجع إلى الجلسات واختر طاولة أخرى.');return;}
   uiOnlineEntryClear();
   oReconnectClear();ONL.wsFails=0;
   window.MajabeedFinale?.receive(msg);
+  ONL._feedbackReconnect=!ONL.stateReady&&ONL.status==='over'&&msg.status==='over'&&ONL.reward?.key===msg.reward?.key;
   const firstConnection=!ONL.stateReady;ONL.stateReady=true;if(firstConnection&&ONL.transport==='ws')uiConnectionStart();
   if(!firstConnection&&ONL.active&&ONL.status==='playing'&&msg.status==='playing'&&
     (!msg.sessionMatch||msg.sessionMatch===ONL.sessionMatch)){
@@ -2959,7 +3592,7 @@ function oHandle(msg){if(uiClosedFriendlyRoom(msg))return;if(msg?.type==='strike
   ONL.friendlyJoinIntent=null;
   if(msg.wallet)uiReceiveWallet(msg.wallet);
   ONL.jokerCosmetics=msg.jokerCosmetics===1;ONL.jokerStyle=msg.jokerStyle||null;if(window.MajabeedJokers)queueMicrotask(()=>window.MajabeedJokers?.publish());
-  document.getElementById('onl').dataset.tournament=msg.tournament?'true':'false';ONL.tournament=msg.tournament||null;ONL.status=msg.status;ONL.seats=msg.seats||[];ONL.you=msg.you;ONL.view=msg.view;ONL.result=msg.result;ONL.lobby=msg.lobby||null;ONL.friendlyChatEnabled=msg.friendlyChatEnabled!==false;ONL.spectators=msg.spectators||0;
+  document.getElementById('onl').dataset.tournament=msg.tournament?'true':'false';ONL.tournament=msg.tournament||null;ONL.status=msg.status;ONL.seats=msg.seats||[];ONL.you=msg.you;ONL.view=msg.view;ONL.result=msg.result;ONL.lobby=msg.lobby||null;ONL.sessionScene=window.KhatfaScenes?.byKey?.(msg.sessionScene)?.key||null;ONL.friendlyChatEnabled=msg.friendlyChatEnabled!==false;ONL.spectators=msg.spectators||0;
   window.MajabeedFriendPresence?.acceptMajabeed();
   ONL.uids=msg.uids||{}; window.MajabeedFriendlyEditor?.sync();window.MajabeedSessionPreferences?.syncMajabeed(ONL,message=>oSend(message));
   uiSyncSpectatorJoin();
@@ -2967,11 +3600,13 @@ function oHandle(msg){if(uiClosedFriendlyRoom(msg))return;if(msg?.type==='strike
   // نسند ONL.view=msg.view مباشرة بلا دمج uids فيها إطلاقاً — يعني ONL.view.uids كانت undefined دائماً بكل
   // الأوضاع (جماعي وودي سواء)، لا علاقة لنوع الجلسة بالمشكلة. هذا كان يعطّل fetchAndShowOtherRanks() وزر
   // "إضافة صديق" بشاشة النتيجة بصمت من قبل حتى ميزة النافذة المصغّرة الجديدة على الأفاتار.
+  if(ONL.status==='lobby')window.uiSendSessionInvite?.();
   if(ONL.view)ONL.view.uids=msg.uids||{}; // FIX
   if(ONL.view&&ONL.view.names){for(const k in ONL.view.names)ONL.view.names[k]=esc(ONL.view.names[k]);}
   if(ONL.lobby&&ONL.lobby.names){for(const k in ONL.lobby.names)ONL.lobby.names[k]=esc(ONL.lobby.names[k]);}
   if(ONL.result&&ONL.result.scores){for(const k in ONL.result.scores)if(ONL.result.scores[k])ONL.result.scores[k].name=esc(ONL.result.scores[k].name);}
-  if(msg.view&&typeof msg.view.now==='number')ONL.offset=msg.view.now-Date.now();
+  if(msg.view&&typeof msg.view.now==='number')oClockSample(msg.view.now);
+  oMoveSnapshot(msg);
   if(msg.status==='playing'&&!ONL.namedSent&&!ONL.paymentPending&&!ONL.spectateOnly&&uiOnlineCanPlay()){
     ONL.namedSent=true;
     const nm=(localStorage.getItem('wb-name')||$('#nameIn').value||'').trim();
@@ -3008,26 +3643,28 @@ function uiClosedFriendlyRoom(msg){
   return true;
 }
 function oConnect(){
-  if(!ONL.active||document.hidden&&window.UISessionReturn?.blocked('majabeed'))return;
+  if(!ONL.active||ONL.pausedVisit||document.hidden&&window.UISessionReturn?.blocked('majabeed'))return;
   if(ONL.transport==='poll'){oPollLoop();return;}
   const generation=ONL.generation,room=ONL.room,uid=FB.user?.uid;
   const url=onSrvHost()?((location.protocol==='https:'?'wss://':'ws://')+location.host+location.pathname.replace(/\/+$/,'')+'/ws/'+room):('wss://'+GAME_SRV+'/ws/'+room);
-  ONL.stateReady=false;clearInterval(ONL.connectionTimer);const ws=new WebSocket(url);ONL.ws=ws;
+  ONL.stateReady=false;clearInterval(ONL.connectionTimer);oClearProbe();const ws=new WebSocket(url);ONL.ws=ws;
   const current=()=>oSessionCurrent(generation,room)&&ONL.transport==='ws'&&ONL.ws===ws&&FB.user?.uid===uid;
   window.MajabeedFriendPresence?.bindMajabeed(uid,room,generation);
   oArmJoinDeadline(current);
   ws.onopen=async()=>{
     if(!current())return;
     $('#connDot').classList.remove('off');
-    const joinMsg=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,bidPassSolo:1,khatfaStore:1,reactionVersion:2},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:(localStorage.getItem('wb-name')||$('#nameIn').value||$('#lobbyName')?.value||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:ONL.spectateOnly||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined,...window.Mj344?.roomTerms(ONL.room)});
+    const joinMsg=await withIdToken({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,bidPassSolo:1,khatfaStore:1,reactionVersion:2},sessionToken:ONL.sessionToken,sessionResume:oHasReturnSeat()?window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch):undefined,playerId:ONL.pid,name:(localStorage.getItem('wb-name')||$('#nameIn').value||$('#lobbyName')?.value||'').trim(),avatar:myAvatar(),tier:ONL.pendingTier||undefined,mode:ONL.pendingTier?(ONL.pendingMode||'solo'):undefined,spectate:oWatchOnJoin()||undefined,friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined,...window.Mj344?.roomTerms(ONL.room)});
     if(!current()||ws.readyState!==1)return;
+    if(ONL.spectateOnly&&oWatchOnJoin())joinMsg.spectate=true;
+    if(joinMsg.spectate&&ONL.friendWatch)joinMsg.friendWatch=true;
     if(FB.user&&!joinMsg.idToken){oReconnectJoinFailed('تعذّر تأكيد تسجيل الدخول. تحقق من الاتصال ثم أعد المحاولة.',joinMsg.authRetryable!==false);return;}
     ws.send(JSON.stringify(joinMsg));if(!joinMsg.spectate&&ONL.friendlyJoinIntent)ONL.friendlyJoinIntent.sent=true;
-    while(ONL.queue.length&&current())ws.send(JSON.stringify(ONL.queue.shift()));
+    while(ONL.queue.length&&current()){const queued=ONL.queue.shift();if(!['action','react'].includes(queued.type))ws.send(JSON.stringify(queued));}
   };
   ws.onclose=()=>{
     if(!current())return;
-    if(ONL.status!==null){uiFinishSpectatorJoin('انقطع الاتصال؛ نعيد المشاهدة ويمكنك المحاولة مجددًا',{cancel:false});uiSessionStartFailed();oReconnectJoinFailed();return;}
+    if(ONL.status!==null){uiFinishSpectatorJoin('انقطع الاتصال؛ نعيد المشاهدة ويمكنك المحاولة مجددًا',{cancel:false,interrupted:true});uiSessionStartFailed();oReconnectJoinFailed();return;}
     uiFinishSpectatorJoin('انقطع الاتصال؛ نعيد المشاهدة ويمكنك المحاولة مجددًا',{cancel:false});
     ONL.stateReady=false;clearInterval(ONL.connectionTimer);window.UISessionReturn?.disconnected('majabeed');window.MajabeedFriendlyVoice?.disconnect('majabeed');if(ONL.you){ONL.connections={...ONL.connections,[ONL.you]:{quality:'offline',updatedAt:Date.now()+(ONL.offset||0)}};uiConnectionPaint();}uiSessionStartFailed();$('#connDot').classList.add('off');ONL.wsFails++;
     if(ONL.wsFails>=2&&ONL.status===null){switchToPoll();return;}
@@ -3038,8 +3675,14 @@ function oConnect(){
   ws.onmessage=e=>{
     if(!current())return;
     let msg;try{msg=JSON.parse(e.data);}catch(_){return;}
+    if(msg?.type==='connectionProbe'||msg?.type==='connectionStatus'||msg?.type==='state')oClearProbe();
     if(uiConnectionMessage(msg))return;
+    if(msg.type==='error'&&msg.chatId){window.MajabeedSessionChat?.confirm(msg);return;}
     if(msg.type==='error'){
+      if(msg.moveId){
+        if(msg.moveId===ONL.sentMoveId&&msg.moveId!==ONL.reviewFinishedId){ONL.pendingMove=null;ONL.reviewFinishedId=msg.moveId;window.MJKhatfa?.reject(msg.moveId);oToast(msg.error);}
+        return;
+      }
       if(ONL.lobby?.ios344)window.Mj344?.reconcile(msg.code,ONL.room);
       if(uiOnlineEntryFailed(msg.error))return;
       if(!ONL.stateReady){oReconnectJoinFailed(msg.error,false);return;}
@@ -3050,6 +3693,8 @@ function oConnect(){
     }
     if(msg.type==='wallet'){uiReceiveWallet(msg.wallet||msg);return;}
     if(msg.type==='chat'){oReceiveChat(msg);return;}
+    if(msg.type==='feedbackChanged'){window.MajabeedTicket?.feedbackChanged?.(msg.key);return;}
+    if(msg.type==='reactAck'&&msg.requestId){if(ONL.reactionAttempt?.id===msg.requestId)ONL.reactionAttempt=null;return;}
     if(msg.type==='react'){oReceiveReact(msg);return;}
     if(msg.type==='state')oHandle(msg);
   };
@@ -3060,15 +3705,15 @@ function oReceiveChat(msg){
   const isText=typeof msg.text==='string'&&!!msg.text; // FIX — رسالة نص حر
   const ph=isText?null:QUICK_PHRASES.find(p=>p.v===msg.phraseId); // FIX
   if(!isText&&!ph)return;
-  // Local quick-send already played once; its authoritative echo is not a preview.
-  if(msg.from===ONL.you)return;
-  const displayText=isText?msg.text:ph.t;if(!isText&&globalThis.MJKhatfa?.active())appendChatHistory({name:msg.name||v.names?.[msg.from]||'لاعب',avatar:msg.avatar,text:displayText,me:false,fromPid:msg.from,reportIdentity:uiChatReportIdentity(msg.from)}); // FIX
+  // The room echo confirms the existing row, without replaying the voice clip.
+  if(msg.from===ONL.you){window.MajabeedSessionChat?.confirm?.(msg);return;}
+  const displayText=isText?msg.text:ph.t;if(!isText&&globalThis.MJKhatfa?.active())appendChatHistory({name:msg.name||v.names?.[msg.from]||'لاعب',avatar:msg.avatar,text:displayText,me:false,fromPid:msg.from,reportIdentity:uiChatReportIdentity(msg.from,msg.ts)}); // FIX
   if(!isText){
     const stamp=msg.id??msg.ts;
     playVoice(ph.v,{eventId:stamp==null?undefined:'majabeed:'+ONL.room+':'+msg.from+':'+stamp});
   }
   // FIX — النص الحر يُسجَّل بسجل الصندوق حتى لو وصل من لاعب آخر (رسالتي أنا سُجِّلت محلياً فوراً وقت الإرسال، لا تُكرَّر هنا)
-  if(isText&&msg.from!==ONL.you)appendChatHistory({name:msg.name||'لاعب', avatar:msg.avatar, text:msg.text, me:false, fromPid:msg.from,reportIdentity:uiChatReportIdentity(msg.from)}); // FIX — أضفنا fromPid لزر الإبلاغ
+  if(isText&&msg.from!==ONL.you)appendChatHistory({name:msg.name||'لاعب', avatar:msg.avatar, text:msg.text, me:false, fromPid:msg.from,reportIdentity:uiChatReportIdentity(msg.from,msg.ts)}); // FIX — أضفنا fromPid لزر الإبلاغ
   if(msg.from===ONL.you)return; // صوتك وفقاعتك عندك بالفعل انعرضوا وقت الإرسال
   const myIdx=v.seats.indexOf(ONL.you)>=0?v.seats.indexOf(ONL.you):0;
   const seatAt=k=>(v.seats.length===2?UIFriendlyDuel.at(v.seats,myIdx,k):v.seats[(myIdx+k)%4]);
@@ -3177,11 +3822,21 @@ function sendReaction(reactId,targetPid){
   if(!ONL.view||!ONL.view.seats.includes(targetPid)||targetPid===ONL.you)return;
   if(!canSendExpression(EXPRESSIONS.find(r=>r.id===reactId),targetPid))return;
   if(!(ONL.active&&ONL.ws&&ONL.ws.readyState===1)){oToast('التعبيرات متاحة أثناء الاتصال بالطاولة');return;}
-  oSend({type:'react',reactId,targetPid});
+  const key=JSON.stringify([ONL.room,ONL.sessionMatch,ONL.you,reactId,targetPid]);
+  const prior=ONL.reactionAttempt;
+  const requestId=prior?.key===key&&Date.now()-prior.at<30000?prior.id:globalThis.crypto?.randomUUID?.();
+  if(requestId)ONL.reactionAttempt={key,id:requestId,at:Date.now()};
+  oSend({type:'react',reactId,targetPid,...(requestId?{requestId}:{})});
 }
 // استقبال تفاعل — بنفس منطق استقبال الدردشة بالضبط، لكن نعرضه حتى لصاحبه (بانتظار تأكيد السيرفر الفعلي،
 // بعكس الدردشة المجانية اللي تنعرض محلياً فوراً بلا انتظار — هنا فيه تكلفة ذهب حقيقية، فالعرض دليل النجاح)
 function oReceiveReact(msg){
+  if(msg.requestId&&msg.from===ONL.you&&ONL.reactionAttempt?.id===msg.requestId)ONL.reactionAttempt=null;
+  if(msg.requestId){
+    const key=msg.from+'|'+msg.requestId;
+    if(ONL.seenEffects?.includes(key))return;
+    ONL.seenEffects=[...(ONL.seenEffects||[]).slice(-31),key];
+  }
   if(window.MajabeedSessionChat?.allowsReactions('majabeed',ONL)===false)return;
   const r=EXPRESSIONS.find(x=>x.id===msg.reactId)||REACTIONS.find(x=>x.id===msg.reactId); if(!r)return;
   const v=ONL.view; if(!v)return;
@@ -3298,8 +3953,6 @@ function receiveTargetExpression(msg,r){
     });
   }
 }
-
-
 function oNow(){return Date.now()+ONL.offset}
 function oNameOf(pid){
   const v=ONL.view;if(!v)return 'لاعب';
@@ -3368,12 +4021,9 @@ function attachSeatDrag(container){
 function renderOnl(){window.MJKhatfa?.schedule();
   window.MajabeedScreenAwake?.sync();
   khJokerAudio();
-
   window.MajabeedSessionChat?.syncMajabeed(ONL);window.MajabeedFriendlyVoice?.syncMajabeed(ONL);
-
   if(typeof uiSyncOnlineAudience==='function')uiSyncOnlineAudience();
   if(!ONL.active)return;
-
   const finale=window.MajabeedFinale?.presentation();
   const st=finale?'playing':ONL.status;
   if(st==='lobby'||st==='waiting'){renderLobby();return}
@@ -3442,7 +4092,7 @@ function uiLobbySeatsHTML(lb,seats,you){
     // Names are escaped once by oHandle. Avatars use the same cached renderer as gameplay.
     const name=bot?'بوت':(lb.names&&lb.names[pid])||(mine?'أنت':'لاعب '+(index+1));
     const avatar=(lb.avatars&&lb.avatars[pid])||(mine?myAvatar():bot?'mj-bot':'🎭');
-    return `<div class="lobbyRow${mine?' uiLobbyOwnSeat':''}${mine&&lb.mode==='team'?' draggableRow':''}" data-seat="${index}"><div class="lr-ava">${avatarHTML(avatar,52)}</div><div class="lr-nm">${name}${mine?'<small>أنت</small>':''}</div><div class="lr-tag">${pid===lb.creator?'منشئ الجلسة':bot?'بوت':'في الطاولة'}</div></div>`;
+    return `<div class="lobbyRow${mine?' uiLobbyOwnSeat':''}${mine&&lb.mode==='team'?' draggableRow':''}" data-seat="${index}"><div class="lr-ava">${avatarHTML(avatar,52)}</div><div class="lr-nm">${globalThis.MjFame?.html(mine?FB.user?.uid:lb.uids?.[pid]||ONL.uids?.[pid])||""}${name}${mine?'<small>أنت</small>':''}</div><div class="lr-tag">${pid===lb.creator?'منشئ الجلسة':bot?'بوت':'في الطاولة'}</div></div>`;
   };
   if(lb.mode!=='team')return `<div class="uiLobbySoloSeats">${(lb.tableFormat==="duel"?[0,1]:[0,1,2,3]).map(seatRow).join('')}</div>`;
   // Match _startGame exactly: when only two humans are present, they become partners.
@@ -3510,7 +4160,7 @@ function uiSessionStart(){
   if(UIFriendlyDuel.room(ONL.room)&&ONL.lobby?.tableFormat!=='duel'){oToast('السيرفر لم يؤكد تفعيل المواجهة');return;}
   if(!ONL.active||ONL.status!=='lobby'||ONL.lobby?.creator!==ONL.you||UI_SESSION_START.pending)return;
   if(window.MajabeedSessionPreferences?.pendingBidPass?.(ONL)){oToast('انتظر تأكيد إعداد التجاوز قبل البدء');return;}
-  if(ONL.transport!=='poll'&&ONL.ws?.readyState!==1){oToast('انتظر عودة الاتصال لبدء الجلسة');return;}
+  if(!ONL.stateReady||ONL.transport!=='poll'&&ONL.ws?.readyState!==1){oToast('انتظر عودة الاتصال لبدء الجلسة');return;}
   const fee=uiSessionFeeModel(ONL.lobby);
   const terms=window.Mj344?.roomTerms(ONL.room);
   if(terms?.ios344&&!ONL.lobby.ios344){oToast('تحتاج الجلسة إلى دعم التحديث الجديد');return;}
@@ -3532,13 +4182,17 @@ function uiSessionShowDebit(receipt){
   if(!ONL.active||document.hidden||!['lobby','playing'].includes(ONL.status)||receipt.room!==ONL.room||receipt.pid!==ONL.you)return;
   const host=document.getElementById('onl');if(!host)return;
   const el=document.createElement('div');el.id='uiSessionFeeToast';el.setAttribute('role','status');
-  el.innerHTML='<p>تم إنشاء الجلسة</p><div class="uiSessionDebitAmount">'+uiSessionGold(receipt.amount,true)+'</div><small>رسوم الإنشاء · الرصيد بعد الخصم <bdi dir="ltr">'+receipt.after.toLocaleString('en-US')+'</bdi></small>';
+  el.dir='rtl';
+  el.innerHTML='<div class="uiDebitText"><strong>تم خصم رسوم إنشاء الجلسة</strong>'+
+    '<small>رصيدك المتبقي '+uiSessionGold(receipt.after)+'</small></div>'+
+    '<div class="uiSessionDebitAmount">'+uiSessionGold(receipt.amount,true)+'</div>';
   const finish=event=>{if(!event||event.target===el)uiSessionClearDebit(el);};
   el.addEventListener('animationend',finish);
   el.addEventListener('animationcancel',finish);
   UI_SESSION_DEBIT={element:el,timer:null,until:Date.now()+2600};
   host.appendChild(el);
   UI_SESSION_DEBIT.timer=setTimeout(()=>uiSessionClearDebit(el),2600);
+  window.MJKhatfa?.fitDebit?.();
 }
 function uiSessionHandleReceipt(msg){
   if(!ONL.active){uiSessionClearDebit();return;}
@@ -3553,7 +4207,7 @@ function uiSessionHandleReceipt(msg){
       // New friendly receipts animate the debit; only the ordered wallet snapshot changes the live total.
       if(!uiFriendlyEconomy(ONL.friendlyEconomy)){
         try{localStorage.setItem('wb-gold',String(r.after));}catch(_){}
-        const gold=document.getElementById('hGold');if(gold)gold.textContent=toH(r.after);
+        const gold=document.getElementById('hGold');if(gold)gold.textContent=uiWalletUnverified()?'—':toH(r.after);
       }
       if(!document.hidden)uiSessionShowDebit(r);
       UI_SESSION_START.awaitingDebit=false;
@@ -3564,9 +4218,7 @@ function uiSessionHandleReceipt(msg){
 document.addEventListener('visibilitychange',()=>{if(document.hidden||Date.now()>=UI_SESSION_DEBIT.until)uiSessionClearDebit();});
 document.addEventListener('pause',()=>uiSessionClearDebit());
 window.addEventListener('pagehide',()=>uiSessionClearDebit());
-
 function renderLobby(){
-
   window.MajabeedSessionChat?.syncMajabeed(ONL);window.MajabeedFriendlyVoice?.syncMajabeed(ONL);
   $('#onlWait').classList.remove('hidden');
   $('#oOver').classList.add('hidden');
@@ -3658,7 +4310,7 @@ function renderLobby(){
 // كتابة الاسم في اللوبي: حفظ + إرسال فوري للجميع
 $('#lobbyName').addEventListener('input',()=>{
   clearTimeout($('#lobbyName')._t);
-  const owner=FB.user?.uid,generation=UI_COST.generation;
+  const owner=FB.user?.uid,generation=UI_COST.generation,roomGeneration=ONL.generation;
   $('#lobbyName')._t=setTimeout(()=>{
     if(owner!==FB.user?.uid||generation!==UI_COST.generation)return;
     const nm=$('#lobbyName').value.trim();
@@ -3666,13 +4318,13 @@ $('#lobbyName').addEventListener('input',()=>{
     if(!window.MajabeedContentFilter.allow(nm,'name',toast2))return;
     localStorage.setItem('wb-name',nm);uiSyncProfileName(nm);
     try{fbSaveProfile()}catch(e){} // FIX — تغيير الاسم من اللوبي كان يوصل السيرفر (الطاولة) بس ما يوصل السحابة، فيرجع القديم بعد إعادة الدخول
-    oSend({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,bidPassSolo:1,khatfaStore:1,reactionVersion:2},sessionToken:ONL.sessionToken,sessionResume:window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch),playerId:ONL.pid,name:nm,avatar:myAvatar(),friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined,...window.Mj344?.roomTerms(ONL.room)});
+    if(roomGeneration!==ONL.generation||!ONL.active||ONL.status!=='lobby'||!ONL.stateReady||ONL.spectateOnly)return;
+    oSend({type:'join',duelProtocol:1,rankedProtocol:1,tableView:'classic',features:{sessionReturn:1,connectionQuality:1,freeFriendly:1,bidPass:1,bidPassSolo:1,khatfaStore:1,reactionVersion:2},sessionToken:ONL.sessionToken,sessionResume:oHasReturnSeat()?window.UISessionReturn?.resumeFields('majabeed',ONL.sessionToken,ONL.sessionMatch):undefined,playerId:ONL.pid,name:nm,avatar:myAvatar(),friendlyEconomyVersion:ONL.friendlyEconomyVersion||undefined,friendlyParticipationId:ONL.friendlyParticipationId||undefined,...window.Mj344?.roomTerms(ONL.room)});
   },450);
 });
 function renderOver(){
   if(window.MajabeedFinale?.presentation())return;
   const v=ONL.view,r=ONL.result;if(!r)return;
-  
   const me=ONL.you;
   const seated=!!(r.scores&&r.scores[me]);
   const competitive=!ONL.cup&&!ONL.league&&!ONL.tournament&&!!(r.tier&&r.tier.fee); // الطور التنافسي: أي طبقة عندها رسوم دخول فعلية
@@ -3725,7 +4377,6 @@ function renderOver(){
         <div class="pt">${r.teamPoints[ti]} <span style="font-size:11px;font-family:var(--fb)">نقطة</span></div>
         <div class="gold">🂠 ${team.reduce((x,p)=>x+r.scores[p].cards,0)}</div></div>`);
     });
-
   }else{
     const order=Object.entries(r.scores).sort((a,b)=>b[1].points-a[1].points||b[1].cards-a[1].cards);
     const win=r.draw?null:r.winner;
@@ -3738,9 +4389,18 @@ function renderOver(){
         <div class="pt">${sc.points} <span style="font-size:11px;font-family:var(--fb)">نقطة</span></div>
         <div class="gold">🂠 ${sc.cards}</div></div>`);
     });
-
   }
-  rows.querySelectorAll('.oAddFriendBtn').forEach(b=>{ b.onclick=()=>sendFriendRequest(b.dataset.uid,b.dataset.name,b); }); // NEW CODE — data-uid بدل data-pid
+  rows.querySelectorAll('.oAddFriendBtn').forEach(b=>{
+    const uid=b.dataset.uid;
+    b.onclick=()=>sendFriendRequest(uid,b.dataset.name,b);
+    if(hasSentReq(uid)){
+      b.textContent='✓';b.disabled=true;b.title='طلب مُرسل';
+      uiCheckSentReq(uid,()=>{
+        if(!b.isConnected||FR.list().some(f=>f.uid===uid))return false;
+        b.textContent='➕';b.disabled=false;b.title='إضافة صديق';
+      });
+    }
+  });
   UI_RESULT.online.ranksReady=window.MajabeedTicket?null:fetchAndShowOtherRanks(rFingerprint); // NEW CODE — يعبّي شارات كل اللاعبين (بما فيهم أنا) بشكل غير متزامن بعد الرسم
   } // FIX — إغلاق حارس "نتيجة جديدة فعلاً" — إحصاءات الذهب/الرتبة تحتها تكمل تحدّثها الطبيعي (لها حارسها المستقل عبر ONL._statsPulledForResult أعلاه أصلاً)
   uiPresentOnlineResult(r,seated);
@@ -3749,18 +4409,18 @@ function renderOver(){
   uiResultFeeLine(UI_RESULT.online);
   uiFinishOnlineResultContent(UI_RESULT.online.ranksReady);
   if(ONL.cup?.rankedProtocol===1)window.MajabeedCup?.renderResult();
+  if(ONL._feedbackReconnect){ONL._feedbackReconnect=false;window.MajabeedTicket?.feedbackChanged?.(ONL.reward?.key);}
   window.MajabeedTicket?.update('online');
 }
 // NEW CODE — يرسل طلب صداقة فعلي (لا مجرد توست وهمي) عبر آلية WBMsg.sendFriendReq الموجودة أصلاً، بعد حلّ
 // uid الحقيقي للاعب من ONL.view.uids (السيرفر يصدّرها الآن للمقاعد الموثّقة فقط — راجع _stateFor)
 async function sendFriendRequest(uid,name,btnEl){ // NEW CODE — تستقبل uid مباشرة الآن (كان pid يُعاد حلّه هنا بحث قد يفشل لو تغيّر ONL.view بين البناء والنقر)
   if(!uid){ toast2('لاعب افتراضي — الإضافة تعمل مع اللاعبين الحقيقيين'); return; }
-  if(hasSentReq(uid)){ toast2('الطلب مُرسل بالفعل'); return; }
   if(btnEl)btnEl.disabled=true;
-  const ok=await WBMsg.sendFriendReq(uid);
-  toast2(ok?('أُرسل طلب صداقة إلى '+(name||'اللاعب')):'الطلب معلّق بالفعل');
-  markReqSent(uid);
-  if(btnEl){ btnEl.textContent='✓'; btnEl.style.opacity='.5'; }
+  const owner=FB.user?.uid,ok=await uiConfirmedFriendRequest(uid);
+  if(owner!==FB.user?.uid)return;
+  toast2(ok?'أُرسل طلب صداقة إلى '+(name||'اللاعب'):'تعذّر إرسال الطلب. حاول مجددًا.',ok?'success':'warning');
+  if(btnEl){btnEl.disabled=ok;if(ok){btnEl.textContent='✓';btnEl.style.opacity='.6';}}
 }
 // NEW CODE — يجلب رتبة كل لاعب حقيقي بشاشة النتيجة (بما فيّ أنا) عبر uid المصدَّر من السيرفر، ويعبّي شارته
 async function fetchAndShowOtherRanks(key){
@@ -3794,7 +4454,6 @@ function oTick(){
     if(oAction({t:'timeout'})!==false)ONL.lastAuto.timeout=v.turnDeadline;
   }
 }
-
 $('#onlBtn').onclick=enterOnline;
 function showQuitConfirm(){
   const isTiered=!!G_TIER;
@@ -3828,9 +4487,7 @@ $('#oMenu').onclick=()=>{const watching=ONL.spectateOnly||ONL.view?.viewerStatus
 // FIX — معالج زر الإعادة حُذف مع الزر
 // FIX — كان هنا معالج $('#copyBtn').onclick؛ الزر والعنصر أُزيلا من اللوبي معاً (رابط النسخ غير محتاج)
 $('#oSnd').onclick=()=>{muted=!muted;uiSoundButtons();if(!muted){ac();SFX.tick()}};
-
 /* ================= الدخول والرئيسية والقوانين والبحث ================= */
-
 /* ================= المتجر ================= */
 /* ================= المتجر ================= */
 // طاولات: تغيّر تدرّج خلفية الطاولة. ظهر الورق: يغيّر تدرّج ظهر البطاقة.
@@ -3846,7 +4503,6 @@ function renderGoldPackages(){uiRenderGoldPackages();}
 function buyGoldPackage(){return false;}
 function checkPaymentReturn(){return;}
 // تطبيق الطاولة المفعّلة على شاشتي اللعب
-
 /* ================= الصدارة ================= */
 let viewedProfile=null;
 let uiProfileReturn='home';
@@ -3855,9 +4511,118 @@ function uiRememberProfileOrigin(){
   if(current)uiProfileReturn=current.id;
 }
 // عرض ملف لاعب آخر (من الصدارة أو الطاولة) مع زر إضافته صديقاً
-function sentReqsSet(){ try{return new Set(JSON.parse(localStorage.getItem('wb-sent-reqs')||'[]'))}catch(e){return new Set()} }
-function markReqSent(uid){ if(!uid)return; const s=sentReqsSet(); s.add(uid); localStorage.setItem('wb-sent-reqs',JSON.stringify([...s])); }
-function hasSentReq(uid){ return !!uid && sentReqsSet().has(uid); }
+// A sent request belongs to one signed-in account. Confirm legacy state against the sender's own document.
+const pendingProfileRequests=new Map();
+function sentReqKey(owner){return 'wb-sent-reqs:'+owner}
+function sentReqsSet(owner=FB.user?.uid){
+  try{return new Set(JSON.parse(localStorage.getItem(sentReqKey(owner))||'[]'))}catch(_){return new Set()}
+}
+function markReqSent(uid,owner=FB.user?.uid,yes=true){
+  if(!uid||!owner||uid===owner)return;
+  const items=sentReqsSet(owner);
+  if(yes)items.add(uid);else items.delete(uid);
+  try{localStorage.setItem(sentReqKey(owner),JSON.stringify([...items]))}catch(_){}
+}
+function hasSentReq(uid){return !!uid&&!!FB.user?.uid&&sentReqsSet().has(uid)}
+async function uiCheckSentReq(uid,paint){
+  const owner=FB.user?.uid,key=owner+':'+uid;
+  if(!owner||uid===owner||!hasSentReq(uid)||!FB.ready||navigator.onLine===false)return;
+  if(pendingProfileRequests.has(key))return;
+  try{
+    const doc=await FB.db.collection('friend_reqs').doc(uid).collection('items').doc(owner).get({source:'server'});
+    if(FB.user?.uid!==owner||pendingProfileRequests.has(key)||doc.metadata?.fromCache||doc.metadata?.hasPendingWrites)return;
+    if(!doc.exists&&paint()!==false)markReqSent(uid,owner,false);
+  }catch(_){}
+}
+async function uiConfirmedFriendRequest(uid){
+  const owner=FB.user?.uid,key=owner+':'+uid;
+  if(!uid||!owner||owner===uid||navigator.onLine===false)return false;
+  if(pendingProfileRequests.has(key))return pendingProfileRequests.get(key);
+  const request=(async()=>{
+    try{
+      if(!await WBMsg.sendFriendReq(uid))return false;
+      markReqSent(uid,owner);
+      return true;
+    }catch(_){return false}
+  })();
+  pendingProfileRequests.set(key,request);
+  try{return await request}finally{pendingProfileRequests.delete(key)}
+}
+function uiProfileFriendActions(player){
+  const uid=player.uid,owner=FB.user?.uid,wrap=$('#pfProfileActions');
+  function button(id){
+    const b=document.getElementById(id)||document.createElement('button');
+    b.type='button';b.id=id;
+    if(b.parentNode!==wrap)wrap.appendChild(b);
+    b.onclick=null;b.disabled=false;
+    return b;
+  }
+  const add=button('pfAddFriend'),report=button('pfReport');
+  const self=!!uid&&owner===uid||!uid&&player.pid&&player.pid===ONL.pid;
+  const hide=!!self||!uid||!owner;
+  add.style.display=report.style.display=hide?'none':'';
+  add.hidden=report.hidden=hide;
+  $('#pfDeleteAcc').style.display='none';
+  if(hide)return;
+  const key=owner+':'+uid,still=()=>viewedProfile===player&&owner===FB.user?.uid&&add.dataset.peer===key;
+  const friend=()=>FR.list().some(f=>f.uid===uid);
+  const icons={
+    add:'M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 10h6m-3-3v6',
+    sent:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
+    busy:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+    flag:'M5 21V4c5-5 9 4 15 0v10c-6 4-10-5-15 0'
+  };
+  const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>';
+  add.dataset.peer=key;add.setAttribute('aria-live','polite');
+  function paint(status){
+    if(!still())return;
+    const state=friend()?'friend':status;
+    add.dataset.request=state;add.disabled=state!=='add';
+    add.setAttribute('aria-busy',String(state==='busy'));
+    add.innerHTML=icon(state==='friend'?'sent':state)+'<span>'+({add:'إضافة صديق',busy:'جارٍ الإرسال…',sent:'تم إرسال الطلب',friend:'صديقك'})[state]+'</span>';
+    add.classList.toggle('mpAlready',state==='friend');
+  }
+  const settle=ok=>{
+    if(!still())return;
+    paint(ok?'sent':'add');
+    if(!ok&&!friend()&&!$('#profile').classList.contains('hidden'))toast2('تعذّر إرسال طلب الصداقة. حاول مجددًا.','warning');
+  };
+  const waiting=pendingProfileRequests.get(key);
+  if(waiting){paint('busy');waiting.then(settle);}
+  else{
+    paint(hasSentReq(uid)?'sent':'add');
+    if(friend())markReqSent(uid,owner,false);
+    else if(FB.ready&&FB.db&&navigator.onLine!==false){
+      // Ignore cached snapshots, account changes and reads that started before a tap.
+      const version=add._requestVersion=(add._requestVersion||0)+1;
+      (async()=>{
+        try{
+          const doc=await FB.db.collection('friend_reqs').doc(uid).collection('items').doc(owner).get();
+          if(!still()||add._requestVersion!==version||pendingProfileRequests.has(key)||doc.metadata?.fromCache||doc.metadata?.hasPendingWrites||typeof doc.exists!=='boolean')return;
+          markReqSent(uid,owner,doc.exists);
+          paint(doc.exists?'sent':'add');
+        }catch(_){}
+      })();
+    }
+  }
+  add.onclick=async()=>{
+    if(!still()||add.disabled||friend())return;
+    add._requestVersion=(add._requestVersion||0)+1;
+    paint('busy');settle(await uiConfirmedFriendRequest(uid));
+  };
+  report.innerHTML=icon('flag')+'<span>إبلاغ</span>';
+  report.setAttribute('aria-label','إبلاغ عن '+(player.name||'هذا اللاعب'));
+  report.onclick=async()=>{
+    if(report.disabled||!still())return;
+    report.disabled=true;
+    try{
+      if(!await window.MajlisUI.ask('إبلاغ عن الحساب','إرسال بلاغ عن '+(player.name||'هذا اللاعب')+'؟','إرسال البلاغ')||!still()||$('#profile').classList.contains('hidden'))return;
+      const ok=await WBMsg.sendReport('profile',{reportedUid:uid,reportedName:player.name||'لاعب'});
+      if(still())toast2(ok?'تم إرسال البلاغ، شكرًا لك':'تعذّر إرسال البلاغ',ok?'success':'warning');
+    }catch(_){if(still())toast2('تعذّر إرسال البلاغ','warning')}
+    finally{if(still())report.disabled=false}
+  };
+}
 function viewProfile(player){
   if(typeof uiCupProfile==='function')uiCupProfile(player.uid);
   uiRememberProfileOrigin();
@@ -3868,7 +4633,7 @@ function viewProfile(player){
   $('#pfAva').style.cursor='default';$('#pfAva').onclick=null;
   applyRankColor($('#pfAva'),player.rpts||0); // NEW CODE — لون الحلقة حسب رتبة اللاعب المعروض
   $('#pfName').textContent=player.name||'لاعب';
-  window.VipClient?.profile(player.uid);window.PublicChatModeration?.profile(player.uid);
+  globalThis.MjFame?.profile(player.uid);window.VipClient?.profile(player.uid);window.PublicChatModeration?.profile(player.uid);
   $('#pfRankBadge').innerHTML=rankBadgeHTML(player.rpts||0,12); // NEW CODE — المعيار الوحيد الآن، رفعنا الحجم شوي (كان ١٠.٥)
   $('#pfCode').textContent=player.code?('#'+player.code):'';
   const hasRealStats=player.games!=null;
@@ -3899,34 +4664,7 @@ function viewProfile(player){
   renderAchievements(player); // NEW CODE — تعرض إنجازات اللاعب المعروض فعليًا الآن (كانت تُخفى سابقًا)
   $('#pfEdit').style.display='none';
   $('#pfOut').style.display='none';
-  // زر الإضافة (يُنشأ مرة)
-  let ab=$('#pfAddFriend');
-  if(!ab){ab=document.createElement('button');ab.id='pfAddFriend';
-    ab.style.cssText='margin:12px auto 4px;padding:10px 26px;border-radius:12px;background:var(--sage);color:#fff;font-family:var(--fb);font-weight:800;font-size:14px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 3px 0 #4a5a35;width:fit-content'; // NEW CODE — زر متوسط أنيق بدل الضخم القديم (كان padding:14px بخط ٢٠px وعرض شبه كامل)
-    $('#pfOut').parentNode.insertBefore(ab,$('#pfOut'));}
-  ab.style.display='';
-  const isFr=player.pid&&FR.list().some(f=>f.pid===player.pid);
-  const isMe=player.pid&&player.pid===ONL.pid;
-  const alreadySent=hasSentReq(player.uid);
-  if(isMe){ab.style.display='none';}
-  else if(isFr){ab.textContent='صديقك ✓';ab.disabled=true;ab.style.opacity='.6';ab.onclick=null;}
-  else if(alreadySent){ab.textContent='طلب مُرسل ✓';ab.disabled=true;ab.style.opacity='.6';ab.onclick=null;}
-  else{ab.textContent='➕ إضافة صديق';ab.disabled=false;ab.style.opacity='1';
-    ab.onclick=async()=>{ if(player.uid){ ab.disabled=true; const ok=await WBMsg.sendFriendReq(player.uid); if(ok){toast2('أُرسل طلب صداقة إلى '+player.name);ab.textContent='طلب مُرسل ✓';ab.style.opacity='.6';markReqSent(player.uid);} else {toast2('الطلب معلّق بالفعل');ab.textContent='طلب مُرسل ✓';ab.style.opacity='.6';markReqSent(player.uid);} }
-      else toast2('لاعب افتراضي — الإضافة تعمل مع اللاعبين الحقيقيين'); };}
-  let rb=$('#pfReport');
-  if(!rb){rb=document.createElement('button');rb.id='pfReport';
-    rb.style.cssText='margin:8px 16px 4px;padding:10px;border-radius:14px;background:none;color:#b3382b;font-family:var(--fb);font-weight:700;font-size:12.5px;border:none;cursor:pointer;text-align:center';
-    $('#pfOut').parentNode.insertBefore(rb,$('#pfOut'));}
-  const isMeForReport=player.pid&&player.pid===ONL.pid;
-  rb.style.display=(isMeForReport||!player.uid)?'none':'';
-  rb.textContent='🚩 إبلاغ عن هذا الحساب';
-  rb.onclick=async()=>{
-    if(!await window.MajlisUI.ask('إبلاغ عن الحساب','إرسال بلاغ عن '+(player.name||'هذا اللاعب')+'؟','إرسال البلاغ')||viewedProfile?.uid!==player.uid)return;
-    const ok=await WBMsg.sendReport('profile',{reportedUid:player.uid,reportedName:player.name||'لاعب'});
-    toast2(ok?'تم إرسال البلاغ، شكرًا لك':'تعذّر إرسال البلاغ');
-  };
-  $('#pfDeleteAcc').style.display=isMeForReport?'':'none';
+  uiProfileFriendActions(player);
   show('profile');
   window.MajabeedTicket?.profile(player.uid);
 }
@@ -4027,7 +4765,10 @@ async function openBoard(period){
     if(stillCurrent()){
       pod.replaceChildren();list.replaceChildren();
       const error=document.createElement('p');error.style.cssText='text-align:center;color:#f6d5b1;padding:20px';
-      error.textContent=e.name==='AbortError'?'تأخر تحميل الترتيب؛ حاول مجددًا':e.message||'تعذّر تحميل الترتيب';list.appendChild(error);
+      console.warn('[leaderboard]',period,e?.name||'Error');
+      error.textContent=e?.name==='AbortError'?'تأخّر تحميل الصدارة. حاول مجددًا.':
+        !myUid&&period==='month'?'سجّل دخولك لعرض الترتيب الشهري':
+        e?.message==='بيانات الترتيب غير مكتملة'?'بيانات الصدارة غير مكتملة. حاول مجددًا.':'تعذّر تحميل الصدارة. تحقّق من اتصالك.';list.appendChild(error);
       const retry=document.createElement('button');retry.className='qBtn uiBoardRetry';retry.textContent='إعادة المحاولة';retry.onclick=()=>openBoard(period);list.appendChild(retry);
     }
     return;
@@ -4052,7 +4793,7 @@ async function openBoard(period){
     podEl.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:5px;width:${slot===1?92:80}px">
       <div style="font-size:${slot===1?22:19}px;${slot===1?'margin-bottom:-4px':''}">${medal}</div>
       <div style="width:${sz}px;height:${sz}px;border-radius:999px;background:#f0e3cc;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:${slot===1?'0 0 0 3.5px #f6c14d,0 0 22px 4px rgba(246,193,77,.55)':'0 0 0 3px '+ringCol[slot]}">${avatarHTML(p.ava,sz)}</div>
-      <div style="font-size:${slot===1?'13.5px':'12.5px'};font-weight:800;color:#f9f4ed;max-width:${slot===1?92:80}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}${p.me?' (أنت)':''}</div>
+      <div style="font-size:${slot===1?'13.5px':'12.5px'};font-weight:800;color:#f9f4ed;max-width:${slot===1?92:80}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${globalThis.MjFame?.html(p.pid)||""}${esc(p.name)}${p.me?' (أنت)':''}</div>
       <div>${rankBadgeHTML(p.lifeRank,8.5)}</div>
       <div style="display:flex;align-items:center;gap:4px;font-size:${slot===1?'12px':'11.5px'};font-weight:800;color:#ccdbb2"><span style="font-size:${slot===1?'13px':'12px'}">🏅</span>${toH(p.rpts)} نقطة</div>
       ${prizes[p.rank]?`<div style="display:flex;align-items:center;gap:3px;font-size:11px;font-weight:800;color:#f6c14d"><i style="width:10px;height:10px;border-radius:999px;background:url('ui-art/gold-coin.svg') center/contain no-repeat;display:inline-block;flex:none"></i>+${toH(prizes[p.rank])}</div>`:''}
@@ -4068,7 +4809,7 @@ async function openBoard(period){
     row.style.cssText=`display:flex;align-items:center;gap:11px;background:${p.me?'#fbe9dc':'#fff'};border-radius:18px;padding:10px 14px;cursor:pointer${p.me?';box-shadow:0 0 0 2.5px #d67f48':';box-shadow:0 2px 8px rgba(0,0,0,.15)'}`;
     row.innerHTML=`<div style="font-family:var(--fh);font-size:17px;color:${p.me?'#b2622d':'#b39a78'};width:26px;text-align:center">${toH(p.rank)}</div>
       <div style="width:40px;height:40px;border-radius:999px;background:#f0e3cc;display:flex;align-items:center;justify-content:center;overflow:hidden">${avatarHTML(p.ava,40)}</div>
-      <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:#201e1d">${esc(p.name)}${p.me?' (أنت)':''}</div>${rankBadgeHTML(p.lifeRank,9)}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:#201e1d">${globalThis.MjFame?.html(p.pid)||""}${esc(p.name)}${p.me?' (أنت)':''}</div>${rankBadgeHTML(p.lifeRank,9)}</div>
       <div style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:#8a6a4a"><span style="font-size:14px">🏅</span>${toH(p.rpts)} نقطة</div>
       ${prizes[p.rank]?`<div style="display:flex;align-items:center;gap:3px;font-size:12px;font-weight:800;color:#b2622d;flex:none"><i style="width:11px;height:11px;border-radius:999px;background:url('ui-art/gold-coin.svg') center/contain no-repeat;display:inline-block;flex:none"></i>+${toH(prizes[p.rank])}</div>`:''}`;
     row.onclick=()=>{ if(p.me)openProfile(); else viewProfile({name:p.name,ava:p.ava,lv:p.lv,gold:p.gold,rpts:p.lifeRank,pid:p.pid||null,uid:p.pid||null,games:p.games,wins:p.wins,best:p.best,achievement:p.achievement,achievementDate:p.achievementDate}); }; // NEW CODE — أضفنا achievement/achievementDate
@@ -4080,17 +4821,15 @@ async function openBoard(period){
   }
   // FIX — show('lboard') صارت بأول الدالة (فتح فوري) — لا حاجة لتكرارها هنا
 }
-
 /* ================= شريط التنقّل الموحّد ================= */
 // v364 — navigation lives in ui-navigation.js; destinations retain their existing data flows.
-
 function refreshHome(){
   uiHomeWalletResume();
   window.MajabeedCup?.refreshHome();
   $('#hName').textContent=localStorage.getItem('wb-name')||'ضيف';
-  const ha=document.querySelector('#hAvaContent');if(ha)ha.innerHTML=avatarHTML(myAvatar(),50);
-  $('#hRankBadge').innerHTML=rankBadgeHTML(ST.n('rank'),12); // NEW CODE — المعيار الوحيد الآن؛ رفعنا الحجم شوي (كان ١٠.٥) بما إنه صار وحيداً بمكان شارة المستوى المحذوفة
-  $('#hGold').textContent=ST.n('gold').toLocaleString('en');
+  const ha=document.querySelector('#hAvaContent');if(ha)ha.innerHTML=avatarHTML(myAvatar(),50);globalThis.MjFame?.home();
+  $('#hRankBadge').innerHTML=uiWalletUnverified()?'':rankBadgeHTML(ST.n('rank'),12); // NEW CODE — المعيار الوحيد الآن؛ رفعنا الحجم شوي (كان ١٠.٥) بما إنه صار وحيداً بمكان شارة المستوى المحذوفة
+  $('#hGold').textContent=uiWalletUnverified()?'—':ST.n('gold').toLocaleString('en');
   // v377 — شارة المكافأة تستخدم نفس عداد الخمس عشرة دقيقة في المتجر.
   renderAdRewardBtn();
   refreshInboxBadge(); // NEW CODE
@@ -4101,9 +4840,52 @@ function refreshHome(){
 // يبدأ فارغاً فعليًا لكل لاعب. الرسائل الحقيقية تصل عبر syncSystemMessages (تقرأ من Firestore، تكتبها لوحة
 // التحكم فقط). العداد الأحمر = عدد الرسائل المتبقية بالضبط (الحذف ينقصه، صفر يخفيه) — لا حالة "مقروء" منفصلة.
 function getInbox(){ // NEW CODE
-  try{ return JSON.parse(localStorage.getItem('wb-inbox')||'[]'); }catch(e){ return []; } // NEW CODE
+  try{
+    const rows=JSON.parse(localStorage.getItem('wb-inbox:'+(FB.user?.uid||''))||'[]');
+    return Array.isArray(rows)?rows.filter(m=>m&&typeof m==='object'&&m.id!=null):[];
+  }catch(e){return [];}
 } // NEW CODE
-function saveInbox(list){ try{ localStorage.setItem('wb-inbox',JSON.stringify(list)); }catch(e){} } // NEW CODE
+function saveInbox(list){
+  try{localStorage.setItem('wb-inbox:'+(FB.user?.uid||''),JSON.stringify(list));return true;}
+  catch(_){return false;}
+}
+function uiInboxIds(key){
+  try{
+    const ids=JSON.parse(localStorage.getItem(key)||'[]');
+    return new Set(Array.isArray(ids)?ids.filter(id=>typeof id==='string'&&id.length&&id.length<=1500):[]);
+  }catch(_){return new Set();}
+}
+function uiDismissInbox(ids){
+  const uid=FB.user?.uid;
+  if(!uid)return false;
+  const key='wb-inbox-dismissed:'+uid,all=uiInboxIds(key);
+  for(const id of ids)all.add(String(id));
+  try{localStorage.setItem(key,JSON.stringify([...all]));}
+  catch(_){return false;}
+  return saveInbox(getInbox().filter(m=>!all.has(String(m.id))));
+}
+// 1719 stored a device-wide list without an owner. Never silently import it
+// into the first account on a shared device. Offer a one-time, scoped choice.
+function uiOfferInboxMigration(el,list){
+  const uid=FB.user?.uid,choice='wb-inbox-migration:'+uid;
+  if(!uid||FB.profileReadyUid!==uid)return;
+  try{if(localStorage.getItem(choice))return;}catch(_){return;}
+  const prior=uiInboxIds('wb-inbox-dismissed');
+  const eligible=m=>prior.has(m.id)&&(m.type==='msg'||m.type==='gift'&&m.claimed===true);
+  if(!list.some(eligible))return;
+  const row=document.createElement('div');
+  row.className='inboxRow';row.style.cssText='flex-wrap:wrap;gap:8px';
+  row.innerHTML='<span style="flex-basis:100%">هل تريد إخفاء الرسائل المحذوفة سابقًا على هذا الجهاز من صندوق حسابك؟</span><button type="button" class="btn" data-inbox-hide>إخفاء</button><button type="button" class="btn" data-inbox-keep>إبقاؤها</button>';
+  const choose=hide=>{
+    if(!row.isConnected||FB.user?.uid!==uid||FB.profileReadyUid!==uid)return;
+    if(hide&&!uiDismissInbox(getInbox().filter(eligible).map(m=>m.id))){toast2('تعذّر حفظ اختيارك، حاول مجددًا');return;}
+    try{localStorage.setItem(choice,hide?'hide':'keep');}catch(_){toast2('تعذّر حفظ اختيارك');}
+    row.remove();renderInboxList();refreshInboxBadge();
+  };
+  row.querySelector('[data-inbox-hide]').onclick=()=>choose(true);
+  row.querySelector('[data-inbox-keep]').onclick=()=>choose(false);
+  el.prepend(row);
+}
 function refreshInboxBadge(){ // NEW CODE
   const n=getInbox().length; // NEW CODE
   if(typeof uiNavSetBadge==='function')uiNavSetBadge('inbox',n);
@@ -4137,37 +4919,70 @@ function renderInboxList(){
       <button class="inboxDel" data-id="${esc(m.id)}" title="حذف">✕</button>
     </div>`;
   }).join('');
+  uiOfferInboxMigration(el,list);
+  if(globalThis.MjTrend)for(const row of el.querySelectorAll('.inboxRow[data-id]')){
+    const item=list.find(m=>m.type==='trend'&&m.id===row.dataset.id);if(!item||item.id.endsWith('-crown')||Math.floor(((item.clipAt||item.ts)+10800000)/86400000)!==Math.floor((Date.now()+10800000)/86400000))continue;
+    const watch=document.createElement('button');watch.className='watchHighlight';watch.textContent='شاهد اللقطة';
+    watch.onclick=()=>{$('#inboxModal').classList.add('hidden');globalThis.MjTrend.open({clip:item.clip,mode:item.mode})};
+    row.firstElementChild?.appendChild(watch);
+  }
   el.querySelectorAll('.inboxDel').forEach(b=>{ b.onclick=()=>deleteInboxMsg(b.dataset.id); });
   el.querySelectorAll('.inboxClaim').forEach(b=>{ b.onclick=()=>claimGift(b.dataset.id,b); }); // FIX
 }
 function deleteInboxMsg(id){
-  saveInbox(getInbox().filter(m=>String(m.id)!==String(id)));
-  // FIX — نسجّلها بـwb-inbox-dismissed (لا wb-inbox-seen القديمة): تمنع رجوعها لهذا اللاعب تحديداً حتى لو
-  // ظلّت موجودة بفايرستور لبقية اللاعبين — منفصلة تماماً عن حذف الإدمن المركزي
-  let dismissed; try{ dismissed=JSON.parse(localStorage.getItem('wb-inbox-dismissed')||'[]'); }catch(e){ dismissed=[]; }
-  if(!dismissed.includes(id)){ dismissed.push(id); try{localStorage.setItem('wb-inbox-dismissed',JSON.stringify(dismissed));}catch(e){} }
+  const row=getInbox().find(m=>String(m.id)===String(id));
+  if(!row||row.type==='gift'&&!row.claimed)return;
+  if(!uiDismissInbox([id])){toast2('تعذّر حفظ الحذف، حاول مجددًا');return;}
   renderInboxList();
   refreshInboxBadge();
 }
 // FIX — استلام هدية: يمر عبر السيرفر حصراً (لا كتابة مباشرة من العميل) — السيرفر يتحقق claimedBy فعلياً قبل إضافة الذهب
 async function claimGift(id,btnEl){
-  if(btnEl){ btnEl.disabled=true; btnEl.textContent='...'; }
+  if(btnEl?.disabled)return;
+  const user=FB.user,generation=typeof UI_COST==='undefined'?null:UI_COST.generation;
+  const current=()=>FB.user===user&&(generation===null||generation===UI_COST.generation);
+  if(!user?.uid){toast2('يلزم تسجيل الدخول لاستلام الهدايا');return;}
+  const pending=UI_COST.giftClaims??=new Set();
+  if(pending.has(id)||UI_COST.claimedGifts?.has(id))return;
+  pending.add(id);
+  if(btnEl){btnEl.disabled=true;btnEl.textContent='…';}
+  let done=false,timer;
   try{
+    const revision=uiWalletForAccount(user.uid),priorGold=ST.n('gold');
     const payload=await withIdToken({giftId:id});
-    if(!payload.idToken){ toast2('يلزم تسجيل الدخول لاستلام الهدايا'); if(btnEl){btnEl.disabled=false;btnEl.textContent='استلام';} return; }
-    const res=await fetch('https://'+GAME_SRV+'/claim-gift',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
-    const data=await res.json().catch(()=>({ok:false}));
-    if(data.ok&&!data.alreadyClaimed){
-      ST.set('gold',ST.n('gold')+data.gold);
-      syncSystemMessages(true);
-      toast2(`استلمت ${toH(data.gold)} ذهب — مبروك!`);
-      refreshHome();
-    }else if(data.ok&&data.alreadyClaimed){
-      toast2('استلمتها من قبل بالفعل');
-    }else{
-      toast2('تعذّر الاستلام — حاول مرة ثانية');
+    if(!current())return;
+    if(!payload.idToken){toast2('يلزم تسجيل الدخول لاستلام الهدايا');return;}
+    const controller=new AbortController();
+    timer=setTimeout(()=>controller.abort(),15000);
+    const res=await fetch('https://'+GAME_SRV+'/claim-gift',{method:'POST',headers:{'content-type':'application/json'},signal:controller.signal,body:JSON.stringify(payload)});
+    const data=await res.json();
+    if(!current())return;
+    if(!data?.ok){toast2('تعذّر الاستلام، حاول مرة ثانية');return;}
+    done=true;
+    (UI_COST.claimedGifts??=new Set()).add(id);
+    // A confirmed wallet update must not depend on the cached inbox or a mounted modal.
+    if(Number.isSafeInteger(data.goldAfter)&&data.goldAfter>=0)uiWalletConfirmedGold(data.goldAfter,revision,priorGold);
+    else await freshGold();
+    if(!current())return;
+    if(btnEl)btnEl.textContent='تم الاستلام';
+    try{
+      const cached=getInbox(),gift=cached.find(m=>m.type==='gift'&&m.id===id);
+      if(gift){gift.claimed=true;saveInbox(cached);if(!$('#inboxModal').classList.contains('hidden'))renderInboxList();}
+    }catch(_){console.warn('gift inbox refresh deferred');}
+    if(!current())return;
+    syncSystemMessages(true);
+    refreshHome();
+    toast2(data.alreadyClaimed?'استلمت هذه الهدية سابقًا':'استلمت '+toH(data.gold)+' ذهب، مبروك!');
+  }catch{
+    if(current()){
+      if(done){syncSystemMessages(true);pullServerStats(0);toast2('تم استلام الهدية، جارٍ تحديث الرصيد');}
+      else toast2('تعذّر تأكيد الاستلام، حاول مرة ثانية');
     }
-  }catch(e){ toast2('تعذّر الاتصال بالسيرفر'); }
+  }
+  finally{
+    pending.delete(id);clearTimeout(timer);
+    if(btnEl&&!done&&current()){btnEl.disabled=false;btnEl.textContent='استلام';}
+  }
 }
 $('#hInbox').onclick=()=>{ syncSystemMessages(true); SFX.tick(); $('#inboxModal').classList.remove('hidden'); renderInboxList(); }; // NEW CODE
 $('#inboxClose').onclick=()=>$('#inboxModal').classList.add('hidden'); // NEW CODE
@@ -4178,36 +4993,50 @@ $('#inboxClose').onclick=()=>$('#inboxModal').classList.add('hidden'); // NEW CO
 // حذفه اللاعب بنفسه (wb-inbox-dismissed). حذف الإدمن للمستند = يختفي من اللقطة = يختفي للجميع تلقائياً.
 async function syncSystemMessages(force){
   if(!FB.ready||!FB.db||document.hidden)return;
-  if(syncSystemMessages._pending)return syncSystemMessages._pending;
+  if(syncSystemMessages._pending){
+    if(force)syncSystemMessages._repeat=true;
+    return syncSystemMessages._pending;
+  }
   if(!force&&Date.now()-(syncSystemMessages._at||0)<300000)return;
-  const generation=UI_COST.generation;
-  let msgDocs=[], giftDocs=[];
+  const generation=UI_COST.generation,owner=FB.user?.uid;
+  const current=()=>generation===UI_COST.generation&&owner===FB.user?.uid;
+  let msgDocs=[],giftDocs=[];
   const rebuild=()=>{
-    let dismissed; try{ dismissed=JSON.parse(localStorage.getItem('wb-inbox-dismissed')||'[]'); }catch(e){ dismissed=[]; }
-    const dismissedSet=new Set(dismissed);
+    const dismissedSet=uiInboxIds('wb-inbox-dismissed:'+(FB.user?.uid||''));
     const uid=(FB.user&&FB.user.uid)||null;
-    const list=[];
-    for(const d of msgDocs){ if(dismissedSet.has(d.id))continue; list.push({id:d.id,type:'msg',title:d.data.title||'',body:d.data.body||'',ts:d.data.ts||Date.now()}); }
-    for(const d of giftDocs){
+    const cache=getInbox();
+    const list=cache.filter(item=>(item.type==='trend'||(item.type==='gift'?!giftDocs:!msgDocs))&&!dismissedSet.has(item.id));
+    for(const d of msgDocs||[]){ if(dismissedSet.has(d.id))continue; list.push({id:d.id,type:'msg',title:d.data.title||'',body:d.data.body||'',ts:d.data.ts||Date.now()}); }
+    for(const d of giftDocs||[]){
       if(dismissedSet.has(d.id))continue;
       const claimedBy=d.data.claimedBy||[];
       list.push({id:d.id,type:'gift',title:d.data.title||'هدية 🎁',body:d.data.body||'',ts:d.data.ts||Date.now(),
-        gold:d.data.gold||0,claimed:!!(uid&&claimedBy.includes(uid))});
+        gold:d.data.gold||0,claimed:!!(uid&&Array.isArray(claimedBy)&&claimedBy.includes(uid))||!!UI_COST.claimedGifts?.has(d.id)||cache.some(m=>m.type==='gift'&&m.id===d.id&&m.claimed===true)});
     }
     list.sort((a,b)=>a.ts-b.ts);
-    saveInbox(list);
+    if(!saveInbox(list))throw Error('inbox persistence unavailable');
     refreshInboxBadge();
     if(!$('#inboxModal').classList.contains('hidden'))renderInboxList();
   };
-  return syncSystemMessages._pending=Promise.all([
-    FB.db.collection('system_messages').orderBy('ts','desc').limit(30).get(),
-    FB.db.collection('global_gifts').orderBy('ts','desc').limit(20).get()
-  ]).then(([messages,gifts])=>{
-    if(generation!==UI_COST.generation)return;
-    msgDocs=messages.docs.map(d=>({id:d.id,data:d.data()}));
-    giftDocs=gifts.docs.map(d=>({id:d.id,data:d.data()}));
-    syncSystemMessages._at=Date.now();rebuild();
-  }).catch(e=>console.warn('inbox read failed',e)).finally(()=>{if(generation===UI_COST.generation)syncSystemMessages._pending=null;});
+  const read=async(name,limit)=>{
+    const data=await FB.db.collection(name).orderBy('ts','desc').limit(limit).get();
+    return data.docs.map(d=>({id:d.id,data:d.data()}));
+  };
+  return syncSystemMessages._pending=Promise.allSettled([read('system_messages',30),read('global_gifts',20)])
+    .then(([messages,gifts])=>{
+      if(!current())return;
+      msgDocs=messages.status==='fulfilled'?messages.value:null;
+      giftDocs=gifts.status==='fulfilled'?gifts.value:null;
+      syncSystemMessages._at=0;
+      if(msgDocs||giftDocs)rebuild();
+      if(msgDocs&&giftDocs)syncSystemMessages._at=Date.now();
+      else {syncSystemMessages._at=0;console.warn('inbox partial read');}
+    }).catch(()=>{if(current())syncSystemMessages._at=0;console.warn('inbox refresh failed');}).finally(()=>{
+      if(!current())return;
+      syncSystemMessages._pending=null;
+      const again=syncSystemMessages._repeat;syncSystemMessages._repeat=false;
+      if(again){syncSystemMessages._at=0;if(!document.hidden)return syncSystemMessages(true);}
+    });
 }
 let _pullingStats=false,_statsQueued=false;
 // FIX — الإصلاح الجذري لـ"إشعار الرتبة متأخر/لا يظهر" و"الذهب لا يتحدّث بالرئيسية إلا بإعادة تحميل الصفحة":
@@ -4229,9 +5058,15 @@ async function pullServerStats(retriesLeft){
     const profileRead=(async()=>{if(!(await ensureFB())||!FB.user||FB.user.uid!==statsUid)return null;return FB.db.collection('players').doc(statsUid).get({source:'server'});})();
     const doc=await Promise.race([profileRead,new Promise((_,reject)=>{profileTimer=setTimeout(()=>reject(Error('profile timeout')),7000);})]);
     if(!doc)return;
-    if(FB.user?.uid!==statsUid||walletRevision!==UI_WALLET.revision||doc.metadata?.fromCache)return;
+    if(FB.user?.uid!==statsUid||walletRevision!==UI_WALLET.revision||ST.n('gold')!==oldGold||doc.metadata?.fromCache)return;
     if(doc.exists){
-      const d=doc.data();
+      const d=doc.data(),wasPending=uiWalletUnverified();
+      if(!Number.isSafeInteger(d.gold)||d.gold<0||d.rank!==undefined&&(!Number.isSafeInteger(d.rank)||d.rank<0)){
+        FB.unverifiedWallet=statsUid;
+        uiWalletRender();uiHomeWalletRender();return;
+      }
+      if(d.rank===undefined)d.rank=0;
+      FB.unverifiedWallet=null;
       for(const k of ['gold','level','xp','rank','achievement','achievementDate']){ // NEW CODE — أضفنا achievement/achievementDate
         if(d[k]!==undefined&&d[k]!==null&&String(d[k])!==localStorage.getItem('wb-'+k)){
           localStorage.setItem('wb-'+k,String(d[k])); changed=true;
@@ -4239,13 +5074,17 @@ async function pullServerStats(retriesLeft){
       }
       if(typeof uiPlayerPanelsProfileLoaded==='function')uiPlayerPanelsProfileLoaded(statsUid,d);
       uiWalletRememberProfile(readStartedAt); // A fresh profile supersedes earlier transaction totals.
+      if(wasPending){
+        uiWalletRender();uiHomeWalletRender();
+        if(document.getElementById('tiers')?.classList?.contains('hidden')===false)renderTiers();
+      }
       if(!changed&&document.getElementById('hCompetitivePoints'))refreshRankCard();
       if(changed){
         $('#hRankBadge').innerHTML=rankBadgeHTML(ST.n('rank'),12); // NEW CODE — نفس تنظيف refreshHome
         $('#hGold').textContent=ST.n('gold').toLocaleString('en');
         refreshRankCard();
         const newRank=ST.n('rank'), newGold=ST.n('gold'); // NEW CODE — أضفنا newGold
-        if(newRank!==oldRank&&!(typeof uiDeferResultRankToast==='function'&&uiDeferResultRankToast(oldRank,newRank)))showRankChangeToast(oldRank,newRank); // NEW CODE — الرتبة تغيّرت فعليًا (فوز/خسارة/انسحاب، محسوبة بالسيرفر) — نوري اللاعب فورًا بتوست متحرك
+        if(!wasPending&&newRank!==oldRank&&!(typeof uiDeferResultRankToast==='function'&&uiDeferResultRankToast(oldRank,newRank)))showRankChangeToast(oldRank,newRank); // NEW CODE — الرتبة تغيّرت فعليًا (فوز/خسارة/انسحاب، محسوبة بالسيرفر) — نوري اللاعب فورًا بتوست متحرك
       }
       if(d.gold!==undefined&&d.rank!==undefined&&!(doc.metadata&&doc.metadata.fromCache))animateResultsScreenCounters(oldGold,ST.n('gold'),oldRank,ST.n('rank'),resultRead);
     }
@@ -4261,7 +5100,7 @@ function refreshRankCard(){
     const uid=FB.user?.uid,receipt=UI_WALLET.lastSnapshot;
     const value=uid&&receipt?.uid===uid?receipt.rank:
       typeof uiPlayerPanelsSelfRank==='function'?uiPlayerPanelsSelfRank(uid):null;
-    pointsEl.textContent=value==null?'—':value.toLocaleString('en-US');
+    pointsEl.textContent=uiWalletUnverified()||value==null?'—':value.toLocaleString('en-US');
   }
   const card=$('#rankCard'); if(!card)return;
   const pts=ST.n('rank');
@@ -4327,11 +5166,9 @@ function ranksModalKeydown(event){
     else if(!event.shiftKey&&active===last){event.preventDefault();first.focus({preventScroll:true});}
   }
 }
-
 /* ================= المكافأة اليومية المتصاعدة ================= */
 // اليوم 1..7 = 100..700 عملة، ثم تعود للبداية. تُمنح مرة كل يوم تقويمي.
 const DAILY_REWARDS=[100,200,300,400,500,600,700];
-
 /* ================= نظام المستويات التنافسي ================= */
 // كل مستوى: حد أدنى من النقاط + اسم + لون مميّز (يُطبَّق كخلفية شارة صغيرة جنب كل لاعب)
 const PLAYER_RANKS=[
@@ -4483,16 +5320,17 @@ function renderDailyMembership(sc,isDrawer){
  btn.disabled=true;label.textContent='نتحقق من عضويتك…';
  const paint=value=>{
   if(!active())return;
-  const due=checkDaily().due;
+  const due=checkDaily().due,displayDay=dailySaudiKey();
   btn.disabled=false;
-  label.textContent=value?(due?'استلم جائزتك':'استلمتها اليوم'):(isDrawer?'اشترك للحصول على الجوائز اليومية':'اشترك في بلس');
+  label.textContent=value?(due?'استلم جائزتك':'استلمتها اليوم'):(isDrawer?'مزايا بلس · قريبًا':'عرض مزايا بلس');
   if(!isDrawer){
    const sub=$('#dailySub');
-   sub.textContent=value?sub.dataset.offer:'اشترك للحصول على الجوائز اليومية';
+   sub.textContent=value?sub.dataset.offer:'الجوائز اليومية لمشتركي بلس · الاشتراك قريبًا';
    $('#dailyGrid').classList.toggle('dailyPreview',!value);
   }
   btn.onclick=!value?subscribe:()=>{
    if(!active())return;
+   if(dailySaudiKey()!==displayDay){sc.classList.add('hidden');showDailyReward();return;}
    if(!due){toast2('استلمت جائزة اليوم');return;}
    if(isDrawer){sc.classList.add('hidden');showDailyReward();}
    else claimDaily(sc,uid,active);
@@ -4511,21 +5349,23 @@ function renderDailyMembership(sc,isDrawer){
 async function claimDaily(sc,uid,active){
  const btn=$('#dailyClaim');
  if(!active()||uid!==FB.user?.uid||btn.disabled)return;
+ const user=FB.user,startDay=dailySaudiKey();
+ const claimDay=value=>typeof value==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(value)?value:startDay;
  btn.disabled=true;btn.textContent='جارٍ الاستلام…';
  try{
   const data=await window.Mj344.claim();
-  if(FB.user?.uid!==uid)return;
+  if(FB.user!==user)return;
   if(!Number.isSafeInteger(data.day)||data.day<1||data.day>7||data.amount!==DAILY_REWARDS[data.day-1])throw Error('invalid daily response');
-  localStorage.setItem('wb-daily-last',dailySaudiKey());
+  localStorage.setItem('wb-daily-last',claimDay(data.claimedDay));
   localStorage.setItem('wb-daily-streak',String(data.day));
   if(active())sc.classList.add('hidden');
   toast2('+'+toH(data.amount)+' ذهب من جائزة اليوم '+toH(data.day));
   await freshGold();
   if(FB.user?.uid===uid)refreshHome();
  }catch(error){
-  if(FB.user?.uid!==uid)return;
+  if(FB.user!==user)return;
   if(error?.code==='already-claimed-today'){
-   localStorage.setItem('wb-daily-last',dailySaudiKey());
+   localStorage.setItem('wb-daily-last',claimDay(error.claimedDay));
    if(active())sc.classList.add('hidden');
    toast2('استلمت جائزة اليوم');await freshGold();
    if(FB.user?.uid===uid)refreshHome();
@@ -4537,7 +5377,6 @@ async function claimDaily(sc,uid,active){
   if(active()){btn.disabled=false;btn.textContent='استلم جائزتك';}
  }
 }
-
 // نافذة اختيار: مكافأة يومية أو إعلان مقابل ذهب
 // V381: one 15-minute clock for all rewarded-ad entry points.
 function showRewardChoice(){
@@ -4564,7 +5403,6 @@ function showRewardChoice(){
       const badge=document.getElementById(k).firstElementChild;badge.innerHTML='<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><use href="#'+icon+'" width="48" height="48"/></svg>';
     }
     $('#rewardX').onclick=()=>{window.MajabeedRewardedAd?.cancelPending();sc.classList.add('hidden');};
-
     $('#rwAd').onclick=watchAdForGold;
   }
   renderAdRewardBtn();
@@ -4605,9 +5443,8 @@ function showDailyReward(){
   renderDailyMembership(sc,false);
   return true;
 }
-
 function goHome(){ window.MajabeedFriendlyVoice?.disconnect(); clearInterval(LB_COUNTDOWN_TIMER); refreshHome(); show('home'); mountNav('home','home'); try{inbListen()}catch(e){} try{updateDmBadge()}catch(e){} }
-function toast2(t){ try{toast(t)}catch(e){alert(t)} }
+function toast2(t,tone,afterLayout){ try{toast(t,tone,afterLayout)}catch(e){alert(t)} }
 $('#hRules').onclick=()=>{SFX.tick();if(window.MajabeedTutorial)return window.MajabeedTutorial.open();$('#rules').classList.remove('hidden')};
 $('#rulesX').onclick=$('#rulesOk').onclick=()=>$('#rules').classList.add('hidden');
 // REMOVED — $('#hSession') (جلسة كاملة) حُذف مع كامل عائلة session بالعميل
@@ -4617,11 +5454,11 @@ $('#lboardBack').onclick=()=>goHome();
 document.querySelectorAll('.lbTab').forEach(b=>b.onclick=()=>openBoard(b.dataset.lbp)); // v378 — تبديل تبويبي الأسبوعي والشهري
 // تبويبات المتجر
 // ربط نقر .shopTab محذوف — شريط التبويبات نفسه اتحذف من الـHTML
-$('#hGroup').onclick=()=>{ // FIX — تحقق الذهب قبل الدخول للوبي أصلاً (كان يدخل بحرّية ويُرفض لاحقاً لحظة الضغط على "ابدأ" فقط)
+$('#hGroup').onclick=openFriendlySetup;
+function openFriendlySetup(){
   if(!FB.user){toast2('سجّل الدخول لإنشاء الجلسة');return;} // The lobby quotes the server's frozen session price before Start.
   UIFriendlyDuel.choose(()=>{history.replaceState(null,'',location.pathname);ONL.pendingTier=null;ONL.pendingMode=null;enterOnline();});
 };
-
 /* ---- QUICK-MATCH: بحث حقيقي تدفع تحديثاته أحداث WebSocket فقط ---- */
 const TIER_ENTRY={generation:0,busy:false,admission:null};
 let MATCH={on:false,iv:null};
@@ -4826,7 +5663,6 @@ function enterMatch(tierKey,mode){
 function renderMatch(){
   if(!MATCH.on)return;
   if(QUICK_SEARCH.assigned&&(ONL.status==='playing'||ONL.status==='over')){
-
   }
   const tb=$('#mTierBadge'),tier=ONL.pendingTier;
   if(tier){
@@ -4862,8 +5698,6 @@ function renderMatch(){
   document.querySelectorAll('#uiMatchSteps i').forEach((step,i)=>step.classList.toggle('ready',i<seats.length));
   $('#uiQuickRetry').classList.toggle('hidden',!QUICK_SEARCH.error&&!QUICK_SEARCH.botError&&!closed);
 }
-
-
 /* ================= الترحيب والدخول ================= */
 // ملاحظة: bindTap يُعرّف لاحقاً في نفس السكربت؛ نربط هنا بربط بسيط مؤقت،
 // ثم يُعاد ربطه بقوة (click+touch) بعد تعريف bindTap.
@@ -4873,7 +5707,6 @@ window._rebindWelcome=()=>{ try{
   bindTap('wLogin',()=>show('login'));
   bindTap('lgBack',()=>show('welcome'));
 }catch(e){ window.wbLog&&window.wbLog('rebind welcome: '+e.message); } };
-
 async function uiWaitForProfileSave(){
   let timer;
   try{return await Promise.race([fbSaveProfile(true),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),8000);})]);}
@@ -4895,20 +5728,23 @@ function uiProfileLoadFailed(user){
   out.onclick=async()=>{if(FB.user?.uid!==user.uid)return;out.disabled=true;try{await FB.auth.signOut();box.remove();}catch(_){toast2('تعذّر تسجيل الخروج');out.disabled=false;}};
   document.body.appendChild(box);retry.focus();
 }
-
 // بعد نجاح أي تسجيل دخول: حمّل بيانات اللاعب من السحابة ثم ادخل الرئيسية
 async function afterAuth(user,isNewAccount=false){
-  window.MajabeedBoot?.set('account');
+  if(!user?.uid||FB.auth.currentUser?.uid!==user.uid)return;
+  if(isNewAccount===true)window.MajabeedTutorial?.markNewAccount(user.uid);
   if(UI_COST.uid!==user.uid)uiCostReset(user.uid);
+  const existing=UI_ACCOUNT.login;
+  if(existing?.uid===user.uid&&existing.generation===UI_COST.generation)return existing.task;
+  const flight={uid:user.uid,generation:UI_COST.generation,task:null};
+  UI_ACCOUNT.login=flight;
+  flight.task=load();
+  try{return await flight.task;}
+  finally{if(UI_ACCOUNT.login===flight)UI_ACCOUNT.login=null;}
+  async function load(){
+  window.MajabeedBoot?.set('account');
   FB.user=user;
-  // Mark proven creation before a concurrent restored-auth profile load can
-  // expose Play. Missing profiles, zero games and new devices never opt in.
-  if(isNewAccount===true&&FB.auth?.currentUser?.uid===user.uid){
-    window.MajabeedTutorial?.markNewAccount(user.uid);
-  }
   window.VipClient?.refresh().catch(()=>{});
   uiHomeWalletAccount(user.uid);
-
   window.KhatfaScenes?.sync();window.MajabeedJokers?.account(user.uid);window.MajabeedJokers?.sync(true);
   // اسم مبدئي من البريد أو حساب Google
   let nm=localStorage.getItem('wb-name');
@@ -4916,6 +5752,7 @@ async function afterAuth(user,isNewAccount=false){
   // حمّل من Firestore (يغلب المحفوظ سحابياً على المحلي)
   const authRoomGeneration=ONL.generation,authEntrySerial=UI_FRIENDLY_ENTRY.serial;
   const cloud=await fbLoadProfile(user.uid);
+  if(UI_ACCOUNT.login!==flight||FB.auth.currentUser?.uid!==user.uid)return;
   window.MajabeedBoot?.set('ready');
   if(FB.user?.uid!==user.uid)return;
   if(cloud===undefined){uiProfileLoadFailed(user);return;}
@@ -4923,10 +5760,20 @@ async function afterAuth(user,isNewAccount=false){
   if(cloud&&cloud.banned){
     toast2(cloud.banReason?('هذا الحساب محظور: '+cloud.banReason):'هذا الحساب محظور — تواصل مع الدعم'); // NEW CODE — يعرض سبب الحظر المحدَّد لو أدخله الأدمن
     await FB.auth.signOut();
+    if(FB.auth.currentUser)return;
     FB.user=null;
     show('welcome');
     return;
   }
+  if(!cloud&&localStorage.getItem('wb-account-cleanup:'+user.uid)){
+    // Never auto-create a profile after a partially completed deletion.
+    FB.profileReadyUid=null;
+    if(await window.MajlisUI.ask('لم يكتمل حذف الحساب','يمكنك استكمال طلب الحذف بعد تأكيدك من جديد.','استكمال الحذف')&&UI_ACCOUNT.login===flight)
+      await $('#pfDeleteAcc').onclick();
+    if(UI_ACCOUNT.login===flight&&FB.auth.currentUser?.uid===user.uid)await FB.auth.signOut();
+    return;
+  }
+  if(cloud&&localStorage.getItem('wb-account-cleanup:'+user.uid))toast2('بقي حسابك نشطًا. يمكنك إعادة محاولة الحذف من إعدادات الحساب.');
   if(!cloud){ // حساب جديد
     // FIX — حُذف "الرصيد الوهمي 500": كان عرضاً محلياً بحتاً لا وجود له بقاعدة البيانات، فأول عملية سيرفرية
     // (المكافأة اليومية) كانت تكشف الرصيد الحقيقي (صفر) وتبخّر الـ500 أمام اللاعب. المنحة صارت حقيقية أدناه.
@@ -4940,15 +5787,19 @@ async function afterAuth(user,isNewAccount=false){
     fbSaveProfile();
   }
   // v363 — no recurring reads: refresh cosmetic entitlements once after this profile load.
-
   // NEW CODE — منحة الترحيب (300 ذهب، سيرفرية، مرة واحدة بالعمر): تُطلب بكل دخول والسيرفر يحسم؛
   // لا ننتظرها — لو مُنحت فعلاً يتحدّث الرصيد ويظهر احتفال بسيط
   (async()=>{ try{
-    const idt=await user.getIdToken(); // NEW CODE
+    const generation=typeof UI_COST==='undefined'?null:UI_COST.generation;
+    const idt=await user.getIdToken();
+    if(FB.user!==user||(generation!==null&&generation!==UI_COST.generation))return;
+    const revision=uiWalletForAccount(user.uid),priorGold=ST.n('gold');
     const r=await fetch('https://'+GAME_SRV+'/claim-welcome',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({idToken:idt})}).then(x=>x.json()); // NEW CODE
-    if(r&&r.ok&&r.granted>0){ localStorage.setItem('wb-gold',String(r.gold)); try{refreshHome()}catch(_){ } toast2('🎁 هدية ترحيبية: '+r.granted+' قطعة ذهبية!'); } // NEW CODE
-  }catch(e){ console.log('[TRACE] claim-welcome:',e&&e.message); } })(); // NEW CODE
+    if(FB.user!==user||(generation!==null&&generation!==UI_COST.generation))return;
+    if(r?.ok&&r.granted>0&&Number.isSafeInteger(r.gold)&&r.gold>=0){ uiWalletConfirmedGold(r.gold,revision,priorGold); try{refreshHome()}catch(_){ } toast2('🎁 هدية ترحيبية: '+r.granted+' قطعة ذهبية!'); } // NEW CODE
+  }catch(e){ console.log('[TRACE] claim-welcome:',e&&e.message); } finally{if(FB.user===user)uiResumeEarnedAd();} })();
   if(ONL.active||MATCH.on||window.MajabeedEntryGate?.busy||ONL.generation!==authRoomGeneration||UI_FRIENDLY_ENTRY.serial!==authEntrySerial)return; // A late auth response cannot navigate over a game or a pending ad.
+  if(uiAccountReturn(user.uid))return;
   if(document.hidden){uiClearRoomRoute();UI_SESSION_RETURN_HOME=true;return;}
   const linkedRoom=uiFreshLinkedRoom(cloud);
   if(linkedRoom&&!uiHomeWalletLeavingRoom(linkedRoom)){
@@ -4982,12 +5833,14 @@ async function afterAuth(user,isNewAccount=false){
       const orig=gcUpBtn.innerHTML; gcUpBtn.innerHTML='⏳ جارٍ الرفع...'; gcUpBtn.disabled=true;
       try{
         const blob=await resizeImageToBlob(file,320,0.85);
+        if(FB.user!==user||UI_COST.generation!==flight.generation)return;
         const url=await uploadBlobToStorage(blob,user.uid);
+        if(FB.user!==user||UI_COST.generation!==flight.generation)return;
         GC_AV=url;
         fillAvGrid('gcAvGrid',null,gcOnPick); // فراغ التحديد بالشبكة، الصورة صارت الاختيار الفعلي
         gcUpBtn.innerHTML='<span style="width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none">'+avatarHTML(url,22)+'</span> صورتك جاهزة ✓';
-      }catch(e){ toast2('تعذّر رفع الصورة'); gcUpBtn.innerHTML=orig; }
-      finally{ gcUpBtn.disabled=false; }
+      }catch(e){ if(FB.user===user&&UI_COST.generation===flight.generation){toast2('تعذّر رفع الصورة');gcUpBtn.innerHTML=orig;} }
+      finally{ if(FB.user===user&&UI_COST.generation===flight.generation)gcUpBtn.disabled=false; }
     };
     const gn=$('#gcName'); if(gn)gn.value=localStorage.getItem('wb-name')||nm;
     show('gcomplete');
@@ -4998,13 +5851,14 @@ async function afterAuth(user,isNewAccount=false){
   try{updateDmBadge()}catch(e){}
   goHome();
   try{ startInviteListener(); }catch(e){}
-  setTimeout(()=>{try{showDailyReward()}catch(e){}},500);
+  if(await uiOfferColdReturn(user,authRoomGeneration,authEntrySerial))return;
+  setTimeout(()=>{if(FB.user===user&&UI_COST.generation===flight.generation&&!ONL.active&&!MATCH.on)try{showDailyReward()}catch(e){}},500);
+  }
 }
-
 // يبدأ الاستماع لدعوات اللعب الواردة (مرة واحدة)
 let _inviteListening=false;
 function startInviteListener(){
-  if(_inviteListening||!FB.ready||!FB.user||document.hidden)return;
+  if(_inviteListening||!FB.ready||!FB.user||document.hidden||!uiInviteRouteAllowed())return;
   _inviteListening=true;
   WBMsg.listenInvites(d=>{
     // لا تُظهر دعوة إن كنت داخل طاولة
@@ -5014,29 +5868,45 @@ function startInviteListener(){
   try{ startFriendReqListener(); }catch(e){}
   try{ startFriendsSync(); }catch(e){}
 }
-
 // الداعي: أنشئ غرفة، أرسل الدعوة، ادخل اللوبي، وراقب الرد
-const INV_WATCHERS=[];
-async function fbSendInvite(pid, name, uid){
-  if(!uid){ toast2('هذا الصديق يحتاج تحديث — أضِفه من البحث باسم المستخدم'); return; }
-  toast2('جارٍ إرسال الدعوة لـ'+name+'...');
-  if(!(await ensureFB())){ toast2('تعذّر الاتصال'); return; }
-  // أنشئ غرفة خاصة ثابتة للداعي
-  const room=(myUsername()||myCode())+'-'+Math.random().toString(36).slice(2,6);
-  const ok=await WBMsg.sendInvite(uid, room, 'invite');
-  if(!ok){ toast2('تعذّر إرسال الدعوة'); return; }
-  toast2('أُرسلت الدعوة إلى '+name+' ✓');
-  // راقب رد المدعوّ
-  const un=WBMsg.watchInviteReply(uid, status=>{
-    if(status==='accepted'){ toast2(name+' قبل الدعوة! 🎉'); }
-    else if(status==='declined'){ toast2(name+' اعتذر عن الدعوة'); }
-  });
-  if(un)INV_WATCHERS.push(un);
-  // ادخل اللوبي (شاشة غرف بلا رهان) بنفس الغرفة
-  const p=new URLSearchParams(); p.set('room',room);
-  history.replaceState(null,'',location.pathname+'?'+p.toString());
-  ONL.pendingTier=null; ONL.pendingMode=null;
-  enterOnline();
+async function fbSendInvite(pid,name,uid){
+  if(!uid){toast2('أضف صديقك من البحث باسم المستخدم أولًا');return;}
+  const owner=FB.user?.uid,generation=UI_COST.generation;
+  const friend=FR.list().find(f=>f.uid===uid);
+  if(!owner||!friend||ONL.active||document.getElementById('duelFormat')||$('#friends').classList.contains('hidden'))return;
+  // Use the same format picker, ticket quote and creator controls as the home screen.
+  openFriendlySetup();
+  const dialog=document.getElementById('duelFormat');
+  if(dialog?.open)dialog.inviteFriend={uid,name:friend.name||name||'صديقك',owner,generation};
+}
+function uiArmSessionInvite(intent,room){
+  if(!intent||!room||!ONL.active||room!==ONL.room||intent.owner!==FB.user?.uid||intent.generation!==UI_COST.generation)return;
+  UI_COST.friendInvite={...intent,room,visit:ONL.generation};
+  if(ONL.stateReady)uiSendSessionInvite();
+}
+async function uiSendSessionInvite(){
+  const invite=UI_COST.friendInvite;
+  if(!invite||!ONL.stateReady)return;
+  const {uid,name,owner,generation,room,visit}=invite;
+  const current=()=>ONL.active&&ONL.room===room&&ONL.generation===visit&&FB.user?.uid===owner&&UI_COST.generation===generation&&
+    ONL.status==='lobby'&&!ONL.spectateOnly&&ONL.you&&ONL.lobby?.creator===ONL.you;
+  if(!current()){UI_COST.friendInvite=null;return;}
+  if(ONL.paymentPending||!ONL.uids?.[ONL.you])return;
+  UI_COST.friendInvite=null;
+  if(ONL.uids[ONL.you]!==owner||!FR.list().some(f=>f.uid===uid))return;
+  try{
+    if(navigator.onLine===false||!await ensureFB())throw Error('offline');
+    if(!current()||ONL.uids?.[ONL.you]!==owner||!FR.list().some(f=>f.uid===uid))return;
+    const receipt={},ok=await WBMsg.sendInvite(uid,room,'invite',receipt);
+    if(!current())return;
+    if(!ok)throw Error('invite');
+    toast2('أُرسلت الدعوة إلى '+name,'success');
+    WBMsg.watchInviteReply(uid,status=>{
+      if(!current())return;
+      if(status==='accepted')toast2(name+' قبل الدعوة، بانتظار دخوله');
+      else if(status==='declined')toast2(name+' اعتذر عن الدعوة');
+    },receipt.inviteId,current);
+  }catch(_){if(current())toast2('تعذّر إرسال الدعوة. أعد دعوتَه من الجلسة.','warning');}
 }
 function authErr(e){
   const m=(e&&e.code)||'';
@@ -5049,9 +5919,7 @@ function authErr(e){
   if(m.includes('popup-closed'))return 'أُغلقت نافذة Google قبل الإكمال';
   return 'تعذّر تسجيل الدخول — تحقّق من اتصالك';
 }
-
 function isMobileUA(){ return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent); }
-
 /* أدوات ربط قوية: تعمل باللمس والنقر، وتُبلغ عن أي خطأ على الشاشة */
 function bindTap(id, handler){
   const el=$('#'+id);
@@ -5074,7 +5942,6 @@ function bindTap(id, handler){
   el.style.cursor='pointer';
   el.style.webkitTapHighlightColor='rgba(214,127,72,.4)';
 }
-
 // دخول بالبريد
 async function doLogin(){
   toast2('جارٍ الدخول...');
@@ -5149,6 +6016,8 @@ async function doApple(){
       catch(_){console.warn('[Apple sign-in] profile name could not be saved');}
     }
     // Apple's relay address is private contact information, not a player nickname.
+    if(FB.auth.currentUser?.uid!==user.uid)return;
+    uiProfileOwner(user.uid);
     if(!localStorage.getItem('wb-name'))localStorage.setItem('wb-name',user.displayName||appleName||'لاعب');
     phase='profile';
     await afterAuth(user,signedIn.additionalUserInfo?.isNewUser===true);
@@ -5298,16 +6167,14 @@ document.getElementById('pfPasswordToggle').onclick=()=>{
  if(m.expanded){if(globalThis.MajlisUI)globalThis.MajlisUI.password();else $('#pfNewPassword').focus();}
 };
 document.getElementById('pfPasswordForm').onsubmit=e=>{e.preventDefault();uiResetProfilePassword();};
-
 // استعادة كلمة المرور
 async function doForgot(){
   const em=$('#lgEmail').value.trim();
-  if(!em||!em.includes('@')){toast2('أدخل بريدك أولاً ثم اضغط استعادة');return}
+  if(!em||!em.includes('@')){toast2('أدخل بريدك الإلكتروني أولًا');$('#lgEmail').focus();return}
   if(!(await ensureFB())){toast2('تعذّر الاتصال بالخوادم — تحقّق من الإنترنت');return}
   try{ await FB.auth.sendPasswordResetEmail(em); toast2('أرسلنا رابط الاستعادة لبريدك'); }
   catch(e){ toast2(authErr(e)); }
 }
-
 // اربط الأزرار — فوراً وبأمان (لا تتأثر بأي خطأ لاحق في السكربت)
 bindTap('lgGo', doLogin);
 bindTap('lgNew', openSignup);
@@ -5348,7 +6215,6 @@ async function runDiag(){
   window.wbLog('🔧 انتهى الفحص. صوّر الشريط وأرسله.');
 }
 bindTap('lgDiag', runDiag);
-
 /* ================= شاشة التسجيل الجديدة (هوية اللاعب) ================= */
 let SU_AV='avatars/avatar_1.png';   // الأفاتار المختار في التسجيل
 let GC_AV='avatars/avatar_1.png';   // أفاتار إكمال Google
@@ -5377,7 +6243,6 @@ async function usernameAvailable(u){
 async function reserveUsername(u, uid){
   await FB.db.collection('usernames').doc(u.toLowerCase()).set({ uid, username:u, ts:Date.now() });
 }
-
 // فتح شاشة التسجيل
 function openSignup(){
   SU_AV=localStorage.getItem('wb-avatar')||AV_NEW[0];
@@ -5404,7 +6269,6 @@ function openSignup(){
   if(e0&&$('#suEmail'))$('#suEmail').value=e0;
   show('signup');
 }
-
 // تنفيذ إنشاء الحساب من الشاشة الجديدة
 async function doSignupFull(){
   window.wbLog&&window.wbLog('  ✍️ تسجيل: بداية');
@@ -5423,17 +6287,23 @@ async function doSignupFull(){
   if(!(await ensureFB())){toast2('تعذّر الاتصال بالخوادم — تحقّق من الإنترنت');return}
   // تحقق توفّر اسم المستخدم
   if(!(await usernameAvailable(user))){toast2('اسم المستخدم @'+user+' محجوز — اختر غيره');return}
+  if(UI_ACCOUNT.signup)return;
   window.wbLog&&window.wbLog('  ✍️ أنشئ الحساب...');
   try{
+    UI_ACCOUNT.signup=em.toLowerCase();
     const r=await FB.auth.createUserWithEmailAndPassword(em,pw);
+    if(FB.auth.currentUser?.uid!==r.user.uid)return;
+    uiProfileOwner(r.user.uid);
     // Photo upload/profile saving must not delay the first-play tutorial marker.
     if(FB.auth.currentUser?.uid===r.user.uid)window.MajabeedTutorial?.markNewAccount(r.user.uid);
     // خزّن الهوية محلياً قبل الحفظ السحابي
     localStorage.setItem('wb-name',name);
     localStorage.setItem('wb-username',user);
     if(SU_PHOTO_BLOB){
-      try{ const url=await uploadBlobToStorage(SU_PHOTO_BLOB,r.user.uid); localStorage.setItem('wb-avatar',url); }
-      catch(e){ localStorage.setItem('wb-avatar',SU_AV); } // فشل الرفع — ارجع للأفاتار الافتراضي بدل ما نعلّق التسجيل
+      let avatar=SU_AV;
+      try{avatar=await uploadBlobToStorage(SU_PHOTO_BLOB,r.user.uid);}catch(_){}
+      if(FB.auth.currentUser?.uid!==r.user.uid)return;
+      localStorage.setItem('wb-avatar',avatar); // فشل الرفع — ارجع للأفاتار الافتراضي بدل ما نعلّق التسجيل
     }else{
       localStorage.setItem('wb-avatar',SU_AV);
     }
@@ -5441,13 +6311,16 @@ async function doSignupFull(){
     window.wbLog&&window.wbLog('  ✅ تم! أنتقل للرئيسية');
     await afterAuth(r.user,true);
   }catch(e){ window.wbLog&&window.wbLog('  ❌ '+(e&&e.code||e.message)); toast2(authErr(e)); }
+  finally{UI_ACCOUNT.signup=null;}
 }
 bindTap('suGo', doSignupFull);
 bindTap('suBack', ()=>show('login'));
 bindTap('suToLogin', ()=>show('login'));
-
 // إكمال حساب Google
 async function doGoogleComplete(){
+  const owner=FB.user,generation=UI_COST.generation;
+  const current=()=>owner?.uid&&FB.user===owner&&FB.auth.currentUser?.uid===owner.uid&&UI_COST.generation===generation;
+  if(!current())return;
   const name=($('#gcName').value||'').trim();
   const user=($('#gcUser').value||'').trim();
   if(!name){toast2('اكتب اسمك المعروض');return}
@@ -5456,19 +6329,18 @@ async function doGoogleComplete(){
   toast2('جارٍ الحفظ...');
   if(!(await ensureFB())){toast2('تعذّر الاتصال');return}
   if(!(await usernameAvailable(user))){toast2('اسم المستخدم @'+user+' محجوز — اختر غيره');return}
+  if(!current())return;
   localStorage.setItem('wb-name',name);
   localStorage.setItem('wb-username',user);
   localStorage.setItem('wb-avatar',GC_AV);
-  try{ if(FB.user)await reserveUsername(user, FB.user.uid); }catch(x){}
+  try{ await reserveUsername(user,owner.uid); }catch(x){}
+  if(!current())return;
   try{fbSaveProfile()}catch(x){}
   goHome();
 }
 bindTap('gcGo', doGoogleComplete);
-
 try{ window._rebindWelcome&&window._rebindWelcome(); }catch(e){}
-
 /* ================= الملف الشخصي والإحصاءات ================= */
-
 /* ================= نظام الطبقات التنافسي ================= */
 // القيم من التصميم: [المفتاح, الاسم, الشارة, الأيقونة, دخول فردي, ربح فردي, دخول جماعي, ربح جماعي, حد المستوى الأدنى, الأعلى, هدف النقاط]
 const TIERS=[
@@ -5489,7 +6361,7 @@ function openTiers(mode){
   tiersMode=mode||'online-team';
   const label=tiersMode==='online-team'?'لعب تنافسي — أونلاين جماعي 2×2':tiersMode==='online'?'لعب تنافسي — أونلاين رباعي':tiersMode==='team'?'لعب تنافسي — جماعي 2×2':'لعب تنافسي — فردي';
   $('#tiersSub').textContent='اختر مستوى التحدّي';
-  $('#tiersGold').textContent=ST.n('gold').toLocaleString('en');
+  $('#tiersGold').textContent=uiWalletUnverified()?'—':ST.n('gold').toLocaleString('en');
   // REMOVED — منطق مبدّل فردي/جماعي (#tiersModeToggle) حُذف مع الطور الفردي الأونلاين
   renderTiers();
   show('tiers');
@@ -5512,7 +6384,8 @@ function renderTiers(){
   TIERS.forEach((t,tIdx)=>{ // NEW CODE — forEach بدل for..of عشان نحتاج الفهرس لحساب نقاط الرتبة
     const fee=teamPlay?tierVal(t,'teamFee'):tierVal(t,'soloFee');
     const win=teamPlay?tierVal(t,'teamWin'):tierVal(t,'soloWin'); // REMOVED session — كان ×3 من الرسم لجلسة كاملة
-    const goldOk=gold>=fee;
+    const checking=fee>0&&uiWalletUnverified();
+    const goldOk=!checking&&gold>=fee;
     const locked=!goldOk;               // القفل فقط لو الذهب لا يكفي رسوم الدخول
     const card=document.createElement('div');
     card.className='uiTierCard'+(locked?' uiTierLocked':'');
@@ -5522,8 +6395,9 @@ function renderTiers(){
     card.innerHTML=`<div class="uiTierHeading"><div class="uiTierIdentity"><img class="uiTierCrest" src="ui-art/tier-crest-${t.key}-v349.svg" width="60" height="60" alt="" aria-hidden="true"><div><span class="uiTierEyebrow">لعب تنافسي</span><h3>${esc(t.name)}</h3></div></div><span class="uiTierGoal">الهدف <bdi dir="ltr">${toH(tierVal(t,'goal'))}</bdi></span></div>
       <div class="uiTierDetails"><span>الدخول<b><bdi dir="ltr">${toH(fee)}</bdi> <small>ذهب</small></b></span><span class="uiTierNet">صافي الفوز<b><bdi dir="ltr">${tierNetLabel(fee,win)}</bdi> <small>ذهب</small></b></span></div>
       <details class="uiTierBreakdown"><summary class="tierInfoBtn" data-tidx="${tIdx}">تفاصيل الجوائز</summary><div class="uiTierPayout"><p>صافي الفوز محسوب بعد رسوم الدخول.</p><dl><div><dt>جائزة الفوز الإجمالية</dt><dd><bdi dir="ltr">${toH(win)}</bdi> ذهب</dd></div><div><dt>صافي الخسارة</dt><dd><bdi dir="ltr">${Number(fee)>0?'-':''}${toH(fee)}</bdi> ذهب</dd></div><div><dt>نقاط الرتبة عند الفوز</dt><dd><bdi dir="ltr">+${toH(pts.win)}</bdi></dd></div><div><dt>نقاط الرتبة عند الخسارة</dt><dd><bdi dir="ltr">-${toH(pts.loss)}</bdi></dd></div></dl></div></details>
-      <div class="uiTierFooter"><span>مباراة جماعية</span><button type="button" class="uiTierChoose" ${locked?'disabled':''}>${locked?'الذهب لا يكفي':'ابحث عن مباراة'}</button></div>`;
-    if(!locked)card.onclick=()=>enterTier(t);
+      <div class="uiTierFooter"><span>مباراة جماعية</span><button type="button" class="uiTierChoose" ${locked?'disabled':''}>${checking?'تحديث الرصيد':locked?'الذهب لا يكفي':'ابحث عن مباراة'}</button></div>`;
+    if(checking)card.onclick=uiWaitForWallet;
+    else if(!locked)card.onclick=()=>enterTier(t);
     else card.onclick=()=>toast2(`ذهبك لا يكفي — تحتاج ${toH(fee)} ذهب لدخول ${t.name}`);
     list.appendChild(card);
   }); // NEW CODE — إغلاق forEach
@@ -5535,12 +6409,14 @@ function renderTiers(){
 }
 // NEW CODE (منقول من نسخة آيفون) — قراءة ذهب طازجة مضمونة مباشرة من الخادم، بمعزل عن أي مزامنة عامة أخرى جارية (لا تتأثر بعلم _pullingStats المشترك بـpullServerStats)
 async function freshGold(){
-  const uid=FB.user?.uid,revision=uiWalletForAccount(uid),readStartedAt=Date.now();
+  const uid=FB.user?.uid,revision=uiWalletForAccount(uid),readStartedAt=Date.now(),priorGold=ST.n('gold');
   try{
     if(!(await ensureFB())||!uid||FB.user?.uid!==uid)return ST.n('gold');
     const doc=await FB.db.collection('players').doc(uid).get({source:'server'});
-    if(FB.user?.uid!==uid||revision!==UI_WALLET.revision)return ST.n('gold');
-    if(doc.exists&&!doc.metadata?.fromCache&&Number.isSafeInteger(doc.data().gold)){
+    if(FB.user?.uid!==uid||revision!==UI_WALLET.revision||ST.n('gold')!==priorGold)return ST.n('gold');
+    if(doc.exists&&!doc.metadata?.fromCache&&(!Number.isSafeInteger(doc.data().gold)||doc.data().gold<0)){
+      FB.unverifiedWallet=uid;uiWalletRender();uiHomeWalletRender();
+    }else if(doc.exists&&!doc.metadata?.fromCache&&Number.isSafeInteger(doc.data().gold)){
       const gold=doc.data().gold;localStorage.setItem('wb-gold',String(gold));uiWalletRememberProfile(readStartedAt);uiWalletRender();return gold;
     }
   }catch(_){}
@@ -5559,6 +6435,7 @@ async function enterTier(t){
     // (إنفاق بجهاز/تبويب ثانٍ، أو تأخر تزامن) يدخل بثقة زائفة ويُطرد لاحقاً وقت خصم السيرفر — ولو تصادف مع أكثر من لاعب بنفس الغرفة يُطردون معاً. هذا يمنعه من جذره.
     const g=await freshGold();
     if(intent!==TIER_ENTRY.generation||FB.user?.uid!==uid||ONL.active||MATCH.on)return;
+    if(uiWaitForWallet())return;
     if(g<fee){toast2(`ذهبك لا يكفي — تحتاج ${toH(fee)} ذهب`);return}
   }
   // رسم الدخول وربح الفوز يُحسمان ويُصرفان من طرف السيرفر مباشرة (موثوق)، مو من الجهاز — يظهران بعد لحظات من بدء/انتهاء الجولة
@@ -5575,7 +6452,6 @@ async function enterTier(t){
   }finally{if(intent===TIER_ENTRY.generation)TIER_ENTRY.busy=false;}
 }
 let G_TIER=null; // الطبقة النشطة للجولة الحالية
-
 // Discard the retired device-only result history on upgrade.
 try{localStorage.removeItem('wb-history');}catch(_){}
 const ST={n:k=>parseInt(localStorage.getItem('wb-'+k)||'0',10),
@@ -5586,7 +6462,6 @@ const ST={n:k=>parseInt(localStorage.getItem('wb-'+k)||'0',10),
     if(myPts>ST.n('best'))ST.set('best',myPts);
     if(rewardGold)ST.set('gold',ST.n('gold')+5+(won?25:0));
   }};
-
 /* ================= الأفاتارات ================= */
 // مجانية: إيموجي. مدفوعة: شعارات رياضية أصلية (كرة/نسر/أسد/تاج/درع) بتدرّجات ألوان — بلا أي شعار نادٍ حقيقي.
 const AV_FREE=['😎','🦅','🐪','🌙','⚔️','🏇','🦉','🦁','🐎','🦌','🎯','🌵','⭐','🔥','🏆','👑'];
@@ -5637,8 +6512,6 @@ const mjBotBadge='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
  '<path d="M42 46h27v50H42z M55 56l10 15-10 14-10-14z" fill="none" stroke="#efb867" stroke-width="3"/></g>'+
  '<g transform="rotate(14 88 75)"><rect x="59" y="33" width="55" height="79" rx="8" fill="#fff3d3" stroke="#322820" stroke-width="3"/>'+
  '<path d="M87 50l15 22-15 22-15-22z" fill="#ad352e"/><path d="M69 41l4 6-4 6-4-6zM104 92l4 6-4 6-4-6z" fill="#ad352e"/></g></svg>');
-
-
 function avatarHTML(av,size){
   if(typeof av==='string'&&/^(?:mj-bot|\u{1f916}|\u{1f4bb}|\u{1f5a5})\ufe0f?$/u.test(av))av=mjBotBadge;
   size=size||46;
@@ -5696,13 +6569,14 @@ async function uploadBlobToStorage(blob,uid){
     return (await ref.getDownloadURL())+'&v='+version;
   }
 }
-async function deleteOwnedAvatarVersions(uid){
+async function deleteOwnedAvatarVersions(uid,guard=()=>{}){
   if(!FB.storage)return;
   const root=FB.storage.ref('avatars/'+uid+'/v339');
   let pageToken;
   do{
+    guard();
     const page=await root.list({maxResults:100,...(pageToken?{pageToken}:{})});
-    for(let i=0;i<page.items.length;i+=4)await Promise.all(page.items.slice(i,i+4).map(ref=>ref.delete()));
+    for(let i=0;i<page.items.length;i+=4){guard();await Promise.all(page.items.slice(i,i+4).map(ref=>ref.delete().catch(e=>{if(e.code!=='storage/object-not-found')throw e;})));}
     pageToken=page.nextPageToken;
   }while(pageToken);
 }
@@ -5734,7 +6608,7 @@ function openProfile(){
   $('#pfOut').style.display='';
   $('#pfDeleteAcc').style.display='';
   $('#pfName').textContent=localStorage.getItem('wb-name')||'ضيف';
-  window.VipClient?.profile(FB.user?.uid);window.PublicChatModeration?.profile(FB.user?.uid);
+  globalThis.MjFame?.profile(FB.user?.uid);window.VipClient?.profile(FB.user?.uid);window.PublicChatModeration?.profile(FB.user?.uid);
   $('#pfRankBadge').innerHTML=rankBadgeHTML(ST.n('rank'),12); // NEW CODE — المعيار الوحيد الآن
   { // NEW CODE — قسم تقدم الرتبة التفصيلي
     const info=rankProgressInfo(ST.n('rank')); // NEW CODE
@@ -5771,11 +6645,16 @@ function renderAchievements(player){
 $('#pfBack').onclick=()=>{ viewedProfile=null; const target=document.getElementById(uiProfileReturn); if(target&&uiProfileReturn!=='profile')show(uiProfileReturn);else goHome(); };
 $('#pfEdit').onclick=openAvatarPicker;
 $('#pfOut').onclick=async()=>{
-  if(!(globalThis.MajlisUI?await globalThis.MajlisUI.ask('تسجيل الخروج؟','بياناتك محفوظة في حسابك وتستعيدها عند تسجيل الدخول.','تسجيل الخروج'):confirm('تسجيل الخروج؟')))return;
+  const owner=FB.user;
+  if(!(globalThis.MajlisUI?await globalThis.MajlisUI.ask('تسجيل الخروج؟','تقدر ترجع لبياناتك بتسجيل الدخول إلى نفس الحساب.','تسجيل الخروج'):confirm('تسجيل الخروج؟')))return;
   try{
+    if(FB.user!==owner)return;
     if(await uiWaitForProfileSave()!==true){toast2('تعذّر حفظ تغييرات حسابك. تحقّق من الاتصال ثم أعد تسجيل الخروج.');return;}
+    if(FB.user!==owner)return;
     if(FB.ready&&FB.auth)await FB.auth.signOut();
+    if(FB.auth?.currentUser||FB.user&&FB.user!==owner)return;
   }catch(e){toast2('تعذّر تسجيل الخروج. حاول مرة أخرى.');return;}
+  if(FB.user===owner&&typeof uiCostReset==='function')uiCostReset(null);
   FB.user=null;
   // امسح البيانات المحلية كي لا تختلط مع حساب آخر
   for(const k of CLOUD_KEYS)localStorage.removeItem('wb-'+k);
@@ -5783,47 +6662,91 @@ $('#pfOut').onclick=async()=>{
   show('welcome');
 };
 $('#pfDeleteAcc').onclick=async()=>{
-  if(!FB.ready||!FB.user){toast2('سجّل دخولك أول');return}
-  const account=FB.user?.uid;
-  if(!await window.MajlisUI.ask('حذف الحساب نهائيًا؟','ستفقد الرصيد والرتبة وكل بيانات الحساب. لا يمكن التراجع عن الحذف.','متابعة الحذف'))return;
-
-  if(!await window.MajlisUI.ask('تأكيد الحذف النهائي','لن تتمكن من استعادة هذا الحساب أو بياناته.','حذف نهائي')||!account||account!==FB.user?.uid)return;
-
-  const btn=$('#pfDeleteAcc'); const label=$('#pfDeleteLabel'),orig=label.textContent; label.textContent='⏳ جارٍ الحذف...'; btn.disabled=true;
+  if(!FB.ready||!FB.user){toast2('سجّل دخولك أول');return;}
+  if(UI_ACCOUNT.deleting)return;
+  const owner=FB.user,uid=owner.uid,generation=UI_COST.generation;
+  const current=()=>!!uid&&FB.user===owner&&FB.auth.currentUser?.uid===uid&&UI_COST.generation===generation;
+  if(!current())return;
+  const btn=$('#pfDeleteAcc'),label=$('#pfDeleteLabel'),orig=label.textContent;
+  const key='wb-account-cleanup:'+uid;
+  UI_ACCOUNT.deleting=uid;btn.disabled=true;
+  let started=false;
   try{
-    const uid=FB.user.uid;
-    const username=localStorage.getItem('wb-username');
-    try{await deleteOwnedAvatarVersions(uid);}catch(e){
-      if(e.code!=='storage/unauthorized'||String(myAvatar()).includes('%2Fv339%2F'))throw e;
+    if(!await window.MajlisUI.ask('حذف الحساب نهائيًا؟','ستفقد الرصيد والرتبة وكل بيانات الحساب. لا يمكن التراجع عن الحذف.','متابعة الحذف')||!current())return;
+    if(!await window.MajlisUI.ask('تأكيد الحذف النهائي','لن تتمكن من استعادة هذا الحساب أو بياناته.','حذف نهائي')||!current())return;
+    label.textContent='جارٍ التحقق من الحساب…';
+    // A refreshed ID token is not a new login. Compare the server's issued
+    // and authentication times and allow only a short operation window.
+    const start=Date.now();
+    const token=await owner.getIdTokenResult(true);
+    const age=Number(token.claims?.iat)-Number(token.claims?.auth_time);
+    const guard=()=>{
+      if(!current())throw Error('account changed');
+      if(!Number.isFinite(age)||age<0||age>120||Date.now()-start>90000||Date.now()<start)
+        throw Object.assign(Error('reauthenticate'),{code:'auth/requires-recent-login'});
+    };
+    guard();
+    clearTimeout(_fbSaveTimer);_fbSaveTimer=null;
+    await _fbProfileSavePending.get(uid)?.task;
+    guard();
+    const db=FB.db,profile=db.collection('players').doc(uid);
+    const snapshot=await profile.get({source:'server'});
+    guard();
+    if(snapshot.metadata?.fromCache||snapshot.data()?.banned)throw Error('profile unavailable');
+    const username=snapshot.data()?.username||snapshot.data()?.username_lc||localStorage.getItem('wb-username');
+    const userRef=username&&db.collection('usernames').doc(username.toLowerCase());
+    const reservation=userRef&&await userRef.get({source:'server'});
+    guard();
+    if(reservation?.metadata?.fromCache)throw Error('username unavailable');
+    const nextStep=step=>{guard();localStorage.setItem(key,step);started=true;FB.profileReadyUid=null;};
+    label.textContent='جارٍ حذف الحساب…';
+    // Revalidate remote state on retry. Never use the local progress marker
+    // to authorize deletion or skip the two confirmations and fresh login.
+    nextStep('avatar');
+    try{await deleteOwnedAvatarVersions(uid,guard);}catch(e){
+      if(e.code!=='storage/unauthorized'||String(snapshot.data()?.avatar||'').includes('%2Fv339%2F'))throw e;
     }
-    if(username){ try{ await FB.db.collection('usernames').doc(username).delete(); }catch(e){} }
-    try{
-      const fl=await FB.db.collection('friends').doc(uid).collection('list').limit(500).get();
-      const batch=FB.db.batch();
-      fl.forEach(d=>batch.delete(d.ref));
+    guard();
+    if(FB.storage)try{await FB.storage.ref('avatars/'+uid+'.jpg').delete();}
+    catch(e){if(e.code!=='storage/object-not-found'&&(e.code!=='storage/unauthorized'||String(snapshot.data()?.avatar||'').includes('%2F'+uid+'.jpg')))throw e;}
+    nextStep('friends');
+    const friends=db.collection('friends').doc(uid).collection('list');
+    for(;;){
+      guard();
+      const result=await friends.limit(450).get({source:'server'});
+      guard();
+      if(result.metadata?.fromCache)throw Error('friends unavailable');
+      if(!result.size)break;
+      const batch=db.batch();
+      result.forEach(doc=>batch.delete(doc.ref));
       await batch.commit();
-    }catch(e){}
-    try{ await FB.db.collection('players').doc(uid).delete(); }catch(e){}
-    try{ if(FB.storage)await FB.storage.ref('avatars/'+uid+'.jpg').delete(); }catch(e){} // قد لا توجد صورة مرفوعة أصلاً — تجاهل الخطأ
-    await FB.user.delete();
-    FB.user=null;
-    for(const k of CLOUD_KEYS)localStorage.removeItem('wb-'+k);
-    localStorage.clear();
-    toast2('تم حذف حسابك نهائيًا');
-    show('welcome');
-  }catch(e){
-    if(e&&e.code==='auth/requires-recent-login'){
-      toast2('لأمانك، سجّل دخولك من جديد ثم حاول الحذف مرة ثانية فورًا');
-      try{await FB.auth.signOut()}catch(x){}
-      FB.user=null; show('welcome');
-    }else{
-      toast2('تعذّر حذف الحساب — حاول مرة ثانية');
+      if(result.size<450)break;
     }
+    nextStep('profile');
+    const batch=db.batch();
+    if(reservation?.exists&&reservation.data()?.uid===uid)batch.delete(userRef);
+    if(snapshot.exists)batch.delete(profile);
+    await batch.commit();
+    nextStep('identity');
+    // Only after the verified profile removal. The server checks its absence.
+    if(window.MjTrend?.retire){await window.MjTrend.retire(owner);guard()}
+    await owner.delete();
+    for(const prefix of ['wb-inbox:','wb-inbox-dismissed:','wb-inbox-migration:','wb-cold-return:','wb-plus-pending-v382-','wb-competitive-wallet-pending-','wb-friend-search:','wb-room-resume-v381-','mj-earned-ad-v1:','wb-account-cleanup:'])localStorage.removeItem(prefix+uid);
+    uiPendingAd.memory?.delete('mj-earned-ad-v1:'+uid);
+    UI_ACCOUNT.returning.delete(uid);
+    if(FB.user&&FB.user!==owner||FB.auth.currentUser&&FB.auth.currentUser.uid!==uid)return;
+    if(FB.user===owner){uiCostReset(null);FB.user=null;}
+    toast2('تم حذف حسابك نهائيًا');show('welcome');
+  }catch(e){
+    if(!current())return;
+    const expired=e?.code==='auth/requires-recent-login';
+    toast2(expired?'لأمانك، سجّل دخولك من جديد ثم حاول الحذف مباشرة':started?'لم يكتمل الحذف. سجّل الدخول إلى الحساب نفسه لاستكماله':'تعذّر التحقق من الحساب. تحقق من الاتصال وحاول مجددًا');
+    if(expired||started){try{await FB.auth.signOut();}catch{toast2('تعذّر تسجيل الخروج، تحقّق من اتصالك');}}
   }finally{
-    label.textContent=orig; btn.disabled=false;
+    UI_ACCOUNT.deleting=null;
+    label.textContent=orig;btn.disabled=false;
   }
 };
-
 /* ================= المحادثة ================= */
 function timeAr(ts){const d=new Date(ts);const h=d.getHours()%12||12,m=String(d.getMinutes()).padStart(2,'0');return h+':'+m+(d.getHours()>=12?' م':' ص')}
 let CHAT_MODE='public';   // public | friends | dm
@@ -5842,25 +6765,30 @@ function uiChatReset(){
 }
 // Store pending rows only in the signed-in player's memory. The document ID is
 // allocated before rendering so Firestore's own local event cannot duplicate a send.
-function uiQueueChat(text,peer='',peerName=''){
+function uiQueueChat(text,peer='',peerName='',share=false){
   const feed=UI_CHAT_STATE.feed,body=text.trim().slice(0,300);
   if(!body||!window.MajabeedContentFilter.allow(body,'chat',toast2))return false;
-  if(!FB.ready||!FB.user||!uiChatCurrent(feed)||feed.peer!==peer){
+  const clip=share&&globalThis.MjTrend?.shared?.(body);
+  if(share&&(!clip||!peer||peer===FB.user?.uid||!FR.list().some(f=>f.uid===peer)))return false;
+  if(!FB.ready||!FB.user||document.hidden||(!share&&(!uiChatCurrent(feed)||feed.peer!==peer))){
     toast2('انتظر اتصال الدردشة ثم أعد المحاولة');return false;
   }
   const index=uiChatIndex();
   // An acknowledgement can precede its listener, especially on a slow return.
   for(const [key,entry] of index.outbox)if(entry.done&&entry.feed!==feed)index.outbox.delete(key);
   if(index.outbox.size>=20){toast2('انتظر إرسال الرسائل المعلّقة');return false;}
-  const owner=feed.owner,ts=Date.now(),name=WBMsg.myName(),base={rank:ST.n('rank'),text:body,ts};
+  if(share&&[...index.outbox.values()].some(m=>m.peer===peer&&m.data.text===body&&m.state==='pending'))return false;
+  const owner=share?FB.user.uid:feed.owner,ts=Date.now(),name=WBMsg.myName(),base={rank:ST.n('rank'),text:body,ts};
   const data=peer?{...base,from:owner,fromName:name}:{...base,uid:owner,name,ava:WBMsg.myAva(),user:WBMsg.myUser()};
   const thread=peer?FB.db.collection('dms').doc(WBMsg.dmId(owner,peer)):null;
   const ref=(thread?thread.collection('msgs'):FB.db.collection('public_chat')).doc();
-  const summary=peer?{members:[owner,peer],last:window.MajabeedContentFilter.preview(body,60),lastTs:ts,lastFrom:owner,
+  const summary=peer?{members:[owner,peer],last:window.MajabeedContentFilter.preview(body,60),lastTs:ts,lastFrom:owner,lastMessageId:ref.id,stampTs:ts,stampFrom:owner,stampText:window.MajabeedContentFilter.preview(body,60),
     names:{[owner]:name,[peer]:peerName||'صديق'}}:null;
-  const item={ref,thread,owner,peer,summary,data,index,feed};
+  if(clip)summary.stampText=summary.last='لقطة من ترند مجابيد · '+clip.label;
+  const item={ref,thread,owner,peer,summary,data,index,feed,share};
   index.outbox.set(ref.id,item);
-  uiSendItem(item);
+  const delivery=uiSendItem(item);
+  if(share)return delivery.then(()=>{if(item.state==='failed')index.outbox.delete(ref.id);return item.done===true;});
   return true;
 }
 async function uiSendItem(item){
@@ -5873,13 +6801,16 @@ async function uiSendItem(item){
   };
   if(item.state==='failed'){
     if(!window.MajabeedContentFilter.allow(data.text,'chat',toast2))return;
-    data.ts=Date.now();if(summary)summary.lastTs=data.ts;
+    data.ts=Date.now();if(summary)summary.stampTs=summary.lastTs=data.ts;
   }
   item.state='pending';render();
   try{
     if(thread){
       const batch=FB.db.batch();
-      batch.set(ref,data);batch.set(thread,summary,{merge:true});
+      // Keep the existing numeric timestamps for old clients. New readers
+      // identify the committed message by document ID, independent of clock skew.
+      const committedAt=window.firebase?.firestore?.FieldValue?.serverTimestamp?.()??null;
+      batch.set(ref,{...data,committedAt});batch.set(thread,{...summary,committedAt},{merge:true});
       await batch.commit();
     }else await ref.set(data);
   }catch(_){
@@ -5888,7 +6819,7 @@ async function uiSendItem(item){
   }
   if(!valid())return;
   item.done=true;item.state='sent';
-  if(item.feed!==UI_CHAT_STATE.feed)index.outbox.delete(ref.id);
+  if(item.share||item.feed!==UI_CHAT_STATE.feed)index.outbox.delete(ref.id);
   if(summary){
     uiSetThread(index,peer,summary);
     UI_COST.docs.delete(owner+':dms/'+WBMsg.dmId(owner,peer));
@@ -5921,7 +6852,7 @@ function uiWatchFeed(feed){
     if(!retry){
       retry=document.createElement('button');retry.type='button';retry.id='mjChatRetry';
       retry.className='frBtn';retry.textContent='توقّف تحديث الرسائل · أعد الاتصال';
-      retry.onclick=()=>{feed.failures=0;uiWatchFeed(feed);};
+      retry.onclick=()=>{feed.failures=0;uiConnectFeed(feed);};
       $('#chInput').before(retry);
     }
     if(feed.failures<3)feed.retry=setTimeout(()=>uiWatchFeed(feed),[1500,4000,12000][feed.failures++]);
@@ -5946,20 +6877,52 @@ function uiOpenFeed(empty){
     peer:CHAT_DM?.uid||'',ava:CHAT_DM?.ava,empty,messages:[],roles:new Set(),failures:0};
   UI_CHAT_STATE.feed=feed;
   $('#chMsg').value=uiChatIndex().drafts.get(feed.peer)||'';
-  ensureFB().then(ok=>{
-    if(UI_CHAT_STATE.feed!==feed||feed.generation!==UI_COST.generation)return;
-    if(!ok||!FB.user){$('#chList').textContent='تعذّر الاتصال بالدردشة.';return;}
-    feed.owner??=FB.user.uid;
-    if(uiChatCurrent(feed)){uiSyncThreads();uiWatchFeed(feed);}
-  });
+  $('#chMsg').dispatchEvent(new Event('input'));
+  uiConnectFeed(feed);
+}
+async function uiConnectFeed(feed){
+  if(!feed||feed.connecting||UI_CHAT_STATE.feed!==feed)return;
+  feed.connecting=true;
+  const retry=document.getElementById('mjChatRetry');
+  if(retry)retry.disabled=true;
+  let ready=false;
+  try{ready=await ensureFB();}catch(_){}
+  finally{feed.connecting=false;if(retry)retry.disabled=false;}
+  if(UI_CHAT_STATE.feed!==feed||feed.generation!==UI_COST.generation||!uiCostChatVisible()||document.hidden)return;
+  if(feed.owner&&feed.owner!==FB.user?.uid)return;
+  if(!ready||!FB.user){
+    if(!feed.loaded){
+      const note=document.createElement('div');
+      note.className='mjFeedOffline';note.setAttribute('role','status');
+      note.textContent='تعذّر الاتصال بالدردشة.';
+      $('#chList').replaceChildren(note);
+    }
+    if(!retry){
+      const button=document.createElement('button');
+      button.id='mjChatRetry';button.type='button';button.textContent='إعادة الاتصال';
+      button.onclick=()=>uiConnectFeed(feed);
+      $('#chInput').before(button);
+    }
+    return;
+  }
+  feed.owner??=FB.user.uid;
+  if(uiChatCurrent(feed)){uiSyncThreads();uiWatchFeed(feed);}
 }
 function uiResumeFeed(){
-  uiSyncThreads();
   const feed=UI_CHAT_STATE.feed;
-  if(uiChatCurrent(feed)&&!WBMsg.pubUnsub&&!WBMsg.prvUnsub)uiWatchFeed(feed);
+  if(!feed){uiSyncThreads();return;}
+  if(!WBMsg.pubUnsub&&!WBMsg.prvUnsub)uiConnectFeed(feed);
+  else uiSyncThreads();
+}
+// Re-evaluate the join at the edge of a newly prepended history page.
+function uiSamePrivateSender(prev,msg){
+  if(!prev||!msg.from||prev.from!==msg.from||!Number.isFinite(prev.ts)||!Number.isFinite(msg.ts))return false;
+  const gap=msg.ts-prev.ts;
+  return gap>=0&&gap<=300000&&new Date(msg.ts).toDateString()===new Date(prev.ts).toDateString();
 }
 function uiRenderFeed(feed){
   if(!uiChatCurrent(feed))return;
+  if(feed.loaded&&!feed.failures)document.getElementById('mjChatRetry')?.remove();
   const el=$('#chList'),pub=feed.mode==='public',roles=feed.roles;
   const sent=uiChatIndex().outbox;
   const rows=feed.messages.filter(m=>!pub||m.type!=='invite'||(
@@ -5988,9 +6951,10 @@ function uiRenderFeed(feed){
       const next=t.content.firstElementChild;
       next.dataset.uiMessageKey=id;next._signature=sig;
       if(pub)window.PublicChatModeration?.decorate(next,m,roles);
+      else globalThis.MjTrend?.decorateShare?.(next,m.text);
       const avatar=next.querySelector('.cbAva[data-puid]');
       if(avatar)avatar.onclick=()=>viewPublicProfile(avatar.dataset.puid);
-      wireReportButtons(next);
+      wireReportButtons(next,m.documentId,pub?'public':'private');
       const invite=next.querySelector('.invJoinBtn[data-room]');
       if(invite)invite.onclick=()=>{
         if(invite.dataset.ts&&Date.now()-Number(invite.dataset.ts)>=INVITE_TTL_MS)return swapInviteBtnToExpired(invite);
@@ -6006,6 +6970,7 @@ function uiRenderFeed(feed){
       if(row?.parentNode===el)row.replaceWith(next);
       row=next;inserted.push(row);
     }
+    if(!pub)row.classList.toggle('uiChatJoined',uiSamePrivateSender(rows[i-1],m));
     if(row!==el.children[i])el.insertBefore(row,el.children[i]||null);
   });
   if(!rows.length&&feed.loaded)el.innerHTML=feed.empty;
@@ -6016,12 +6981,20 @@ function uiRenderFeed(feed){
 function uiChatBefore(el,msgs){
   const keys=msgs.map(m=>m.documentId);
   const old=UI_CHAT_STATE.keys;
-  const added=keys.map((key,i)=>!old||old.has(key)?-1:i).filter(i=>i>=0);
+  // A prepended history page is not a batch of new messages.
+  let previousTail=old?keys.length-1:-1; while(previousTail>=0&&!old.has(keys[previousTail]))previousTail--;
+  const added=keys.map((key,i)=>!old||i<=previousTail?-1:i).filter(i=>i>=0);
   const own=added.some(i=>(msgs[i].uid||msgs[i].from)===WBMsg.myUid());
   const stick=!old||chatListNearBottom(el)||own;
-  const first=!stick&&[...el.children].find(child=>child.offsetTop+child.offsetHeight>el.scrollTop);
+  const viewportTop=el.getBoundingClientRect().top;
+  const first=!stick&&[...el.children].find(child=>child.dataset.uiMessageKey&&child.getBoundingClientRect().bottom>viewportTop);
   return {keys,added,stick,version:UI_CHAT_STATE.version,top:el.scrollTop,
-    anchor:first?.dataset?.uiMessageKey,offset:first?first.offsetTop-el.scrollTop:0};
+    anchor:first?.dataset?.uiMessageKey,offset:first?first.getBoundingClientRect().top-viewportTop:0};
+}
+function uiNewMessageLabel(count){
+  if(count===1)return 'رسالة جديدة';
+  if(count===2)return 'رسالتان جديدتان';
+  return count+(count%100>=3&&count%100<=10?' رسائل جديدة':' رسالة جديدة');
 }
 function uiChatAfter(el,update){
   if(update.version!==UI_CHAT_STATE.version)return;
@@ -6030,12 +7003,12 @@ function uiChatAfter(el,update){
   if(update.stick){UI_CHAT_STATE.pending=0;button?.classList.add('hidden');}
   else{
     UI_CHAT_STATE.pending+=update.added.length;
-    if(button&&UI_CHAT_STATE.pending){button.textContent='↓ '+UI_CHAT_STATE.pending+' رسائل جديدة';button.classList.remove('hidden');}
+    if(button&&UI_CHAT_STATE.pending){button.textContent='↓ '+uiNewMessageLabel(UI_CHAT_STATE.pending);button.classList.remove('hidden');}
   }
   const position=()=>{
     if(update.version!==UI_CHAT_STATE.version)return;
     if(update.stick)el.scrollTop=el.scrollHeight;
-    else{const anchor=[...el.children].find(child=>child.dataset.uiMessageKey===update.anchor);el.scrollTop=anchor?anchor.offsetTop-update.offset:update.top;}
+    else{const anchor=[...el.children].find(child=>child.dataset.uiMessageKey===update.anchor);el.scrollTop=anchor?el.scrollTop+anchor.getBoundingClientRect().top-el.getBoundingClientRect().top-update.offset:update.top;}
   };
   position();
   cancelAnimationFrame(el._chatPositionFrame);
@@ -6047,11 +7020,14 @@ function uiChatAfter(el,update){
     const child=el.children[i];if(child)uiCardMotion(child,[{opacity:.78,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:120,easing:'ease-out'});
   }
 }
-function wireReportButtons(el){
+function wireReportButtons(el,messageId=null,channel=null){
   el.querySelectorAll('.cbReport[data-ruid]').forEach(n=>n.onclick=async()=>{
-    const reason=await window.MajlisUI.ask('الإبلاغ عن رسالة','تُرسل الرسالة إلى المشرفين لمراجعتها.','إرسال البلاغ',true);
-    if(reason===null)return; // ألغى
-    const ok=await WBMsg.sendReport('message',{reportedUid:n.dataset.ruid, reportedName:n.dataset.rname, messageText:n.dataset.rtext, reason:(reason||'').slice(0,200)});
+    const owner=FB.user?.uid,reportedName=n.dataset.rname||'اللاعب',maxLength=200;
+    const reason=await window.MajlisUI.ask('الإبلاغ عن رسالة','تُرسل رسالة '+reportedName+' إلى المشرفين لمراجعتها.','إرسال البلاغ',{maxLength});
+    if(reason===null||!owner||owner!==FB.user?.uid)return;
+    if(reason.length>maxLength){toast2('الحد الأقصى لسبب البلاغ '+maxLength+' حرف.');return;}
+    const ok=await WBMsg.sendReport('message',{reportedUid:n.dataset.ruid,reportedName,messageText:n.dataset.rtext,messageId,channel,reason});
+    if(owner!==FB.user?.uid)return;
     toast2(ok?'تم إرسال البلاغ، شكرًا لك':'تعذّر إرسال البلاغ');
   });
 }
@@ -6074,7 +7050,7 @@ function chatBubble(mine, name, text, ts, uid, ava, isPublic=false){
   const report=!mine&&uid?`<button type="button" class="cbReport" data-ruid="${esc(uid)}" data-rname="${esc(name)}" data-rtext="${esc(text)}" aria-label="الإبلاغ عن رسالة ${esc(name)}" title="الإبلاغ عن الرسالة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m0 0c4-3 8 3 12 0v10c-4 3-8-3-12 0"/></svg></button>`:'';
   return `<div class="uiChatMessage${mine?' uiChatMessageMine':''}${isPublic?' uiChatMessagePublic':''}">
     ${avatar}<div class="uiMessageText${mine?' uiMine':''}">
-      <div class="uiChatMessageHead"><span class="uiChatIdentity"><span>${mine?'أنت':esc(name||'لاعب')}</span></span><time class="uiChatTime">${timeAr(ts)}</time>${report}</div>
+      <div class="uiChatMessageHead"><span class="uiChatIdentity">${globalThis.MjFame?.html(mine?FB.user?.uid:uid)||""}<span>${mine?'أنت':esc(name||'لاعب')}</span></span><time class="uiChatTime">${timeAr(ts)}</time>${report}</div>
       <span class="uiChatCopy" dir="auto">${esc(text)}</span>
     </div>
   </div>`;
@@ -6101,7 +7077,7 @@ function inviteBubble(m){
   if(!expired)setTimeout(()=>{const btn=document.getElementById(btnId);if(btn)swapInviteBtnToExpired(btn);},remaining);
   const mode=UIFriendlyDuel.room(m.room)?'1 ضد 1':m.mode==='team'?'2 ضد 2':'فردي';
   const settings=m.settings||{},facts=[];
-  if(Number.isInteger(settings.basras)&&settings.basras>=5&&settings.basras<=32)facts.push('<span><i aria-hidden="true">▱</i><bdi>'+settings.basras+'</bdi> '+(settings.basras<=10?'بواصر':'باصرة')+'</span>');
+  if(Number.isInteger(settings.basras)&&settings.basras>=5&&settings.basras<=32)facts.push('<span><i aria-hidden="true">▱</i><bdi>'+settings.basras+'</bdi> '+(settings.basras<=10?'رزم':'رزمة')+'</span>');
   if(Number.isInteger(settings.jokers)&&settings.jokers>=0&&settings.jokers<=100)facts.push('<span><img src="court_JOKER_v352.png?v=1cd70841c0e1" alt=""><bdi>'+settings.jokers+'</bdi> جوكر</span>');
   const voice=settings.voice===true?'الصوت مسموح':settings.voice===false?'الصوت مغلق':'';
   const action=expired?'disabled':'data-room="'+esc(m.room)+'" data-ts="'+ts+'"';
@@ -6125,7 +7101,11 @@ function uiFriendlyStateContext(msg){
   ONL.friendlyEconomy=uiFriendlyEconomy(msg.friendlyEconomy||msg.lobby?.friendlyEconomy)||admission?.policy||null;
   // A poll already in flight before sending join may still describe a plain viewer.
   // Keep the visit identity needed for leave/refund until that admission is resolved.
-  if(admission&&participationId===admission.participationId&&typeof msg.friendlyMatchId==='string')admission.matchId=msg.friendlyMatchId;
+  if(admission&&participationId&&participationId===admission.participationId&&typeof msg.friendlyMatchId==='string'){
+    admission.matchId=msg.friendlyMatchId;
+    if(msg.view?.viewerStatus==='waiting'&&uiSpectatorJoinPending()&&ONL.spectatorJoin.sent)
+      admission.waitingUntil=ONL.spectatorJoin.until;
+  }
   ONL.friendlyMatchId=admission?.matchId||(typeof msg.friendlyMatchId==='string'?msg.friendlyMatchId:null);
   ONL.friendlyParticipationId=admission?.participationId||participationId;
   // Creation has no entry quote. Bind the server's zero-fee visit before the host
@@ -6141,19 +7121,25 @@ function uiSpectatorJoinPending(){
   const pending=ONL.spectatorJoin;
   return !!(pending&&pending.room===ONL.room&&pending.generation===ONL.generation&&pending.uid===FB.user?.uid&&ONL.active&&ONL.spectateOnly);
 }
-function uiFinishSpectatorJoin(message,{cancel=true}={}){
+function uiFinishSpectatorJoin(message,{cancel=true,interrupted=false}={}){
   const pending=ONL.spectatorJoin;if(!pending)return;
-  const current=uiSpectatorJoinPending();clearTimeout(pending.timer);ONL.spectatorJoin=null;
+  const current=uiSpectatorJoinPending();
+  // A confirmed waiting visit retains its original timeout across a transport
+  // interruption. A request still awaiting consent cannot use this path.
+  if(interrupted&&current&&pending.sent&&!oWatchOnJoin())return;
+  clearTimeout(pending.timer);ONL.spectatorJoin=null;
   if(!current)return;
   ONL.friendlyJoinIntent=null;
   // Cancel the server's waiting intent without leaving or reconnecting the table.
-  if(cancel&&pending.sent&&pending.payload&&(ONL.transport==='poll'||ONL.ws?.readyState===1))oSend({...pending.payload,spectate:true});
+  if(cancel&&ONL.spectatorAdmission)ONL.spectatorAdmission.waitingUntil=0;
+  if(cancel&&!ONL.pausedVisit&&pending.sent&&pending.payload&&(ONL.transport==='poll'||ONL.ws?.readyState===1))oSend({...pending.payload,spectate:true});
   uiRenderSpectatorJoin(ONL.view,false);window.MajabeedFriendlyLobby?.render();
   if(message)oToast(message);
 }
 async function uiRequestSpectatorSeat(approval){
   if(uiSpectatorJoinPending()||!uiSpectatorCanJoin()||approval.room!==ONL.room||approval.uid!==FB.user?.uid)return false;
   const pending={room:ONL.room,uid:FB.user.uid,generation:ONL.generation,sent:false,payload:null,timer:null};
+  pending.until=Date.now()+20000;
   ONL.spectatorJoin=pending;uiRenderSpectatorJoin(ONL.view,false);window.MajabeedFriendlyLobby?.render();
   const current=()=>ONL.spectatorJoin===pending&&uiSpectatorJoinPending();
   pending.timer=setTimeout(()=>{if(current())uiFinishSpectatorJoin('لم يتأكد المقعد بعد؛ يمكنك متابعة المشاهدة والمحاولة مجددًا');},20000);
@@ -6190,6 +7176,7 @@ function uiSyncSpectatorJoin(){
   }
 }
 function uiSpectatorCanJoin(v=ONL.view){
+  if(ONL.stateReady===false)return false;
   const duel=window.UIFriendlyDuel?.room?.(ONL.room)||ONL.lobby?.tableFormat==='duel';
   if(duel&&ONL.status!=='lobby')return false;
   if(ONL.status==='lobby')return !!(ONL.active&&ONL.spectateOnly&&FB.user&&ONL.lobby?.creator&&!ONL.cup&&!ONL.league&&!ONL.tournament&&!ONL.lobby?.tier?.fee&&!ONL.room?.startsWith('pub-')&&!ONL.seats?.includes(ONL.you)&&ONL.seats?.length<(duel?2:4));
@@ -6244,7 +7231,7 @@ function showSpectatorNotice(txt,title){
 }
 $('#specDismissBtn').onclick=()=>{ONL._specDismissedKey=ONL._specNoticeKey;$('#specNotice').classList.add('hidden');};
 $('#specLeaveBtn').onclick=()=>{ $('#specNotice').classList.add('hidden'); leaveOnline(); };
-function joinRoomFromChat(room, expectSeat){
+function joinRoomFromChat(room, expectSeat, fromFriend=false){
   if(!room)return;
   const params=new URLSearchParams(location.search);
   params.set('room',room);
@@ -6252,7 +7239,8 @@ function joinRoomFromChat(room, expectSeat){
   history.replaceState(null,'',location.pathname+'?'+params.toString());
   ONL.pendingTier=null; ONL.pendingMode=null;
   ONL.viaInviteJoin=(expectSeat!==false); // نتحقق بعد الاتصال إن كانت الدعوة لسه صالحة (لوبي) أو انتهت (بدأت/خلصت وما فيه مقعد) — إلا لو دخل قاصدًا المشاهدة
-  enterOnline();
+  ONL.friendWatchHint=fromFriend&&expectSeat===false?room:null;
+  try{enterOnline();}finally{ONL.friendWatchHint=null;}
 }
 // افتح بروفايل لاعب عام من Firestore
 let uiPublicProfileSerial=0;
@@ -6299,6 +7287,7 @@ function setChatTab(mode){
     uiOpenFeed('<div style="text-align:center;color:var(--mut);font-weight:700;font-size:13px;padding:30px 14px">كن أول من يكتب في المجلس العام 👋</div>');
   }else if(mode==='friends'){
     uiRenderInbox(uiChatIndex());
+    el.scrollTop=0;
     ensureFB().then(ok=>{if(ok&&CHAT_MODE==='friends')uiSyncThreads();});
   }
 }
@@ -6332,39 +7321,57 @@ function uiReadTime(index,uid){
   }
   return index.read.get(uid);
 }
+function uiMessageReadKey(index,uid){return uiReadKey(index,uid)+':message';}
+function uiThreadMarker(d){
+  if(d?.lastMessageId)return 'id:'+d.lastMessageId;
+  // Legacy summaries have no document ID. Do not store chat text on the phone.
+  let tag=0;
+  for(const ch of d?.last||'')tag=(Math.imul(tag,31)+ch.codePointAt(0))>>>0;
+  return 'old:'+d?.lastTs+':'+tag;
+}
 function uiUnread(index,uid){
   const d=index.items.get(uid);
-  return !!d&&d.lastFrom===uid&&d.lastTs>uiReadTime(index,uid);
+  if(!d||d.lastFrom!==uid||!d.lastTs)return false;
+  let marker;
+  try{marker=localStorage.getItem(uiMessageReadKey(index,uid));}catch(_){}
+  if(marker||d.lastMessageId)return marker!==uiThreadMarker(d);
+  return d.lastTs>uiReadTime(index,uid);
 }
 function uiPaintCount(index){
   if(index!==UI_COST.chatIndex||index.owner!==FB.user?.uid)return;
-  const n=uiChatPeers().page.filter(f=>uiUnread(index,f.uid)).length;
+  const n=uiChatPeers().all.filter(f=>uiUnread(index,f.uid)).length;
   if(index.badge!==n){index.badge=n;setDmBadgeCount(n);}
+  window.MajabeedQuickFriends?.paintUnread?.(index);
 }
 function uiMarkSeen(feed){
   if(!uiChatCurrent(feed)||!feed.peer||!feed.loaded||!chatListNearBottom($('#chList')))return;
   const index=uiChatIndex(),uid=feed.peer;
-  const last=feed.messages[feed.messages.length-1];
-  let incoming;
-  for(let i=feed.messages.length-1;i>=0;i--)if(feed.messages[i].from===uid){incoming=feed.messages[i];break;}
-  if(!incoming)return;
-  let ts=Number(incoming.ts)||0;
   const row=index.items.get(uid);
-  // Earlier clients timestamped the summary after the message write completed.
-  if(last===incoming&&row?.lastFrom===uid&&row.last===window.MajabeedContentFilter.preview(last.text,60))
-    ts=Math.max(ts,row.lastTs);
-  if(ts<=uiReadTime(index,uid))return;
+  if(!row||row.lastFrom!==uid)return;
+  const seen=feed.messages.some(m=>m.from===uid&&(row.lastMessageId?
+    m.documentId===row.lastMessageId:
+    window.MajabeedContentFilter.preview(m.text||'',60)===row.last&&
+      (Number(m.ts)===row.lastTs||m===feed.messages.at(-1)&&Number(m.ts)<row.lastTs)));
+  if(!seen||!uiUnread(index,uid))return;
+  const ts=Math.max(row.lastTs,uiReadTime(index,uid));
   index.read.set(uid,ts);
-  try{localStorage.setItem(uiReadKey(index,uid),String(ts));}catch(_){}
+  try{
+    localStorage.setItem(uiReadKey(index,uid),String(ts));
+    localStorage.setItem(uiMessageReadKey(index,uid),uiThreadMarker(row));
+  }catch(_){}
   uiPaintCount(index);
 }
 function uiSetThread(index,uid,data,allowClear=false){
   if(index!==UI_COST.chatIndex||index.owner!==FB.user?.uid)return;
+  const linked=data?.lastMessageId&&data.stampTs===data.lastTs&&data.stampFrom===data.lastFrom&&data.stampText===data.last;
   const row={lastTs:Number(data?.lastTs)||0,lastFrom:data?.lastFrom||null,
+    lastMessageId:linked?data.lastMessageId:null,
+    orderTs:(linked&&data.committedAt?.toMillis?.())||Number(data?.lastTs)||0,
     last:window.MajabeedContentFilter.preview(data?.last||'',60)};
   const old=index.items.get(uid);
-  if(!allowClear&&old&&row.lastTs<old.lastTs)return;
-  if(old&&old.last===row.last&&old.lastFrom===row.lastFrom&&old.lastTs===row.lastTs)return;
+  if(!allowClear&&old&&(row.lastTs<old.lastTs||old.lastMessageId&&old.lastMessageId===row.lastMessageId))return;
+  if(old&&old.last===row.last&&old.lastFrom===row.lastFrom&&old.lastTs===row.lastTs&&
+     old.lastMessageId===row.lastMessageId&&old.orderTs===row.orderTs)return;
   index.items.set(uid,row);
   const feed=UI_CHAT_STATE.feed;
   if(feed?.peer===uid)uiMarkSeen(feed);
@@ -6400,6 +7407,23 @@ function uiSyncThreads(){
   uiPaintCount(index);
   if(CHAT_MODE==='friends')uiRenderInbox(index);
 }
+const UI_DM_CLEAR_LIMIT=499;
+async function uiConfirmClearDM(uid,name,current){
+  const index=uiChatIndex(),owner=FB.user?.uid;
+  const pending=index.clearing??=new Set();
+  if(!uid||!owner||pending.has(uid))return;
+  const live=()=>owner===FB.user?.uid&&UI_COST.chatIndex===index&&current();
+  pending.add(uid);
+  try{
+    const confirm=await window.MajlisUI.ask('حذف رسائل المحادثة مع '+(name||'اللاعب')+'؟',
+      'ستُحذف أحدث '+UI_DM_CLEAR_LIMIT+' رسالة كحد أقصى من محادثتكما لدى الطرفين. لا يمكن استعادتها.','حذف الرسائل');
+    if(!confirm||!live())return;
+    const result=await WBMsg.clearDM(uid);
+    if(!live())return;
+    toast2(!result?'تعذّر حذف الرسائل':result.older?'تم حذف أحدث '+result.deleted+' رسالة. بقيت رسائل أقدم.':
+      result.deleted?'تم حذف الرسائل لدى الطرفين':'لا توجد رسائل لحذفها');
+  }finally{pending.delete(uid);}
+}
 function uiRenderInbox(index){
   const el=$('#chList'),{all,page}=uiChatPeers();
   if(!page.length){
@@ -6408,7 +7432,7 @@ function uiRenderInbox(index){
   }
   const rows=page.map(f=>{
     const d=index.items.get(f.uid);
-    return {f,last:d?.last||'اضغط للمحادثة',lastTs:d?.lastTs||0,unread:uiUnread(index,f.uid)};
+    return {f,last:d?.last||'اضغط للمحادثة',lastTs:d?.orderTs||d?.lastTs||0,unread:uiUnread(index,f.uid)};
   }).sort((a,b)=>b.lastTs-a.lastTs);
   const current=new Map([...el.querySelectorAll('.chRow')].map(n=>[n.dataset.peer,n]));
   let pos=0;
@@ -6425,9 +7449,7 @@ function uiRenderInbox(index){
           </button><button type="button" class="cDelBtn dmClear" aria-label="مسح محادثة ${esc(f.name)}" title="مسح رسائل المحادثة">${$("#chClearBtn").innerHTML}</button>`;
         row.querySelector('.cDelBtn').onclick=async(ev)=>{
           ev.stopPropagation();
-          if(!await window.MajlisUI.ask('حذف المحادثة مع '+(f.name||'اللاعب')+'؟','تُحذف أحدث 499 رسالة كحد أقصى، ولا يمكن استعادتها.','حذف المحادثة')||UI_COST.chatIndex!==index||CHAT_MODE!=='friends')return;
-          const ok=await WBMsg.clearDM(f.uid);
-          if(ok){toast2('تم مسح المحادثة');} else toast2('تعذّر المسح');
+          await uiConfirmClearDM(f.uid,f.name,()=>CHAT_MODE==='friends'&&uiCostChatVisible());
         };
         row.querySelector('.uiChatOpen').onclick=()=>openDM(f.pid, f.name, f.uid, f.ava);
       if(previous)previous.replaceWith(row);
@@ -6461,7 +7483,7 @@ function setDmBadgeCount(n){
   if(n<=0)return;
   document.querySelectorAll('.chTab[data-ct="friends"]').forEach(t=>{
     t.style.position='relative';
-    t.insertAdjacentHTML('beforeend',`<span class="dmBadge" title="محادثات غير مقروءة في الصفحة الحالية" style="position:absolute;top:2px;left:6px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e0473a;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #16281c">${n>9?'9+':n}</span>`);
+    t.insertAdjacentHTML('beforeend',`<span class="dmBadge" title="محادثات غير مقروءة ضمن القائمة المحمّلة" style="position:absolute;top:2px;left:6px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#e0473a;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #16281c">${n>9?'9+':n}</span>`);
   });
 }
 function openDM(pid, name, uid, ava){
@@ -6475,18 +7497,12 @@ function openDM(pid, name, uid, ava){
   $('#chTitle').innerHTML='<span class="dmPeerAvatar" aria-hidden="true">'+avatarHTML(ava||'🎭',32)+'</span><span class="dmPeerName">'+esc(name)+'</span>';
   $('#chTabs').style.display='none';
   $('#chInput').style.display='flex';
-  $('#chMsg').placeholder='رسالة إلى '+name+'..';
+  $('#chMsg').placeholder='اكتب رسالة…';
   const el=$('#chList'); el.innerHTML='<div style="text-align:center;color:var(--mut);font-size:12px;padding:16px">جارٍ التحميل...</div>';
   const emptyHTML='<div style="text-align:center;color:var(--mut);font-weight:700;font-size:13px;padding:30px 14px">ابدأ المحادثة مع '+esc(name)+'</div>'; // NEW CODE — استخرجناها لمتغيّر عشان نعيد استخدامها فور المسح
   // NEW CODE — زر مسح المحادثة: يظهر بوضع DM فقط، يستخدم WBMsg.clearDM الموجودة أصلاً (نفس آلية قائمة الأصدقاء)
-  $('#chClearBtn').classList.remove('hidden'); // NEW CODE
-  $('#chClearBtn').onclick=async()=>{ // NEW CODE
-    if(!await window.MajlisUI.ask('حذف المحادثة مع '+(name||'اللاعب')+'؟','تُحذف أحدث 499 رسالة كحد أقصى، ولا يمكن استعادتها.','حذف المحادثة')||CHAT_MODE!=='dm'||CHAT_DM?.uid!==uid||owner!==FB.user?.uid)return; // NEW CODE
-    const ok=await WBMsg.clearDM(uid); // NEW CODE
-    if(CHAT_MODE!=='dm'||CHAT_DM?.uid!==uid||owner!==FB.user?.uid)return;
-    if(ok){ el.innerHTML=emptyHTML; toast2('تم مسح المحادثة'); } // NEW CODE — نفرّغ الواجهة فورًا؛ onSnapshot سيؤكدها فور وصول تحديث الحذف من فايرستور أيضًا
-    else toast2('تعذّر المسح'); // NEW CODE
-  }; // NEW CODE
+  $('#chClearBtn').classList.remove('hidden');
+  $('#chClearBtn').onclick=()=>uiConfirmClearDM(uid,name,()=>CHAT_MODE==='dm'&&CHAT_DM?.uid===uid&&owner===FB.user?.uid&&uiCostChatVisible());
   uiOpenFeed(emptyHTML);
 }
 $('#chBack').onclick=()=>{
@@ -6498,13 +7514,12 @@ function sendChatMsg(){
   const input=$('#chMsg'),v=input.value.trim();
   if(!v)return;
   const sent=CHAT_MODE==='public'?WBMsg.sendPublic(v):CHAT_MODE==='dm'&&CHAT_DM&&WBMsg.sendPrivate(CHAT_DM.uid,CHAT_DM.name,v);
-  if(sent)input.value='';
+  if(sent){input.value='';input.dispatchEvent(new Event('input'));}
 }
 $('#chSend').onclick=sendChatMsg;
 $('#chMsg').addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendChatMsg();}
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendChatMsg();}
 });
-
 /* ================= الأصدقاء والدعوات ================= */
 const UI_FRIEND_PROFILES=new Map();
 function uiFriendIdentity(f){
@@ -6522,6 +7537,8 @@ function startFriendsSync(){
   _friendsListening=true;
   WBMsg.listenFriends(list=>{
     FB_FRIENDS=list.map(f=>({pid:'p-'+(f.uid||'').slice(0,10), name:f.name||'لاعب', uid:f.uid, username:f.user||'', ava:f.ava||'🎭', ts:f.ts||Date.now()}));
+    const sent=sentReqsSet();
+    for(const f of list)if(sent.has(f.uid))markReqSent(f.uid,FB.user.uid,false);
     if(!document.querySelector('#friends')?.classList.contains('hidden'))renderFriends();
     if(uiCostChatVisible())uiSyncThreads();
     else if(!document.getElementById('home')?.classList.contains('hidden'))updateDmBadge();
@@ -6562,15 +7579,56 @@ oHandle=function(msg){
   }
 };
 /* بريد الدعوات: غرفة inb-<هويتي> — الدعوة اسم مشفر †room†from */
-const INB={ws:null,seen:new Set()};
+const INB={ws:null,seen:new Set(),owner:null,retry:null,delay:4000,epoch:0};
+function inbStop(reset=false){
+  ++INB.epoch;
+  clearTimeout(INB.retry);INB.retry=null;
+  const socket=INB.ws;INB.ws=null;
+  if(socket){
+    socket.onmessage=socket.onopen=socket.onclose=socket.onerror=null;
+    try{socket.close()}catch(_){}
+  }
+  if(reset){INB.seen.clear();INB.owner=null;INB.delay=4000;}
+}
+function inbHome(){return !document.hidden&&document.getElementById('home')?.classList.contains('hidden')===false}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)inbStop();
+  else if(inbHome())inbListen();
+});
 function inbUrl(room){ return (onSrvHost()?((location.protocol==='https:'?'wss://':'ws://')+location.host+location.pathname.replace(/\/+$/,'')):('wss://'+GAME_SRV))+'/ws/'+room; }
 function inbListen(){
-  if(!localStorage.getItem('wb-player-id'))return;
-  try{if(INB.ws)INB.ws.close()}catch(e){}
-  const ws=new WebSocket(inbUrl('inb-'+localStorage.getItem('wb-player-id')));
+  const pid=localStorage.getItem('wb-player-id'),uid=FB.user?.uid||null;
+  const owner=JSON.stringify([uid,pid]);
+  if(INB.owner!==owner){inbStop(true);INB.owner=owner;}
+  if(!pid||!inbHome())return;
+  if(INB.ws&&INB.ws.readyState<=1||INB.retry!==null)return;
+  inbStop();
+  const epoch=INB.epoch;
+  const valid=()=>epoch===INB.epoch&&INB.owner===owner&&uid===(FB.user?.uid||null)&&pid===localStorage.getItem('wb-player-id');
+  let ws;
+  const retry=()=>{
+    if(!valid()||document.hidden||INB.retry!==null)return;
+    INB.retry=setTimeout(()=>{
+      if(!valid())return;
+      INB.retry=null;
+      if(inbHome())inbListen();
+    },INB.delay);
+    INB.delay=Math.min(60000,INB.delay*2);
+  };
+  try{ws=new WebSocket(inbUrl('inb-'+pid));}catch(_){retry();return;}
   INB.ws=ws;
-  ws.onopen=()=>ws.send(JSON.stringify({type:'join',playerId:localStorage.getItem('wb-player-id')}));
+  const active=()=>valid()&&INB.ws===ws&&!document.hidden;
+  ws.onopen=()=>{
+    if(!active())return;
+    try{ws.send(JSON.stringify({type:'join',playerId:pid}));}catch(_){try{ws.close()}catch(_){}}
+  };
+  ws.onclose=()=>{
+    if(!valid()||INB.ws!==ws)return;
+    INB.ws=null;retry();
+  };
   ws.onmessage=e=>{
+    if(!active())return;
+    INB.delay=4000;
     let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.type!=='state'||!m.lobby)return;
     for(const [pid,nm] of Object.entries(m.lobby.names||{})){
@@ -6590,11 +7648,9 @@ function inbListen(){
       }
     }
   };
-  ws.onclose=()=>{ setTimeout(()=>{ if(!document.querySelector('#home').classList.contains('hidden'))inbListen(); },4000); };
 }
 let INV=null, INV_TIMER=null;
 const inviteSeal=$('#homeInviteSeal');
-
 function hideIncomingInvite(){
   clearInterval(INV_TIMER);
   INV_TIMER=null;
@@ -6602,47 +7658,138 @@ function hideIncomingInvite(){
   $('#inviteBar').classList.add('hidden');
   if(inviteSeal.open)inviteSeal.close?.();inviteSeal.removeAttribute('open');
 }
-function respondToInvite(accept){
+function uiInviteKey(d){return JSON.stringify([d.fromUid,d.room,d.ts,d.inviteId||'']);}
+function uiInviteInbox(){
+  const owner=FB.user?.uid;
+  if(!UI_COST.invites||UI_COST.invites.owner!==owner)
+    UI_COST.invites={owner,queue:[],expires:new Map(),answered:new Set(),joining:false};
+  return UI_COST.invites;
+}
+function uiInviteRouteAllowed(){
+  return !['game','waqf','onl','setup','match','results','tiers','login','signup','welcome','gcomplete'].includes(UI_COST.route)
+    &&!ONL.active&&!(typeof MATCH!=='undefined'&&MATCH.on);
+}
+function uiInviteAvailable(){
+  const b=window.MajabeedBaloot?.state,classes=document.documentElement?.classList;
+  return !document.hidden&&uiInviteRouteAllowed()&&!window.MajabeedAdSafety?.presenting&&!window.MajabeedEntryGate?.busy&&
+    !b?.room&&!b?.queue&&!b?.loading&&!classes?.contains('mjRankedLocked')&&!classes?.contains('mcPageLocked')&&
+    !Array.from(document.querySelectorAll?.('dialog[open]')||[]).some(d=>d!==inviteSeal);
+}
+function uiNextInvite(){
+  clearTimeout(UI_COST.inviteRetry);UI_COST.inviteRetry=null;
+  const state=uiInviteInbox();
+  if(state.joining&&state.acceptUntil<=Date.now()){
+    clearTimeout(state.acceptTimer);state.acceptAttempt=null;state.joining=false;
+  }
+  if(INV||state.joining||document.hidden||!state.owner)return;
+  if(state.follow&&(state.follow.visit!==ONL.generation||state.follow.expiresAt<=Date.now())){
+    if(state.follow.visit===ONL.generation&&!ONL.active)toast2('انتهت مهلة الدخول، اطلب دعوة جديدة','info');
+    state.follow=null;
+  }
+  if(!uiInviteAvailable()){
+    if(uiInviteRouteAllowed()&&(state.follow||state.queue.some(i=>i.expiresAt>Date.now())))UI_COST.inviteRetry=setTimeout(uiNextInvite,500);
+    return;
+  }
+  if(state.follow){
+    const follow=state.follow;state.follow=null;
+    presentIncomingInvite(follow,follow.sender,follow.photo);return;
+  }
+  while(state.queue.length){
+    const invite=state.queue.shift();
+    if(state.answered.has(invite.key)||invite.expiresAt<=Date.now())continue;
+    presentIncomingInvite(invite,invite.sender,invite.photo);
+    break;
+  }
+}
+async function respondToInvite(accept){
   const invite=INV;
   if(!invite)return;
+  const visit=ONL.generation,route=UI_COST.routeVisit,background=UI_COST.backgroundVisit;
+  if(invite.follow&&invite.visit!==visit){hideIncomingInvite();uiNextInvite();return;}
+  if(accept&&!uiInviteAvailable()){hideIncomingInvite();if(invite.follow)uiInviteInbox().follow=invite;else if(invite.key)uiInviteInbox().queue.unshift(invite);uiNextInvite();return;}
   const accepted=accept&&(!invite.expiresAt||Date.now()<invite.expiresAt);
+  const state=uiInviteInbox();
   hideIncomingInvite();
-  if(invite.fromUid){
-    WBMsg.replyInvite(invite.fromUid,accepted);
-    WBMsg.clearInvite(invite.fromUid);
+  if(invite.fromUid&&!invite.follow){
+    state.answered.add(invite.key);
+    const attempt=accepted?{}:null;
+    if(accepted){
+      state.joining=true;state.acceptAttempt=attempt;state.acceptUntil=invite.expiresAt||Date.now()+20000;
+      state.acceptTimer=setTimeout(()=>{
+        if(state!==UI_COST.invites||state.acceptAttempt!==attempt)return;
+        state.joining=false;state.acceptAttempt=null;
+        if(state.owner===FB.user?.uid&&!document.hidden&&!ONL.active)toast2('انتهت مهلة تأكيد الدعوة','info');
+        uiNextInvite();
+      },Math.max(1,state.acceptUntil-Date.now()));
+    }else uiNextInvite();
+    let replied=false;
+    try{replied=await WBMsg.replyInvite(invite,accepted);}
+    catch(_){
+      if(state===UI_COST.invites&&(!accepted||state.acceptAttempt===attempt)&&Date.now()<invite.expiresAt){
+        state.answered.delete(invite.key);
+        state.queue.push(invite);
+        toast2('تعذّر حفظ الرد. حاول مرة أخرى.','warning');
+      }
+    }
+    if(state!==UI_COST.invites||state.owner!==FB.user?.uid)return;
+    if(accepted){
+      if(state.acceptAttempt!==attempt)return;
+      clearTimeout(state.acceptTimer);state.acceptAttempt=null;state.joining=false;
+    }
+    if(accepted&&Date.now()>=invite.expiresAt){toast2('انتهت مهلة الدعوة','info');uiNextInvite();return;}
+    if(!replied){
+      if(accepted&&state.answered.has(invite.key))toast2('تغيّرت الدعوة أو انتهت','info');
+      uiNextInvite();return;
+    }
   }
-  if(!accepted)return;
+  if(!accepted||ONL.active||ONL.generation!==visit){uiNextInvite();return;}
+  if(invite.fromUid&&(!uiInviteAvailable()||route!==UI_COST.routeVisit||background!==UI_COST.backgroundVisit)){
+    // A commit may arrive during a call. Return a choice, never jump into a table on resume.
+    state.follow={...invite,visit,follow:true,tutorial:false};
+    uiNextInvite();return;
+  }
   const params=new URLSearchParams();
   params.set('room',invite.room);
   history.replaceState(null,'',location.pathname+'?'+params.toString());
-  ONL.pendingTier=null; ONL.pendingMode=null; enterOnline();
+  ONL.pendingTier=null; ONL.pendingMode=null;
+  if(enterOnline()===false){
+    if(invite.fromUid&&ONL.generation===visit&&!ONL.active&&Date.now()<invite.expiresAt){
+      state.follow={...invite,visit,follow:true,tutorial:false};
+      toast2('تعذّر الدخول الآن، حاول مجددًا','warning');uiNextInvite();
+    }
+  }
 }
 function updateInviteClock(){
   if(!INV?.expiresAt)return;
   const seconds=Math.ceil((INV.expiresAt-Date.now())/1000);
   if(seconds<=0){respondToInvite(false);return;}
-  $('#invYes').textContent='قبول ('+seconds+')';
+  $('#invYes').textContent=(INV.follow?'متابعة الدخول':'قبول')+' ('+seconds+')';
   $('#sealCountdown').textContent='متبقي '+seconds+' ثانية';
 }
-
 function revealInvite(){
   if(!INV||document.hidden||inviteSeal.open||INV.tutorial)return;
   if(INV.expiresAt&&INV.expiresAt<=Date.now()){respondToInvite(false);return;}
-  if(ONL.active){hideIncomingInvite();return;}
+  if(!uiInviteAvailable()){
+    const item=INV;hideIncomingInvite();
+    if(item.follow)uiInviteInbox().follow=item;else if(item.key)uiInviteInbox().queue.unshift(item);uiNextInvite();return;
+  }
   if(typeof inviteSeal.showModal==='function')inviteSeal.showModal();
   else inviteSeal.setAttribute('open','');
 }
 function presentIncomingInvite(invite,sender,photo){
-  if(ONL.active)return;
+  if(!uiInviteAvailable())return;
   clearInterval(INV_TIMER);
   INV_TIMER=null;
   INV=invite;
-  $('#invFrom').textContent=sender+' يدعوك للعب';
+  $('#invFrom').textContent=invite.follow?'قبلت دعوة '+sender:sender+' يدعوك للعب';
+  $('#sealAccept').textContent=invite.follow?'متابعة الدخول':'دخول الجلسة';
+  $('#sealDecline').textContent=invite.follow?'إغلاق':'اعتذار';
+  $('#invNo').textContent=invite.follow?'إغلاق':'رفض';
   $('#invYes').textContent='قبول';
   $('#inviteBar').classList.remove('hidden');
   $('#sealExpiry').hidden=!invite.expiresAt;
   $('#sealGreeting').textContent=invite.from||'صديق';
-  $('#sealSender').textContent='يدعوك للعب مجابيد';
+  $('#sealSender').textContent=invite.follow?'قبلت الدعوة. تبي تكمل الدخول؟':'يدعوك للعب مجابيد';
   const picture=$('#sealPhoto');
   picture.textContent=Array.from(invite.from||'م')[0];
   const av=photo||(invite.fromUid&&FR.list().find(x=>x.uid===invite.fromUid)?.ava);
@@ -6653,10 +7800,19 @@ function presentIncomingInvite(invite,sender,photo){
   try{SFX.bid();}catch(e){}
 }
 function showFbInvite(d){
-  if(d.mode==='baloot'||d.mode==='sakka')return;
+  if(!FB.user||!d.fromUid||!d.room||d.mode==='baloot'||d.mode==='sakka'||ONL.active)return;
+  const state=uiInviteInbox(),key=uiInviteKey(d);
+  if(state.answered.has(key)||INV?.key===key||state.queue.some(item=>item.key===key))return;
+  const now=Date.now();
+  const expiresAt=state.expires.get(key)??Math.min(now+20000,Number(d.expiresAt)||now+20000);
+  state.expires.set(key,expiresAt);
+  // Keep a short history for legacy documents that do not carry an expiry.
+  for(const [k,t] of state.expires)if(t<now-300000){state.expires.delete(k);state.answered.delete(k);}
+  if(expiresAt<=now)return;
   const from=d.fromName||'صديق';
-  presentIncomingInvite({room:d.room,from,fromUid:d.fromUid,mode:d.mode,expiresAt:Date.now()+20000},
-    from+(d.fromUser?' @'+d.fromUser:''),d.fromAvatar||d.ava);
+  state.queue.push({owner:state.owner,key,room:d.room,from,fromUid:d.fromUid,mode:d.mode,expiresAt,
+    sender:from+(d.fromUser?' @'+d.fromUser:''),photo:d.fromAva||d.fromAvatar||d.ava});
+  uiNextInvite();
 }
 function showInvite(room,from){
   presentIncomingInvite({room,from,fromUid:null},from||'صديق');
@@ -6787,14 +7943,22 @@ async function watchFriendInGame(uid,game){
   const account=FB.user?.uid;
   try{if(!(await ensureFB()))return;const doc=await FB.db.collection('players').doc(uid).get({source:'server'}),d=doc.exists?doc.data():{};
     if(friendGame()!==game||FB.user?.uid!==account||$('#friends').classList.contains('hidden')||ONL.active||MATCH.on)return;
+    const room=await window.MajabeedFriendPresence.watchRoom(d,true);
+    if(friendGame()!==game||FB.user?.uid!==account||$('#friends').classList.contains('hidden')||ONL.active||MATCH.on)return;
     const activity=window.MajabeedFriendPresence.classify(d);
-    if(!d.activeRoom||d.activeGame==='baloot'||!activity.fresh||!['playing','table'].includes(activity.key)){toast2('الصديق لم يعد يلعب مجابيد');return;}joinRoomFromChat(d.activeRoom,false);
+    if(!room||!activity.fresh||!['playing','table'].includes(activity.key)){toast2('الجلسة غير متاحة للمشاهدة من الأصدقاء');return;}joinRoomFromChat(room,false,true);
   }catch(_){toast2('تعذّر تحديث حالة الصديق');}
 }
 async function refreshFriendsActiveStatus(fl,force=false){
   const serial=++friendStatusSerial,game=friendGame(),uid=FB.user?.uid,generation=UI_COST.generation;
   const current=()=>serial===friendStatusSerial&&uid===FB.user?.uid&&generation===UI_COST.generation&&game===friendGame();
-  if(!uid||!(await ensureFB())||!current())return;
+  let ready=false;
+  try{ready=!!uid&&await ensureFB();}catch(_){}
+  if(!current())return;
+  if(!ready){
+    if(force&&!$('#friends').classList.contains('hidden'))$('#frRefreshStatus').textContent='تعذّر تحديث الأصدقاء. تحقق من الاتصال وحاول مجددًا.';
+    return;
+  }
   const pending=fl.filter(f=>f.uid);let failed=0;
   // Limit concurrent reads even after loading additional pages.
   await Promise.all(Array.from({length:Math.min(6,pending.length)},async()=>{
@@ -6804,7 +7968,7 @@ async function refreshFriendsActiveStatus(fl,force=false){
       try{
         const doc=await uiReadPlayerProfile(f.uid);if(!current())return;
         if(!doc.exists){UI_FRIEND_PROFILES.delete(f.uid);continue;}
-        if(doc.exists){const d=doc.data();UI_FRIEND_PROFILES.set(f.uid,{owner:uid,at:Date.now(),activity:window.MajabeedFriendPresence?.classify(d),identity:{name:d.name||f.name,username:d.username||d.username_lc||f.username,ava:d.avatar||f.ava},room:d.activeGame!=='baloot'&&d.activeRoom&&!(d.activeSince&&d.activeSince<Date.now()-10800000)?d.activeRoom:null});}
+        if(doc.exists){const d=doc.data();const room=await window.MajabeedFriendPresence?.watchRoom(d);if(!current())return;UI_FRIEND_PROFILES.set(f.uid,{owner:uid,at:Date.now(),activity:window.MajabeedFriendPresence?.classify(d),identity:{name:d.name||f.name,username:d.username||d.username_lc||f.username,ava:d.avatar||f.ava},room:room||null});}
       }catch(_){if(current()){failed++;const cached=UI_FRIEND_PROFILES.get(f.uid);UI_FRIEND_PROFILES.set(f.uid,{owner:uid,at:0,identity:cached?.owner===uid?cached.identity:null,activity:{key:'unknown',label:'الحالة غير متاحة'},room:null});}}
     }
   }));
@@ -6813,7 +7977,12 @@ async function refreshFriendsActiveStatus(fl,force=false){
   for(const old of fl){
     if(!FR.list().some(f=>f.uid===old.uid&&f.pid===old.pid))continue;
     const f=uiFriendIdentity(old),room=UI_FRIEND_PROFILES.get(f.uid)?.room;
-    const row=document.querySelector('.frRow[data-fpid="'+CSS.escape(f.pid)+'"]');if(row)row.outerHTML=frRow(f,room,game);
+    const row=document.querySelector('.frRow[data-fpid="'+CSS.escape(f.pid)+'"]');
+    if(row){
+      const open=!!row.querySelector?.('details[open]');
+      const markup=frRow(f,room,game);
+      row.outerHTML=open?markup.replace('<details>','<details open>'):markup;
+    }
   }
   window.MajabeedQuickFriends?.refresh();
   const status=$('#frRefreshStatus');if(status)status.textContent=failed?'تعذّر تحديث بعض الأصدقاء؛ أعد المحاولة.':'';
@@ -6824,7 +7993,7 @@ function frRow(f,activeRoom,game=friendGame()){
   const cached=UI_FRIEND_PROFILES.get(f.uid);
   const info=cached?.owner===FB.user?.uid?cached?.activity:null;
   const activity=window.MajabeedFriendPresence?.badge(info||{key:'unknown',label:'الحالة غير متاحة'})||'';
-  const identity='<'+(f.uid?'button type="button"':'div')+' class="frIdentity"'+profile+'><span class="fAva">'+avatarHTML(ava,48)+'</span><span class="fBody"><span class="fNm">'+name+'</span>'+(f.username?'<bdi class="frHandle">@'+esc(f.username)+'</bdi>':'')+activity+'</span>'+'</'+(f.uid?'button':'div')+'>';
+  const identity='<'+(f.uid?'button type="button"':'div')+' class="frIdentity"'+profile+'><span class="fAva">'+avatarHTML(ava,48)+'</span><span class="fBody"><span class="fNm">'+(globalThis.MjFame?.html(f.uid)||'')+name+'</span>'+(f.username?'<bdi class="frHandle">@'+esc(f.username)+'</bdi>':'')+activity+'</span>'+'</'+(f.uid?'button':'div')+'>';
   const canWatch=!!activeRoom&&!!info?.fresh&&['playing','table'].includes(info.key);
   const watch=canWatch?'<button type="button" class="frBtn watch" data-watch="'+esc(activeRoom)+'" data-game="majabeed" data-uid="'+uid+'">مشاهدة</button>':'';
   const dm=f.uid?'<button type="button" class="frBtn" data-dm="'+pid+'" data-nm="'+name+'" data-uid="'+uid+'">مراسلة</button>':'';
@@ -6878,18 +8047,25 @@ $('#frBody').addEventListener('click',e=>{
   else if(b.dataset.friendProfile)viewPublicProfile(b.dataset.friendProfile);
   else if(b.dataset.watch)watchFriendInGame(b.dataset.uid,b.dataset.game);
   else if(b.hasAttribute('data-inv'))fbSendInvite(b.dataset.inv,b.dataset.nm,b.dataset.uid);
-  else if(b.hasAttribute('data-dm')){openChat();openDM(b.dataset.dm,b.dataset.nm,b.dataset.uid);}
+  else if(b.hasAttribute('data-dm')){const friend=FR.list().find(f=>f.uid===b.dataset.uid);if(!friend)return;openChat();openDM(friend.pid,friend.name,friend.uid,friend.ava);}
 });
 let FB_FREQS=[];   // طلبات الصداقة الواردة عبر Firebase
 function renderFriends(){
   const body=$('#frBody');body.innerHTML='';
   const reqs=FB_FREQS, fl=FR.list();
+  $('#frRefreshStatus').textContent='';
   if(reqs.length){
     for(const r of reqs)body.insertAdjacentHTML('beforeend',
-      `<div class="frRow req" data-friend-search="${esc([r.fromName,r.fromUser].filter(Boolean).join(' '))}"><div class="fAva">${avatarHTML(r.fromAva||'🎭',44)}</div>
-       <div class="fBody"><div class="fNm">${esc(r.fromName||'لاعب')}</div><div class="fSt" style="direction:ltr;text-align:right">@${esc(r.fromUser||'')}</div></div>
-       <button class="frBtn acc" data-facc="${r.fromUid}" data-nm="${esc(r.fromName||'لاعب')}" data-un="${esc(r.fromUser||'')}">قبول</button>
-       <button class="frBtn x" data-frej="${r.fromUid}">✕</button></div>`);
+      `<div class="frRow req" data-friend-search="${esc([r.fromName,r.fromUser].filter(Boolean).join(' '))}">
+       <button type="button" class="frIdentity" data-friend-profile="${esc(r.fromUid)}" aria-label="فتح ملف ${esc(r.fromName||'اللاعب')}">
+        <span class="fAva">${avatarHTML(r.fromAva||'🎭',48)}</span>
+        <span class="fBody"><span class="fNm">${esc(r.fromName||'لاعب')}</span>${r.fromUser?'<bdi class="frHandle">@'+esc(r.fromUser)+'</bdi>':''}</span>
+       </button>
+       <div class="frRequestActions">
+        <button type="button" class="frBtn acc" data-facc="${esc(r.fromUid)}" data-nm="${esc(r.fromName||'لاعب')}" data-un="${esc(r.fromUser||'')}">قبول</button>
+        <button type="button" class="frBtn x" aria-label="رفض طلب الصداقة" data-frej="${esc(r.fromUid)}">رفض</button>
+       </div>
+      </div>`);
   }
   if(fl.length){
     for(const old of fl){const f=uiFriendIdentity(old),cached=UI_FRIEND_PROFILES.get(f.uid);body.insertAdjacentHTML('beforeend',frRow(f,cached?.owner===FB.user?.uid?cached?.room:null));}
@@ -6897,19 +8073,63 @@ function renderFriends(){
   }
   uiCostMoreButton(body,'friends');uiCostMoreButton(body,'requests');
   window.MajabeedQuickFriends?.refresh();
-  body.querySelectorAll('[data-facc]').forEach(b=>b.onclick=()=>acceptFbFriend(b.dataset.facc,b.dataset.nm,b.dataset.un));
-  body.querySelectorAll('[data-frej]').forEach(b=>b.onclick=()=>{ WBMsg.clearFriendReq(b.dataset.frej); });
+  for(const button of body.querySelectorAll('[data-facc],[data-frej]')){
+    const uid=button.dataset.facc||button.dataset.frej;
+    const pending=UI_COST.friendActions?.get(uid);
+    button.disabled=!!pending;
+    if(pending)button.closest('.frRow')?.setAttribute('aria-busy','true');
+    button.onclick=()=>uiAnswerFriendRequest(uid,!!button.dataset.facc);
+  }
 }
-// قبول طلب صداقة: اكتب الصداقة للطرفين في Firebase (تتزامن على كل الأجهزة)
-async function acceptFbFriend(fromUid, name, user){
-  toast2('جارٍ القبول...');
-  if(!(await ensureFB()))return;
-  // اجلب صورة الطرف الآخر من ملفه إن أمكن
-  let ava='🎭';
-  try{ const doc=await FB.db.collection('players').doc(fromUid).get(); if(doc.exists)ava=doc.data().avatar||'🎭'; }catch(e){}
-  await WBMsg.addFriendship(fromUid, name, user, ava);
-  await WBMsg.clearFriendReq(fromUid);
-  toast2('أصبحتما صديقين ✓');
+function uiForgetFriendRequest(uid,request){
+  const current=FB_FREQS.find(r=>r.fromUid===uid);
+  if(request&&current&&(current.ts!==request.ts||current.requestId!==request.requestId))return;
+  const page=UI_COST.pages.requests;
+  if(page){
+    page.extra=page.extra.filter(d=>d.id!==uid);
+    page.first=page.first.filter(d=>d.id!==uid);
+    uiCostEmitPage('requests');
+  }else{
+    FB_FREQS=FB_FREQS.filter(r=>r.fromUid!==uid);
+    uiNavSetBadge('friends',FB_FREQS.length);
+    if(!$('#friends').classList.contains('hidden'))renderFriends();
+  }
+}
+async function uiAnswerFriendRequest(uid,accept){
+  const owner=FB.user?.uid,generation=UI_COST.generation;
+  const request=FB_FREQS.find(r=>r.fromUid===uid);
+  const actions=UI_COST.friendActions??=new Map();
+  if(!owner||!request||actions.has(uid)||UI_COST.deleting.has(owner+':'+uid))return;
+  if(navigator.onLine===false){toast2('اتصل بالإنترنت ثم أعد المحاولة','warning');return;}
+  const intent={owner,generation};actions.set(uid,intent);
+  const current=()=>actions.get(uid)===intent&&FB.user?.uid===owner&&UI_COST.generation===generation;
+  const setBusy=busy=>{
+    for(const b of document.querySelectorAll('#frBody [data-facc],#frBody [data-frej]')){
+      if((b.dataset.facc||b.dataset.frej)!==uid)continue;
+      b.disabled=busy;b.closest('.frRow')?.setAttribute('aria-busy',String(busy));
+    }
+  };
+  setBusy(true);
+  try{
+    if(!await ensureFB())throw Error('offline');
+    if(!current())return;
+    if(!accept){
+      if(!await WBMsg.clearFriendReq(uid,request))throw Error('decline');
+      if(current())toast2('رُفض طلب الصداقة','info');
+      return;
+    }
+    if(!current()||!FB_FREQS.some(r=>r.fromUid===uid&&r.requestId===request.requestId&&r.ts===request.ts))return;
+    const saved=await WBMsg.addFriendship(uid,request);
+    if(!current())return;
+    if(!saved)throw Error('accept');
+    uiForgetFriendRequest(uid,request);
+    toast2('أصبحتما صديقين','success');
+  }catch(_){
+    if(current())toast2(accept?'تعذّر قبول طلب الصداقة. حاول مجددًا.':'تعذّر رفض طلب الصداقة. حاول مجددًا.','warning');
+  }finally{
+    if(current())setBusy(false);
+    if(actions.get(uid)===intent)actions.delete(uid);
+  }
 }
 function openFriends(){
   show('friends'); renderFriends(); mountNav('friends','friends');
@@ -6923,7 +8143,7 @@ function startFriendReqListener(){
     // لو الطلب من شخص هو صديقي أصلاً → اقبله تلقائياً (الطلب العكسي) ونظّفه
     const myFriends=FR.list();
     let auto=false;
-    reqs.forEach(r=>{ if(myFriends.some(f=>f.uid===r.fromUid)){ WBMsg.clearFriendReq(r.fromUid); auto=true; } });
+    reqs.forEach(r=>{ if(myFriends.some(f=>f.uid===r.fromUid)){ if(!UI_COST.friendActions?.has(r.fromUid))WBMsg.clearFriendReq(r.fromUid,r); auto=true; } });
     FB_FREQS=reqs.filter(r=>!myFriends.some(f=>f.uid===r.fromUid));
     if(typeof uiNavSetBadge==='function')uiNavSetBadge('friends',FB_FREQS.length);
     if(!document.querySelector('#friends').classList.contains('hidden'))renderFriends();
@@ -6934,7 +8154,6 @@ function startFriendReqListener(){
 $('#frX').onclick=()=>goHome();
 $('#frAdd').onclick=()=>openAddFr();
 $('#frRefresh').onclick=async()=>{const b=$('#frRefresh');b.disabled=true;$('#frRefreshStatus').textContent='جارٍ تحديث الأصدقاء…';try{await refreshFriendsActiveStatus(FR.list(),true);}finally{b.disabled=false;}};
-
 /* ================= شاشة إضافة صديق ================= */
 const AF={
   tab:'players',sent:new Set(),
@@ -6976,7 +8195,7 @@ function renderAfResults(q){
   el.replaceChildren();status.textContent='';
   q=(q||'').trim();
   renderAfRecent();
-  if(!q){status.textContent='ابحث عن لاعب باسمه أو باسم المستخدم';return;}
+  if(!q){status.textContent='';return;}
   // FIX — بحث بالاسم واسم المستخدم معاً (كان يوزرنيم فقط؛ أي بحث بالاسم كان يُرفض فوراً برسالة خطأ بلا أي محاولة)
   const uname=q.replace(/^@/,'').trim().toLowerCase();
   const nameQ=q.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
@@ -7023,7 +8242,7 @@ function renderAfResults(q){
         identity.type='button';identity.className='frIdentity';
         identity.setAttribute('aria-label','فتح ملف '+(d.name||'لاعب'));
         const handle=d.username||d.username_lc;
-        identity.innerHTML='<span class="fAva">'+avatarHTML(d.avatar,42)+'</span><span class="fBody"><span class="fNm">'+esc(d.name||'لاعب')+'</span>'+
+        identity.innerHTML='<span class="fAva">'+avatarHTML(d.avatar,42)+'</span><span class="fBody"><span class="fNm">'+(globalThis.MjFame?.html(uid)||'')+esc(d.name||'لاعب')+'</span>'+
           (handle?'<bdi class="frHandle">@'+esc(handle)+'</bdi>':'')+rankBadgeHTML(d.rank||0,10)+'</span>';
         applyRankColor(identity.querySelector('.fAva'),d.rank||0);
         identity.onclick=()=>{if(FB.user?.uid===account){AF.pushRecent(q);viewPublicProfile(uid);}};
@@ -7031,13 +8250,17 @@ function renderAfResults(q){
         btn.type='button';btn.className='afAction';
         btn.disabled=already||pending;
         btn.textContent=already?'صديق ✓':pending?'طلب مُرسل ✓':'إضافة';
+        if(!already&&pending)uiCheckSentReq(uid,()=>{
+          if(!btn.isConnected||FR.list().some(f=>f.uid===uid))return false;
+          btn.disabled=false;btn.textContent='إضافة';
+        });
         btn.onclick=async()=>{
           if(btn.disabled||FB.user?.uid!==account)return;
           btn.disabled=true;btn.textContent='جارٍ الإرسال…';
           let ok=false;
-          try{ok=await WBMsg.sendFriendReq(uid);}catch(_){}
+          ok=await uiConfirmedFriendRequest(uid);
           if(FB.user?.uid!==account)return;
-          if(ok){markReqSent(uid);AF.pushRecent(q);btn.textContent='طلب مُرسل ✓';}
+          if(ok){AF.pushRecent(q);btn.textContent='طلب مُرسل ✓';}
           else{btn.disabled=false;btn.textContent='إضافة';toast2('تعذّر إرسال الطلب، حاول مرة ثانية');}
         };
         row.append(identity,btn);el.appendChild(row);
@@ -7059,16 +8282,13 @@ document.querySelectorAll('.afTab').forEach(t=>t.onclick=()=>{
     x.style.background=on?'var(--clay)':'transparent';x.style.color=on?'#fff':'var(--mut)';x.style.fontWeight=on?'800':'700'});
   renderAfResults($('#afSearch').value);
 });
-
 $('#hProfBtn').onclick=()=>openProfile();
 // NEW CODE — حذفنا $('#hChat').onclick — الزر نفسه اتحذف من الترويسة العلوية، الدردشة صارت بالشريط السفلي فقط
 $('#hDaily').onclick=()=>{SFX.tick();showRewardChoice()};
-$('#hGoldBtn').onclick=()=>{SFX.tick();if(uiHomeWalletHasPending()){uiHomeWalletResume(true);pullServerStats(0);return;}openShop('gold')};
+$('#hGoldBtn').onclick=()=>{SFX.tick();if(uiWalletUnverified()||uiHomeWalletHasPending()){uiHomeWalletResume(true);pullServerStats(0);return;}openShop('gold')};
 if(!SHOW_GOLD_PURCHASES){ const plus=document.querySelector('#hGoldBtn b'); if(plus)plus.style.display='none'; } // NEW CODE — يخفي إشارة "+" (تلمّح لعملية شراء) طالما المتجر مقفل — لا يترك زراً يبدو تفاعلياً بلا وظيفة
 $('#setupBack').onclick=()=>goHome();
-
 /* توجيه البدء */
-
 // فتح رابط دعوة مباشرة
 (function(){let p=localStorage.getItem('wb-player-id');
   if(!p){p='p-'+Math.random().toString(36).slice(2,10);localStorage.setItem('wb-player-id',p)}
@@ -7195,6 +8415,7 @@ async function bootTo(){
   }).catch(e=>{ _redirectChecked=true; if(GLOGIN&&!(FB.auth&&FB.auth.currentUser))showGloginPrompt(); try{toast2(authErr(e))}catch(x){} }); // FIX
   // راقب حالة الدخول: لا رئيسية إلا بحساب مسجّل (لا ضيف)
   FB.auth.onAuthStateChanged(async(user)=>{
+    if((user?.uid||null)!==(FB.auth.currentUser?.uid||null))return;
     window.MajabeedTrophies?.accountChanged(user?.uid||null);
     if(FB.user?.uid!==user?.uid){window.MajabeedSessionChat?.resetMajabeed?.();uiStopVoices();uiFinishSpectatorJoin('',{cancel:false});}
     window.Mj344?.reset();window.VipClient?.reset();
@@ -7203,12 +8424,12 @@ async function bootTo(){
       const gp=document.getElementById('gloginPrompt'); if(gp)gp.remove(); // FIX — دخل فعلاً: أزل شاشة الربط تحت شاشة "✓ تم"
       if(GLOGIN){ await gloginFinish(user); return; } // NEW CODE — مسجّل أصلاً بالمتصفح: سلّم الهوية فوراً بلا أي دخول جديد
       if(_appleSignInBusy||_appleHandledUid===user.uid)return; // Apple already owns this profile load.
+      if(UI_ACCOUNT.signup&&UI_ACCOUNT.signup===user.email?.toLowerCase())return;
       if(_redirectHandled)return; // already handled directly above — تجنّب التكرار
       await afterAuth(user);
       window.VipClient?.refresh().catch(()=>{});
     }else{
       uiCostReset(null);FB.user=null;
-
       window.MajabeedJokers?.account(null);
       _appleHandledUid=null;
       if(GLOGIN){ if(_redirectChecked)showGloginPrompt(); return; } // FIX — بوضع الربط: شاشة الربط فقط (بعد حسم العودة)، لا ترحيب عادي ولا أي إطلاق تلقائي
@@ -7224,14 +8445,13 @@ async function bootTo(){
   // ثم تسجيل دخول أثناء الجلسة، وتجدّد Firebase للتوكن (كل ساعة تقريباً)، دون أي حاجة لإعادة اتصال WebSocket.
   // مسار مستقل عن withIdToken (ذاك يخدم رسائل جديدة تُنشأ الآن؛ هذا يدفع تحديثاً لاتصال قائم أصلاً)
   FB.auth.onIdTokenChanged(async(user)=>{
-    if(!user||!ONL.active)return;
+    if(!user||!ONL.active||user.uid!==FB.user?.uid||('currentUser' in FB.auth&&FB.auth.currentUser?.uid!==user.uid))return;
     const generation=ONL.generation,room=ONL.room;
     try{const idToken=await uiBoundedIdToken(user);if(oSessionCurrent(generation,room)&&FB.user===user)oSend({type:'auth',rankedProtocol:1,idToken,spectate:ONL.spectateOnly||undefined});}catch(e){}
   });
 }
 if(document.readyState==='complete')bootTo();
 else window.addEventListener('load',bootTo);
-
 /* بطاقات الغلاف */
 (function hero(){
   const h=$('#hero');

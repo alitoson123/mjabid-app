@@ -8,18 +8,20 @@
  const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .4c0 1.7-2.5 2-2.5 3.6M12 16.5v.1"/></svg>';
  const status=document.createElement('p');status.id='helpStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');submit.before(status);
  const count=document.createElement('small');count.id='helpCount';text.after(count);text.maxLength=500;text.setAttribute('aria-label','تفاصيل الاقتراح أو الشكوى');text.setAttribute('aria-describedby','helpCount helpStatus');
- form.firstElementChild.classList.add('mjHelpPanel');const title=form.firstElementChild.querySelector('span');title.id='helpTitle';title.textContent='الاقتراحات والشكاوى';form.setAttribute('role','dialog');form.setAttribute('aria-modal','true');form.setAttribute('aria-labelledby','helpTitle');
+ form.firstElementChild.classList.add('mjHelpPanel');const title=form.firstElementChild.querySelector('span');title.id='helpTitle';title.textContent='المساعدة';form.setAttribute('role','dialog');form.setAttribute('aria-modal','true');form.setAttribute('aria-labelledby','helpTitle');
  $('#helpClose').setAttribute('type','button');$('#helpClose').setAttribute('aria-label','العودة إلى اللعب');submit.setAttribute('type','button');
  const tabs=[...form.querySelectorAll('[data-hk]')];tabs.forEach(b=>{b.type='button';b.textContent=b.dataset.hk==='bug'?'شكوى أو مشكلة':'اقتراح';b.onclick=()=>{if(state.busy)return;state.kind=b.dataset.hk;paint();};});
  function paint(){
-  text.disabled=state.busy;submit.disabled=state.busy;submit.textContent=state.busy?'جارٍ الإرسال…':'إرسال';count.textContent=text.value.length+' / 500';
+  text.disabled=state.busy;submit.disabled=state.busy;const bug=state.kind==='bug';
+  text.placeholder=bug?'وش صار؟ وفي أي شاشة؟':'وش تحب نضيف أو نغيّر؟';
+  submit.textContent=state.busy?'جارٍ الإرسال…':bug?'إرسال الشكوى':'إرسال الاقتراح';count.textContent=text.value.length+' / 500';
   tabs.forEach(b=>{b.disabled=state.busy;b.classList.toggle('on',b.dataset.hk===state.kind);b.setAttribute('aria-pressed',String(b.dataset.hk===state.kind));});
  }
  function activeGame(){return ['blGame','onl','game'].map(id=>$('#'+id)).find(el=>el&&!el.hidden&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none');}
  function identity(){const uid=account();if(state.account!==uid){state.account=uid;text.value='';state.kind='bug';status.textContent='';}return uid;}
  function open(trigger){
   identity();state.returnTo=trigger instanceof HTMLElement?trigger:document.activeElement;form.classList.remove('hidden');
-  if(!state.busy)status.textContent=activeGame()?'اللعبة مستمرة؛ أغلق النافذة للعودة إلى ورقك.':'اكتب اقتراحك أو شكواك وسنراجعها.';
+  if(!state.busy)status.textContent=activeGame()?'اللعبة مستمرة؛ أغلق النافذة للعودة إلى ورقك.':'';
   $('#helpClose').setAttribute('aria-label',activeGame()?'العودة إلى اللعب':'إغلاق المساعدة');paint();$('#helpClose').focus({preventScroll:true});
  }
  function close(){form.classList.add('hidden');if(state.returnTo?.isConnected)state.returnTo.focus({preventScroll:true});}

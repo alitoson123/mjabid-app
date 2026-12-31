@@ -32,11 +32,11 @@
   try{
    if(['welcome','login','signup','gcomplete'].some(shown))return false;
    const local=shown('game')&&typeof G!=='undefined'&&!!G.players&&G.phase!=='end';
-   const online=shown('onl')&&typeof ONL!=='undefined'&&ONL.active&&ONL.status==='playing';
+   const online=shown('onl')&&typeof ONL!=='undefined'&&(ONL.active||ONL.spectateOnly&&!!ONL.view)&&ONL.status==='playing';
    const sakka=root.MajabeedBaloot?.state;
    const other=shown('blGame')&&!!sakka?.room&&!sakka.room.closed&&!sakka.leaving&&!!sakka.state?.game&&
     (sakka.state.game.phase!=='matchEnd'||!!sakka.state.game.claimReviewUntil);
-   return local||online||other;
+   return local||online||other||!!root.MjTrend?.watching?.();
   }catch(_){return false;}
  }
  if(typeof module==='object'&&module.exports)module.exports={createController};

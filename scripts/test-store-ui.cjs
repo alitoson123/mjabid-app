@@ -17,22 +17,23 @@ const w=dom.window,q=s=>w.document.querySelector(s),all=s=>[...w.document.queryS
 const step=async()=>{await new Promise(r=>setImmediate(r));};
 const now=Date.parse('2032-01-30T22:30:00Z'),expiry=Date.parse('2032-02-28T22:30:00Z');
 const user={uid:'mock-member',getIdToken:async()=>'simulated',isAnonymous:false};
-let status={active:false,ready:true},changeWhileReading=false;
+let status={active:false,ready:true},changeWhileReading=false,canRestore=false;
 w.Date.now=()=>now;
 const blocked=msg=>{attempts.push(msg);throw Error(msg);};
 const callsTo=path=>calls.filter(c=>c===path).length;
 Object.assign(w,{
- MajabeedStoreEnvironment:environment,
+ MajabeedStoreEnvironment:environment,APP_VERSION:'3.4.5',
  FB:{user,auth:{currentUser:user,app:{options:{projectId:live?'jops-e508d':'majabeed-sandbox'}}}},
  GAME_SRV:live?'waggif-baloot.samisalimhdmaol.workers.dev':'majabeed-sandbox.samisalimhdmaol.workers.dev',
  SHOW_STORE:true,ST:{n:()=>12345},toH:String,Capacitor:{getPlatform:()=>'ios'},toast2:t=>errors.push(t),
  Purchases:new Proxy({},{get(_,key){return blocked('SDK call '+String(key));}}),
  fetch:async (url,o)=>{
   const p=new URL(url);
-  if(p.origin!=='https://'+w.GAME_SRV||p.search||p.hash)return blocked('unexpected URL');
+  const expected=live&&p.pathname===readiness?'?appVersion=3.4.5':'';
+  if(p.origin!=='https://'+w.GAME_SRV||p.search!==expected||p.hash)return blocked('unexpected URL');
   const route=p.pathname;calls.push(route);
   let data;
-  if(route===readiness&&o.method==='GET')data={ok:true,environment,enabled:false,stores:{ios:false,android:false}};
+  if(route===readiness&&o.method==='GET')data={ok:true,environment,enabled:false,stores:{ios:false,android:false},...(live?{canRestore}:{})};
   else if(route===membership&&o.method==='POST'&&o.headers.authorization==='Bearer simulated'){
     const target=JSON.parse(o.body).uid;
     const own=live?{...status,iosStoreV1:!!(status.active&&status.iosStoreV1)}:{...status};
@@ -83,6 +84,12 @@ async function run(){
  }
  assert.equal(new Set(dates).size,3);
  close();console.log('PASS closed store previews all durations and returns to picker',dates.join(' | '));
+ canRestore=true;trigger.click();await step();
+ assert.equal(all('#nativePurchaseDialog .nativeActions button').filter(b=>b.textContent==='استعادة المشتريات').length,live?1:0);
+ assert(!q('#nativePurchaseDialog .gcPrimary'));assert.equal(opts().length,3);
+ assert.doesNotMatch(modal().textContent,/اشتراك ·|شراء ·|تغيير المدة ·/);
+ close();canRestore=false;
+ console.log('PASS recovery visibility during a sales pause, no checkout and no automatic restore');
  q('#uiGoldTab').click();await step();assert.match(q('#goldPkgList').textContent,/قريبًا/);
  assert.equal(all('#goldPkgList button').length,0);
  console.log('PASS gold has no checkout when disabled');

@@ -59,20 +59,21 @@
   account(FB.user?.uid);if(!R.uid||R.busy)return false;if(R.flight)return R.flight;
   if(!force&&R.last&&Date.now()-R.last<300000)return !!R.data;
   const uid=R.uid,generation=R.generation,revision=R.revision;R.last=Date.now();
-  const flight=(async()=>{try{const result=await request({action:'status'});return R.revision===revision&&accept(result,uid,generation);}catch(e){if(R.uid===uid&&R.generation===generation&&R.revision===revision){R.error=/[؀-ۿ]/.test(e.message)?e.message:'تعذّر تحديث الجواكر. تحقق من اتصالك وحاول مجددًا.';render();}return false;}finally{if(R.generation===generation)R.flight=null;}})();R.flight=flight;return flight;
+  const flight=(async()=>{try{const result=await request({action:'status'});return R.revision===revision&&accept(result,uid,generation);}catch(e){if(R.uid===uid&&R.generation===generation&&R.revision===revision){R.error=/[؀-ۿ]/.test(e.message)?e.message:'تعذّر تحديث الجواكر.';render();}return false;}finally{if(R.generation===generation)R.flight=null;}})();R.flight=flight;return flight;
  }
  function requestId(uid,id){const key='mj-joker-request-v441:'+uid+':'+id;let value=read(key);if(!/^[A-Za-z0-9_-]{16,80}$/.test(value||'')){value=crypto.randomUUID();write(key,value);}return value;}
  async function activate(id,confirmed=false){
   account(FB.user?.uid);if(R.busy||!valid(id))return false;
   const uid=R.uid,generation=R.generation;if(!uid){R.error='سجّل دخولك لاستئجار الجوكر';render();return false;}
-  R.busy=true;R.revision++;R.error='';render();
+  R.busy=true;R.revision++;R.error='';window.hideGameNotice?.();render();
   try{
-   const rental=!access(id).active;if(rental&&!confirmed){R.error='راجع السعر وأكّد الإيجار أولًا';return false}const body=rental?{action:'rent',jokerId:id,requestId:requestId(uid,id),maxPrice:1500,durationMs:604800000}:{action:'equip',jokerId:id};
+   const rental=!access(id).active;if(rental&&window.uiWaitForWallet?.())return false;if(rental&&!confirmed){R.error='راجع السعر وأكّد الإيجار أولًا';return false}const body=rental?{action:'rent',jokerId:id,requestId:requestId(uid,id),maxPrice:1500,durationMs:604800000}:{action:'equip',jokerId:id};
    const result=await request(body);if(!accept(result,uid,generation))return false;
    if(rental)write('mj-joker-request-v441:'+uid+':'+id,null);
    if(!access(id).active)throw Error('تم التحقق من الطلب السابق وانتهت مدته؛ يمكنك الاستئجار مجددًا');
    if(selected()!==id){const equipped=await request({action:'equip',jokerId:id});if(!accept(equipped,uid,generation))return false;}
-   toast2('تم تفعيل '+catalog.find(x=>x.id===id).name);return true;
+   if(selected()!==id)throw Error('تعذّر تأكيد تفعيل الجوكر. حدّث القائمة وحاول مجددًا.');
+   toast2('تم تفعيل «'+catalog.find(x=>x.id===id).name+'»','success');return true;
   }catch(e){if(R.uid===uid&&R.generation===generation){R.error=({ 'auth-changed':'تغيّرت حالة الدخول. حدّث الحالة.', 'auth-timeout':'تأخر التحقق من الحساب. حاول مرة أخرى.' })[e.message]||(/[؀-ۿ]/.test(e.message)?e.message:'')||'تعذّر تأكيد الإيجار؛ أعد المحاولة';render();}return false;}
   finally{if(R.generation===generation){R.busy=false;render();}}
  }
@@ -97,8 +98,8 @@
   image.alt=item.name;
   get('uiJokerName').textContent=item.name;get('uiJokerCaption').textContent=item.caption;
   get('uiJokerDuration').textContent=remaining(id);get('uiJokerEquipped').textContent='المفعّل: '+catalog.find(x=>x.id===eq).name;
-  get('uiJokerTerms').textContent=id==='default'?'متاح دائمًا دون إيجار':'7 أيام من الاستئجار · دون تجديد تلقائي';
-  const primary=get('uiJokerActivate');primary.disabled=R.busy||id===eq||!R.data;primary.textContent=!R.data?(R.error?'بانتظار تحديث الحالة':R.uid?'جارٍ التحقق…':'سجّل دخولك أولًا'):R.busy?'جارٍ تأكيد الطلب…':id===eq?'مفعّل الآن ✓':a.active?'تفعيل الجوكر':'استئجار · 1500 ذهب';primary.onclick=()=>confirm(id);
+  get('uiJokerTerms').textContent=id==='default'?'دون إيجار':a.expiresAt&&!a.active?'7 أيام من الاستئجار · دون تجديد تلقائي':'دون تجديد تلقائي';
+  const primary=get('uiJokerActivate');primary.hidden=!!R.error&&!R.data;primary.disabled=R.busy||id===eq||!R.data;primary.textContent=!R.data?(R.error?'بانتظار تحديث الحالة':R.uid?'جارٍ التحقق…':'سجّل دخولك أولًا'):R.busy?'جارٍ تأكيد الطلب…':id===eq?'مفعّل الآن ✓':a.active?'تفعيل الجوكر':'استئجار · 1500 ذهب';primary.onclick=()=>confirm(id);
   const note=get('uiJokerServiceNote');note.textContent=R.error;note.hidden=!R.error;
   const retry=get('uiJokerRetry');retry.hidden=!R.error;retry.disabled=R.busy;retry.onclick=()=>sync(true);
   const list=get('uiJokerList');
@@ -116,7 +117,7 @@
    button.querySelector('.mjJokerBadge').textContent=badge;
    button.querySelector('small').textContent=remaining(entry.id);
   }
-  if(get('shopGold'))get('shopGold').textContent=toH(ST.n('gold'));
+  if(get('shopGold'))get('shopGold').textContent=window.uiWalletUnverified?.()?'—':toH(ST.n('gold'));
  }
  function plan(){
   clearTimeout(R.timer);if(document.hidden||!R.uid)return;

@@ -45,7 +45,7 @@ test('the transport only requests settlement after grace and only once',()=>{
 });
 test('the one visible timer warns five or three times without repeating a second',()=>{
  const table=webSource('khatfa/table.js'),ticks=cut(table,'function tick(){','function unmount(){');
- const tones=[],node={style:{setProperty(){}},classList:{toggle(){}},firstChild:{}};
+ const tones=[],node={style:{setProperty(){},getPropertyValue(){return ""}},classList:{toggle(){}},firstChild:{}};
  const c=vm.createContext({document:{hidden:false},tone:(...v)=>tones.push(v),$:()=>node,
  state:{member:true,ownTurn:true,ticket:1},lastTick:'',muted:false,remaining:()=>c.left,expired:true});
  vm.runInContext(sfx+ticks,c);

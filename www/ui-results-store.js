@@ -243,7 +243,7 @@ function uiSelectShopTab(tab){
 function uiRenderShop(){
   if(!SHOW_STORE)return;
   const shop=document.getElementById('shop'),page=UI_SHOP.tab;
-  document.getElementById('shopGold').textContent=toH(ST.n('gold'));
+  document.getElementById('shopGold').textContent=window.uiWalletUnverified?.()?'—':toH(ST.n('gold'));
   shop.dataset.section=page;
   for(const tab of shop.querySelectorAll('.uiStoreTabs [data-shop]')){
     const on=tab.dataset.shop===page;

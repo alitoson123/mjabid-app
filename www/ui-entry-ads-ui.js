@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  if(!root.MajabeedEntryAds?.create)return;
- const selectors='#hOnl,#hSessions,#hTournament,#majabeedCup [data-mc="start"],#majabeedCup [data-mc="join"],#blHomeMenu [data-bl="competitive"],#blHomeMenu [data-bl="sessions"],#blHomeMenu [data-bl="createDialog"],#blModal [data-bl="create"]';
+ const selectors='#hOnl,#hSessions,#hTournament,#mjRanked [data-rk="join"],#majabeedCup [data-mc="start"],#majabeedCup [data-mc="join"],#blHomeMenu [data-bl="competitive"],#blHomeMenu [data-bl="sessions"],#blHomeMenu [data-bl="createDialog"],#blModal [data-bl="create"]';
  const plusBadgeSelectors='#hOnl,#blHomeMenu [data-bl="competitive"]';
  const account=()=>typeof FB!=='undefined'?FB.user?.uid||null:null;
  let gate=null,queued=false,serial=0,lastAdCancelled=false;
@@ -15,7 +15,7 @@
    const previous=document.activeElement,host=document.getElementById('frame'),wasInert=host?.inert;
    const overlay=document.createElement('section');overlay.className='mjEntryOffer';overlay.id='mjEntryOffer';
    overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','mjEntryOfferTitle');overlay.setAttribute('aria-describedby','mjEntryOfferText');
-   overlay.innerHTML='<div class="mjEntryOfferPanel" dir="rtl"><button type="button" class="mjEntryOfferClose" aria-label="إغلاق">×</button><span class="mjEntryOfferMark" aria-hidden="true">♠</span><span class="mjEntryOfferPlus">مجابيد بلس</span><h2 id="mjEntryOfferTitle">هل تريد اللعب دون إعلانات؟</h2><p id="mjEntryOfferText">أكمل مشاهدة الإعلان لتلعب الآن وتحصل على فرصتين إضافيتين دون إعلان، أو اشترك في بلس.</p><button type="button" class="mjEntryOfferSubscribe">اشترك والعب دون إعلانات</button><button type="button" class="mjEntryOfferWatch">شاهد الإعلان والعب</button></div>';
+   overlay.innerHTML='<div class="mjEntryOfferPanel" dir="rtl"><button type="button" class="mjEntryOfferClose" aria-label="إغلاق">×</button><span class="mjEntryOfferMark" aria-hidden="true">♠</span><span class="mjEntryOfferPlus">مجابيد بلس</span><h2 id="mjEntryOfferTitle">هل تريد اللعب دون إعلانات؟</h2><p id="mjEntryOfferText">أكمل مشاهدة الإعلان لتلعب الآن وتحصل على فرصتين إضافيتين دون إعلان.</p><button type="button" class="mjEntryOfferSubscribe">مزايا بلس · قريبًا</button><button type="button" class="mjEntryOfferWatch">شاهد الإعلان والعب</button></div>';
    document.body.append(overlay);if(host)host.inert=true;
    let done=false,timer;
    const valid=()=>!document.hidden&&isCurrent();
@@ -100,25 +100,47 @@
   const uid=account(),state=gate.snapshot(),kind=state.exempt?'exempt':!state.native?'web':state.due?'due':'free';
   const remaining=Math.max(0,Math.min(2,Number(state.remaining)||0));
   const label=kind==='free'?(remaining===2?'متبقي دخولان بلا إعلان':'متبقي دخول واحد بلا إعلان')+'؛ الرصيد مشترك بين خيارات اللعب.':kind==='due'?'الدخول التالي بعد الإعلان؛ بعد اكتمال المشاهدة يعود رصيد دخولين بلا إعلان.':kind==='exempt'?'بلس · دخول دون إعلان':'الدخول من المتصفح دون إعلان';
+  // A group shares a single description. Independent entry dialogs keep their own.
+  const groups=new Map();
   for(const button of document.querySelectorAll(selectors)){
-   let badge=button.querySelector(':scope > .mjEntryAdBadge');
-   const visible=!!uid&&(kind!=='exempt'||button.matches(plusBadgeSelectors));
+   const home=button.closest('#home'),menu=button.closest('#blHomeMenu');
+   const slot=home?.querySelector('.playground')||home||menu||button;
+   if(!groups.has(slot))groups.set(slot,[]);
+   groups.get(slot).push(button);
    button.classList.add('mjEntryGateTarget');
-   button.classList.toggle('mjHasEntryAd',visible);
    if(button.dataset.entryBusy!==String(!!state.busy))button.dataset.entryBusy=String(!!state.busy);
-   if(!visible){
-    if(badge){badge.hidden=true;const ids=(button.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==badge.id);if(ids.length)button.setAttribute('aria-describedby',ids.join(' '));else button.removeAttribute('aria-describedby');}
-    continue;
+  }
+  for(const old of document.querySelectorAll('.mjEntryShared')){
+   if(!groups.has(old.parentElement))old.remove();
+  }
+  for(const [slot,buttons] of groups){
+   const shared=slot!==buttons[0];
+   const visible=!!uid&&!(slot.matches('[data-rk="join"]')&&slot.disabled)&&(kind!=='exempt'||buttons.some(b=>b.matches(plusBadgeSelectors)));
+   let badge=slot.querySelector(':scope > .mjEntryAdBadge');
+   if(visible&&!badge){
+    badge=document.createElement('span');
+    badge.className='mjEntryAdBadge'+(shared?' mjEntryShared':'');
+    badge.id='mj-entry-ad-'+(++serial);
+    badge.setAttribute('role','img');
+    slot.append(badge);
    }
-   if(!badge){
-    badge=document.createElement('span');badge.className='mjEntryAdBadge';badge.id='mj-entry-ad-'+(++serial);badge.setAttribute('role','img');button.append(badge);
+   for(const button of buttons){
+    button.classList.toggle('mjHasEntryAd',visible&&!shared);
+    const ids=(button.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&!id.startsWith('mj-entry-ad-'));
+    if(visible)ids.push(badge.id);
+    if(ids.length)button.setAttribute('aria-describedby',ids.join(' '));else button.removeAttribute('aria-describedby');
    }
-   badge.hidden=false;
-   const described=(button.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);described.push(badge.id);button.setAttribute('aria-describedby',[...new Set(described)].join(' '));
-   const renderKey=[kind,remaining,uid||''].join(':');
+   if(!badge)continue;
+   badge.hidden=!visible;
+   if(!visible)continue;
+   const renderKey=[kind,remaining,uid].join(':');
    if(badge.dataset.renderKey===renderKey)continue;
-   badge.dataset.renderKey=renderKey;badge.dataset.state=kind;badge.dataset.remaining=String(remaining);badge.setAttribute('aria-label',label);badge.title=label;
-   if(kind==='free')badge.innerHTML=[0,1].map(i=>'<i class="mjEntryAdDot'+(i<remaining?' available':'')+'" aria-hidden="true"></i>').join('');
+   badge.dataset.renderKey=renderKey;badge.dataset.state=kind;badge.dataset.remaining=String(remaining);
+   badge.setAttribute('aria-label',label);badge.title=label;
+   const dots=[0,1].map(i=>'<i class="mjEntryAdDot'+(i<remaining?' available':'')+'" aria-hidden="true"></i>').join('');
+   if(shared&&(kind==='free'||kind==='due')){
+    badge.innerHTML='<span>'+(kind==='due'?'الدخول بعد الإعلان':'رصيد الدخول')+'</span>'+dots;
+   }else if(kind==='free')badge.innerHTML=dots;
    else badge.textContent=kind==='due'?'بعد الإعلان':kind==='exempt'?'بلس · دون إعلان':'دون إعلان';
   }
  }

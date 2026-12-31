@@ -31,16 +31,16 @@ function gallery(data=new Map()){
 for(let i=1;i<=17;i++)test('backdrop '+i+' ignores legacy free flags and requires account access',()=>{
  const data=new Map([['wb-gold','180'],['wb-owned','paid-joker'],['mj.khatfa.backdrop.v2.a',String(i)]]);
  const {api,fb}=gallery(data);
- const main=9;assert.equal(api.items.length,17);assert.equal(api.equip(i),i===main);
- fb.user.uid='b';assert.equal(api.current(),main);assert.equal(api.access(i),i===main);
- assert.equal(gallery(data).api.current(),main);
- assert.deepEqual([...data.keys()],['wb-gold','wb-owned','mj.khatfa.backdrop.v2.a']);
+ const main=7;assert.equal(api.items.length,17);assert.equal(api.equip(i),i===main||i===9);
+ fb.user.uid='b';assert.equal(api.current(),main);assert.equal(api.access(i),i===main||i===9);
+ assert.equal(gallery(data).api.current(),i===9?9:main);
+ assert.deepEqual([...data.keys()],['wb-gold','wb-owned','mj.khatfa.backdrop.v2.a',...(i===9?['mj.khatfa.freeScene.a']:[])]);
  assert.equal(data.get('wb-gold'),'180');assert.equal(data.get('wb-owned'),'paid-joker');
 });
 test('unsupported prior account skin falls back to the free scene',()=>{
  const {api}=gallery(new Map([['mj.khatfa.scene.v1.a.theme-persian','11']]));
  for(const invalid of [0,18,3.5,'2',NaN])assert.equal(api.equip(invalid),false);
- assert.equal(api.current(),9);
+ assert.equal(api.current(),7);
 });
 for(const seats of [['a','b'],['a','b','c','d']]){
  for(let n=1;n<=16;n++)test('hand '+n+' with '+seats.length+' players keeps card identities and hides opponent faces',()=>{

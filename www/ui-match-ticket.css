@@ -76,8 +76,6 @@
 .tj-root .mjr-app .mjr-votes svg{width:19.5px;height:19.5px}
 .tj-root .mjr-app .mjr-votes [aria-pressed="true"]:before{background:currentColor;box-shadow:inset 0 0 0 1px #fff6,0 0 7.8px color-mix(in srgb,currentColor 44%,transparent)}
 .tj-root .mjr-app .mjr-votes [aria-pressed="true"] svg{color:var(--stake)}
-.tj-root .mjr-app .mjr-votes.ask button{font-size:max(11.7px,11px);padding-inline:1.95px;min-width:45.24px;font-weight:700;text-decoration:underline;text-underline-offset:3.9px}
-.tj-root .mjr-app .mjr-votes.ask button:before{display:none}
 .tj-root .mjr-app .mjr-main{width:100%;font-size:17.16px;font-weight:700;min-height:47.97px;border-radius:13.65px;color:#3f230c;background:var(--cta);box-shadow:0 3.31px 0 #99521c,0 5.65px 5.85px #01161569,inset 0 0 0 1px #fff3bd,inset 0 -5.07px 7.8px #ca7d1e61}
 .tj-root .mjr-app .mjr-main svg{width:19.11px;height:19.11px}
 .tj-root .mjr-app .mjr-main:after{content:"";position:absolute;inset:2.92px;border-radius:11.31px;border:1px solid #a65a172e}
@@ -120,6 +118,7 @@ body #frame .tj-root .mjr-app,body .tj-root.tj-local .mjr-app{
 .tj-root .mjr-app .mjr-side>span,.tj-root .mjr-app .mjr-id b,.tj-root .mjr-app .mjr-pay small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .tj-root .mjr-app .mjr-stat span{min-width:0;max-width:96px}
 .tj-root .mjr-app .mjr-pay{overflow:hidden}
+.tj-root .mjr-app .mjFriendlyNote{width:100%;border-block:1px solid #d9bf7e66;padding-block:11px;font-size:15px;line-height:1.5;text-align:center;color:#daeee1}
 .tj-root .mjr-app .mjr-pay.tj-stable{min-height:105px}
 .tj-root .mjr-app .mjr-pay .mjr-stat strong .nr{font-size:17px;color:var(--text)}
 .tj-root .mjr-app .mjr-pay .mjr-stat>span.mjr-portrait{width:43px;height:43px}
@@ -131,11 +130,10 @@ body #frame .tj-root .mjr-app,body .tj-root.tj-local .mjr-app{
 .tj-root .mjr-app .tj-person{display:flex;align-items:center;flex-direction:column;gap:4px;width:100%;padding:0;border:none;box-shadow:none}
 .tj-root .mjr-app .tj-person .mjr-id{max-width:100%;min-width:0;line-height:1.4}
 .tj-root .mjr-app .mjr-raters.tj-with-votes .mjr-person{min-height:144px}
-.tj-root .mjr-app .mjr-votes{margin-top:auto;gap:2px}
+.tj-root .mjr-app .mjr-votes{margin-top:auto;gap:9px}
 .tj-root .mjr-app .mjr-votes button{width:48px;height:46px}
 .tj-root .mjr-app .mjr-votes button:before{inset:4px 5px}
 .tj-root .mjr-app .mjr-votes button:disabled{opacity:.65;cursor:default}
-.tj-root .mjr-app .mjr-votes button.ask{font:700 12px var(--fb)}
 .tj-root .mjr-app .mjr-people{width:100%}
 .tj-root .mjr-app .mjr-raters.tj-four .mjr-person{width:24%;max-width:24%}
 .tj-root .mjr-app .mjr-raters.tj-four .mjr-votes button{width:36px;min-width:36px}
@@ -214,3 +212,54 @@ body #frame .tj-root .mjr-app.tj-wide{min-width:636px!important;width:636px!impo
 
 .tj-root .mjr-app .mjr-side .tj-cards{font-size:13px;line-height:1.4;font-weight:650;color:inherit}
 .tj-root .mjr-app .tj-tiebreak{font-size:13px;text-align:center;font-weight:650;line-height:1.5;color:var(--honey);margin:5px 0 0;max-width:100%;padding:3px 6px;border-radius:9px;background:#e9b55515}
+
+/* Keep both lines inside the portrait results column. */
+.tj-root .mjr-app:not(.tj-wide) .mjr-person .mjr-id b{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+ white-space:normal;overflow-wrap:anywhere;line-height:1.3;text-align:center;min-height:2.6em
+}
+
+.tj-root .mjr-app .tj-list{display:contents}
+.tj-root .mjr-app .tj-no-vote{display:grid;place-items:center;font:600 12px/1.4 var(--fb);min-height:42px;color:var(--muted)}
+.tj-root .mjr-app .mjr-votes[aria-busy=true]{opacity:.8}
+.tj-root .mjr-app .tj-incoming:empty{display:none}
+.tj-root .mjr-app .tj-incoming{width:100%;display:grid;gap:3px}
+.tj-root .mjr-app .tj-rating{display:flex;align-items:center;gap:5px;color:var(--text);padding:3px 10px;background:#061d19a6;border:1px solid #f5d6973b;border-radius:10px;font:550 14px/1.4 var(--fb)}
+.tj-root .mjr-app .tj-rating bdi{min-width:0;overflow-wrap:anywhere;font-weight:700;color:var(--honey)}
+.tj-root .mjr-app .tj-rating strong{margin-inline-start:auto;display:flex;align-items:center;gap:4px;color:var(--yes);white-space:nowrap;font-size:13px}
+.tj-root .mjr-app .tj-rating.bad strong{color:var(--no)}
+.tj-root .mjr-app .tj-rating svg{width:15px;height:15px}
+.tj-root .mjr-app .mjr-id small{white-space:nowrap}
+.tj-root .mjr-app.tj-wide .tj-no-vote{max-width:80px;text-align:center}
+.tj-root .mjr-app.tj-wide .tj-rating{font-size:12px}
+
+.tj-root .mjr-app .mjr-score .mjDetailsTrigger{position:absolute;inset:0;z-index:3;width:100%;height:100%;padding:0;border:0;background:transparent;box-shadow:none;color:var(--gold,#ffdf95);border-radius:12px}
+.tj-root .mjr-app .mjDetailsTrigger span{font-size:12px;line-height:1.6;padding:3px 9px;border:1px solid #f4d28475;border-radius:14px;background:#083c31}
+.tj-root .mjr-app .mjDetailsTrigger:active span{background:#106552}
+.tj-root .mjr-app .mjDetailsTrigger~.mjr-versus{width:57px;visibility:hidden}
+#mjFinalDetails{box-sizing:border-box;padding:16px clamp(13px,4vw,20px) 18px;width:min(91vw,366px);max-width:none;max-height:calc(92dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:auto;overflow:auto;overscroll-behavior:contain;color:#fff4db;background:radial-gradient(ellipse at top,#206550,#103f35 46%,#072924);border:2px solid #e7bc69;border-radius:24px;box-shadow:inset 0 0 0 4px #092f28,inset 0 0 0 5px #f9d28266,0 14px 40px #0007;font-family:var(--fb)}
+#mjFinalDetails::backdrop{background:#011914c4;backdrop-filter:blur(3px)}
+#mjFinalDetails header{position:relative;display:grid;place-items:center;min-height:42px;margin:0 0 8px}
+#mjFinalDetails h2{font-size:19px;line-height:1.5;margin:0;padding-inline:38px;text-align:center;color:#fff4db}
+#mjFinalDetails button{display:grid;place-items:center;padding:0;position:absolute;left:-3px;top:0;width:42px;height:42px;border-radius:50%;border:1px solid #ffdd975e;color:#ffe1a2;background:#072c26;cursor:pointer}
+#mjFinalDetails button:focus-visible{outline:2px solid #ffde99;outline-offset:1px}
+
+/* Separate the instant rating targets while keeping the player list on one screen. */
+.tj-root .mjr-app:not(.tj-wide) .mjr-panel:has(.tj-with-votes){width:94%}
+.tj-root .mjr-app.tj-vote-rows .mjr-panel:has(.tj-with-votes){gap:6px}
+.tj-root .mjr-app.tj-vote-rows .mjr-raters.tj-with-votes{gap:5px}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .mjr-people{flex-direction:column;gap:6px}
+.tj-root .mjr-app.tj-vote-rows .mjr-raters.tj-with-votes .mjr-person{flex:none;flex-direction:row;gap:10px;min-height:56px;width:100%;max-width:100%}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .mjr-person+.mjr-person:before{inset:-3px 0 auto;width:100%;height:1px;background:linear-gradient(90deg,transparent,#ffedc241,transparent)}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .tj-person{flex:1;min-width:0;flex-direction:row;justify-content:flex-start;gap:8px;min-height:54px}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .mjr-portrait{width:39px;height:39px}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .mjr-id{align-items:flex-start}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .mjr-person .mjr-id b{min-height:0;text-align:start;font-size:15px}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .mjr-id small{font-size:13px}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .mjr-votes{flex:none;margin:0;gap:12px}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .mjr-votes button{height:56px;width:56px;flex:none}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .mjr-votes button:before{inset:5px}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .mjr-votes svg{width:22px;height:22px}
+.tj-root .mjr-app.tj-vote-rows .tj-with-votes .tj-no-vote{width:124px}
+.tj-root .mjr-app.tj-vote-rows .mjr-panel:has(.tj-with-votes) .mjr-pay:has(.mjFriendlyNote){min-height:0;padding-block:2px}
+.tj-root .mjr-app.tj-vote-rows .mjr-panel:has(.tj-with-votes) .mjFriendlyNote{padding-block:7px}

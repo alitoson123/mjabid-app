@@ -8,9 +8,34 @@ function setup(name){
  const user=uid=>({uid,getIdToken:async()=>'offline:'+uid});
  const FB={user:user('alpha')},window={addEventListener(){}};
  const context={FB,window,document,GAME_SRV:'localhost.invalid',AbortController,setTimeout,clearTimeout,Date,fetch:(url,init)=>new Promise(resolve=>requests.push({url,init,send:value=>resolve({ok:true,json:async()=>value})}))};
- if(name==='ui-vip.js')vm.runInNewContext(fs.readFileSync(path.join(web,'plus-period.js'),'utf8'),context);
+ if(name==='ui-vip.js'){
+  // Load the iOS environment and compiled shop in their normal order, with all requests intercepted.
+  FB.auth={get currentUser(){return FB.user},app:{options:{projectId:'jops-e508d'}}};
+  Object.assign(context,{window:context,webkit:{messageHandlers:{bridge:{}}},__mjStoreKit:'PRODUCTION',
+   location:{protocol:'capacitor:',hostname:'localhost'},localStorage:{getItem:()=>null},
+   setTimeout:(fn,ms)=>setTimeout(fn,ms).unref()});
+  const run=file=>vm.runInNewContext(fs.readFileSync(path.join(web,file),'utf8'),context);
+  run('store-environment.js');
+  context.GAME_SRV=context.MajabeedGameEnvironment.host;
+  const version=fs.readFileSync(path.join(web,'game-core.js'),'utf8').match(/const APP_VERSION='[^']+';/);
+  assert.ok(version);vm.runInNewContext(version[0],context);
+  const pending=context.fetch;
+  context.fetch=(url,init)=>{
+   const endpoint=new URL(url);
+   assert.equal(endpoint.origin,'https://waggif-baloot.samisalimhdmaol.workers.dev');
+   if(init.method==='GET'){
+    assert.equal(endpoint.pathname,'/ios-store/v1/readiness');
+    assert.equal(endpoint.search,'?appVersion=3.4.5');
+    return Promise.resolve({ok:true,json:async()=>({ok:true,environment:'PRODUCTION',enabled:false,canRestore:true,stores:{ios:false,android:false}})});
+   }
+   assert.equal(init.method,'POST');assert.equal(endpoint.pathname,'/ios-store/v1/vip-status');
+   assert.equal(endpoint.search,'');assert.equal(init.headers.authorization,'Bearer offline:'+FB.user.uid);
+   return pending(url,init);
+  };
+  run('plus-period.js');run('native-shop.js');
+ }
  vm.runInNewContext(fs.readFileSync(path.join(web,name),'utf8'),context);
- return {FB,user,nodes,requests,api:window.MajabeedTicket||window.VipClient};
+ return {FB,user,nodes,requests,api:context.window.MajabeedTicket||context.window.VipClient};
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 test('home likes deduplicate reads, preserve confirmed zero and discard delayed previous-account results',async()=>{
@@ -33,15 +58,19 @@ test('home likes display unknown when offline or when feedback is malformed',asy
 });
 test('home subscription uses server status, respects expiry and invalidates on account changes',async()=>{
  const {FB,user,nodes,requests,api}=setup('ui-vip.js'),b=nodes.get('hSubscriptionBtn');
+ const membership=active=>({ok:true,ready:true,active,iosStoreV1:active,serverTime:Date.now(),
+  store:'app_store',plan:'monthly',expiresAt:Date.now()+(active?60000:-10)});
  assert.equal(b.onclick,api.open);
- let work=api.refresh();await flush();requests[0].send({ok:true,active:true,expiresAt:Date.now()+60000});await work;
+ let work=api.refresh();await flush();requests[0].send(membership(true));await work;
  assert.equal(new URL(requests[0].url).pathname,'/ios-store/v1/vip-status');
  assert.match(api.summary(),/متبقي في اشتراكك/);
  assert.equal(b.dataset.subscribed,'true');
- work=api.refresh(true);await flush();requests[1].send({ok:true,active:true,expiresAt:Date.now()-10});await work;assert.equal(b.dataset.subscribed,'false');
- work=api.refresh(true);await flush();api.reset();FB.user=user('beta');requests[2].send({ok:true,active:true,expiresAt:Date.now()+10000});await work;assert.equal(b.dataset.subscribed,'unknown');
+ work=api.refresh(true);await flush();requests[1].send(membership(false));await work;assert.equal(b.dataset.subscribed,'false');
+ work=api.refresh(true);await flush();api.reset();FB.user=user('beta');requests[2].send(membership(true));await assert.rejects(work,/تعذّر التحقق من الحساب والمتجر/);assert.equal(b.dataset.subscribed,'unknown');
  work=api.refresh();await flush();requests[3].send({ok:false,error:'offline'});await assert.rejects(work);assert.equal(nodes.get('hSubscriptionStatus').textContent,'—');
- work=api.refresh();await flush();requests[4].send({ok:true,active:false});await work;assert.equal(b.dataset.subscribed,'false');
+ work=api.refresh();await flush();requests[4].send(membership(false));await work;assert.equal(b.dataset.subscribed,'false');
+ work=api.refresh(true);await flush();requests[5].send({...membership(true),expiresAt:Date.now()-10});
+ await assert.rejects(work,/التحقق من العضوية/);assert.equal(api.active(),false);assert.equal(b.dataset.subscribed,'unknown');
  api.reset();
 });
 function directoryFixture(){

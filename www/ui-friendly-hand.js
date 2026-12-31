@@ -37,7 +37,7 @@ window.MajabeedFriendlyHands=(()=>{
   const basras=integer(order?.basraCount,5,32)?order.basraCount:order?32:null;
   const jokers=integer(order?.jokerCount,0,100)?order.jokerCount:null;
   const layout={fixed:'الرص المعتمد',custom:'رص مخصص',random:'خلط عشوائي'}[order?.mode]||'إعداد الجلسة';
-  const info=[['البواصر',basras===null?'غير محدد':number(basras)],['الجواكر',jokers===null?'غير محدد':number(jokers)],['عدد الورق',number(n+1)],['طريقة الرص',layout],['النتيجة',d.hideScore===true?'مخفية أثناء اللعب':'ظاهرة']];
+  const info=[['الرزم',basras===null?'غير محدد':number(basras)],['الجواكر',jokers===null?'غير محدد':number(jokers)],['عدد الورق',number(n+1)],['طريقة الرص',layout],['النتيجة',d.hideScore===true?'مخفية أثناء اللعب':'ظاهرة']];
   const summary='<dl class="uiSessionSettingsGrid">'+info.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+'</dl>';
   if(d.hideScore===true&&d.status!=='over')return summary+'<p class="uiSessionHiddenScore">النتيجة مخفية · تظهر عند نهاية المباراة</p>';
   let body='<p class="uiSessionScorePending">'+(d.status==='lobby'?'تبدأ النتيجة عند اللعب':'النتيجة غير متاحة الآن')+'</p>';

@@ -17,9 +17,22 @@
   const owner=FB.user?.uid;
   return new Promise(resolve=>{
    const d=panel(title);let result=null;
+   if(yes==='تسجيل الخروج'||yes==='إرسال البلاغ'){
+    d.classList.add('mpAccountConfirm');
+    d.dataset.action=yes==='تسجيل الخروج'?'logout':'report';
+   }
    d.append(txt('p',description));
    const input=field?document.createElement('textarea'):null;
-   if(input){input.placeholder='سبب البلاغ (اختياري)';input.maxLength=400;input.setAttribute('aria-label',input.placeholder);d.append(input)}
+   if(input){
+    input.placeholder='سبب البلاغ (اختياري)';
+    input.maxLength=field.maxLength;
+    input.setAttribute('aria-label',input.placeholder);
+    const count=txt('small','','mpReasonCount');
+    count.dir='ltr';
+    const update=()=>{count.textContent=input.value.length+' / '+input.maxLength;};
+    input.addEventListener('input',update);update();
+    d.append(input,count);
+   }
    const actions=txt('div','','mpActions');
    const cancel=click('إلغاء',()=>d.close(),'mpGold');
    actions.append(cancel,click(yes,()=>{result=input?input.value.trim():true;d.close()},'mpDanger'));
@@ -142,6 +155,8 @@
   const add=id('pfAddFriend'),isFriend=friend&&!!friend.uid&&friend.uid!==FB.user?.uid&&
     (add?.textContent.includes('صديقك')||FR.list().some(f=>f.uid===friend.uid));
   actions.prepend(dm);dm.hidden=!isFriend;
+  actions.classList.toggle('mpFriendView',!!isFriend);
+  if(!dm.querySelector('svg'))dm.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 14a4 4 0 0 1-4 4h-5l-6 3v-3a4 4 0 0 1-3-4V8a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM7 9h8m-8 4h5"/></svg>');
   if(add)add.classList.toggle('mpAlready',!!isFriend);
   overview.prepend(rank);
   if(friend)overview.prepend(actions);

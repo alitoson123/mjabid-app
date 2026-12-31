@@ -72,7 +72,56 @@
   }
   paint(r);
  }
+ // The sender sees one local row. Only the room echo can confirm acceptance.
+ const awaiting=new Map();
+ let lastRoom=null,lastSent=-Infinity,serial=0;
+ function chatScope(){return JSON.stringify([ONL.room,ONL.you,ONL.generation,ONL.sessionMatch])}
+ function delivery(r,label){
+  r.status=label;
+  if(!r.row)return;
+  r.row.dataset.delivery=label;
+  if(r.row._delivery)r.row._delivery.textContent=label;
+  if(r.row._mirrorStatus)r.row._mirrorStatus.textContent=label;
+ }
+ function finish(r,label){
+  clearTimeout(r.timer);awaiting.delete(r.id);delivery(r,label);
+ }
+ function confirm(msg){
+  if(!awaiting.size)return false;
+  const record=msg.chatId?awaiting.get(msg.chatId):msg.type==='error'?null:
+   [...awaiting.values()].find(r=>r.text===msg.text&&r.phraseId===msg.phraseId);
+  if(!record||record.scope!==chatScope())return false;
+  if(msg.type==='error'){
+   finish(record,'لم تُرسل');
+   oToast(msg.error||'لم تُرسل الرسالة');
+  }else finish(record,'');
+  return true;
+ }
+ function dispatch(value){
+  if(!ONL.active||ONL.transport==='poll'||ONL.stateReady===false||ONL.ws?.readyState!==1){oToast('انتظر عودة الاتصال بالطاولة');return false}
+  const now=Date.now(),scope=chatScope();
+  if(scope===lastRoom&&now>=lastSent&&now-lastSent<1200){oToast('انتظر قليلًا ثم أرسل رسالتك');return false}
+  const id=now.toString(36)+'_'+(++serial).toString(36),r={...value,id,scope,status:'جارٍ الإرسال'};
+  awaiting.set(id,r);
+  try{
+   if(oSend({type:'chat',...value,chatId:id})===false)throw Error();
+  }catch(_){finish(r,'');oToast('لم تُرسل الرسالة، حاول مجددًا');return false}
+  lastRoom=scope;lastSent=now;
+  if(awaiting.has(id))r.timer=setTimeout(()=>{
+   finish(r,'لم يتأكد الإرسال');
+   if(ONL.active&&scope===chatScope()&&allows('majabeed',ONL))oToast('تعذر تأكيد إرسال الرسالة');
+  },6500);
+  return r;
+ }
+ function attachReceipt(r,row,body){
+  if(!r||!r.status)return;
+  r.row=row;
+  const note=document.createElement('small');note.setAttribute('role','status');
+  row._delivery=note;body.appendChild(note);delivery(r,r.status);
+ }
  function resetMajabeed(){
+  for(const r of awaiting.values())finish(r,'لم يتأكد الإرسال');
+  lastRoom=null;lastSent=-Infinity;
   const history=document.getElementById('oChatHistory');
   if(history){
    const empty=document.createElement('div');
@@ -110,5 +159,5 @@
   const closed=!allows('baloot',state);
   document.querySelectorAll('#blGame [data-bl="chat"]').forEach(el=>{el.dataset.chatClosed=String(closed);el.setAttribute('aria-label',closed?'الشات مغلق؛ عرض سجل المحادثة':'شات الجلسة');});
  }
- root.MajabeedSessionChat=Object.freeze({MESSAGE,allows,allowsReactions,describe,maySendMajabeed,mayReactMajabeed,resetMajabeed,syncMajabeed,syncSakka});
+ root.MajabeedSessionChat=Object.freeze({MESSAGE,allows,allowsReactions,describe,maySendMajabeed,mayReactMajabeed,dispatch,confirm,attachReceipt,resetMajabeed,syncMajabeed,syncSakka});
 })(window);

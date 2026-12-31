@@ -426,3 +426,72 @@ body.mj-layali #onlWait.uiLobbyCompact .uiLobbyInvites #lobbyWhatsApp{color:whit
  #duelFormat.lcPage .lcCreate .lcBasics {flex:none;overflow:visible}
  #duelFormat.lcPage .lcCreate #lcPlayerCard {flex:0 0 118px}
 }
+
+/* A common options page for new tables and editable lobbies. Native selectors
+   keep every count available without a separate +/- row for each field. */
+#duelFormat.lcPage #lcDetails, #duelFormat.lcPage #lcRankEditor {
+ gap:clamp(5px,1.2dvh,12px);padding:5px 0;
+ justify-content:safe center;min-width:0;--label-size:clamp(14px,3.9vw,16px)
+}
+#duelFormat.lcPage #lcDetails>* {flex:none;margin:0}
+#duelFormat.lcPage #lcDetails .lcOptionsRow {gap:8px}
+#duelFormat.lcPage #lcDetails .lcCat {gap:5px;flex-wrap:nowrap;margin:0 0 5px}
+#duelFormat.lcPage #lcDetails>.lcCat {margin:0}
+#duelFormat.lcPage #lcDetails .lcCat b {font:700 var(--label-size)/1.4 var(--fb)}
+#duelFormat.lcPage #lcDetails .lcCat svg,
+#duelFormat.lcPage #lcDetails .lcCat:after {display:none}
+#duelFormat.lcPage #lcDetails .lcBar {background:#081f1ddd;box-shadow:none;border-radius:15px;gap:1px;padding:3px;border:none}
+#duelFormat.lcPage #lcDetails .lcBar button {height:clamp(41px,5.8dvh,54px);font:700 clamp(13px,3.8vw,15px)/1.4 var(--fb);border-radius:12px}
+#duelFormat.lcPage #lcDetails .lcBar button[aria-pressed=true] {box-shadow:none}
+#duelFormat.lcPage #lcDetails .lcCounts .lcCat {justify-content:center}
+#duelFormat.lcPage #lcDetails .lcNumber {position:relative;padding:0;border:1px solid #e8be7580;background:#082922;border-radius:13px}
+#duelFormat.lcPage #lcDetails .lcNumber:after {content:'';pointer-events:none;position:absolute;left:10%;top:43%;width:6px;height:6px;border:solid #f6cf91;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#duelFormat.lcPage #lcDetails .lcNumber select {border-radius:13px;background:none;color:#fff4dc;box-shadow:none;height:clamp(42px,6.6dvh,54px);font:800 19px/1.4 var(--fb)}
+#duelFormat.lcPage #lcDetails .lcNumber select:disabled {color:#c4d5ce;opacity:.75}
+#duelFormat.lcPage #lcDetails .lcNumber:has(select:disabled):after {display:none}
+#duelFormat.lcPage #lcDetails .lcPlus {font:650 11px/1.4 var(--fb);color:#ffdc8b;padding:1px 6px;border:1px solid #ebca7988;border-radius:14px;background:#382f17;box-shadow:none}
+#duelFormat.lcPage #lcDetails .lcCounts .lcPlus {padding:0 3px}
+#duelFormat.lcPage #lcDetails :is(small,#lcExtraHint), #duelFormat.lcPage #lcRankEditor small {font:550 clamp(12px,3.5vw,14px)/1.45 var(--fb);color:#c9e4d7;text-align:start;margin:0}
+#duelFormat.lcPage #lcRanks {grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#duelFormat.lcPage #lcRanks button {font-size:14px}
+#duelFormat.lcPage #lcBidPass .lcCat {margin-bottom:5px}
+#duelFormat.lcPage #lcDetails :is(select,button):focus-visible {outline:2px solid #ffe5ab;outline-offset:1px}
+#duelFormat.lcPage .lcFrame:has(#lcDetails:not([hidden]), #lcRankEditor:not([hidden])) #lcInvited {display:none}
+@media(max-width:365px){
+ #duelFormat.lcPage #lcDetails .lcCounts .lcCat b {font-size:13px}
+ #duelFormat.lcPage #lcDetails .lcCounts .lcPlus {gap:1px}
+ #duelFormat.lcPage #lcDetails .lcCounts .lcPlus:before {width:7px;height:9px}
+}
+@media(max-height:700px){
+ #duelFormat.lcPage #lcDetails {gap:5px;padding:2px 0}
+ #duelFormat.lcPage #lcDetails :is(small,#lcExtraHint){font-size:12px}
+ #duelFormat.lcPage #lcDetails .lcBar button{height:41px}
+ #duelFormat.lcPage #lcDetails .lcNumber select{height:42px}
+ #duelFormat.lcPage.lcLive .lcFrame:has(#lcDetails:not([hidden]), #lcRankEditor:not([hidden])){--lc-h:calc(60px + var(--lc-top))}
+ #duelFormat.lcPage.lcLive .lcFrame:has(#lcDetails:not([hidden]), #lcRankEditor:not([hidden])) header>img {display:none}
+ #duelFormat.lcPage.lcLive .lcFrame:has(#lcDetails:not([hidden]), #lcRankEditor:not([hidden])) header button{top:calc(var(--lc-top) + 8px)}
+}
+
+/* The system bars consume height even when dvh stays unchanged. Measure the
+   remaining room, leaving the submit and navigation rows outside the scroller. */
+#duelFormat.lcPage .lcBody {container:session-body / size}
+@container session-body (max-height:428px) {
+ #duelFormat.lcPage .lcCreate .lcBasics {gap:5px;container:session-basics / size}
+ #duelFormat.lcPage .lcCreate #lcPlayerCard {min-height:78px}
+ #duelFormat.lcPage .lcCreate .lcSettings {gap:2px;padding-top:5px}
+ #duelFormat.lcPage .lcCreate .lcSettings #lcMore {min-height:40px}
+ #duelFormat.lcPage #lcPlayerCard .mpPanel {top:28%}
+ #duelFormat.lcPage #lcPlayerCard .mpPanel:after {display:none}
+ #duelFormat.lcPage #lcDetails {gap:3px;padding-block:1px}
+ #duelFormat.lcPage #lcDetails .lcCat {margin-bottom:2px}
+ #duelFormat.lcPage #lcDetails .lcBar {padding-block:2px}
+ #duelFormat.lcPage #lcDetails .lcBar button {height:40px}
+ #duelFormat.lcPage .lcBody:has(#lcError:not([hidden])) #lcExtraHint {display:none}
+}
+@container session-basics (max-height:318px) {
+ #duelFormat.lcPage .lcCreate #lcPlayerCard {min-height:58px}
+ #duelFormat.lcPage #lcPlayerCard .mpPanel {top:2px}
+ #duelFormat.lcPage #lcPlayerCard .mpPhoto {display:none}
+ #duelFormat.lcPage #lcPlayerCard .mpPerson {top:50%;transform:translateY(-50%)}
+ #duelFormat.lcPage #lcPlayerCard .mpPerson>bdi {margin:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+}

@@ -16,7 +16,7 @@ window.Mj344=(()=>{
      headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:'{}',signal:controller.signal});
    const value=await res.json();
    if(user()?.uid!==who.uid)throw Error('تغيّر الحساب');
-   if(!res.ok||value?.ok!==true)throw Object.assign(Error('تعذّر التأكيد'),{code:value?.error});
+   if(!res.ok||value?.ok!==true)throw Object.assign(Error('تعذّر التأكيد'),{code:value?.error,claimedDay:value?.claimedDay});
    return value;
   }finally{clearTimeout(timer);}
  }

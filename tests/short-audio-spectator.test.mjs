@@ -17,7 +17,7 @@ function audioFixture(){
     end(){this.onended?.();}
   }
   const context=vm.createContext({Map,Audio,Promise,Date:{now:()=>now},setTimeout:()=>1,clearTimeout(){},
-    window:{},VOICE_FILES:{salam:'salam.wav',janb:'janb.wav'},uiAudioBlocked:()=>blocked,
+    window:{MajabeedSessionChat:{maySendMajabeed:()=>true,dispatch:()=>({id:"test"}),confirm:()=>true,allows:()=>true}},VOICE_FILES:{salam:'salam.wav',janb:'janb.wav'},uiAudioBlocked:()=>blocked,
     ONL:{active:true,room:'room',you:'me',view:{seats:['me','other','third','bot']}},
     $:node,uiOnlineCanPlay:()=>true,appendChatHistory(){},myAvatar:()=>'',localStorage:{getItem:()=>''},oSend(){},SFX:{tick(){}},uiChatReportIdentity:()=>null});
   vm.runInContext("const _voiceCache={};const _voicePlayback=new Map(),_voiceEvents=new Map();\n"+
@@ -80,7 +80,7 @@ function spectatorFixture({amount=100,deferToken=false}={}){
     withIdToken:payload=>deferToken?new Promise(resolve=>{resumeToken=()=>resolve({...payload,idToken:'token'});}):Promise.resolve({...payload,idToken:'token'}),
     oSend:message=>sent.push(message),oToast:message=>toasts.push(message),toast2:message=>toasts.push(message),
     show(){},goHome(){throw Error('unexpected navigation');},enterOnline(){throw Error('unexpected remount');},uiRememberRoom(){},
-    uiFriendlyEconomy:policy=>policy,toH:x=>String(x),GAME_SRV:'test',
+    uiWaitForWallet:()=>false,uiFriendlyEconomy:policy=>policy,toH:x=>String(x),GAME_SRV:'test',
     UI_WALLET:{lastSnapshot:null},UI_HOME_WALLET:{items:[]},ST:{n:()=>0},uiHomeWalletValid:()=>true,uiHomeWalletAccount(){},uiHomeWalletSave(){},uiHomeWalletRender(){},
     fetch:async()=>({ok:true,json:async()=>({ok:true,exists:true,room:'room',status:'playing',entryAmount:amount,friendlyEconomy:{version:369,winGold:250},friendlyMatchId:'match-1',friendlyParticipationId:'visit-1'})}),
     $:selector=>node(selector.slice(1))});

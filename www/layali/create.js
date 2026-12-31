@@ -15,7 +15,7 @@
  const icon=key=>'<svg aria-hidden="true" viewBox="0 0 24 24" '+(key==='home'||key==='spade'?'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"')+'><path d="'+paths[key]+'"/></svg>';
  const cat=(key,label)=>'<div class="lcCat">'+icon(key)+'<b>'+label+'</b></div>';
  const pills=(label,attr,choices)=>'<div class="lcBar" role="group" aria-label="'+label+'">'+choices.map(([key,text])=>'<button type="button" data-'+attr+'="'+key+'">'+text+'</button>').join('')+'</div>';
- const count=(name,label,min,max,value)=>'<div class="lcBar lcNumber" role="group" aria-label="'+label+'"><button type="button" data-step="1" aria-label="زيادة '+label+'">+</button><select id="'+name+'" aria-label="'+label+'">'+Array.from({length:max-min+1},(_,i)=>'<option'+(value===min+i?' selected':'')+'>'+(min+i)+'</option>').join('')+'</select><button type="button" data-step="-1" aria-label="تقليل '+label+'">−</button></div>';
+ const count=(name,label,min,max,value)=>'<div class="lcBar lcNumber"><select id="'+name+'" aria-label="'+label+'">'+Array.from({length:max-min+1},(_,i)=>'<option'+(value===min+i?' selected':'')+'>'+(min+i)+'</option>').join('')+'</select></div>';
  const clickSound=()=>{if(typeof SFX!=='undefined')SFX.tick();};
  function hasVoice(){
   try{return !!(window.Capacitor?.isPluginAvailable?.('FriendlyVoice')&&window.MajabeedVoiceCore?.readRuntimeConfig(window.MJ_FRIENDLY_VOICE_CONFIG));}
@@ -141,26 +141,26 @@
    '<div id="lcTicket"><div class="lcTicketTop"><strong id="lcTicketLabel" role="status"></strong><bdi id="lcCountdown" dir="ltr" hidden></bdi><button type="button" id="lcRetry" hidden>إعادة المحاولة</button></div><small id="lcTicketHint"></small></div>':
    '<div class="lcCards" aria-hidden="true"><img src="ui-art/majlis-card-back-v460.webp" alt=""><img src="ui-art/majlis-card-back-v460.webp" alt=""></div>')+
    cat('friends','نوع الجلسة')+pills('نوع الجلسة','table',[['four','2 ضد 2'],['solo','فردي'],['duel','1 ضد 1']])+
-   '<div class="lcOptionsRow"><div>'+cat('cards','الرزم')+count('lcBasras','عدد البواصر',5,32,saved.deckOrder?.basraCount??10)+'</div><div>'+
-   cat('spade','الجواكر')+count('lcJokers','عدد الجواكر',0,100,saved.deckOrder?.jokerCount??27)+'</div></div>'+
    cat('mic','صوت الجلسة')+pills('صوت الجلسة','audio',[[1,'بالصوت'],[0,'بدون صوت']])+
+   cat('friends','خصوصية الجلسة')+pills('خصوصية الجلسة','is-public',[[0,'خاصة بالرابط'],[1,'جلسة عامة']])+
    '<button type="button" id="lcMore" aria-controls="lcDetails">'+icon('gear')+'خيارات اللعب'+icon('back')+'</button><small id="mpSessionSummary"></small></div>'+
    '<div id="lcDetails" class="lcOptions" hidden>'+
-   cat('cards','عدد الورق')+count('lcHand','عدد الورق عند تجدد اليد',8,16,draft.handCards+1)+'<small id="lcHandHint"></small>'+
+   '<div class="lcOptionsRow lcCounts"><div>'+cat('cards','الرزم')+count('lcBasras','عدد الرزم',5,32,saved.deckOrder?.basraCount??10)+'</div>'+
+   '<div>'+cat('spade','الجواكر')+count('lcJokers','عدد الجواكر',0,100,saved.deckOrder?.jokerCount??27)+'</div>'+
+   '<div>'+cat('cards','ورق اليد')+count('lcHand','عدد الورق عند تجدد اليد',8,16,draft.handCards+1)+'</div></div><small id="lcHandHint"></small>'+
    '<div id="lcBidPass" class="lcOptionsRow"><div>'+cat('cards','التجاوز في المزايدة')+
    pills('التجاوز في المزايدة','friendly-bid-pass-enabled',[[1,'مسموح'],[0,'غير مسموح']])+'</div></div><small id="lcBidPassHint"></small>'+
    cat('spade','ترتيب الورق')+pills('ترتيب الورق','order',[['fixed','المعتمد'],['custom','مخصص'],['random','عشوائي']])+
-   '<div id="lcRankEditor" hidden><small>اختر ورقتين لتبديل موضعيهما في الرصّة.</small><div id="lcRanks"></div></div>'+
-   cat('eye','النتيجة')+pills('النتيجة','hide-score',[[0,'ظاهرة'],[1,'مخفية']])+
-   cat('friends','خصوصية الجلسة')+pills('خصوصية الجلسة','is-public',[[0,'خاصة بالرابط'],[1,'جلسة عامة']])+
-   cat('chat','شات الجلسة')+pills('شات الجلسة','friendly-chat-enabled',[[1,'مفتوح'],[0,'مغلق']])+
+   '<div class="lcOptionsRow lcPair"><div>'+cat('eye','النتيجة')+pills('النتيجة','hide-score',[[0,'ظاهرة'],[1,'مخفية']])+'</div>'+
+   '<div>'+cat('chat','الشات')+pills('شات الجلسة','friendly-chat-enabled',[[1,'مفتوح'],[0,'مغلق']])+'</div></div>'+
    '<small id="lcExtraHint"></small></div>'+
+   '<div id="lcRankEditor" class="lcOptions" hidden><small>اختر ورقتين لتبديل موضعيهما في الترتيب.</small><div id="lcRanks"></div></div>'+
    '<div id="lcError" role="status" hidden></div><button type="button" id="lcSubmit">إنشاء الجلسة</button></div>'+(live?'':navHTML(null));
   const q=s=>panel.querySelector(s);
   const playerPane=document.createElement('div');
   if(!live){
    panel.classList.add('lcCreate');
-   const top=q('header'),main=q('.lcOptions'),more=q('#lcMore'),details=q('#lcDetails');
+   const top=q('header'),main=q('.lcOptions'),more=q('#lcMore');
    q('#lcTitle').textContent='إنشاء جلسة ودية';
    top.querySelector('img').remove();
    const wallet=document.createElement('span');
@@ -181,13 +181,12 @@
    main.classList.add('lcBasics');
    // Move the existing controls, preserving their single draft, validation and tap handlers.
    const privacy=q('[data-is-public]').closest('.lcBar'),caption=privacy.previousElementSibling;
-   const row=q('.lcOptionsRow'),voice=q('[data-audio]').closest('.lcBar');
-   details.prepend(row);
+   const voice=q('[data-audio]').closest('.lcBar');
+
    caption.querySelector('b').textContent='الخصوصية';
    caption.querySelector('svg').innerHTML='<path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>';
    privacy.querySelector('[data-is-public="1"]').textContent='عامة';
    voice.prepend(voice.querySelector('[data-audio="0"]'));
-   more.before(caption,privacy);
    more.insertBefore(q('#mpSessionSummary'),more.lastElementChild);
    const options=document.createElement('div');
    options.className='lcSettings';
@@ -213,13 +212,13 @@
     const bar=q(selector).closest('.lcBar');
     bar.classList.toggle('lcLocked',!plusAllowed());
     const badge=bar.previousElementSibling?.querySelector('.lcPlus');
-    if(badge)badge.textContent=terms?.plus===false?'غير مشترك بلس':'بلس';
+    if(badge)badge.setAttribute('aria-label',terms?.plus===false?'يتطلب اشتراك بلس':'بلس');
     for(const input of bar.querySelectorAll('button,select')){
      if(!plusAllowed())input.disabled=true;
-     else if(!live&&!input.matches('[data-step]'))input.disabled=false;
+     else if(!live)input.disabled=false;
     }
    }
-   for(const b of panel.querySelectorAll('[data-position]'))if(!plusAllowed())b.disabled=true;
+   if(!plusAllowed())for(const b of panel.querySelectorAll('[data-position]'))b.disabled=true;
   }
   function setStandardChoices(){
    // A previously saved Plus configuration must never carry over to a new standard room.
@@ -228,6 +227,7 @@
    q('#lcJokers').value=String(draft.order.jokerCount);
    draft.hideScore=false;
    draft.friendlyChatEnabled=true;
+   if(!q('#lcRankEditor').hidden)orderView(false);
    moveFrom=null;paintOrder();
   }
   function updateClock(){
@@ -284,14 +284,28 @@
   },{once:true});
   function details(show){
    advanced=show;
+   q('#lcRankEditor').hidden=true;
    q('#lcTitle').textContent=show?'خيارات اللعب':live?'إعدادات الجلسة':'إنشاء جلسة ودية';
    q('#lcSubmit').textContent=show?'العودة للإعدادات':live?'حفظ الإعدادات':'إنشاء الجلسة';
    q('.lcOptions').hidden=show;q('#lcDetails').hidden=!show;
    q('#lcDetails').scrollTop=0;paint();
    (show?q('#lcHand'):q('#lcMore')).focus({preventScroll:true});
   }
+  // Reuse the same draft, sheet and back/submit actions while editing the 13 ranks.
+  function orderView(open){
+   moveFrom=null;
+   q('#lcDetails').hidden=open;
+   q('#lcRankEditor').hidden=!open;
+   q('#lcTitle').textContent=open?'ترتيب الورق':'خيارات اللعب';
+   q('#lcSubmit').textContent=open?'العودة لخيارات اللعب':'العودة للإعدادات';
+   if(open)paintOrder();
+   (open?q('[data-position]'):q('[data-order="custom"]')).focus({preventScroll:true});
+  }
+  function backToSettings(){
+   if(!q('#lcRankEditor').hidden)orderView(false);
+   else details(false);
+  }
   function paintOrder(){
-   q('#lcRankEditor').hidden=draft.order.mode!=='custom';
    const ranks=q('#lcRanks');
    ranks.replaceChildren(...draft.order.ranks.map((rank,i)=>{
     const b=document.createElement('button');
@@ -310,28 +324,22 @@
    for(const b of panel.querySelectorAll('[data-audio]')){
     b.disabled=!capable&&(!!live||b.dataset.audio==='1');b.setAttribute('aria-pressed',String((b.dataset.audio==='1')===!!draft.voice));
    }
-   for(const b of panel.querySelectorAll('[data-step]')){
-    const select=b.parentNode.querySelector('select');b.disabled=!select.options[select.selectedIndex+Number(b.dataset.step)];
-   }
    draft.basras=Number(q('#lcBasras').value);draft.jokers=Number(q('#lcJokers').value);
    draft.handCards=Number(q('#lcHand').value)-1;
    const four=draft.format==='four',pass=draft.friendlyBidPassEnabled;
    q('#lcBidPass').hidden=!four||pass===null;
    q('#lcBidPassHint').hidden=!four;
    q('#lcBidPassHint').textContent=pass===null?'تعديل التجاوز غير متاح لهذه الجلسة.':pass?'إذا اختار الثلاثة «يروح» تُحسم الأكلة فورًا.':'تستمر المزايدة حتى نهاية الوقت بدون زر «يروح».';
-   const summary=[draft.isPublic?'عامة':'خاصة بالرابط',draft.hideScore?'النتيجة مخفية':'النتيجة ظاهرة',draft.friendlyChatEnabled?'المحادثة مفتوحة':'المحادثة مغلقة'];
+   const summary=['الرزم '+draft.basras,'الجواكر '+draft.jokers,draft.hideScore?'النتيجة مخفية':'النتيجة ظاهرة',draft.friendlyChatEnabled?'المحادثة مفتوحة':'المحادثة مغلقة'];
    if(four&&pass!==null)summary.push(pass?'التجاوز مسموح':'التجاوز غير مسموح');
-   q('#mpSessionSummary').textContent=live?summary.join(' · '):draft.basras+' بواصر · '+draft.jokers+' جوكر';
-   q('#lcHandHint').textContent='تبدأ بـ '+draft.handCards+(draft.handCards>10?' ورقة':' أوراق')+' وتتجدد يدك إلى '+(draft.handCards+1)+' في دورك.';
-   q('#lcExtraHint').textContent=modern?(plusAllowed()?'تسري خيارات بلس على جميع لاعبي جلستك.':'يتحكم منشئ الجلسة المشترك في بلس بالخيارات المميزة للجميع.'):live?'يسري التعديل عند حفظ الإعدادات.':'تقدر تعدّل الخيارات من اللوبي قبل بدء المباراة.';
+   q('#mpSessionSummary').textContent=live?summary.join(' · '):'الرزم '+draft.basras+' · الجواكر '+draft.jokers;
+   q('#lcHandHint').textContent='تبدأ بـ '+draft.handCards+(draft.handCards>10?' ورقة':' أوراق')+' وتكتمل يدك إلى '+(draft.handCards+1)+' في دورك.';
+   q('#lcExtraHint').textContent=modern?(plusAllowed()?'تسري خيارات بلس على جميع اللاعبين.':'خيارات بلس تتطلب اشتراك منشئ الجلسة.'):live?'يسري التعديل عند حفظ الإعدادات.':'تقدر تعدّل الخيارات من اللوبي قبل بدء المباراة.';
    if(live){
     const allowed=access();
     for(const [selector,permitted] of [['#lcHand',allowed.hand],['#lcBasras,#lcJokers,[data-order],[data-position]',allowed.deck],
      ['[data-hide-score]',allowed.score],['[data-friendly-chat-enabled]',allowed.chat],['[data-friendly-bid-pass-enabled]',allowed.pass]]){
-     for(const control of panel.querySelectorAll(selector)){
-      control.disabled=!permitted;
-      if(!permitted&&control.tagName==='SELECT')for(const step of control.parentElement.querySelectorAll('button'))step.disabled=true;
-     }
+     for(const control of panel.querySelectorAll(selector))control.disabled=!permitted;
     }
    }
    for(const b of panel.querySelectorAll('[data-order]'))b.setAttribute('aria-pressed',String(b.dataset.order===draft.order.mode));
@@ -353,7 +361,7 @@
    clickSound();
    if(button.id==='lcRetry')return loadTerms();
    if(button.id==='lcMore')return details(true);
-   if(advanced&&button.matches('.lcBack,#lcSubmit'))return details(false);
+   if(advanced&&button.matches('.lcBack,#lcSubmit'))return backToSettings();
    if(button.matches('.lcBack,.lcHome,[data-nav]')){
     dialog.close();
     const target=button.dataset.nav;
@@ -369,7 +377,8 @@
    if(button.dataset.order){
     draft.order.mode=button.dataset.order;
     if(draft.order.mode==='fixed')draft.order=window.MajabeedDeckSettings.settingsOf({});
-    moveFrom=null;paintOrder();
+    moveFrom=null;
+    if(button.dataset.order==='custom')orderView(true);
    }
    if(button.dataset.position!=null){
     const at=Number(button.dataset.position),r=draft.order.ranks;
@@ -377,7 +386,7 @@
     else{[r[moveFrom],r[at]]=[r[at],r[moveFrom]];moveFrom=null;}
     paintOrder();q('[data-position="'+at+'"]').focus({preventScroll:true});
    }
-   if(button.dataset.step)button.parentNode.querySelector('select').selectedIndex+=Number(button.dataset.step);
+
    if(button.id==='lcSubmit'){
     if(FB.user?.uid!==uid){dialog.close();return;}
     if(modern){
@@ -393,6 +402,8 @@
     confirmation={uid,payment:terms.friendly.remaining>0?'ticket':'gold'};
     try{native.querySelector('[data-format="'+draft.format+'"]').click();}finally{confirmation=null;}
     onCreated(draft,previous);
+    if(dialog.inviteFriend&&ONL.room!==previous&&ONL.active&&window.UIFriendlyDuel.room(ONL.room)===(draft.format==='duel'))
+     uiArmSessionInvite(dialog.inviteFriend,ONL.room);
     return;
    }
    paint();
@@ -402,9 +413,17 @@
    q('.lcHome').remove();
    q('#lcTitle').textContent='إعدادات الجلسة';
    q('#lcSubmit').textContent='حفظ الإعدادات';
-   dialog.addEventListener('cancel',e=>{if(advanced){e.preventDefault();details(false);}});
   }
+  dialog.addEventListener('cancel',e=>{if(advanced){e.preventDefault();backToSettings();}});
   dialog.classList.add('lcPage');dialog.setAttribute('aria-labelledby','lcTitle');dialog.append(panel);
+  if(!live&&dialog.inviteFriend){
+   const invited=document.createElement('div');
+   invited.id='lcInvited';invited.dir='rtl';
+   invited.style.cssText='color:#ffe2a2;font:650 clamp(12px,3.7vw,16px)/1.45 var(--fb);text-align:center;overflow-wrap:anywhere';
+   invited.append('بعد الإنشاء ستُرسل دعوة إلى ');
+   const who=document.createElement('bdi');who.textContent=dialog.inviteFriend.name;invited.append(who);
+   q('#lcTicket').before(invited);
+  }
   paintOrder();paint();if(!live)uiNavRefreshBadges();q('.lcBack').focus({preventScroll:true});
   if(modern){
    document.addEventListener('visibilitychange',resume);

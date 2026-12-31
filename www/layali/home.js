@@ -23,6 +23,10 @@
  new MutationObserver(showGift).observe(clock,{attributes:true,attributeFilter:['hidden']});
  showGift();
  gift.onclick=()=>id('hDaily').click();
+ id('hTrend').onclick=()=>{
+   if(window.MjTrend?.open)window.MjTrend.open();
+   else if(typeof toast2==='function')toast2('تعذّر فتح الترند. أعد المحاولة.');
+ };
 })();
 
 /* Ranked and cup overlays must go through their own close/cancel path before navigating. */

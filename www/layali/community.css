@@ -266,7 +266,9 @@ body.mj-layali #chat #chWrap[data-chat-keyboard] :is(.navBar,#uiChatNotice) {dis
 body.mj-layali #chat #chWrap[data-chat-keyboard] #chInput {padding-block:6px 9px}
 body.mj-layali #chat #chWrap[data-chat-keyboard] #chList {row-gap:var(--chat-rows);min-height:0}
 body.mj-layali #chat #chWrap[data-chat-keyboard] #chHead {display:flex!important}
-body.mj-layali #chat #chWrap[data-chat-keyboard] #uiNewMessages {position:absolute;bottom:68px;margin:0}
+/* The live message counter occupies its own row above the growing composer. */
+body.mj-layali #chat #chWrap[data-chat-keyboard] #uiNewMessages {flex:none;align-self:center;margin:3px 0 0;min-height:40px;padding:6px 15px}
+body.mj-layali #chat #chWrap[data-chat-keyboard=inline] #uiNewMessages {margin:0;min-height:34px;padding:3px 12px}
 body.mj-layali #chat #chWrap[data-chat-keyboard] .lySocialCap {display:none}
 body.mj-layali #chat[data-chat-mode=dm] #chWrap[data-chat-keyboard] .lySocialCap {display:flex;min-height:44px}
 body.mj-layali #chat #chWrap[data-chat-keyboard=open] #chHead .lySocialTitle {font-size:var(--chat-font)!important}
@@ -320,3 +322,177 @@ body.mj-layali dialog.lyPointsGuide p {font-size:clamp(13px,1.9dvh,15px);line-he
 #chat .mjDelivery{font:inherit;font-size:11px;font-weight:700;color:#684822;display:block;line-height:1.6}
 #chat button.mjDelivery{border:1px solid #91432a66;background:#fff2d9;color:#832519;border-radius:12px;padding:5px 12px;margin-top:4px;min-height:32px}
 #chat #mjChatRetry{align-self:center;margin:4px;padding:5px 14px;flex-shrink:0}
+
+/* Mobile friends and conversations. Keep the existing session, moderation and nav controls. */
+body.mj-layali :is(#friends,#chat){
+ --social-pad:clamp(10px,3.6vw,20px);--social-line:#d9eed222;--social-muted:#b2cec3;
+ --social-quiet:#062823;--social-gold:#ffe1a3;--social-card:#123f38;
+}
+body.mj-layali #friends #frWrap{padding-inline:var(--social-pad)}
+body.mj-layali #friends #frHead{padding-bottom:2px}
+body.mj-layali #friends #frHead :is(#frX,#frAdd){min-height:44px}
+body.mj-layali #friends .frTools{gap:7px;margin:6px 0 9px}
+body.mj-layali #friends #frSearch{
+ min-width:0;flex:1;height:44px;padding:0 38px 0 10px;font:500 14px/1.5 var(--fb);
+ background:#072824 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23b7cfc4' stroke-width='2' fill='none' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.6'/%3E%3Cpath d='m15 15 5 5'/%3E%3C/svg%3E") right 12px center/19px 19px no-repeat!important;
+ border-radius:15px!important;border-color:#b9e7c636!important
+}
+body.mj-layali #friends .frTools button{min-height:44px;min-width:58px;padding-inline:10px;border-radius:14px!important}
+body.mj-layali #friends #frWrap .frFilters,body.mj-layali #chat #chWrap #chTabs{
+ display:flex;align-items:stretch;flex-wrap:nowrap;gap:3px;flex:none;
+ padding:3px!important;background:#041f1ed4!important;border:1px solid #c5dfc32b!important;
+ box-shadow:inset 0 1px 4px #02191855!important;border-radius:16px!important
+}
+body.mj-layali #friends #frWrap .frFilters{margin:0 0 6px}
+body.mj-layali #friends #frWrap .frFilters button,body.mj-layali #chat #chWrap #chTabs .chTab{
+ flex:1;min-width:0;min-height:42px;border:0;padding:3px 1px;border-radius:12px!important;box-shadow:none!important;
+ font:700 clamp(12px,3.45vw,15px)/1.35 var(--fb)!important;color:#c6ded4!important;background:transparent!important
+}
+body.mj-layali #friends #frWrap .frFilters button[aria-pressed=true],body.mj-layali #chat #chWrap #chTabs .chTab.on{
+ color:#362710!important;background:linear-gradient(165deg,#ffebbd,#edbd6e)!important;box-shadow:inset 0 1px #ffefbe,0 1px 3px #031a18!important
+}
+body.mj-layali #friends #frBody{padding-block-start:2px;overscroll-behavior:contain;scrollbar-width:none}
+body.mj-layali #friends #frBody .frRow{
+ gap:3px;padding:10px 8px 10px 5px;margin:0 0 7px;border-radius:18px;border:1px solid var(--social-line);
+ background:linear-gradient(102deg,#0b302c,#12433c);box-shadow:0 2px 3px #01171421
+}
+body.mj-layali #friends #frBody .frRow:has(details[open]){border-color:#c7a260aa}
+body.mj-layali #friends #frBody .frIdentity{gap:10px;text-align:start}
+body.mj-layali #friends #frBody .fAva{width:48px;height:48px;flex:0 0 48px;border:1.5px solid #ecce8d;border-radius:50%;overflow:hidden}
+body.mj-layali #friends #frBody .fAva img{width:100%!important;height:100%!important;object-fit:cover}
+body.mj-layali #friends #frBody .fBody{gap:2px;align-items:stretch}
+body.mj-layali #friends #frBody .fNm,body.mj-layali #chat #chList .cNm{
+ display:block;white-space:normal;overflow-wrap:anywhere;text-align:right;
+ color:#fff5dd;font:750 15px/1.38 var(--fb)
+}
+body.mj-layali #friends #frBody .frHandle{color:var(--social-muted);font:500 12px/1.25 Arial;direction:ltr;text-align:right;overflow-wrap:anywhere}
+body.mj-layali #friends #frBody .mjFriendActivity{font:550 11.5px/1.45 var(--fb);gap:5px}
+body.mj-layali #friends #frBody .frBtn,body.mj-layali #friends #frBody summary{
+ min-width:42px;min-height:44px;box-sizing:border-box;padding:6px;border-radius:14px;touch-action:manipulation
+}
+body.mj-layali #friends #frBody summary{display:grid;place-items:center;color:#c4dad1;font:700 21px/1 Arial}
+body.mj-layali #friends #frBody .frPrimary .frBtn{
+ padding-inline:9px;font:700 12px/1.4 var(--fb);color:#ffde97!important;background:#203f34!important;border-color:#d8aa6059!important
+}
+body.mj-layali #friends #frBody .frPrimary .frBtn[data-dm]{
+ position:relative;font-size:0;width:44px;height:44px;display:grid;place-items:center;
+ color:#d2efde!important;background:#236153!important;border-color:#87c9ab55!important
+}
+body.mj-layali #friends #frBody .frPrimary [data-dm]::before{
+ content:"";width:23px;height:23px;
+ background:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' stroke='%23ddf7e9' fill='none' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 17a9 9 0 1 1 4 3l-5 1zM8 10h8M8 14h5'/%3E%3C/svg%3E") center/contain no-repeat
+}
+/* Unread belongs to the friend even when the quick action is Watch or Invite. */
+body.mj-layali #friends #frBody .frUnread .frIdentity .fNm::before{
+ content:"";display:inline-block;vertical-align:middle;width:9px;height:9px;margin-inline-end:6px;border-radius:50%;background:#ffce73
+}
+body.mj-layali #friends #frBody .frRow.req{gap:9px;padding:10px}
+body.mj-layali #friends #frBody .req .frIdentity{
+ min-width:0;min-height:48px;width:100%;padding:0;color:#fff5dd
+}
+body.mj-layali #friends #frBody .req .frRequestActions{
+ flex:0 0 100%;display:grid;grid-template-columns:1fr 1fr;gap:14px;min-width:0
+}
+body.mj-layali #friends #frBody .req .frRequestActions .frBtn{
+ width:auto;min-height:44px;font:700 14px/1.4 var(--fb)
+}
+body.mj-layali #friends #frBody .req [data-frej]{
+ background:#391f23!important;color:#ffd9ce!important;border:1px solid #ae746a!important
+}
+/* Keep the expanded actions on their own line even when the native details
+   content box participates in flex layout. */
+body.mj-layali #friends #frBody .frCard:has(details){position:relative;flex-wrap:wrap}
+body.mj-layali #friends #frBody .frCard:has(details) .frPrimary{margin-inline-end:44px}
+body.mj-layali #friends #frBody .frCard details{display:block;flex:0 0 100%;min-width:0;margin-top:-3px}
+body.mj-layali #friends #frBody .frCard summary{position:absolute;left:4px;top:16px}
+body.mj-layali #friends #frBody .frExtra{border-top:1px solid var(--social-line);padding:8px 0 0;margin-top:5px;gap:5px;flex-wrap:wrap}
+body.mj-layali #friends #frBody .frExtra .frBtn{flex:auto;background:#0b2e2a;border-color:#aac8b64a}
+body.mj-layali #friends #frBody .frExtra .frRemove{color:#ffbba8;background:#411c194a}
+body.mj-layali #friends #frBody [hidden]{display:none!important}
+body.mj-layali #friends #frEmpty{padding:24px 10px;border-radius:18px;color:#d1e6dc;background:#04262385}
+body.mj-layali #chat #chWrap{--ly-cap:66px;--ly-edge:var(--social-pad);--ly-gap:4px}
+body.mj-layali #chat #chWrap #chHead.lySocialHead{height:calc(var(--ui-safe-top,0px) + 64px);padding-top:calc(var(--ui-safe-top,0px) + 5px)!important}
+body.mj-layali #chat #chHead.lySocialHead .lySocialTitle::before{display:none!important}
+body.mj-layali #chat #chWrap #chHead.lySocialHead button{top:calc(var(--ui-safe-top,0px) + 10px)}
+body.mj-layali #chat #chWrap #chHead .lySocialTitle{padding:0;font:800 21px/1.4 var(--fb)!important}
+body.mj-layali #chat #chWrap #chTabs{position:relative;z-index:1;margin:4px var(--social-pad) 6px!important}
+body.mj-layali #chat #chWrap #chTabs .chTab .dmBadge{
+ position:static!important;display:inline-flex!important;vertical-align:middle;margin-inline-start:6px;box-shadow:none!important;background:#cf432e!important
+}
+body.mj-layali #chat:not([data-chat-mode=dm]) #chWrap .lySocialCap{display:none}
+body.mj-layali #chat[data-chat-mode=dm] #chWrap .lySocialCap{
+ border-bottom:1px solid var(--social-line);margin:0 var(--social-pad) 2px;padding:3px 0 8px;min-height:45px;gap:6px
+}
+body.mj-layali #chat #chTitle{min-width:0;flex:1}
+body.mj-layali #chat #chWrap #chTitle .dmPeerName{
+ white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+ font:700 clamp(13px,3.9vw,16px)/1.35 var(--fb)
+}
+body.mj-layali #chat #chWrap #chTitle .mpChatMenu{flex:none;margin-inline-start:auto}
+@media(max-width:360px),(max-height:450px){
+ body.mj-layali #chat[data-chat-mode=dm] #chWrap .lySocialCap>span:last-child{display:none}
+}
+body.mj-layali #chat #chWrap #chList{padding-top:8px;gap:10px;overflow-anchor:none;overscroll-behavior-y:contain}
+body.mj-layali #chat #chWrap #chList .uiChatMessage .uiMessageText{
+ padding:8px 12px 9px;border-radius:18px 18px 4px 18px;
+ background:linear-gradient(125deg,#17453f,#103b36)!important;border:1px solid #c0e7d222;
+ box-shadow:0 2px 5px #03231c55;font:500 15px/1.55 var(--fb)!important;color:#fff7e7!important
+}
+body.mj-layali #chat #chWrap #chList .uiChatMessage .uiMine{
+ background:linear-gradient(130deg,#ffedc4,#f4d391)!important;color:#2e2519!important;
+ border-radius:18px 18px 18px 4px;border-color:#ffe5b4
+}
+body.mj-layali #chat #chWrap #chList .uiChatCopy{white-space:pre-wrap;overflow-wrap:anywhere;display:block;text-align:start;font-weight:500}
+body.mj-layali #chat #chWrap #chList .uiChatMessageHead{gap:7px;margin-bottom:2px}
+body.mj-layali #chat #chWrap #chList .uiChatTime{font-size:11px;font-weight:500}
+body.mj-layali #chat #chWrap #chList .uiChatIdentity{min-width:0;overflow-wrap:anywhere}
+body.mj-layali #chat #chWrap #chList.uiChatContacts{gap:4px}
+body.mj-layali #chat #chWrap #chList.uiChatContacts>.chRow{
+ padding:9px 5px 9px 9px;gap:4px;border-radius:15px;box-shadow:none;background:#0a332ecc!important;border:1px solid #a3d3bd19!important
+}
+body.mj-layali #chat #chWrap #chList.uiChatContacts>.uiUnreadConversation{
+ background:linear-gradient(105deg,#254a37,#184839)!important;border-color:#d4b77547!important;border-inline-start:3px solid #efc57c!important
+}
+body.mj-layali #chat #chList .uiChatOpen{gap:9px;min-width:0}
+body.mj-layali #chat #chList .uiChatOpen .cBody{min-width:0}
+body.mj-layali #chat #chList .uiChatOpen .cMsg{text-align:right;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;display:block;padding-block-start:2px;font:500 13px/1.4 var(--fb)}
+body.mj-layali #chat #chList .uiChatOpen .cTime{white-space:nowrap}
+body.mj-layali #chat #chList .uiChatOpen .cAva{border-width:1px}
+body.mj-layali #chat #chList .cDelBtn.dmClear{background:transparent!important;color:#c8d9d2!important}
+body.mj-layali #chat #chList .cDelBtn.dmClear svg{width:18px;height:18px}
+body.mj-layali #chat #chWrap #chInput{
+ align-items:flex-end;gap:8px;background:linear-gradient(#06282400,#062824 38%);padding-top:9px
+}
+body.mj-layali #chat #chWrap #chInput #chMsg{
+ flex:1;min-width:0;box-sizing:border-box;min-height:46px;max-height:94px;
+ resize:none;overflow-y:auto;padding:10px 15px;outline:none;font:500 16px/24px var(--fb);
+ direction:revert;text-align:start;background:#062622!important;border:1px solid #93c3ae66;border-radius:22px!important
+}
+body.mj-layali #chat #chWrap #chInput #chMsg:placeholder-shown{direction:rtl}
+body.mj-layali #chat #chWrap #chInput #chMsg:focus,body.mj-layali #friends #frSearch:focus{border-color:#ffd68d!important;box-shadow:0 0 0 2px #ebc77524}
+body.mj-layali #chat #chWrap #chInput #chSend{width:46px;height:46px}
+body.mj-layali #chat #chWrap[data-chat-keyboard] #chInput{padding-block:5px max(6px,env(safe-area-inset-bottom))}
+body.mj-layali #chat #chWrap[data-chat-keyboard] #chInput #chMsg{max-height:94px}
+body.mj-layali #chat #chWrap:is([data-chat-keyboard=compact],[data-chat-keyboard=inline]) #chHead.lySocialHead{height:calc(var(--ui-safe-top,0px) + 52px)}
+body.mj-layali #chat #chWrap:is([data-chat-keyboard=compact],[data-chat-keyboard=inline]) #chHead.lySocialHead button{top:calc(var(--ui-safe-top,0px) + 4px)}
+body.mj-layali #chat #chWrap[data-chat-keyboard=compact] #chInput #chMsg{max-height:70px}
+body.mj-layali #chat #chWrap[data-chat-keyboard=inline] #chInput #chMsg{max-height:clamp(46px,calc(var(--chat-height) - 250px - var(--ui-safe-top,0px)),94px)}
+@media(max-width:355px){
+ body.mj-layali #friends #frBody .fAva{width:40px;height:40px;flex-basis:40px}
+ body.mj-layali #friends #frBody .frIdentity{gap:6px}
+ body.mj-layali #friends #frBody .frRow{padding-inline:6px 2px}
+ body.mj-layali #friends #frBody .frBtn,body.mj-layali #friends #frBody summary{min-width:38px;padding-inline:4px}
+ body.mj-layali #friends #frBody .frPrimary .frBtn{padding-inline:5px}
+ body.mj-layali #friends #frBody .fNm,body.mj-layali #chat #chList .cNm{font-size:14px}
+ body.mj-layali #chat #chList .uiChatOpen{gap:5px}
+ body.mj-layali #chat #chList .uiChatOpen .cAva{width:36px;height:36px}
+}
+
+/* Keep individual times and report actions when messages share an author. */
+body.mj-layali #chat #chWrap #chList .uiChatJoined:not(.uiChatMessagePublic) :is(.uiChatIdentity,.uiChatAvatar){display:none}
+body.mj-layali #chat #chWrap #chList .uiChatJoined{margin-top:-4px}
+body.mj-layali #chat #chWrap #chList .uiChatJoined:not(.uiChatMessageMine){padding-inline-start:52px}
+body.mj-layali #chat #chWrap #chList .cbReport{width:40px;height:40px;min-width:40px;margin:-7px 0 -7px -6px}
+body.mj-layali #chat #chWrap #chList .cbReport svg{width:16px;height:16px}
+body.mj-layali #friends #frBody .frCard summary{left:1px;min-width:44px}
+body.mj-layali #friends #frBody .frCard .frPrimary .frBtn{min-width:44px}

@@ -24,9 +24,9 @@
   if(onl?.active&&(!uid||binding?.uid===uid&&binding.confirmed===true&&binding.room===onl.room&&binding.generation===onl.generation)){
    if(onl.status==='playing'&&onl.view){
     const seated=onl.view.seats?.includes(onl.you)&&!onl.spectateOnly&&!['spectator','waiting'].includes(onl.view.viewerStatus);
-    return {state:seated?'playing':'watching',game:'majabeed',room:onl.room||null};
+    return {state:seated?'playing':'watching',game:'majabeed',room:seated&&onl.view.publicWatch===true?onl.room||null:null};
    }
-   if(onl.status==='lobby'&&onl.lobby)return {state:'lobby',game:'majabeed',room:onl.room||null};
+   if(onl.status==='lobby'&&onl.lobby)return {state:'lobby',game:'majabeed',room:null};
    return {state:'online',game:'majabeed',room:null};
   }
   if(baloot?.room&&!baloot.leaving&&baloot.state?.room&&(!uid||baloot.room.uid===uid)){
@@ -35,6 +35,20 @@
    return {state:'lobby',game:'baloot',room:d.room};
   }
   return {state:route==='home'?'home':'online',game,room:null};
+ }
+ // Old clients can post room numbers for any session. Only offer their
+ // rooms after checking the public directory. Recheck all entries on tap.
+ async function watchRoom(profile,recheck=false){
+  const room=profile?.activeRoom,a=classify(profile);
+  if(!room||profile.activeGame==='baloot'||!a.fresh||!['playing','table'].includes(a.key)||
+     typeof room!=='string'||!/^[-a-zA-Z0-9_]{1,80}$/.test(room))return null;
+  const info=profile.friendActivity;
+  if(!recheck&&info?.listed===true&&info.at===profile.activeSince&&a.key==='playing')return room;
+  try{
+   const d=await auth().db.collection('active_rooms').doc(room).get({source:'server'});
+   const row=d.exists&&!d.metadata?.fromCache?{...d.data(),id:room}:null;
+   return row?.isPublic===true&&row.status==='playing'&&uiActiveSessionVisible(row)?room:null;
+  }catch(_){return null;}
  }
  function current(s){const f=auth();return !!s&&session===s&&generation===s.generation&&f?.ready&&f.user===s.user&&f.user?.uid===s.uid&&f.db===s.db&&(!f.auth||f.auth.currentUser?.uid===s.uid);}
  function reset(){generation++;session=null;majabeedBinding=null;popupSerial++;if(expiryTimer!==null)clearTimeout(expiryTimer);expiryTimer=null;document.getElementById('onlineFriendsModal')?.remove();}
@@ -50,19 +64,31 @@
  function sync(options={}){
   const f=auth();
   if(!f?.ready||!f.user?.uid||!f.db||f.auth&&f.auth.currentUser?.uid!==f.user.uid)return Promise.resolve(false);
-  if(!current(session))session={uid:f.user.uid,user:f.user,db:f.db,generation,key:null,at:0,tail:Promise.resolve(),pending:null,serial:0};
+  if(!current(session))session={uid:f.user.uid,user:f.user,db:f.db,generation,key:null,at:0,tail:Promise.resolve(),pending:null,serial:0,source:window.crypto?.randomUUID?.()||Math.random().toString(36).slice(2)};
   const s=session,time=now(),activity=derive({hidden:document.hidden||options.hidden===true,route:routeName,onl:online(),baloot:sakka(),uid:s.uid,binding:majabeedBinding}),key=JSON.stringify(activity);
   if(s.pending?.key===key)return s.pending.task;
   // A different in-flight intent may still commit. Queue the newest intent even
   // when it returns to the last confirmed state (home -> playing -> home).
   if(!s.pending&&s.key===key&&(!options.refresh||time-s.at<REFRESH_MS||activity.state==='idle'))return Promise.resolve(false);
-  const payload={activeSince:time,activeGame:activity.game,activeRoom:activity.game==='majabeed'?activity.room:null,friendActivity:{v:1,state:activity.state,game:activity.game,at:time}};
+  const payload={activeSince:time,activeGame:activity.game,activeRoom:activity.game==='majabeed'?activity.room:null,friendActivity:{v:1,state:activity.state,game:activity.game,at:time,...(activity.game==='majabeed'&&activity.room?{listed:true}:{})}};
   const serial=++s.serial;
   const task=s.tail.catch(()=>{}).then(async()=>{
    if(!current(s)||serial!==s.serial)return false;
    try{
     // update() cannot accidentally create a partial player before signup finishes.
-    await s.db.collection('players').doc(s.uid).update(payload);
+    const ref=s.db.collection('players').doc(s.uid);
+    // A random per-login source distinguishes two phones without storing any
+    // device identifier. Home or idle updates may only clear their own seat.
+    payload.friendActivity.source=s.source;
+    if(typeof s.db.runTransaction==='function'&&activity.state!=='playing'){
+     await s.db.runTransaction(async tx=>{
+      const snapshot=await tx.get(ref);
+      if(!current(s)||serial!==s.serial||!snapshot.exists)return;
+      const profile=snapshot.data(),old=profile?.friendActivity;
+      if(old?.source&&old.source!==s.source&&classify(profile).key==='playing')return;
+      tx.update(ref,payload);
+     });
+    }else await ref.update(payload);
     if(current(s)&&serial===s.serial){s.key=key;s.at=time;return true;}
    }catch(_){/* Presence is optional and cannot block playing or signing in. */}
    return false;
@@ -124,7 +150,7 @@
   // Outside a Majabeed table, a real interaction may refresh an expired observation.
   if(!document.hidden&&!online()?.hbIv)sync({refresh:true});
  }
- window.MajabeedFriendPresence=Object.freeze({classify,derive,sync,reset,bindMajabeed,acceptMajabeed,route,badge,refreshBadges,readFriends,showFriends,STALE_MS});
+ window.MajabeedFriendPresence=Object.freeze({classify,derive,watchRoom,sync,reset,bindMajabeed,acceptMajabeed,route,badge,refreshBadges,readFriends,showFriends,STALE_MS});
  document.addEventListener('pointerdown',interaction,{passive:true,capture:true});
  document.addEventListener('keydown',interaction,{capture:true});
  document.addEventListener('visibilitychange',()=>sync({refresh:!document.hidden}));

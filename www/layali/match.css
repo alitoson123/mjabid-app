@@ -590,3 +590,12 @@ body.mj-layali #mjRanked.mjCupPage:not([hidden]) #mjBody>.mpCup .mpActions .nqBo
  #mjRanked #mjBody .mpCup .mpStage{gap:1cqh}
  #mjRanked #mjBody .mpCup .mpStage .mpWins{display:none}
 }
+
+/* Keep the join action above the raised Home button on short portrait screens. */
+@media (max-height:620px) and (orientation:portrait){
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby .mj-rank-hero .ly-orbit{--ly-orbit:clamp(66px,13dvh,80px);margin-block:3px}
+ body.mj-layali #mjRanked:not([hidden]) #mjBody>.mj-lobby .mj-rank-hero .ly-orbit .mj-avatar span{font:700 11px/1.2 var(--fb)}
+}
+
+body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby:has(.ly-cup-tools) .mj-cup-hero:not(:has(h2)){display:flex;justify-content:center}
+body.mj-layali #mjRanked:not([hidden]) #mjBody .mj-lobby .mj-cup-hearts:not(.mj-closed-attempt) small{font:700 clamp(15px,2.3dvh,19px)/1.4 var(--fb);color:#fff2cf}

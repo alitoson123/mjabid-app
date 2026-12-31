@@ -1,9 +1,10 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../www/ui-friendly-voice.js'),'utf8'),configSource=fs.readFileSync(path.join(__dirname,'../www/ui-friendly-voice-config.js'),'utf8');
+const environmentSource=fs.readFileSync(path.join(__dirname,'../www/store-environment.js'),'utf8');
 const flush=async()=>{for(let i=0;i<60;i++)await Promise.resolve();};
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
-function browser({config,installed=true,response,getToken,loadConfig=true}={}){
+function browser({config,installed=true,response,getToken,loadConfig=true,review=false}={}){
  const nodes=new Map(),requests=[],calls=[],intervals=[],timeouts=new Map(),listeners=new Map();let nextTimer=0,available=installed;
  const listen=(name,fn)=>listeners.set(name,[...(listeners.get(name)||[]),fn]),emit=(name,event={})=>{for(const fn of listeners.get(name)||[])fn(event);};
  const classes=()=>{const names=new Set();return {add:name=>names.add(name),remove:name=>names.delete(name),contains:name=>names.has(name),toggle(name,value){if(value??!names.has(name))names.add(name);else names.delete(name);}};};
@@ -23,7 +24,10 @@ function browser({config,installed=true,response,getToken,loadConfig=true}={}){
   const action=new URL(url).pathname.split('/').at(-1),data=['join','renew'].includes(action)?{...status,appId:'a'.repeat(32),channel:'voice-room',uid:1,token:'007-fixture',expiresAt:Date.now()+180000}:status;
   return {ok:true,status:200,json:async()=>data};
  }};
- vm.createContext(sandbox);if(loadConfig)vm.runInContext(configSource,sandbox);vm.runInContext(source,sandbox);
+ sandbox.location={protocol:'capacitor:',hostname:review?'majabeed-review-344.localhost':'localhost'};
+ root.__mjStoreKit=review?'SANDBOX':'PRODUCTION';
+ vm.createContext(sandbox);vm.runInContext(environmentSource,sandbox);
+ if(loadConfig)vm.runInContext(configSource,sandbox);vm.runInContext(source,sandbox);
  const s={active:true,room:'friendly-room',you:'p-A',seats:['p-A','p-B'],stateReady:true};
  return {root,nodes,requests,calls,intervals,bridge,status,sandbox,emit,shown:()=>nodes.has('mjFriendlyVoice'),sync:()=>root.MajabeedFriendlyVoice.syncMajabeed(s),controller:()=>root.MajabeedFriendlyVoice.getController(),setInstalled:value=>available=value,tick:()=>intervals.forEach(fn=>fn())};
 }
@@ -33,6 +37,13 @@ test('missing runtime config creates no voice controller, UI or requests',async(
 });
 test('public release config probes only the explicitly approved origin and still starts muted',async()=>{
  const b=browser();b.sync();await flush();assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG.enabled,true);assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG.allowLocalhost,false);assert.equal(b.requests.length,1);assert.equal(b.requests[0].url,'https://waggif-baloot.samisalimhdmaol.workers.dev/voice/status');assert.equal(b.shown(),true);assert.equal(b.controller().snapshot().microphone,false);assert.equal(b.calls.some(x=>x[0]==='join'),false);
+});
+test('iOS review builds probe only their isolated voice service and start muted',async()=>{
+ const b=browser({review:true});b.sync();await flush();
+ assert.equal(b.root.MajabeedStoreEnvironment,'SANDBOX');
+ assert.deepEqual(b.requests.map(r=>r.url),['https://majabeed-sandbox.samisalimhdmaol.workers.dev/voice/status']);
+ assert.equal(b.controller().snapshot().microphone,false);
+ assert.equal(b.calls.some(x=>x[0]==='join'),false);
 });
 test('public release config remains invisible against the old server even though probing is enabled',async()=>{
  const b=browser({response:async()=>({ok:false,status:404,json:async()=>({ok:false})})});b.sync();await flush();assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG.enabled,true);assert.equal(b.shown(),false);assert.equal(b.calls.some(x=>x[0]==='join'),false);

@@ -4,7 +4,16 @@
  */
 (function (root) {
   'use strict';
-  let presentation = null;
+  let presentation = null, androidHost;
+  async function hostState() {
+    const cap = root.Capacitor;
+    if (cap?.getPlatform?.() !== 'android' || cap.isPluginAvailable?.('MajabeedAdHost') !== true) return null;
+    try {
+      androidHost ||= cap.Plugins?.MajabeedAdHost || cap.registerPlugin?.('MajabeedAdHost');
+      if (!androidHost) return null;
+      return await bounded(() => androidHost.snapshot(), 900);
+    } catch (_) { return null; }
+  }
   const controllers = new Map(), subscribers = new Set(), diagnosticLog = [];
   let ensureReady = () => true, canPreload = () => false;
   const CACHE_MS = 55 * 60 * 1000, RETRIES = [5000, 15000, 30000, 60000];
@@ -109,13 +118,20 @@
       record.promise = Promise.resolve().then(async () => {
         if (!await ensureReady()) return false;
         // Preloading has no presentation intent. Only show() may display.
-        let handle;
+        let handle, fail;
+        // An SDK load failure is terminal even when the bridge loses the
+        // separate prepare() reply. A timer alone still cannot start a retry.
+        const failedLoad = new Promise(resolve => { fail = resolve; });
         try {
           handle = await plugin.addListener(events.failedLoad, error => {
+            if (loading !== record || record.failed) return;
             record.failed = true; record.error = error;
+            fail();
             if (flight && !flight.presenting) flight.finish(false, 'load-failed');
           });
-          await plugin[rewarded ? 'prepareRewardVideoAd' : 'prepareInterstitial'](window.MajabeedGameEnvironment?.sandbox ? {adId,isTesting:true} : {adId});
+          if (record.failed) return false;
+          const prepare = plugin[rewarded ? 'prepareRewardVideoAd' : 'prepareInterstitial'](window.MajabeedGameEnvironment?.sandbox ? {adId,isTesting:true} : {adId});
+          await Promise.race([prepare, failedLoad]);
           if (record.failed) return false;
           readyAt = Date.now(); failures = 0; retryAt = 0;
           note(kind, 'loaded', record.started); scheduleWarm(CACHE_MS); return true;
@@ -131,7 +147,7 @@
       notify(); return record.promise;
     }
     function cancelPending() { if (flight && !flight.presenting) flight.finish(false, 'cancelled'); }
-    function show({isCurrent = () => !rewarded, purpose} = {}) {
+    function show({isCurrent = () => !rewarded, purpose, onEarned} = {}) {
       const entry = purpose === 'entry';
       if (entry && !rewarded) return Promise.resolve(false);
       if (flight) return rewarded ? Promise.resolve(false) : flight.promise;
@@ -141,8 +157,31 @@
       const owner = {}, handles = []; let ended = false, earned = false, shown = false, timer, observer;
       let resolve; const promise = new Promise(r => { resolve = r; });
       const record = {promise, presenting:false, finish, started:Date.now()}; flight = record;
+      let baseline = null, recovery = null, checking = false;
+      function scheduleCheck() {
+        if (ended || !record.presenting || baseline === null || root.document?.hidden || checking) return;
+        clearTimeout(recovery); recovery = setTimeout(checkHost, 2500);
+      }
+      async function checkHost() {
+        if (ended || presentation !== owner || root.document?.hidden || checking) return;
+        checking = true;
+        const state = await hostState();
+        checking = false;
+        if (ended || presentation !== owner || root.document?.hidden) return;
+        // Only a completed, same-task native AdActivity plus focus can restore navigation.
+        // A missing SDK dismissal cannot start a paid entry or replenish its allowance.
+        if (state?.closed === baseline + 1 && state.active === false && state.focused === true) {
+          finish(rewarded && earned && !entry, 'native-host-return');
+        } else if (root.document?.hasFocus?.() !== false) {
+          recovery = setTimeout(checkHost, 15000);
+        }
+      }
       function finish(result, reason = 'dismissed') {
         if (ended) return; ended = true; clearTimeout(timer); observer?.disconnect();
+        clearTimeout(recovery);
+        root.document?.removeEventListener('resume', scheduleCheck);
+        root.document?.removeEventListener('visibilitychange', scheduleCheck);
+        root.removeEventListener?.('focus', scheduleCheck);
         root.document?.removeEventListener('visibilitychange', validate);
         root.document?.removeEventListener('pause', cancelPending);
         root.removeEventListener?.('pagehide', cancelPending);
@@ -176,6 +215,9 @@
           // The native Android and iOS reward callbacks both send a numeric amount.
           // The amount proves a reward was earned. It does not set the number of entries.
           if (entry && !(Number.isFinite(reward?.amount) && reward.amount > 0)) return;
+          if (!earned && purpose === 'gold' && Number.isFinite(reward?.amount) && reward.amount > 0) {
+            try { onEarned?.(); } catch (_) {}
+          }
           earned = true;
         })) return;
         if (!await listen(events.dismissed, () => { if (record.presenting) finish(rewarded ? earned : shown); })) return;
@@ -186,13 +228,22 @@
         if (ended || !valid()) { finish(false, 'cancelled'); return; }
         if (!await preload()) { finish(false, 'unavailable'); return; }
         if (ended) return;
+        const host = await hostState();
+        if (host && host.active === false && Number.isSafeInteger(host.closed)) baseline = host.closed;
         // Final synchronous check is required even for an already-cached ad.
         if (!valid() || presentation || !fresh()) { finish(false, 'cancelled'); return; }
         presentation = owner; record.presenting = true; readyAt = null;
         clearTimeout(timer); clearTimeout(warmTimer); notify();
+        if (baseline !== null) {
+          root.document?.addEventListener('resume', scheduleCheck);
+          root.document?.addEventListener('visibilitychange', scheduleCheck);
+          root.addEventListener?.('focus', scheduleCheck);
+          scheduleCheck();
+        }
         // No watchdog may release this lock after native show dispatch.
         // Resolving rewarded show() is neither reward proof nor dismissal.
-        await plugin[rewarded ? 'showRewardVideoAd' : 'showInterstitial']();
+        if (rewarded && host?.rewardedDispatch === true) await androidHost.dispatchRewarded();
+        else await plugin[rewarded ? 'showRewardVideoAd' : 'showInterstitial']();
         if (!ended && !rewarded) shown = true;
       })().catch(error => { note(kind, 'request-failed', record.started, error); finish(rewarded && earned, 'request-failed'); });
       return promise;

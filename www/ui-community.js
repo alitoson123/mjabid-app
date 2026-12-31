@@ -7,6 +7,7 @@ function uiProfileSelect(key,focus=false){
  for(const t of tabs){const active=t===tab;t.setAttribute('aria-selected',String(active));t.tabIndex=active?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!active;}
  const pages=document.getElementById('pfPages');if(pages)pages.scrollTop=0;
  if(tab.dataset.pfTab!=='account'&&typeof uiClearProfilePassword==='function')uiClearProfilePassword();
+ window.MjTrend?.profileTab(tab.dataset.pfTab);
  if(focus)tab.focus();
 }
 function uiProfileOpen(){

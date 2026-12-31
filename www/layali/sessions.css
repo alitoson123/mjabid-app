@@ -68,7 +68,7 @@ body.mj-layali #sessionsModal .scDirectoryActions button {
 body.mj-layali #sessionsModal #scCount {
   font-size:12px;color:#bdf5d2;font-weight:700;
 }
-body.mj-layali #sessionsModal #scCount:not(:empty):before {
+body.mj-layali #sessionsModal #scCount:not(:empty):not([data-loading]):before {
   content:"";display:inline-block;width:7px;height:7px;background:#70eca4;
   box-shadow:0 0 6px #41f59dbb;border-radius:50%;margin-left:6px;vertical-align:middle;
 }
@@ -76,6 +76,30 @@ body.mj-layali #sessionsModal #sessionsList {
   padding:9px var(--sc-gap) 25px;scrollbar-width:none;overflow-x:hidden;
 }
 body.mj-layali #sessionsModal #sessionsList::-webkit-scrollbar {display:none}
+body.mj-layali #sessionsModal #scCount[data-loading] {color:#bfdfd4}
+/* Match the card silhouettes to the available list height, without scrolling. */
+body.mj-layali #sessionsModal .scPlaceholders {
+  container:sc-loading / size;height:100%;overflow:hidden;pointer-events:none;
+}
+body.mj-layali #sessionsModal .scPlaceholder {
+  display:grid;grid-template-columns:44px minmax(0,1fr) 78px;gap:9px;
+  padding:12px;margin-bottom:10px;border-radius:17px;
+  background:#114239aa;border:1px solid #dde0be22;
+}
+body.mj-layali #sessionsModal .scPlaceholder>* {display:block;border-radius:10px;background:#c1ead417}
+body.mj-layali #sessionsModal .scPlaceholder i {border-radius:50%;width:42px;height:42px}
+body.mj-layali #sessionsModal .scPlaceholder b {
+  align-self:center;height:12px;width:76%;box-shadow:0 18px 0 -2px #c1ead410;transform:translateY(-7px);
+}
+body.mj-layali #sessionsModal .scPlaceholder em {width:49%;justify-self:end;height:13px;margin-top:11px}
+body.mj-layali #sessionsModal .scPlaceholder span {grid-column:1/3;height:42px}
+body.mj-layali #sessionsModal .scPlaceholder strong {border-radius:22px;background:#eee0b222}
+@container sc-loading (max-height:420px) {
+  body.mj-layali #sessionsModal .scPlaceholder:last-child {display:none}
+}
+@container sc-loading (max-height:246px) {
+  body.mj-layali #sessionsModal .scPlaceholder:nth-child(2) {display:none}
+}
 body.mj-layali #sessionsModal .scCard {
   background:linear-gradient(145deg,#1c4a40,#0b322c 73%);color:var(--sc-cream);
   border:1px solid #dcbc7766;border-radius:21px;padding:0 12px;
@@ -148,7 +172,7 @@ body.mj-layali #sessionsModal .scJoker {
 body.mj-layali #sessionsModal :is(.scDeck,.scHand)>.scIcon {display:none}
 body.mj-layali #sessionsModal :is(.scDeck,.scHand):before {
   content:"";display:block;flex:none;width:21px;height:30px;margin-inline:2px;
-  background:url("../ui-art/majlis-card-back-v460.webp") center/100% 100%;
+  background:#6b1b12 url("../ui-art/majlis-card-back-v460.webp") center/100% 100%;
   border-radius:3px;box-shadow:-1px 1px #ffeebe,-2px 2px #8a3426,-3px 3px #ffefcc,-4px 4px 3px #030706b8;
   transform:rotate(7deg);
 }
@@ -201,92 +225,120 @@ body.mj-layali #sessionsModal .scDetailHero>span {font:800 19px var(--fb,sans-se
   body.mj-layali #sessionsModal #sessionsTools {padding-top:6px}
   body.mj-layali #sessionsModal .scDetail>header {padding-block:5px}
 }
-/* Compact rows leave score, player names and full permissions in the details dialog. */
-body.mj-layali #sessionsModal .scCompact {
-  display:grid;grid-template-columns:minmax(0,1fr) clamp(72px,20vw,95px);
-  grid-template-rows:auto auto;column-gap:10px;row-gap:5px;
-  padding:9px 10px 9px 12px;margin-bottom:10px;align-items:center;
-}
-body.mj-layali #sessionsModal .scTop,
-body.mj-layali #sessionsModal .scStats {display:flex;gap:8px;align-items:center;min-width:0}
-body.mj-layali #sessionsModal .scTop>.scAvatar {
-  height:clamp(35px,10.5vw,46px);width:clamp(35px,10.5vw,46px);margin-inline:2px;
-}
-body.mj-layali #sessionsModal .scStats .scChips {
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  padding:3px 0;flex:1;min-width:0;
-}
-body.mj-layali #sessionsModal .scStats .scChip {gap:5px;min-height:36px}
-body.mj-layali #sessionsModal .scStats .scChip b {font-size:14.5px;line-height:1.3}
-body.mj-layali #sessionsModal .scStats .scChip small {font-size:10px;line-height:1.3}
-body.mj-layali #sessionsModal .scTop .scDot {
-  display:inline-block;width:6px;height:6px;border-radius:50%;background:#ded267;
-}
-body.mj-layali #sessionsModal .scTop .scDot.isPlaying {background:#7bf8a9;box-shadow:0 0 6px #69f7bd8c}
-body.mj-layali #sessionsModal .scCues {
-  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
-  width:47px;gap:3px 5px;flex:none;
-}
-body.mj-layali #sessionsModal .scCues :is(.scVoiceStatus,.scChatStatus) {color:#a5efc2;position:relative}
-body.mj-layali #sessionsModal .scCues .scIcon {width:18px;height:18px}
-body.mj-layali #sessionsModal .scCues .isBlocked {color:#f4be9e}
-body.mj-layali #sessionsModal .scCues .scChatStatus.isBlocked:after {
-  position:absolute;content:"";width:100%;height:1.5px;background:currentColor;
-  transform:rotate(45deg);box-shadow:0 -1px 0 #102f29;
-}
-body.mj-layali #sessionsModal .scCues .scVoiceStatus>span {
-  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;
-}
-body.mj-layali #sessionsModal .scCues .scFee {
-  width:100%;margin:0;font-size:11px;text-align:center;color:var(--sc-gold);white-space:nowrap;
-}
-body.mj-layali #sessionsModal .scCompact .scActions {
-  grid-row:1 / 3;grid-column:2;display:flex;flex-direction:column;justify-content:center;gap:6px;
-}
-body.mj-layali #sessionsModal .scCompact .scActions button {
-  width:100%;min-height:42px;padding:4px 5px;line-height:1.4;font-size:14px;
-  align-items:center;justify-content:center;gap:4px;
-}
-body.mj-layali #sessionsModal .scCompact .scActions .scWatch svg {width:16px;height:16px}
-body.mj-layali #sessionsModal .scCompact .scJoin+.scWatch:disabled {display:none}
-body.mj-layali #sessionsModal .scCompact .scStats .scDetails {
-  width:44px;height:44px;display:grid;place-items:center;color:var(--sc-gold);
-  padding:0;border:none;border-radius:50%;background:transparent;flex:none;
-}
-body.mj-layali #sessionsModal .scCompact .scStats .scDetails svg {width:23px;height:23px}
-body.mj-layali #sessionsModal .scCompact .scStats .scDetails:focus-visible {outline-offset:-3px}
-body.mj-layali #sessionsModal .scStats {gap:5px}
-body.mj-layali #sessionsModal .scDetail .scMatch {margin:7px 0}
-body.mj-layali #sessionsModal .scDetail .scFee {margin:4px 0 10px;font-size:12px}
-body.mj-layali #sessionsModal .scDetail .scVoiceStatus {font-size:14px}
-body.mj-layali #sessionsModal .scDetail .scMatch {gap:clamp(82px,23.5vw,126px)}
-@media(max-width:385px) {
-  body.mj-layali #sessionsModal .scCompact {column-gap:6px;padding:8px;grid-template-columns:minmax(0,1fr) 68px}
-  body.mj-layali #sessionsModal .scCompact .scActions button {font-size:13px}
-  body.mj-layali #sessionsModal .scCompact .scStats {gap:0}
-  body.mj-layali #sessionsModal .scCompact .scStats .scChip {gap:3px}
-  body.mj-layali #sessionsModal .scCompact .scStats .scChip small {font-size:10px}
-  body.mj-layali #sessionsModal .scCompact .scStats .scChip b {font-size:13px}
-  body.mj-layali #sessionsModal .scCompact .scStats .scJoker {width:21px;height:30px}
-  body.mj-layali #sessionsModal .scCompact .scStats :is(.scDeck,.scHand):before {width:17px;height:25px}
-  body.mj-layali #sessionsModal .scTop {gap:6px}
-}
-@media(max-width:345px) {
-  body.mj-layali #sessionsModal .scCompact .scStats .scChips {grid-template-columns:1fr 1.1fr .9fr}
-  body.mj-layali #sessionsModal .scCompact .scStats .scChip {gap:2px}
-  body.mj-layali #sessionsModal .scCompact .scStats .scChip small {font-size:9px}
-  body.mj-layali #sessionsModal .scCompact .scStats .scHand:before {width:15px;height:23px;margin-right:0}
-  body.mj-layali #sessionsModal .scTop .scRoomIdentity>span {gap:3px;font-size:11px}
-  body.mj-layali #sessionsModal .scTop .scOccupancy {padding-inline-end:4px}
-}
 
-
-body.mj-layali #sessionsModal .scCompact .scMatchResult{
- grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
- gap:3px 0;min-width:0;border-top:1px solid #e0bb6b4a;padding-top:5px;
- color:#f4ead5;font-size:13px;line-height:1.4;
+@font-face{font-family:MJCouncilTitle;src:url("../entry-fonts/lalezar.ttf") format("truetype");font-display:swap}
+/* مجلس الفريقين — compact only on the Majabeed directory. */
+body.mj-layali #sessionsModal[data-game="majabeed"] {--fb:KhatfaReadex,Tahoma,sans-serif;font-family:var(--fb);--sc-head:clamp(68px,10vh,92px);--sc-gap:clamp(9px,3.1vw,20px)}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scHeader {padding-block:calc(var(--sc-pad) + 2px) 3px}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scHeader>div:before {height:calc(var(--sc-head)*.46)}
+body.mj-layali #sessionsModal[data-game="majabeed"] #sessionsTitle {font:400 clamp(20px,5.8vw,26px)/1.22 MJCouncilTitle,var(--fb)}
+body.mj-layali #sessionsModal[data-game="majabeed"] #sessionsTools {padding-top:9px}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scFilters button {font-size:clamp(12px,3.45vw,15px);min-height:37px}
+body.mj-layali #sessionsModal[data-game="majabeed"] #mcSearchBtn {
+ position:absolute;left:var(--sc-gap);top:calc(var(--sc-pad) + var(--sc-head) * .5 - 22px);
+ display:grid;place-items:center;width:44px;height:44px;border:1px solid #dda95c;border-radius:50%;color:#ffdb96;
+ background:linear-gradient(#305248,#062a24);box-shadow:0 3px 6px #0006,inset 0 0 0 2px #0017136b
 }
-body.mj-layali #sessionsModal .scMatchResult span{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-inline:10px;min-width:0}
-body.mj-layali #sessionsModal .scMatchResult span:nth-child(even){border-inline-start:1px solid #e0bb6b55;flex-direction:row-reverse}
-body.mj-layali #sessionsModal .scMatchResult bdi{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.mj-layali #sessionsModal .scMatchResult strong{font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums;color:#ffdb87}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scFilterBar {display:flex}
+body.mj-layali #sessionsModal[data-game="majabeed"] #sessionsTools .scRefresh {position:static;width:38px;height:40px;border-radius:12px;box-shadow:none;border:0;background:none}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scDirectoryActions {gap:clamp(4px,1.9vw,13px);min-width:0;min-height:44px}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scDirectoryActions button {min-height:40px;font-size:clamp(11px,3.28vw,15px);white-space:nowrap}
+body.mj-layali #sessionsModal[data-game="majabeed"] #scCount {font-size:clamp(10px,2.8vw,13px)}
+body.mj-layali #sessionsModal[data-game="majabeed"] #scCount:not(:empty):not([data-loading]):before {display:none}
+body.mj-layali #sessionsModal[data-game="majabeed"] #mcFilterBtn {justify-content:center;width:39px;border-radius:12px;border:1px solid #d3b57280;background:#001e1a55;flex-shrink:0}
+body.mj-layali #sessionsModal[data-game="majabeed"] #mcFilterBtn .scIcon {width:19px;height:19px}
+body.mj-layali #sessionsModal[data-game="majabeed"] :is(#mcFilterBtn.active,#mcFilterBtn[aria-expanded=true],#mcSearchBtn[aria-expanded=true]) {background:var(--sc-brass);color:#321f0c}
+body.mj-layali #sessionsModal[data-game="majabeed"] :is(#mcSearch,#mcFilter) {display:flex;gap:7px;padding:2px 0 7px}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcTools :is(input,select) {font:600 clamp(12px,3.25vw,15px) var(--fb,sans-serif);background:#0b302b;color:#fff2d3;border:1px solid #dfbd7188;border-radius:12px;padding:0 9px;min-height:43px;flex:1;min-width:0}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcTools input::placeholder {color:#c3dcd5}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcTools button {padding:0 6px;border:0;background:none;color:var(--sc-gold);font-size:13px;font-weight:700}
+body.mj-layali #sessionsModal[data-game="majabeed"] #sessionsList {padding-block:10px max(16px,env(safe-area-inset-bottom))}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCouncil {
+ --mc:#195e53;container-type:inline-size;max-width:510px;position:relative;background:var(--mc);
+ border:1px solid #e5be818c;border-radius:19px;box-shadow:0 5px 10px #00181370,inset 0 1px #fff3;
+ overflow:visible;padding:0 3px 3px;margin-bottom:15px;direction:rtl;
+}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCouncil[data-tone-id="1"] {--mc:#883e2b}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCouncil[data-tone-id="2"] {--mc:#23567a}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCouncil[data-tone-id="3"] {--mc:#574171}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCouncil[data-tone-id="4"] {--mc:#31504b}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcBand {height:clamp(39px,11cqw,52px);display:flex;align-items:center;position:relative;justify-content:space-between;padding:0 2.15cqw;isolation:isolate}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcScene {position:absolute;z-index:-1;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 21%;opacity:.22;border-radius:16px 16px 0 0}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcTitle {padding:0;border:0;min-width:0;display:flex;align-items:center;gap:4px;width:37%;height:100%;text-align:right;font-size:clamp(13px,4.15cqw,19px);line-height:1.35;font-weight:800;background:none;color:#fff8e5;text-shadow:0 1px 3px #0007}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcTitle bdi {white-space:nowrap;min-width:0;text-overflow:ellipsis;overflow:hidden}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcTitle svg {width:15px}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcFan {position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:21cqw;height:calc(100% + 7px);display:flex;justify-content:center;overflow:hidden;pointer-events:none}
+/* Card face PNGs and card backs include transparent pixels. Paint a complete sheet under each. */
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcFan img {position:absolute;top:23%;width:8.25cqw;max-width:38px;aspect-ratio:72/101;object-fit:fill;background-color:#6b1b12;opacity:1;border-radius:1cqw;transform-origin:50% 100%;box-shadow:0 0 0 1px #efd09b,0 2px 5px #13040499}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcFan img:first-child {transform:rotate(26deg) translateX(1.3cqw)}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcFan img:nth-child(2) {transform:rotate(-26deg) translateX(-1.3cqw)}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcFan img:last-child {top:7%;background-color:#fffefb;transform:rotate(-5deg)}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCues {display:flex;align-items:center;justify-content:flex-end;gap:1.15cqw;max-width:39%;color:#d7ffeb}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCues :is(.scVoiceStatus,.scChatStatus) {display:flex;align-items:center;position:relative;color:inherit;line-height:1}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCues .scIcon {width:4.35cqw;height:4.35cqw}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCues .scVoiceStatus>span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCues .isBlocked {color:#ffe3c5}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCues .scChatStatus.isBlocked:after {position:absolute;content:"";width:100%;height:1.6px;background:currentColor;transform:rotate(-45deg)}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcState {font-size:clamp(10px,3.2cqw,15px);font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:1cqw;color:#fff2b5;text-shadow:0 1px 3px #0006}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcState.live {color:#a3ffd2}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcState i {border-radius:50%;width:1.65cqw;height:1.65cqw;background:currentColor;box-shadow:0 0 5px}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcBoard {position:relative;border-radius:15px;background:linear-gradient(#fff6dc,#f4e3bd 68%,#fff0cd);color:#392614;box-shadow:inset 0 1px white;border:1px solid #fff0c4;overflow:hidden;text-align:center}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcTeams {display:grid;grid-template-columns:minmax(0,1fr) 25% minmax(0,1fr);gap:1.15cqw;padding:0 1.5cqw 1.6cqw}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcSide strong {display:block;font-size:clamp(11px,3.66cqw,17px);line-height:1.3;padding:1.45cqw 0;color:#573619;font-weight:800}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcPeople {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6cqw}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcDuel .mcPeople {grid-template-columns:1fr}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcSeat {min-width:0;display:flex;align-items:center;flex-direction:column;gap:1cqw}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcSeat .scAvatar {width:clamp(32px,11.7cqw,55px);height:auto;aspect-ratio:1;background:#214e40;color:#fff2cc;box-shadow:0 0 0 1px #ad8043aa,0 2px 4px #70442666;border:1px solid #fffcde}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcSeat.isEmpty {color:#175038}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcSeat.isEmpty .scAvatar {color:#155843;background:#dce8c7;box-shadow:none;border:1.5px dashed #397354;font-size:clamp(18px,5.5cqw,27px)}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcName {max-width:100%;font-size:clamp(10.5px,3.12cqw,15px);font-weight:610;line-height:1.36;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcSeat small {line-height:1.15;font-size:10px;color:#72472a}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMiddle {min-width:0;display:flex;flex-direction:column;gap:1.5cqw;align-items:stretch;justify-content:flex-start}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMiddle>span:not(.mcHidden),body.mj-layali #sessionsModal[data-game="majabeed"] .mcMiddle>small {font-size:clamp(10px,3cqw,14px);font-weight:700;line-height:1.4;color:#66401b}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMiddle>:is(.mcScore,.mcCount,.mcHidden) {background:var(--mc);color:#fff6de;display:flex;align-items:center;justify-content:center;border-radius:0 0 3.45cqw 3.45cqw;min-height:9cqw;box-shadow:0 2px 4px #32180b44;font-weight:800;font-size:3.7cqw;line-height:1.15;padding-bottom:.8cqw}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcScore bdi {text-align:center;width:50%;font-size:5cqw;font-variant-numeric:tabular-nums}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcScore.isWide bdi {font-size:3.7cqw;overflow-wrap:anywhere}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcScore bdi+bdi {border-right:1.5px solid #fff6dc99}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcIndividuals {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1cqw;padding:2.3cqw 1.4cqw 1.3cqw}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcPoints {margin-top:auto;font-size:4.2cqw;line-height:1.3;color:var(--mc);font-weight:800}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcLower {display:flex;align-items:center;gap:3cqw;padding:0 3cqw 2.1cqw}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcLower>span {font-size:clamp(11px,3.3cqw,15px);font-weight:700;flex:1}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCouncil .scActions {display:flex;flex:1;gap:2cqw;justify-content:center;align-items:center}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMiddle .scActions {flex:none}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCouncil .scActions button {display:flex;align-items:center;justify-content:center;flex:1;gap:1cqw;min-width:0;padding:3px 0;min-height:clamp(40px,11.3cqw,50px);border-radius:3.35cqw;font-size:clamp(13px,4cqw,18px);font-weight:800;line-height:1.3}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCouncil .scActions .scJoin {background:linear-gradient(#267960,#104938);color:#fff9df;box-shadow:inset 0 1px #4aa785,0 2px #0b3226,0 4px 6px #39241040}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCouncil .scJoin:before {content:"+";font:500 1.28em/1 sans-serif}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCouncil .scActions .scWatch {background:#fffaf0;color:var(--mc);border:1px solid #bca27c;box-shadow:inset 0 1px #fff,0 2px #c7ad81,0 3px 5px #54370b26}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scCouncil .scActions .scWatch svg {width:4.75cqw;height:4.75cqw}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcBoard>.scFee {display:block;color:#6e3618;font-size:12px}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta {display:flex;align-items:center;justify-content:space-between;border-top:1px solid #d6b77d;background:#fff6df55;padding:0 2.6cqw;color:#573717}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta .scChip {color:inherit;gap:1.15cqw;min-height:0;border:0}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta .scChip>span {flex-direction:row;align-items:center;gap:.76cqw}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta .scChip small {color:inherit;font-size:clamp(10px,3.1cqw,14px);font-weight:600}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta .scChip b {font-size:clamp(11px,3.4cqw,16px);color:#36230e}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta .scJoker,body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta .scChip:before {width:4cqw;height:5.5cqw;margin:0;box-shadow:0 1px 2px #592d1640;transform:none;border-radius:2px}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta .scJoker {padding:0;background:#fffefb}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta .scHand:before {display:none}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta .scHand>.scIcon {display:block;width:4cqw;color:#6b4520}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta .scDetails {display:flex;align-items:center;justify-content:center;gap:.75cqw;min-height:clamp(38px,10cqw,46px);width:auto;border:none;background:transparent;color:var(--mc);font-size:clamp(10.8px,3.25cqw,15px);font-weight:800;padding:0}
+body.mj-layali #sessionsModal[data-game="majabeed"] .mcMeta .scDetails svg {width:4.3cqw;height:4.3cqw}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scDetail .scMatch {gap:clamp(82px,23.5vw,126px);margin:7px 0}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scDetail .scFee {margin:4px 0 10px;font-size:12px}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scDetail .scVoiceStatus {font-size:14px}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scDetail .scSeat>span:not(.scAvatar) {white-space:normal;overflow-wrap:anywhere}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scDetailHero img {object-position:50% 25%}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scDetailHero:not(:has(img)) {display:none}
+body.mj-layali #sessionsModal[data-game="majabeed"] .scDetail .scScore {direction:rtl}
+@media(max-width:360px){
+ body.mj-layali #sessionsModal[data-game="majabeed"] .scDirectoryActions {gap:3px}
+ body.mj-layali #sessionsModal[data-game="majabeed"] .scDirectoryActions button {font-size:11px}
+ body.mj-layali #sessionsModal[data-game="majabeed"] #sessionsTools .scRefresh {width:30px}
+ body.mj-layali #sessionsModal[data-game="majabeed"] #mcFilterBtn {width:33px}
+ body.mj-layali #sessionsModal[data-game="majabeed"] .mcTitle {font-size:12px}
+}
+@media(max-height:480px){
+ body.mj-layali #sessionsModal[data-game="majabeed"] {--sc-head:50px}
+ body.mj-layali #sessionsModal[data-game="majabeed"] .scDirectoryActions {min-height:35px}
+ body.mj-layali #sessionsModal[data-game="majabeed"] .scFilters button {min-height:30px}
+ body.mj-layali #sessionsModal[data-game="majabeed"] #sessionsTools {padding-top:4px}
+}

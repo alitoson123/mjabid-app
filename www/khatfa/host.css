@@ -6,7 +6,22 @@
 body:has(#game.kh-table) #waqf{visibility:hidden!important;pointer-events:none!important}
 #onl.kh-table :is(#oChatBubble,#oChatBubbleL,#oChatBubbleR,#oChatBubbleT,#oToast,#uiSpectatorBar){z-index:48!important}
 #onl.kh-table #reactBackdrop{z-index:96!important}
-#onl.kh-table #uiSpectatorBar{bottom:calc(10% + env(safe-area-inset-bottom,0px))!important}
+/* The live spectator controls get their own row. The board's ResizeObserver
+   reflows the seats when a viewer joins, without moving the native join button. */
+#onl.kh-table:has(#uiSpectatorBar:not([hidden])){
+ --watch-row:calc(48px + var(--ui-safe-bottom,env(safe-area-inset-bottom,0px)));
+ --watch-inset:0px
+}
+#onl.kh-table #khatfa-table{bottom:var(--watch-row,0px)!important}
+#onl.kh-table #uiSpectatorBar:not([hidden]){
+ inset:auto 0 0!important;transform:none;box-sizing:border-box;max-width:none;
+ height:var(--watch-row);justify-content:center;gap:8px;padding:2px 12px var(--ui-safe-bottom,env(safe-area-inset-bottom,0px));
+ border:0;border-top:1px solid #e7c77455;border-radius:0;background:#0b2a25;box-shadow:none;
+ font-size:13px;white-space:normal;text-align:center
+}
+#onl.kh-table #uiSpectatorBar>span{min-width:0;text-wrap:balance}
+#onl.kh-table #uiSpectatorJoin{min-height:44px!important;white-space:nowrap;flex:none}
+#onl.kh-table #uiSpectatorJoin[hidden]{display:none!important}
 #onl.kh-table #oToast{pointer-events:none!important;top:24%!important}
 #onl.kh-table #quitConfirm{z-index:105!important}
 #onl.kh-table :is(#oSeat,#oSeatL,#oSeatR,#oIdent,#oMeTop){pointer-events:none!important}

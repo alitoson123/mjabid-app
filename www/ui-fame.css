@@ -1,0 +1,49 @@
+i.mjFame{display:inline-block!important;flex:none;width:18px;height:18px;line-height:0;vertical-align:middle;pointer-events:none;margin-inline:2px;position:relative}
+i.mjFame[hidden],#pfHighlights[hidden]{display:none!important}
+i.mjFame svg{display:block;width:100%!important;height:100%!important;filter:drop-shadow(0 1px 1px #36190044)}
+#pfName i.mjFame{width:24px;height:24px}
+#hAvaContent .mjFameHome,.mjr-portrait .mjFame{position:absolute;bottom:4%;right:5%;z-index:5;width:38%;height:38%;margin:0}
+.mjr-portrait{position:relative}
+#pfHead .pfToolbar h1 #pfHighlights,.inboxRow .watchHighlight{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:800 14px/1.35 var(--fb);min-height:40px;color:#fff3d1;background:linear-gradient(#195448,#10382f);border-radius:16px;border:1px solid #ca9b51;padding:0 13px;box-shadow:inset 0 1px #ffecbe26,0 2px 4px #150d0326}
+#pfHighlights:before{content:"";width:0;height:0;border:6px solid transparent;border-left:9px solid #f4d38f;border-right:0}
+.inboxRow .watchHighlight{margin-top:6px}
+.uiChatIdentity .mjFame,.oChatMsgName .mjFame,.mcSeat .mcName .mjFame{width:15px;height:15px}
+.uiChatIdentity>span{min-width:0}
+
+
+#chat #chList .mjSharedClip{display:flex;align-items:center;justify-content:space-between;text-align:start;gap:14px;min-height:56px;padding:9px 12px;margin:5px 0;border:1px solid #d5ad68;border-radius:14px;background:linear-gradient(135deg,#0f5147,#092e2e);color:#fff5dd;font:700 14px/1.6 var(--fb)}
+#chat #chList .mjSharedClip small{display:block;font-size:12px;color:#ffe0a2}
+#chat #chList .mjSharedClip i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#ffdc92;color:#173e36;flex:none;font-size:15px;font-style:normal}
+
+
+#profile #pfTabs>button{min-width:0;white-space:nowrap;padding-inline:1px;font-size:clamp(11px,3.3vw,14px);flex:1}
+#profile #pfPanelClips{padding:0 3px}
+#pfPanelClips .pcBar{display:flex;align-items:center;justify-content:space-between;padding:5px 0 9px;font-size:14px}
+#pfPanelClips .pcBar bdi{font-size:13px;opacity:.8}
+#pfPanelClips .pcNote{grid-column:1/-1;text-align:center;padding:24px 12px;font-size:14px}
+#pfPanelClips button,#pcConfirm button{min-height:44px;cursor:pointer;border:0;border-radius:13px;padding:0 12px;background:#264339;color:#fff4cc;font:700 13px var(--fb)}
+#pfPanelClips .pcGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;direction:rtl}
+#pfPanelClips .pcTile{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;aspect-ratio:3/4;min-width:0;width:100%;padding:0;border-radius:12px;color:#fff5d9;background:linear-gradient(#071b18ab,#13262344 47%,#081a17e6),url('khatfa/assets/majlis.webp') center/cover;font:700 clamp(10px,2.9vw,13px) var(--fb);box-shadow:none;text-shadow:0 1px 4px #000}
+#pfPanelClips .pcTile:nth-child(even){background-image:linear-gradient(#401c16cf,#67291844 52%,#240e0aea),url('khatfa/assets/mashab.webp')}
+#pfPanelClips .pcMode,#pfPanelClips .pcFoot{position:absolute;display:flex;align-items:center;justify-content:center;inset-inline:0;gap:4px}
+#pfPanelClips .pcMode{top:6%}#pfPanelClips .pcFoot{bottom:6%}#pfPanelClips .pcFoot svg{width:14px;color:#fbcd77}
+#pfPanelClips .pcFan{position:absolute;inset:0;display:grid;place-items:center;transform:translateY(4%)}
+#pfPanelClips .pcFan img{background-color:#fffefb;box-shadow:0 0 0 .6px #4c382d88,0 1px 2px #14080344;width:40%;height:auto;position:absolute;transform-origin:center 95%;transform:rotate(var(--turn));filter:drop-shadow(0 2px 3px #13080580);border-radius:4px}
+#pfPanelClips .pcGrid .pcMore{border:1.5px dashed #ba905a;background:#f9eacb;color:#50351f;text-shadow:none;gap:5px}
+#pfPanelClips .pcMore b{font-size:28px;line-height:1}
+@media(max-height:730px){
+ #pfPanelClips .pcBar{padding:0 0 4px}
+ #pfPanelClips .pcTile{height:clamp(95px,calc((100dvh - 358px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) / 2),130px);aspect-ratio:auto}
+ #pfPanelClips .pcFan img{width:34%}
+ #pfPanelClips .pcMore{gap:1px}
+ #pfPanelClips .pcMore b{font-size:21px}
+}
+#pcConfirm{position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);margin:auto;height:fit-content;max-height:calc(100vh - 24px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);max-width:calc(100vw - env(safe-area-inset-right,0px) - env(safe-area-inset-left,0px) - 24px);overflow:auto;overscroll-behavior:contain;box-shadow:0 14px 48px #0b0a0852;width:min(87vw,310px);background:#fff6e5;color:#472719;border:1px solid #ddaf68;text-align:center;padding:18px;border-radius:18px;font-family:var(--fb);box-sizing:border-box}
+#pcConfirm::backdrop{background:#120d09b3}
+#pcConfirm h3{margin:0;font-size:19px;line-height:1.55;color:#234238}#pcConfirm p{margin:7px 0;font-size:14px;line-height:1.8}#pcConfirm button{width:100%;margin-top:8px;font-size:14px}#pcConfirm [data-cancel]{background:#ebd9b9;color:#452715}
+#pcConfirm [disabled]{opacity:.6}
+#mjCelebration{position:fixed;z-index:1001;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:92vw;padding:10px 16px;border-radius:20px;box-sizing:border-box;font:700 14px/1.7 var(--fb);background:#16382f;color:#ffedc2;border:1px solid #d8ad64;box-shadow:0 4px 16px #2515084d;pointer-events:none;overflow-wrap:anywhere}
+#mjCelebration{max-width:calc(100vw - 124px);padding:7px 10px;gap:5px;font-size:clamp(11px,3.15vw,14px);background:#16382f}
+#mjCelebration bdi{color:#ffcd6d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:40px;flex-shrink:1}
+#mjCelebration span{white-space:nowrap;flex:none}#mjCelebration .mjWho{flex:none}#mjCelebration.mjWrap{flex-wrap:wrap;justify-content:center;row-gap:0}#mjCelebration.mjWrap span:last-child{width:100%;text-align:center;white-space:normal}#mjCelebration.mjWrap bdi{max-width:66%}
+@media(prefers-reduced-motion:no-preference){#mjCelebration{animation:mjReveal .25s ease-out both}@keyframes mjReveal{from{opacity:0;transform:translate(-50%,-3px)}}}

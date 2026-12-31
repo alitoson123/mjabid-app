@@ -23,6 +23,22 @@
     const [amount, unit] = minutes < 60 ? [minutes, 'minute'] : minutes < 1440 ? [Math.floor(minutes / 60), 'hour'] : [Math.floor(minutes / 1440), 'day'];
     return 'آخر نشاط ' + new Intl.RelativeTimeFormat('ar', {numeric:'always'}).format(-amount, unit);
   }
+  function paintUnread(index) {
+   if (screen.classList.contains('hidden')) return;
+   for (const row of body.querySelectorAll('.frCard')) {
+    const uid = row.querySelector('[data-friend-profile]')?.dataset.friendProfile;
+    const unread = !!(uid && index?.owner && index.owner === FB.user?.uid && uiUnread(index, uid));
+    row.classList.toggle('frUnread', unread);
+    const identity = row.querySelector('[data-friend-profile]');
+    if (identity) {
+      const name = identity.querySelector('.fNm')?.textContent || 'اللاعب';
+      identity.setAttribute('aria-label', 'فتح ملف ' + name + (unread ? '، رسالة جديدة' : ''));
+    }
+    for (const button of row.querySelectorAll('[data-dm]')) {
+     button.setAttribute('aria-label', 'مراسلة ' + button.dataset.nm + (unread ? '، رسالة جديدة' : ''));
+    }
+   }
+  }
   function refresh() {
     clearTimeout(clock);
     if (owner !== FB.user?.uid) {
@@ -73,6 +89,7 @@
     for (const button of body.querySelectorAll('[data-cost-more]')) button.hidden = (button.dataset.costMore === 'requests') !== requests;
     tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.friendTab === selected)));
     document.getElementById('frRequestCount').textContent = FB_FREQS.length ? ' '+FB_FREQS.length.toLocaleString('en-US') : '';
+    paintUnread(UI_COST.chatIndex);
     empty.hidden = shown > 0;
     empty.textContent = shown ? '' : query ? 'لا توجد نتائج مطابقة في القائمة المحمّلة' : requests ? 'لا توجد طلبات صداقة' : selected === 'online' ? 'لا يوجد أصدقاء بحالة اتصال مؤكدة' : 'أضف صديقك باسم المستخدم لتجده هنا';
     if (!screen.classList.contains('hidden') && body.querySelector('[data-activity-at]')) clock = setTimeout(refresh, 30000);
@@ -99,5 +116,5 @@
   }, true);
   body.addEventListener('click', event => { const menu = event.target.closest('details'); if (menu && event.target.closest('button')) menu.open = false; });
   screen.addEventListener('keydown', event => { if (event.key === 'Escape') for (const menu of body.querySelectorAll('details[open]')) {menu.open=false;menu.querySelector('summary').focus();} });
-  window.MajabeedQuickFriends = {refresh};
+  window.MajabeedQuickFriends = {refresh, paintUnread};
 })();

@@ -1357,6 +1357,8 @@
   async function api(path, body) {
     const service = route(), endpoint = service?.paths[path];
     if (!endpoint) throw Error("\u0645\u062A\u062C\u0631 Apple \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632");
+    const versioned = service === routes.PRODUCTION && (path === "/readiness" || path === "/commerce");
+    const query = versioned && typeof APP_VERSION === "string" ? "?appVersion=" + encodeURIComponent(APP_VERSION) : "";
     const u = user();
     if (body) {
       if (!accountMatches(u?.uid)) throw Error("\u0633\u062C\u0651\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u0628\u062D\u0633\u0627\u0628 \u0645\u062D\u0641\u0648\u0638 \u0623\u0648\u0644\u064B\u0627");
@@ -1378,7 +1380,7 @@
         if (controller.signal.aborted || route() !== service || body && !accountMatches(u.uid)) throw Error("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u062D\u0633\u0627\u0628 \u0648\u0627\u0644\u0645\u062A\u062C\u0631.");
       };
       check();
-      const r = await fetch("https://" + service.host + endpoint, {
+      const r = await fetch("https://" + service.host + endpoint + query, {
         method: body ? "POST" : "GET",
         headers,
         redirect: "error",
@@ -1418,11 +1420,15 @@
     const expected = Object.values(PRODUCTS).filter((x) => x.kind === "gold");
     if (!Array.isArray(d.packages) || d.packages.length !== expected.length || expected.some((x) => !d.packages.some((p) => p.key === x.tierKey && p.baseGold === x.baseGold && p.gold === x.baseGold))) throw Error("\u0628\u0627\u0642\u0627\u062A \u0627\u0644\u0630\u0647\u0628 \u063A\u064A\u0631 \u0645\u062A\u0637\u0627\u0628\u0642\u0629. \u0627\u0644\u0634\u0631\u0627\u0621 \u0645\u062A\u0648\u0642\u0641.");
   }
-  async function availability() {
+  async function readiness() {
     if (!native() || !KEYS[platform()]) throw Error("\u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632 \u0628\u0639\u062F.");
     const d = await api("/readiness");
     if (!native() || d.environment !== window.MajabeedStoreEnvironment || typeof d.enabled !== "boolean" || d.stores?.ios !== d.enabled || d.stores?.android !== false) throw Error("\u0627\u0644\u0645\u062A\u062C\u0631 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627.");
-    return d.enabled;
+    const canRestore = route() === routes.PRODUCTION ? d.canRestore === true : d.enabled;
+    return { enabled: d.enabled && canRestore, canRestore };
+  }
+  async function availability() {
+    return (await readiness()).enabled;
   }
   async function ready() {
     if (!await availability()) throw Error("\u0627\u0644\u0645\u062A\u062C\u0631 \u0642\u064A\u062F \u0627\u0644\u062A\u062C\u0647\u064A\u0632. \u062D\u0627\u0648\u0644 \u0644\u0627\u062D\u0642\u064B\u0627.");
@@ -1660,7 +1666,7 @@
     const ctx = shell();
     state("\u0645\u062C\u0627\u0628\u064A\u062F \u0628\u0644\u0633", "\u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u062D\u0627\u0644\u0629 \u0639\u0636\u0648\u064A\u062A\u0643\u2026", "wait");
     try {
-      const [enabled, active] = await Promise.all([availability(), window.VipClient.refresh(true)]);
+      const [{ enabled, canRestore }, active] = await Promise.all([readiness(), window.VipClient.refresh(true)]);
       if (!live(ctx)) return;
       if (!active || active.ready === false || typeof active.active !== "boolean") throw Error("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u0639\u0636\u0648\u064A\u0629. \u062D\u0627\u0648\u0644 \u0645\u0646 \u062C\u062F\u064A\u062F.");
       if (protectedMembership(active)) {
@@ -1687,7 +1693,7 @@
         period.textContent = info.title + (selected ? " \xB7 \u0627\u0644\u062D\u0627\u0644\u064A\u0629" : "");
         b.replaceChildren(period, price);
       }
-      if (enabled) action("\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A", () => restore(ctx), true);
+      if (canRestore) action("\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A", () => restore(ctx), true);
       foot(!enabled ? "\u0627\u0644\u0634\u0631\u0627\u0621 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627." : active.active ? "\u062A\u064F\u062F\u0627\u0631 \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643\u0627\u062A \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A Apple." : "\u0631\u0627\u062C\u0639 \u0627\u0644\u0633\u0639\u0631 \u0642\u0628\u0644 \u0627\u0644\u062F\u0641\u0639. \u064A\u062A\u062C\u062F\u062F \u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627 \u062D\u062A\u0649 \u062A\u0644\u063A\u064A\u0647 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A Apple.");
       legal();
     } catch (e) {
@@ -1818,8 +1824,9 @@
     if (!live(ctx)) return;
     state("\u0646\u0633\u062A\u0639\u064A\u062F \u0627\u0634\u062A\u0631\u0627\u0643\u0643", "\u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u062D\u0627\u0644\u0629 \u0628\u0644\u0633 \u0644\u062F\u0649 Apple\u2026", "wait");
     try {
-      await ready();
+      const { canRestore } = await readiness();
       if (!live(ctx)) return;
+      if (!canRestore) throw Error("\u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u062D\u0627\u0644\u064A\u064B\u0627. \u062D\u0627\u0648\u0644 \u0644\u0627\u062D\u0642\u064B\u0627.");
       const status = await client().restore();
       if (!live(ctx)) return;
       const current = await window.VipClient.refresh(true);
@@ -1851,7 +1858,21 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) resume();
   });
-  window.NativeShop = { renderGold, openGold, openVip, resume, close, readMembership, accountMatches, statusTtl };
+  async function launchOptions(uid) {
+    if (platform() !== "ios" || !accountMatches(uid) || dialog || !await availability() || !accountMatches(uid)) return null;
+    const status = await readMembership(uid);
+    if (!accountMatches(uid) || status?.active !== false || !status.ready || status.gracePeriod || !Number.isSafeInteger(status.serverTime)) return null;
+    const items = await client().list("vip");
+    if (!accountMatches(uid) || dialog) return null;
+    const plans = ["monthly", "quarterly", "yearly"].map((plan) => items.find((p) => PRODUCTS[p.identifier]?.kind === "vip" && PRODUCTS[p.identifier].plan === plan));
+    if (!plans.every(hasPrice)) return null;
+    const base = plans[0];
+    return { at: status.serverTime, rows: plans.map((p, i) => {
+      const months = [1, 3, 12][i], saving = i > 0 && base.currencyCode && p.currencyCode === base.currencyCode && Number.isFinite(base.price) && base.price > 0 && Number.isFinite(p.price) && p.price > 0 ? Math.floor(100 * (1 - p.price / (base.price * months)) + 1e-8) : 0;
+      return { months, price: displayPrice(p), saving: saving > 0 && saving < 100 ? saving : 0 };
+    }) };
+  }
+  window.NativeShop = { launchOptions, renderGold, openGold, openVip, resume, close, readMembership, accountMatches, statusTtl };
 })();
 /*! Bundled license information:
 

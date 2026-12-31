@@ -77,14 +77,14 @@
  }
 
  function markup(){
-  const heading='<div class="ptHeading"><div><span class="ptEyebrow">مجابيد</span><h3>البطولات</h3></div><span class="ptHeadingMark" aria-hidden="true">✦</span></div>';
+  const heading='<div class="ptHeading"><div><span class="ptEyebrow">مجابيد</span><h3>البطولات</h3></div></div>';
   if(T.state==='loading')return heading+'<div class="ptState ptLoading" role="status"><span class="ptLoadingMark" aria-hidden="true"></span><strong>جارٍ تحميل البطولات…</strong><p>نراجع سجل هذا اللاعب</p></div>';
   if(T.state==='signin')return heading+'<div class="ptState" role="status"><strong>سجّل الدخول لعرض البطولات</strong></div>';
   if(T.state==='missing')return heading+'<div class="ptState" role="status"><strong>سجل البطولات غير متاح لهذا اللاعب</strong></div>';
   if(T.state==='error')return heading+'<div class="ptState ptError" role="status"><strong>تعذّر تحميل البطولات الآن</strong><p>أعد المحاولة للتحقق من السجل.</p><button type="button" data-trophies-retry>إعادة المحاولة</button></div>';
   const d=T.data,earned=d.trophies.filter(t=>t.count>0);
   const cards=['cup','weekly','monthly'].map(group=>trophyShelf(earned,group)).join('');
-   const empty='<div class="ptState ptEmpty"><span aria-hidden="true">✧</span><strong>لا توجد بطولات مسجلة بعد</strong><p>'+(T.context.other?'تظهر هنا البطولات التي حققها اللاعب.':'أولى بطولاتك تنتظرك. تظهر هنا كؤوسك ومراكزك في الصدارة.')+'</p></div>';
+  const empty='<div class="ptEmpty" role="status"><svg viewBox="0 0 80 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M24 8h32l-2 14c-1 10-7 16-14 16s-13-6-14-16zM24 13h-9c0 11 6 16 14 17m27-17h9c0 11-6 16-14 17M40 38v10m-9 5h18m-14-4h10M5 26q3 19 18 24m52-24Q72 45 57 50" /><path d="M40 16l5 6-5 6-5-6z" fill="currentColor" stroke="none"/></svg><div><strong><bdi dir="ltr">0</bdi> بطولات</strong>'+(T.context.other?'':'<p>كل بطولة تبدأ بصكّة</p>')+'</div></div>';
   const legacy=d.legacy?'<aside class="ptLegacy"><span class="ptLegacyMark" aria-hidden="true">✦</span><div><small>إنجاز سابق</small><strong>'+esc(d.legacy.name)+'</strong><p>في الصدارة الأسبوعية'+(d.legacy.date?' · '+esc(date(d.legacy.date)):'')+'</p></div></aside>':'';
   const coverage=['weekly','monthly'].filter(group=>earned.some(t=>t.group===group)).map(group=>'<span>'+(group==='weekly'?'سجل الأسبوعية':'سجل الشهرية')+(d.coverage[group]?' منذ '+esc(d.coverage[group]):' بحسب السجلات المحفوظة')+'</span>').join('');
   return heading+(earned.length?cards:empty)+legacy+(coverage?'<p class="ptCoverage">'+coverage+'</p>':'');

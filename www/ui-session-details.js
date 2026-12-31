@@ -16,7 +16,7 @@
  function detailsHTML(info){
   if(!info)return '';
   const rows=[['عدد الورق',num(info.dealerCards)],['الجواكر',info.jokerCount===null?'غير متاح':num(info.jokerCount)],['اللاعبون',num(info.players)],['النتيجة',info.hideScore?'مخفية حتى النهاية':'ظاهرة'],['شات الجلسة',info.chatEnabled?'مفتوح':'مغلق']];
-  if(info.basras!==null)rows.splice(3,0,['البواصر',num(info.basras)]);
+  if(info.basras!==null)rows.splice(3,0,['الرزم',num(info.basras)]);
   const mode={fixed:'الرص المعتمد',custom:'رص مخصص',random:'خلط عشوائي'}[info.mode]||'غير متاح لهذه الجلسة';
   const pattern=info.mode==='random'?'<p class="uiSessionPatternNote">الأوراق مخلوطة؛ لا يوجد ترتيب ثابت للرتب.</p>':info.ranks?'<ol class="uiSessionRankPattern" aria-label="ترتيب الرص من البداية">'+info.ranks.map((rank,index)=>'<li'+(rank>=10?' class="isPicture"':'')+' aria-label="الموضع '+num(index+1)+': '+(rank>=10?'صورة':num(rank))+'">'+(rank>=10?'صورة':num(rank))+'</li>').join('')+'</ol><p class="uiSessionPatternNote">الصورة: عشرة، ولد، بنت، شايب أو آكة. الجواكر موزعة تلقائيًا بين أوراق الرزمة.</p>':'<p class="uiSessionPatternNote">تفاصيل الرص غير متاحة لهذه الجلسة القديمة.</p>';
   return '<dl class="uiSessionDetailGrid">'+rows.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl><section class="uiSessionOrder"><h3>طريقة الرص <span>'+esc(mode)+'</span></h3>'+pattern+'</section><p class="uiSessionDetailsLive">اللعبة مستمرة؛ أغلق النافذة للعودة إلى ورقك.</p>';

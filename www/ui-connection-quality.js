@@ -128,7 +128,7 @@
   for(const child of Array.from(host.children)){inerted.push({node:child,had:child.hasAttribute('inert')});child.setAttribute('inert','');}
   host.appendChild(node);
   prompt={node,panel:card,leaveButton,deadline,onExpire:options.onExpire,expired:false,pending:false,counter:node.querySelector('[data-return-counter]'),message:node.querySelector('.uiReturnMessage'),returnButton:node.querySelector('.uiReturnAccept')};
-  prompt.returnButton.onclick=()=>{if(!prompt||promptSeq!==sequence||prompt.pending||prompt.expired)return;if(clock()>=prompt.deadline){tickReturn();return;}setReturnPending(true);try{options.onReturn?.();}catch(_){setReturnPending(false,'تعذّر الاتصال؛ حاول مجددًا خلال المهلة.');}};
+  prompt.returnButton.onclick=()=>{if(!prompt||promptSeq!==sequence||prompt.pending||prompt.expired)return;if(clock()>=prompt.deadline){tickReturn();return;}setReturnPending(true);try{options.onReturn?.();}catch(_){setReturnPending(false,'تعذّر الاتصال. حاول مجددًا.');}};
   let confirmAfter=null;
   leaveButton.onclick=()=>{
    if(!prompt||promptSeq!==sequence||prompt.expired)return;

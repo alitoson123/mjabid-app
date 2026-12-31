@@ -28,10 +28,67 @@ test('four-seat roster includes seated people who have not joined voice',async()
  const f=fixture({request:(a)=>a==='status'?{ok:true,enabled:true,available:true,sessionId:'session-one',participants:people.map(p=>({...p,uid:null,joined:false})),canManage:true}:undefined});await f.ready();assert.equal(f.c.snapshot().participants.length,4);assert.ok(f.c.snapshot().participants.every(p=>p.uid===null));assert.equal(await f.c.mute('p-B',true),false);
 });
 test('microphone denial preserves listening and playable session',async()=>{
- const f=fixture({native:(a,b)=>{if(a==='setMicrophone'&&b.enabled)throw Object.assign(Error('denied'),{code:'E_MIC_PERMISSION'});}});await f.joined();assert.equal(await f.c.microphone(true),false);assert.equal(f.c.snapshot().phase,'joined');assert.equal(f.c.snapshot().microphone,false);assert.match(f.c.snapshot().error,/إذن المايك/);assert.equal(f.log.filter(x=>x[0]==='leave').length,1); // initial context cleanup only
+ const f=fixture({native:(a,b)=>{if(a==='setMicrophone'&&b.enabled)throw Object.assign(Error('denied'),{code:'E_MIC_PERMISSION'});}});await f.joined();assert.equal(await f.c.microphone(true),false);assert.equal(f.c.snapshot().phase,'joined');assert.equal(f.c.snapshot().microphone,false);assert.match(f.c.snapshot().error,/إذن المايك/);assert.equal(f.log.filter(x=>x[0]==='leave').length,0); // No blanket cleanup on initial context
 });
 test('microphone is enabled only by explicit action and toggles independently of playback',async()=>{
  const f=fixture();await f.joined();await f.c.microphone(true);assert.equal(f.c.snapshot().microphone,true);await f.c.playback(false);assert.equal(f.c.snapshot().microphone,true);assert.equal(f.c.snapshot().playback,false);await f.c.microphone(false);assert.equal(f.c.snapshot().microphone,false);
+});
+test('background signals coalesce and every native leave belongs to the previous session',async()=>{
+ const f=fixture(),first=await f.joined();
+ await Promise.all([f.c.suspend(),f.c.suspend(),f.c.suspend()]);
+ for(const action of ['cancel','leave'])assert.deepEqual(f.log.filter(x=>x[0]===action).map(x=>x[1].sessionId),[first.sessionId]);
+ assert.equal(f.requests.filter(x=>x.action==='leave').length,1);
+ await f.c.destroy();
+ assert.equal(f.log.filter(x=>x[0]==='leave').length,1);
+});
+test('an unanswered permission query cannot block rejoining or enable an old microphone',async()=>{
+ const query=deferred(),f=fixture({native:method=>method==='getMicrophonePermission'?query.promise:undefined});
+ await f.joined();const mic=f.c.microphone(true);await tick();
+ await f.c.suspend();f.c.resumeLifecycle();await tick();
+ assert.equal(await mic,false);assert.equal(await f.c.join(),true);
+ query.resolve({granted:true});await tick();
+ assert.equal(f.c.snapshot().microphone,false);assert.equal(f.log.filter(x=>x[0]==='setMicrophone').length,0);
+});
+test('permission lookup has a deadline but the system permission dialog does not',async()=>{
+ const query=deferred(),prompt=deferred(),f=fixture({native:(method,b)=>method==='getMicrophonePermission'?query.promise:method==='setMicrophone'&&b.enabled?prompt.promise:undefined});
+ await f.joined();const first=f.c.microphone(true);await tick();
+ const timeout=[...f.timers.values()].find(x=>x.delay===4000);
+ assert.ok(timeout);timeout.fn();assert.equal(await first,false);assert.equal(f.c.snapshot().pending,false);
+ query.resolve({granted:false});const second=f.c.microphone(true);await tick();
+ assert.equal([...f.timers.values()].some(x=>x.delay===4000),false);assert.equal(f.c.deferLifecycle('pause'),true);
+ prompt.resolve({});assert.equal(await second,true);await f.c.destroy();
+});
+test('retry the voice listener once and never join or publish when both registrations fail',async()=>{
+ const f=fixture();let tries=0;f.bridge.addListener=async()=>{tries++;throw Error('listener unavailable')};
+ await f.ready();assert.equal(await f.c.join(),false);assert.equal(tries,2);
+ assert.equal(await f.c.microphone(true),false);assert.ok(f.c.snapshot().error);
+ assert.equal(f.requests.some(r=>r.action==='join'),false);
+ assert.equal(f.log.some(x=>x[0]==='setMicrophone'),false);
+ let removed=0;f.bridge.addListener=async(_,event)=>{f.bridge.event=event;return {remove:()=>{removed++}}};
+ assert.equal(await f.c.join(),true);await f.c.destroy();assert.equal(removed,1);
+});
+test('late successful listener registration is reused without a duplicate',async()=>{
+ const f=fixture(),gate=deferred();let tries=0;
+ f.bridge.addListener=async()=>{tries++;return gate.promise};
+ await f.ready();const joining=f.c.join();await tick();
+ const timeout=[...f.timers.values()].find(x=>x.delay===4000);timeout.fn();assert.equal(await joining,false);
+ const retry=f.c.join();await tick();gate.resolve({remove(){}});assert.equal(await retry,true);
+ assert.equal(tries,1);await f.c.destroy();
+});
+test('visibility loss before the listener returns cannot leave a pending join',async()=>{
+ let hidden=false;const f=fixture({controller:{isHidden:()=>hidden}}),gate=deferred();
+ f.bridge.addListener=async()=>gate.promise;
+ await f.ready();const first=f.c.join();await tick();
+ hidden=true;gate.resolve({remove(){}});assert.equal(await first,false);
+ assert.equal(f.c.snapshot().pending,false);assert.equal(f.c.snapshot().phase,'idle');
+ assert.equal(f.requests.filter(r=>r.action==='join').length,0);
+ hidden=false;f.c.resumeLifecycle();assert.equal(await f.c.join(),true);await f.c.destroy();
+});
+test('an off event supersedes the pending success callback in the same room',async()=>{
+ const reply=deferred(),f=fixture({native:(method,b)=>method==='setMicrophone'&&b.enabled?reply.promise:undefined});
+ const lease=await f.joined(),mic=f.c.microphone(true);await tick();
+ f.bridge.event({type:'microphone',enabled:false,sessionId:lease.sessionId});
+ reply.resolve({enabled:true});assert.equal(await mic,false);assert.equal(f.c.snapshot().microphone,false);
 });
 test('leave while token request is pending never reaches native join',async()=>{
  const d=deferred(),f=fixture({request:a=>a==='join'?d.promise:undefined});await f.ready();const joining=f.c.join();await tick();await f.c.leave();d.resolve({...f.status(),appId:'a'.repeat(32),channel:'old',uid:1,token:'007-old',expiresAt:280000});assert.equal(await joining,false);await tick();assert.equal(f.log.some(x=>x[0]==='join'),false);assert.equal(f.requests.filter(r=>r.action==='leave').length,1);assert.equal(f.c.snapshot().phase,'idle');

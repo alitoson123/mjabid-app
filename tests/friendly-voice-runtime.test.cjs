@@ -24,7 +24,7 @@ function browser({config,installed=true,response,getToken,loadConfig=true,review
   const action=new URL(url).pathname.split('/').at(-1),data=['join','renew'].includes(action)?{...status,appId:'a'.repeat(32),channel:'voice-room',uid:1,token:'007-fixture',expiresAt:Date.now()+180000}:status;
   return {ok:true,status:200,json:async()=>data};
  }};
- sandbox.location={protocol:'capacitor:',hostname:review?'majabeed-review-344.localhost':'localhost'};
+ sandbox.location={protocol:'capacitor:',hostname:'localhost'};
  root.__mjStoreKit=review?'SANDBOX':'PRODUCTION';
  vm.createContext(sandbox);vm.runInContext(environmentSource,sandbox);
  if(loadConfig)vm.runInContext(configSource,sandbox);vm.runInContext(source,sandbox);
@@ -38,12 +38,27 @@ test('missing runtime config creates no voice controller, UI or requests',async(
 test('public release config probes only the explicitly approved origin and still starts muted',async()=>{
  const b=browser();b.sync();await flush();assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG.enabled,true);assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG.allowLocalhost,false);assert.equal(b.requests.length,1);assert.equal(b.requests[0].url,'https://waggif-baloot.samisalimhdmaol.workers.dev/voice/status');assert.equal(b.shown(),true);assert.equal(b.controller().snapshot().microphone,false);assert.equal(b.calls.some(x=>x[0]==='join'),false);
 });
-test('iOS review builds probe only their isolated voice service and start muted',async()=>{
+test('iOS sandbox billing uses the main voice service and starts muted',async()=>{
  const b=browser({review:true});b.sync();await flush();
- assert.equal(b.root.MajabeedStoreEnvironment,'SANDBOX');
- assert.deepEqual(b.requests.map(r=>r.url),['https://majabeed-sandbox.samisalimhdmaol.workers.dev/voice/status']);
+ assert.equal(b.root.__mjStoreKit,'SANDBOX');
+ assert.equal(b.root.MajabeedStoreEnvironment,'FLIGHT');
+ assert.equal(b.root.MajabeedGameEnvironment.sandbox,false);
+ assert.deepEqual(b.requests.map(r=>r.url),['https://waggif-baloot.samisalimhdmaol.workers.dev/voice/status']);
  assert.equal(b.controller().snapshot().microphone,false);
  assert.equal(b.calls.some(x=>x[0]==='join'),false);
+});
+test('both iOS game sessions target the live server but only sandbox StoreKit gets test ads',async()=>{
+ const ads=fs.readFileSync(path.join(__dirname,'../www/ui-session-ads-v380.js'),'utf8');
+ for(const review of [true,false]){
+  const b=browser({review}),seen=[];
+  vm.runInContext(ads,b.sandbox);
+  const plugin={addListener:async()=>({remove(){}}),prepareRewardVideoAd:async opts=>seen.push({...opts}),prepareInterstitial:async opts=>seen.push({...opts})};
+  for(const kind of ['MajabeedRewarded','MajabeedInterstitial']){
+   const ad=b.root[kind].create({getPlugin:()=>plugin,isNative:()=>true,adId:kind});
+   assert.equal(await ad.preload(),true);
+   assert.deepEqual(seen.pop(),review?{adId:kind,isTesting:true}:{adId:kind});
+  }
+ }
 });
 test('public release config remains invisible against the old server even though probing is enabled',async()=>{
  const b=browser({response:async()=>({ok:false,status:404,json:async()=>({ok:false})})});b.sync();await flush();assert.equal(b.root.MJ_FRIENDLY_VOICE_CONFIG.enabled,true);assert.equal(b.shown(),false);assert.equal(b.calls.some(x=>x[0]==='join'),false);

@@ -6,13 +6,14 @@ const {JSDOM,VirtualConsole}=require(require.resolve('jsdom',{paths:[root]}));
 const overlay=path.resolve(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(fs.existsSync(path.join(overlay,file))?overlay:root,file),'utf8');
 async function suite(environment){
-const live=environment==='PRODUCTION',screens=[];
-const readiness=live?'/ios-store/v1/readiness':'/native/readiness';
-const membership=live?'/ios-store/v1/vip-status':'/vip-status';
+const live=environment!=='SANDBOX',flight=environment==='FLIGHT',screens=[];
+const prefix=flight?'/ios-store/v1/flight/':'/ios-store/v1/';
+const readiness=live?prefix+'readiness':'/native/readiness';
+const membership=live?prefix+'vip-status':'/vip-status';
 const html=read('www/index.html'),errors=[],calls=[],attempts=[];
 const vc=new VirtualConsole();
 vc.on('jsdomError',e=>errors.push(e.message));
-const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://offline.invalid/',pretendToBeVisual:true,virtualConsole:vc});
+const dom=new JSDOM(html,{runScripts:'outside-only',url:flight?'capacitor://localhost/':'https://offline.invalid/',pretendToBeVisual:true,virtualConsole:vc});
 const w=dom.window,q=s=>w.document.querySelector(s),all=s=>[...w.document.querySelectorAll(s)];
 const step=async()=>{await new Promise(r=>setImmediate(r));};
 const now=Date.parse('2032-01-30T22:30:00Z'),expiry=Date.parse('2032-02-28T22:30:00Z');
@@ -22,7 +23,7 @@ w.Date.now=()=>now;
 const blocked=msg=>{attempts.push(msg);throw Error(msg);};
 const callsTo=path=>calls.filter(c=>c===path).length;
 Object.assign(w,{
- MajabeedStoreEnvironment:environment,APP_VERSION:'3.4.5',
+ MajabeedStoreEnvironment:environment,__mjStoreKit:flight?'SANDBOX':environment,APP_VERSION:'3.4.5',
  FB:{user,auth:{currentUser:user,app:{options:{projectId:live?'jops-e508d':'majabeed-sandbox'}}}},
  GAME_SRV:live?'waggif-baloot.samisalimhdmaol.workers.dev':'majabeed-sandbox.samisalimhdmaol.workers.dev',
  SHOW_STORE:true,ST:{n:()=>12345},toH:String,Capacitor:{getPlatform:()=>'ios'},toast2:t=>errors.push(t),
@@ -41,7 +42,7 @@ Object.assign(w,{
     data={ok:true,serverTime:now,...(target&&target!==user.uid?{active:status.active}:own)};
     if(changeWhileReading){changeWhileReading=false;w.FB.user=w.FB.auth.currentUser=null;w.VipClient.reset();}
   }else return blocked('unexpected route '+route);
-  return {ok:true,json:async()=>data};
+  return {ok:true,json:async()=>flight?{environment,...data}:data};
  }
 });
 const strip=name=>read('native/'+name+'.js').replace(/^import .*;$/gm,'').replace(/^export /gm,'').replace(/appl_[A-Za-z0-9]+/g,'appl_test');
@@ -141,8 +142,8 @@ async function run(){
 try{await run();return screens;}finally{w.close();}
 }
 (async()=>{
- const live=await suite('PRODUCTION'),sandbox=await suite('SANDBOX');
+ const live=await suite('PRODUCTION'),sandbox=await suite('SANDBOX'),flight=await suite('FLIGHT');
  assert.equal(live.length,6);
- assert.ok(live.every((v,i)=>v===sandbox[i]),'Visible plans must use identical markup');
- console.log('PASS identical production and sandbox markup for 6 duration and profile screens');
+ assert.ok(live.every((v,i)=>v===sandbox[i]&&v===flight[i]),'Visible plans must use identical markup');
+ console.log('PASS identical production, flight and sandbox markup for 6 duration and profile screens');
 })().catch(e=>{console.error(e);process.exitCode=1;});

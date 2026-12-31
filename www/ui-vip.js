@@ -86,7 +86,7 @@ window.VipClient=(()=>{
   if(userId!==user.uid){reset();userId=user.uid;}
   try{await window.NativeShop.openVip();}catch{toast2('تعذّر عرض الاشتراكات الآن. أعد المحاولة.');}
  }
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(window.MajabeedStoreEnvironment==='SANDBOX').catch(()=>{});});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(['SANDBOX','FLIGHT'].includes(window.MajabeedStoreEnvironment)).catch(()=>{});});
  const homeBtn=el('hSubscriptionBtn');if(homeBtn)homeBtn.onclick=open;
  return {refresh,reset,active,checkActive,profile,open,showPlans,summary,now};
 })();

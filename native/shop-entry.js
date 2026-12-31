@@ -53,6 +53,11 @@ const routes={
   pending:'mjabid-ios-production-pending-',ttl:45000,
   paths:{'/readiness':'/ios-store/v1/readiness','/commerce':'/ios-store/v1/commerce',
    '/purchase-status':'/ios-store/v1/purchase-status','/vip-status':'/ios-store/v1/vip-status'}},
+ FLIGHT:{host:'waggif-baloot.samisalimhdmaol.workers.dev',project:'jops-e508d',
+  pending:'mjabid-ios-flight-pending-',ttl:3000,
+  paths:{'/readiness':'/ios-store/v1/flight/readiness','/commerce':'/ios-store/v1/flight/commerce',
+   '/purchase-status':'/ios-store/v1/flight/purchase-status','/vip-status':'/ios-store/v1/flight/vip-status',
+   '/identity':'/ios-store/v1/flight/identity'}},
  SANDBOX:{host:'majabeed-sandbox.samisalimhdmaol.workers.dev',project:'majabeed-sandbox',
   pending:'mjabid-ios-sandbox-pending-',ttl:3000,
   paths:{'/readiness':'/native/readiness','/commerce':'/commerce',
@@ -62,7 +67,10 @@ const platform=()=>window.Capacitor?.getPlatform?.();
 let bound=null;
 function route(){
  const name=window.MajabeedStoreEnvironment;
- if(name!=='PRODUCTION'&&name!=='SANDBOX')return null;
+ if(name!=='PRODUCTION'&&name!=='SANDBOX'&&name!=='FLIGHT')return null;
+ if(name==='FLIGHT'&&(window.__mjStoreKit!=='SANDBOX'||window.location.protocol!=='capacitor:'||
+    window.location.hostname!=='localhost'||window.location.port))return null;
+ if(name==='PRODUCTION'&&window.__mjStoreKit==='SANDBOX')return null;
  const selected=routes[name];
  if((bound&&bound!==selected)||platform()!=='ios'||typeof GAME_SRV==='undefined'||GAME_SRV!==selected.host||
     typeof FB==='undefined'||FB?.auth?.app?.options?.projectId!==selected.project)return null;
@@ -80,7 +88,7 @@ async function api(path,body){
  const service=route(),endpoint=service?.paths[path];
  if(!endpoint)throw Error('متجر Apple غير متاح على هذا الجهاز');
  // The release selects the production catalog. It never authenticates a customer or a receipt.
- const versioned=service===routes.PRODUCTION&&(path==='/readiness'||path==='/commerce');
+ const versioned=service!==routes.SANDBOX&&(path==='/readiness'||path==='/commerce');
  const query=versioned&&typeof APP_VERSION==='string'?'?appVersion='+encodeURIComponent(APP_VERSION):'';
  const u=user();
  if(body){
@@ -105,8 +113,8 @@ async function api(path,body){
   const r=await fetch('https://'+service.host+endpoint+query,{method:body?'POST':'GET',headers,redirect:'error',cache:'no-store',
    body:body?JSON.stringify(body):undefined,signal:controller.signal});
   const d=await r.json();check();
-  if(!r.ok||r.redirected||d?.ok!==true||(d.environment!=null&&d.environment!==window.MajabeedStoreEnvironment)||
-     (d.sandbox!=null&&d.sandbox!==(service===routes.SANDBOX)))throw Error('تعذّر الاتصال بخدمة المشتريات. حاول لاحقًا.');
+  if(!r.ok||r.redirected||d?.ok!==true||((service===routes.FLIGHT||d.environment!=null)&&d.environment!==window.MajabeedStoreEnvironment)||
+     (d.sandbox!=null&&d.sandbox!==(service!==routes.PRODUCTION)))throw Error('تعذّر الاتصال بخدمة المشتريات. حاول لاحقًا.');
   if(path==='/commerce')validateAppleTiers(d);
   if(path==='/vip-status')validateMembership(d,!!body.uid&&body.uid!==u.uid,service);
   return d;
@@ -117,7 +125,7 @@ function validateMembership(d,other,service){
  if(typeof d.active!=='boolean'||!Number.isSafeInteger(d.serverTime)||d.serverTime<=0)fail();
  // Another player's public status has no private plan or expiration.
  if(other)return;
- const production=service===routes.PRODUCTION;
+ const production=service!==routes.SANDBOX;
  if(d.ready!==true||(production?typeof d.iosStoreV1!=='boolean':d.iosStoreV1!==undefined))fail();
  if(!d.active)return;
  const end=d.accessUntil??d.expiresAt;
@@ -140,7 +148,7 @@ async function readiness(){
  const d=await api('/readiness');
  if(!native()||d.environment!==window.MajabeedStoreEnvironment||typeof d.enabled!=='boolean'||d.stores?.ios!==d.enabled||d.stores?.android!==false)throw Error('المتجر غير متاح حاليًا.');
  // Production can keep restoring settled subscriptions during a pause in new sales.
- const canRestore=route()===routes.PRODUCTION?d.canRestore===true:d.enabled;
+ const canRestore=route()!==routes.SANDBOX?d.canRestore===true:d.enabled;
  return {enabled:d.enabled&&canRestore,canRestore};
 }
 async function availability(){
@@ -261,16 +269,17 @@ async function openGold(key){
   const pkg=catalog.packages.find(x=>x.key===key);
   const id=Object.keys(PRODUCTS).find(id=>PRODUCTS[id].tierKey===key),p=products.find(x=>x.identifier===id);
   if(!pkg||!hasPrice(p))throw Error('الباقة غير متاحة في متجر جهازك.');
-  state(number(pkg.gold)+' ذهب','استخدم ذهبك في الجلسات والجواكر والخلفيات.','gold',tierIndex(pkg.gold));
-  detail('نوع الشراء','دفعة واحدة');detail('الإجمالي',displayPrice(p));
+  const flight=route()===routes.FLIGHT;
+  state(number(pkg.gold)+' ذهب',flight?'عملية اختبار بلا خصم مالي. يتغيّر الرصيد الحقيقي لحساب الاختبار المعتمد فقط.':'استخدم ذهبك في الجلسات والجواكر والخلفيات.','gold',tierIndex(pkg.gold));
+  detail('نوع الشراء','دفعة واحدة');detail(flight?'السعر المعروض':'الإجمالي',displayPrice(p));
   action('شراء · '+displayPrice(p),()=>buy(p,ctx));action('رجوع',close,true);
-  foot('تُضاف كمية الباقة بعد التأكيد.');
+  if(!flight)foot('تُضاف كمية الباقة بعد التأكيد.');
  }catch(e){if(live(ctx))unavailable(e);}
 }
 function protectedMembership(data){
  const service=route();
  if(!service)return true;
- const verified=service===routes.PRODUCTION?data.iosStoreV1===true:data.iosStoreV1===undefined&&applePlan(data.plan);
+ const verified=service!==routes.SANDBOX?data.iosStoreV1===true:data.iosStoreV1===undefined&&applePlan(data.plan);
  return data.active&&(data.store!=='app_store'||!verified||data.gracePeriod===true);
 }
 function showPlan(p,info,ctx,active,enabled){
@@ -278,7 +287,7 @@ function showPlan(p,info,ctx,active,enabled){
  const changing=!!active.active;
  const now=window.VipClient.now();
  const estimate=window.PlusPeriod.preview(info.plan,active,now);
- const eligible=route()===routes.PRODUCTION?!!estimate:
+ const eligible=route()!==routes.SANDBOX?!!estimate:
   !changing||(!protectedMembership(active)&&active.plan!==info.plan&&(active.accessUntil??active.expiresAt)>now);
  state(info.title+' من بلس',changing?'تستمر باقتك الحالية حتى يحين التجديد.':'مزايا عضويتك في بلس','plus');
  const note=document.createElement('p');note.className='mjPreview';
@@ -329,6 +338,10 @@ async function showResult(results,ctx){
  if(match&&['refund_review','subscription_cancelled'].includes(match.status)){
   state('راجع حالة العملية','العملية مسجّلة للمراجعة أو الإلغاء. ما تحتاج تدفع مرة ثانية.');action('إغلاق',close);return true;
  }
+ if(ctx.kind==='gold'&&ctx.tx&&match?.status==='test_confirmed'&&match.productId===ctx.productId&&route()===routes.FLIGHT){
+  state('نجحت عملية الاختبار','تأكّد الإيصال التجريبي. لم يتغيّر رصيدك الحقيقي.');
+  action('إغلاق',close);return true;
+ }
  if(ctx.kind==='gold'&&ctx.tx&&match?.status==='completed'&&match.kind==='gold'&&Number.isSafeInteger(match.gold)&&match.gold>0){
   state('وصل ذهبك!','أُضيف إلى حسابك','received',tierIndex(match.gold));
   const amount=document.createElement('bdi');amount.className='mjAmount';amount.textContent='+'+number(match.gold);
@@ -356,7 +369,7 @@ async function confirm(ctx,initial=[]){
  ctx.checking=true;
  try{
   if(!ctx.tx&&ctx.kind==='gold'){
-   state('طلبك قيد التحقق','ننتظر إيصال Apple. بعد الموافقة يُضاف الذهب تلقائيًا. تقدر تحدّث الرصيد بدون إعادة الدفع.');
+   state('طلبك قيد التحقق',route()===routes.FLIGHT?'ننتظر إيصال الاختبار من Apple. لا تحتاج إلى إعادة العملية.':'ننتظر إيصال Apple. بعد الموافقة يُضاف الذهب تلقائيًا. تقدر تحدّث الرصيد بدون إعادة الدفع.');
    action('تحديث الرصيد',async()=>{
     if(!live(ctx))return;
     state('نراجع رصيدك','نتحقق من آخر رصيد محفوظ…','wait');
@@ -373,7 +386,7 @@ async function confirm(ctx,initial=[]){
   state('نتحقق من عملية الشراء','تقدر تغلق النافذة. لا تعِد الدفع لنفس العملية.','wait');
   for(let i=0;i<6&&live(ctx);i++){
    try{
-    const results=i===0&&initial.length?initial:ctx.tx&&!ctx.recorded?await client().resume(ctx.tx):[];
+    const results=i===0&&initial.length?initial:ctx.tx&&!ctx.recorded?await client().resume(ctx.tx,ctx.productId):[];
     if(results.some(r=>r.transactionId===ctx.tx&&r.status==='subscription_recorded'))ctx.recorded=true;
     if(await showResult(results,ctx))return;
    }catch(_){/* Verification can be retried without buying again. */}
@@ -388,7 +401,7 @@ async function confirm(ctx,initial=[]){
 async function buy(p,ctx,prior){
  if(!live(ctx)||ctx.submitted||client().isBusy())return;
  ctx.submitted=true;
- const product=PRODUCTS[p.identifier];ctx.kind=product.kind;ctx.plan=product.plan;
+ const product=PRODUCTS[p.identifier];ctx.kind=product.kind;ctx.plan=product.plan;ctx.productId=p.identifier;
  state('جارٍ فتح الدفع','راجع التفاصيل في نافذة Apple…','wait');
  try{
   if(ctx.kind==='vip'){
@@ -436,7 +449,7 @@ async function resume(){
  const uid=user()?.uid,service=route();
  try{
   const enabled=await availability();
-  if(service===route()&&accountMatches(uid)&&(enabled||service===routes.PRODUCTION))await client().resume();
+  if(service===route()&&accountMatches(uid)&&(enabled||service!==routes.SANDBOX))await client().resume();
  }catch(_){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});

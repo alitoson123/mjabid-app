@@ -130,7 +130,8 @@
             if (flight && !flight.presenting) flight.finish(false, 'load-failed');
           });
           if (record.failed) return false;
-          const prepare = plugin[rewarded ? 'prepareRewardVideoAd' : 'prepareInterstitial'](window.MajabeedGameEnvironment?.sandbox ? {adId,isTesting:true} : {adId});
+          const testAd = root.__mjStoreKit === 'SANDBOX';
+          const prepare = plugin[rewarded ? 'prepareRewardVideoAd' : 'prepareInterstitial'](testAd ? {adId,isTesting:true} : {adId});
           await Promise.race([prepare, failedLoad]);
           if (record.failed) return false;
           readyAt = Date.now(); failures = 0; retryAt = 0;

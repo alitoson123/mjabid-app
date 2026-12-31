@@ -1123,6 +1123,9 @@
     let configured = false, identity = null, inFlight = false, queue = Promise.resolve();
     if (!["ios", "android"].includes(platform2)) throw Error("native platform required");
     const store = platform2 === "ios" ? "APP_STORE" : "PLAY_STORE";
+    if (!["mjabid-ios-production-pending-", "mjabid-ios-sandbox-pending-", "mjabid-ios-flight-pending-"].includes(pendingPrefix)) throw Error("\u0645\u062A\u062C\u0631 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D");
+    const flight = pendingPrefix === "mjabid-ios-flight-pending-";
+    const customers = /* @__PURE__ */ new Map(), owners = /* @__PURE__ */ new Map();
     const user2 = () => {
       const u = getUser();
       if (!u?.uid || u.isAnonymous) throw Error("\u0633\u062C\u0651\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u0628\u062D\u0633\u0627\u0628 \u0645\u062D\u0641\u0648\u0638 \u0642\u0628\u0644 \u0627\u0644\u0634\u0631\u0627\u0621");
@@ -1140,13 +1143,26 @@
     }
     async function identify(uid) {
       guard(uid);
+      if (configured && identity === uid) return;
+      let appUserID = uid;
+      if (flight) {
+        const result = await api2("/identity", {});
+        guard(uid);
+        const id = result?.customer;
+        if (result?.ok !== true || result.environment !== "FLIGHT" || typeof id !== "string" || !/^tf345_[0-9a-f]{64}$/.test(id) || id === uid || customers.has(uid) && customers.get(uid) !== id || owners.has(id) && owners.get(id) !== uid)
+          throw Error("\u062A\u0639\u0630\u0651\u0631 \u062A\u0623\u0643\u064A\u062F \u0647\u0648\u064A\u0629 \u0627\u0644\u0645\u062A\u062C\u0631. \u0623\u0639\u062F \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629.");
+        customers.set(uid, id);
+        owners.set(id, uid);
+        appUserID = id;
+      }
       if (!configured) {
         if (typeof publicApiKey !== "string" || !(platform2 === "ios" ? publicApiKey.startsWith("appl_") : publicApiKey.startsWith("goog_"))) throw Error("\u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A \u0644\u0645 \u062A\u064F\u062C\u0647\u0632 \u0628\u0639\u062F");
-        await Purchases.configure({ apiKey: publicApiKey, appUserID: uid });
+        await Purchases.configure({ apiKey: publicApiKey, appUserID });
         configured = true;
         identity = uid;
-      } else if (identity !== uid) {
-        await Purchases.logIn({ appUserID: uid });
+      } else {
+        if (flight) identity = null;
+        await Purchases.logIn({ appUserID });
         identity = uid;
       }
       guard(uid);
@@ -1162,7 +1178,6 @@
         return result.products.filter((p) => ids.includes(p.identifier));
       });
     }
-    if (!["mjabid-ios-production-pending-", "mjabid-ios-sandbox-pending-"].includes(pendingPrefix)) throw Error("\u0645\u062A\u062C\u0631 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D");
     const pendingKey = (uid) => pendingPrefix + uid;
     function pending(uid) {
       try {
@@ -1178,11 +1193,13 @@
         localStorage.setItem(pendingKey(uid), JSON.stringify(all));
       }
     }
-    async function verify(uid, transactionId) {
+    async function verify(uid, transactionId, expectedProduct) {
       guard(uid);
       const result = await api2("/purchase-status", { store, transactionId });
       guard(uid);
-      if (["completed", "subscription_recorded", "refund_review", "subscription_cancelled"].includes(result.status)) {
+      const testReceipt = result.status === "test_confirmed";
+      if (testReceipt && (!flight || result.environment !== "FLIGHT" || result.kind !== "gold" || result.gold !== 0 || typeof result.productId !== "string" || !Object.prototype.hasOwnProperty.call(products, result.productId) || products[result.productId].kind !== "gold" || expectedProduct && result.productId !== expectedProduct)) throw Error("\u062A\u0639\u0630\u0651\u0631 \u0645\u0637\u0627\u0628\u0642\u0629 \u0627\u0644\u0625\u064A\u0635\u0627\u0644 \u0645\u0639 \u0627\u0644\u0637\u0644\u0628.");
+      if (testReceipt || ["completed", "subscription_recorded", "refund_review", "subscription_cancelled"].includes(result.status)) {
         localStorage.setItem(pendingKey(uid), JSON.stringify(pending(uid).filter((id) => id !== transactionId)));
         if (["completed", "subscription_recorded"].includes(result.status)) {
           try {
@@ -1224,7 +1241,7 @@
           onTransaction?.(transactionId);
           remember(uid, transactionId);
           guard(uid);
-          return await verify(uid, transactionId);
+          return await verify(uid, transactionId, found.identifier);
         });
       } catch (e) {
         if (e?.userCancelled === true || String(e?.code) === "1") return { status: "cancelled" };
@@ -1233,13 +1250,13 @@
         inFlight = false;
       }
     }
-    async function resume2(onlyTransaction) {
+    async function resume2(onlyTransaction, expectedProduct) {
       const uid = user2().uid;
       return serial(async () => {
         await identify(uid);
         guard(uid);
         const results = [];
-        for (const id of onlyTransaction ? [onlyTransaction] : pending(uid)) results.push(await verify(uid, id));
+        for (const id of onlyTransaction ? [onlyTransaction] : pending(uid)) results.push(await verify(uid, id, expectedProduct));
         return results;
       });
     }
@@ -1317,6 +1334,19 @@
         "/vip-status": "/ios-store/v1/vip-status"
       }
     },
+    FLIGHT: {
+      host: "waggif-baloot.samisalimhdmaol.workers.dev",
+      project: "jops-e508d",
+      pending: "mjabid-ios-flight-pending-",
+      ttl: 3e3,
+      paths: {
+        "/readiness": "/ios-store/v1/flight/readiness",
+        "/commerce": "/ios-store/v1/flight/commerce",
+        "/purchase-status": "/ios-store/v1/flight/purchase-status",
+        "/vip-status": "/ios-store/v1/flight/vip-status",
+        "/identity": "/ios-store/v1/flight/identity"
+      }
+    },
     SANDBOX: {
       host: "majabeed-sandbox.samisalimhdmaol.workers.dev",
       project: "majabeed-sandbox",
@@ -1334,7 +1364,9 @@
   var bound = null;
   function route() {
     const name = window.MajabeedStoreEnvironment;
-    if (name !== "PRODUCTION" && name !== "SANDBOX") return null;
+    if (name !== "PRODUCTION" && name !== "SANDBOX" && name !== "FLIGHT") return null;
+    if (name === "FLIGHT" && (window.__mjStoreKit !== "SANDBOX" || window.location.protocol !== "capacitor:" || window.location.hostname !== "localhost" || window.location.port)) return null;
+    if (name === "PRODUCTION" && window.__mjStoreKit === "SANDBOX") return null;
     const selected = routes[name];
     if (bound && bound !== selected || platform() !== "ios" || typeof GAME_SRV === "undefined" || GAME_SRV !== selected.host || typeof FB === "undefined" || FB?.auth?.app?.options?.projectId !== selected.project) return null;
     bound = selected;
@@ -1357,7 +1389,7 @@
   async function api(path, body) {
     const service = route(), endpoint = service?.paths[path];
     if (!endpoint) throw Error("\u0645\u062A\u062C\u0631 Apple \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632");
-    const versioned = service === routes.PRODUCTION && (path === "/readiness" || path === "/commerce");
+    const versioned = service !== routes.SANDBOX && (path === "/readiness" || path === "/commerce");
     const query = versioned && typeof APP_VERSION === "string" ? "?appVersion=" + encodeURIComponent(APP_VERSION) : "";
     const u = user();
     if (body) {
@@ -1390,7 +1422,7 @@
       });
       const d = await r.json();
       check();
-      if (!r.ok || r.redirected || d?.ok !== true || d.environment != null && d.environment !== window.MajabeedStoreEnvironment || d.sandbox != null && d.sandbox !== (service === routes.SANDBOX)) throw Error("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0628\u062E\u062F\u0645\u0629 \u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A. \u062D\u0627\u0648\u0644 \u0644\u0627\u062D\u0642\u064B\u0627.");
+      if (!r.ok || r.redirected || d?.ok !== true || (service === routes.FLIGHT || d.environment != null) && d.environment !== window.MajabeedStoreEnvironment || d.sandbox != null && d.sandbox !== (service !== routes.PRODUCTION)) throw Error("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0628\u062E\u062F\u0645\u0629 \u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A. \u062D\u0627\u0648\u0644 \u0644\u0627\u062D\u0642\u064B\u0627.");
       if (path === "/commerce") validateAppleTiers(d);
       if (path === "/vip-status") validateMembership(d, !!body.uid && body.uid !== u.uid, service);
       return d;
@@ -1404,7 +1436,7 @@
     };
     if (typeof d.active !== "boolean" || !Number.isSafeInteger(d.serverTime) || d.serverTime <= 0) fail();
     if (other) return;
-    const production = service === routes.PRODUCTION;
+    const production = service !== routes.SANDBOX;
     if (d.ready !== true || (production ? typeof d.iosStoreV1 !== "boolean" : d.iosStoreV1 !== void 0)) fail();
     if (!d.active) return;
     const end = d.accessUntil ?? d.expiresAt;
@@ -1424,7 +1456,7 @@
     if (!native() || !KEYS[platform()]) throw Error("\u0627\u0644\u0645\u0634\u062A\u0631\u064A\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632 \u0628\u0639\u062F.");
     const d = await api("/readiness");
     if (!native() || d.environment !== window.MajabeedStoreEnvironment || typeof d.enabled !== "boolean" || d.stores?.ios !== d.enabled || d.stores?.android !== false) throw Error("\u0627\u0644\u0645\u062A\u062C\u0631 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u062D\u0627\u0644\u064A\u064B\u0627.");
-    const canRestore = route() === routes.PRODUCTION ? d.canRestore === true : d.enabled;
+    const canRestore = route() !== routes.SANDBOX ? d.canRestore === true : d.enabled;
     return { enabled: d.enabled && canRestore, canRestore };
   }
   async function availability() {
@@ -1626,12 +1658,13 @@
       const pkg = catalog.packages.find((x) => x.key === key);
       const id = Object.keys(PRODUCTS).find((id2) => PRODUCTS[id2].tierKey === key), p = products.find((x) => x.identifier === id);
       if (!pkg || !hasPrice(p)) throw Error("\u0627\u0644\u0628\u0627\u0642\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0641\u064A \u0645\u062A\u062C\u0631 \u062C\u0647\u0627\u0632\u0643.");
-      state(number(pkg.gold) + " \u0630\u0647\u0628", "\u0627\u0633\u062A\u062E\u062F\u0645 \u0630\u0647\u0628\u0643 \u0641\u064A \u0627\u0644\u062C\u0644\u0633\u0627\u062A \u0648\u0627\u0644\u062C\u0648\u0627\u0643\u0631 \u0648\u0627\u0644\u062E\u0644\u0641\u064A\u0627\u062A.", "gold", tierIndex(pkg.gold));
+      const flight = route() === routes.FLIGHT;
+      state(number(pkg.gold) + " \u0630\u0647\u0628", flight ? "\u0639\u0645\u0644\u064A\u0629 \u0627\u062E\u062A\u0628\u0627\u0631 \u0628\u0644\u0627 \u062E\u0635\u0645 \u0645\u0627\u0644\u064A. \u064A\u062A\u063A\u064A\u0651\u0631 \u0627\u0644\u0631\u0635\u064A\u062F \u0627\u0644\u062D\u0642\u064A\u0642\u064A \u0644\u062D\u0633\u0627\u0628 \u0627\u0644\u0627\u062E\u062A\u0628\u0627\u0631 \u0627\u0644\u0645\u0639\u062A\u0645\u062F \u0641\u0642\u0637." : "\u0627\u0633\u062A\u062E\u062F\u0645 \u0630\u0647\u0628\u0643 \u0641\u064A \u0627\u0644\u062C\u0644\u0633\u0627\u062A \u0648\u0627\u0644\u062C\u0648\u0627\u0643\u0631 \u0648\u0627\u0644\u062E\u0644\u0641\u064A\u0627\u062A.", "gold", tierIndex(pkg.gold));
       detail("\u0646\u0648\u0639 \u0627\u0644\u0634\u0631\u0627\u0621", "\u062F\u0641\u0639\u0629 \u0648\u0627\u062D\u062F\u0629");
-      detail("\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A", displayPrice(p));
+      detail(flight ? "\u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0645\u0639\u0631\u0648\u0636" : "\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A", displayPrice(p));
       action("\u0634\u0631\u0627\u0621 \xB7 " + displayPrice(p), () => buy(p, ctx));
       action("\u0631\u062C\u0648\u0639", close, true);
-      foot("\u062A\u064F\u0636\u0627\u0641 \u0643\u0645\u064A\u0629 \u0627\u0644\u0628\u0627\u0642\u0629 \u0628\u0639\u062F \u0627\u0644\u062A\u0623\u0643\u064A\u062F.");
+      if (!flight) foot("\u062A\u064F\u0636\u0627\u0641 \u0643\u0645\u064A\u0629 \u0627\u0644\u0628\u0627\u0642\u0629 \u0628\u0639\u062F \u0627\u0644\u062A\u0623\u0643\u064A\u062F.");
     } catch (e) {
       if (live(ctx)) unavailable(e);
     }
@@ -1639,7 +1672,7 @@
   function protectedMembership(data) {
     const service = route();
     if (!service) return true;
-    const verified = service === routes.PRODUCTION ? data.iosStoreV1 === true : data.iosStoreV1 === void 0 && applePlan(data.plan);
+    const verified = service !== routes.SANDBOX ? data.iosStoreV1 === true : data.iosStoreV1 === void 0 && applePlan(data.plan);
     return data.active && (data.store !== "app_store" || !verified || data.gracePeriod === true);
   }
   function showPlan(p, info, ctx, active, enabled) {
@@ -1647,7 +1680,7 @@
     const changing = !!active.active;
     const now = window.VipClient.now();
     const estimate = window.PlusPeriod.preview(info.plan, active, now);
-    const eligible = route() === routes.PRODUCTION ? !!estimate : !changing || !protectedMembership(active) && active.plan !== info.plan && (active.accessUntil ?? active.expiresAt) > now;
+    const eligible = route() !== routes.SANDBOX ? !!estimate : !changing || !protectedMembership(active) && active.plan !== info.plan && (active.accessUntil ?? active.expiresAt) > now;
     state(info.title + " \u0645\u0646 \u0628\u0644\u0633", changing ? "\u062A\u0633\u062A\u0645\u0631 \u0628\u0627\u0642\u062A\u0643 \u0627\u0644\u062D\u0627\u0644\u064A\u0629 \u062D\u062A\u0649 \u064A\u062D\u064A\u0646 \u0627\u0644\u062A\u062C\u062F\u064A\u062F." : "\u0645\u0632\u0627\u064A\u0627 \u0639\u0636\u0648\u064A\u062A\u0643 \u0641\u064A \u0628\u0644\u0633", "plus");
     const note = document.createElement("p");
     note.className = "mjPreview";
@@ -1708,6 +1741,11 @@
       action("\u0625\u063A\u0644\u0627\u0642", close);
       return true;
     }
+    if (ctx.kind === "gold" && ctx.tx && match?.status === "test_confirmed" && match.productId === ctx.productId && route() === routes.FLIGHT) {
+      state("\u0646\u062C\u062D\u062A \u0639\u0645\u0644\u064A\u0629 \u0627\u0644\u0627\u062E\u062A\u0628\u0627\u0631", "\u062A\u0623\u0643\u0651\u062F \u0627\u0644\u0625\u064A\u0635\u0627\u0644 \u0627\u0644\u062A\u062C\u0631\u064A\u0628\u064A. \u0644\u0645 \u064A\u062A\u063A\u064A\u0651\u0631 \u0631\u0635\u064A\u062F\u0643 \u0627\u0644\u062D\u0642\u064A\u0642\u064A.");
+      action("\u0625\u063A\u0644\u0627\u0642", close);
+      return true;
+    }
     if (ctx.kind === "gold" && ctx.tx && match?.status === "completed" && match.kind === "gold" && Number.isSafeInteger(match.gold) && match.gold > 0) {
       state("\u0648\u0635\u0644 \u0630\u0647\u0628\u0643!", "\u0623\u064F\u0636\u064A\u0641 \u0625\u0644\u0649 \u062D\u0633\u0627\u0628\u0643", "received", tierIndex(match.gold));
       const amount = document.createElement("bdi");
@@ -1743,7 +1781,7 @@
     ctx.checking = true;
     try {
       if (!ctx.tx && ctx.kind === "gold") {
-        state("\u0637\u0644\u0628\u0643 \u0642\u064A\u062F \u0627\u0644\u062A\u062D\u0642\u0642", "\u0646\u0646\u062A\u0638\u0631 \u0625\u064A\u0635\u0627\u0644 Apple. \u0628\u0639\u062F \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629 \u064A\u064F\u0636\u0627\u0641 \u0627\u0644\u0630\u0647\u0628 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627. \u062A\u0642\u062F\u0631 \u062A\u062D\u062F\u0651\u062B \u0627\u0644\u0631\u0635\u064A\u062F \u0628\u062F\u0648\u0646 \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062F\u0641\u0639.");
+        state("\u0637\u0644\u0628\u0643 \u0642\u064A\u062F \u0627\u0644\u062A\u062D\u0642\u0642", route() === routes.FLIGHT ? "\u0646\u0646\u062A\u0638\u0631 \u0625\u064A\u0635\u0627\u0644 \u0627\u0644\u0627\u062E\u062A\u0628\u0627\u0631 \u0645\u0646 Apple. \u0644\u0627 \u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0639\u0645\u0644\u064A\u0629." : "\u0646\u0646\u062A\u0638\u0631 \u0625\u064A\u0635\u0627\u0644 Apple. \u0628\u0639\u062F \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629 \u064A\u064F\u0636\u0627\u0641 \u0627\u0644\u0630\u0647\u0628 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627. \u062A\u0642\u062F\u0631 \u062A\u062D\u062F\u0651\u062B \u0627\u0644\u0631\u0635\u064A\u062F \u0628\u062F\u0648\u0646 \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062F\u0641\u0639.");
         action("\u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0631\u0635\u064A\u062F", async () => {
           if (!live(ctx)) return;
           state("\u0646\u0631\u0627\u062C\u0639 \u0631\u0635\u064A\u062F\u0643", "\u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u0622\u062E\u0631 \u0631\u0635\u064A\u062F \u0645\u062D\u0641\u0648\u0638\u2026", "wait");
@@ -1765,7 +1803,7 @@
       state("\u0646\u062A\u062D\u0642\u0642 \u0645\u0646 \u0639\u0645\u0644\u064A\u0629 \u0627\u0644\u0634\u0631\u0627\u0621", "\u062A\u0642\u062F\u0631 \u062A\u063A\u0644\u0642 \u0627\u0644\u0646\u0627\u0641\u0630\u0629. \u0644\u0627 \u062A\u0639\u0650\u062F \u0627\u0644\u062F\u0641\u0639 \u0644\u0646\u0641\u0633 \u0627\u0644\u0639\u0645\u0644\u064A\u0629.", "wait");
       for (let i = 0; i < 6 && live(ctx); i++) {
         try {
-          const results = i === 0 && initial.length ? initial : ctx.tx && !ctx.recorded ? await client().resume(ctx.tx) : [];
+          const results = i === 0 && initial.length ? initial : ctx.tx && !ctx.recorded ? await client().resume(ctx.tx, ctx.productId) : [];
           if (results.some((r) => r.transactionId === ctx.tx && r.status === "subscription_recorded")) ctx.recorded = true;
           if (await showResult(results, ctx)) return;
         } catch (_) {
@@ -1787,6 +1825,7 @@
     const product = PRODUCTS[p.identifier];
     ctx.kind = product.kind;
     ctx.plan = product.plan;
+    ctx.productId = p.identifier;
     state("\u062C\u0627\u0631\u064D \u0641\u062A\u062D \u0627\u0644\u062F\u0641\u0639", "\u0631\u0627\u062C\u0639 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0641\u064A \u0646\u0627\u0641\u0630\u0629 Apple\u2026", "wait");
     try {
       if (ctx.kind === "vip") {
@@ -1851,7 +1890,7 @@
     const uid = user()?.uid, service = route();
     try {
       const enabled = await availability();
-      if (service === route() && accountMatches(uid) && (enabled || service === routes.PRODUCTION)) await client().resume();
+      if (service === route() && accountMatches(uid) && (enabled || service !== routes.SANDBOX)) await client().resume();
     } catch (_) {
     }
   }

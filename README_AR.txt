@@ -1,26 +1,19 @@
-مجابيد V376 — تعليمات مسؤول الآيفون — TestFlight فقط
+مجابيد للآيفون 3.4.5
 
-استخدم محتويات مجلد ios كاملاً كجذر مشروع بناء الآيفون، بما فيها config وscripts وwww وios وpackage-lock.json وcodemagic.yaml.
-لا تنسخ ملفات web فوق ios/www؛ إعدادات الآيفون الحالية خاصة بالتجربة.
-Firebase: majabeed-sandbox
-Worker: majabeed-sandbox.samisalimhdmaol.workers.dev
-Bundle ID: com.mjabid.play
+يعمل البناء نفسه في TestFlight وApp Store على خادم مجابيد الرئيسي وحساباته. يتعرّف التطبيق على بيئة الشراء من StoreKit. لا تُنقل ملفات اللاعبين أو أرصدة خادم الاختبار السابق. لا تستبدل ملفات الآيفون بنسخة أندرويد ولا تشغّل scripts/select-environment.cjs القديم.
 
-في Codemagic: شغل workflow يدوياً من جذر هذا المجلد.
-يحافظ على تكامل التوقيع الموجود mjabid app، ويرسل إلى TestFlight فقط.
-رقم البناء الآلي: 48 + BUILD_NUMBER. تأكد أنه أكبر من آخر بناء مرفوع في App Store Connect؛ عدّل قاعدة 48 عند الحاجة.
-لا تغيّر الحساب أو معرف الحزمة. لا تقدم البناء لمراجعة App Store.
+البناء من الفرع main
+• استخدم جذر المستودع وبيئة Node 22 ومسار Majabeed 3.4.5 - App Store Distribution في Codemagic.
+• شغّل البناء يدويًا بعد التأكد أن رقم 118 + BUILD_NUMBER أعلى من آخر بناء مرفوع للحزمة com.mjabid.play.
+• ينفذ المسار اختبارات المتجر ومزامنة Capacitor ثم يوقّع الملف ويرفعه إلى App Store Connect. يبقى اختيار المختبرين وتقديم المراجعة والإطلاق مراحل يدوية منفصلة.
 
-للبناء على Mac يدوياً، Node 22 ومن جذر المشروع:
-node scripts/select-environment.cjs sandbox
-npm ci
+للتحقق المحلي على Mac
+npm ci --no-audit --no-fund
+npm test
+node --test scripts/period.test.cjs
 npm run test:purchases
-node scripts/verify-purchases-build.cjs
+node scripts/test-store-ui.cjs
 npx cap sync ios
-node scripts/verify-purchases-build.cjs --copied
-npx cap open ios
-ثم اختر فريق التوقيع الحالي وارفع Build Number فوق آخر رقم، واعمل Archive ثم ارفع إلى App Store Connect/TestFlight.
+node scripts/check-live-store.cjs
 
-لم يتم إنشاء IPA موقعة في هذه الحزمة. لم يجر اختبار شراء فعلي بعد.
-تسجيل دخول التجربة: أنشئ حساب بريد وكلمة مرور جديداً داخل اللعبة، وليس حساب الإنتاج أو دخول Apple.
-اختبر الذهب وVIP والاستعادة وعدم تكرار الرصيد، ثم أرسل النتائج.
+راجع BUILD_SANDBOX_AR.txt قبل تجربة الشراء. عند اجتياز فحوص الجهاز، اختر رقم البناء المختبَر نفسه للتقديم بعد اعتماد سامي.

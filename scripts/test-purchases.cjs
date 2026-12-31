@@ -4,11 +4,15 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.resolve(__dirname,'..'),app=path.resolve(process.argv[2]||root);
 const {JSDOM}=require(require.resolve('jsdom',{paths:[app]}));
 async function suite(env){
-const live=env==='PRODUCTION',wrong=live?'SANDBOX':'PRODUCTION';
-const hosts={PRODUCTION:'waggif-baloot.samisalimhdmaol.workers.dev',SANDBOX:'majabeed-sandbox.samisalimhdmaol.workers.dev'};
-const projects={PRODUCTION:'jops-e508d',SANDBOX:'majabeed-sandbox'};
+const live=env!=='SANDBOX',flight=env==='FLIGHT',wrong=live?'SANDBOX':'PRODUCTION';
+const main='waggif-baloot.samisalimhdmaol.workers.dev';
+const hosts={PRODUCTION:main,FLIGHT:main,SANDBOX:'majabeed-sandbox.samisalimhdmaol.workers.dev'};
+const projects={PRODUCTION:'jops-e508d',FLIGHT:'jops-e508d',SANDBOX:'majabeed-sandbox'};
 const host=hosts[env],projectId=projects[env];
-const [readiness,catalog,purchase,membershipPath]=live?
+const identity='/ios-store/v1/flight/identity';
+const customer=uid=>flight?'tf345_'+(uid==='test-1'?'a':'b').repeat(64):uid;
+const [readiness,catalog,purchase,membershipPath]=flight?
+ ['/ios-store/v1/flight/readiness','/ios-store/v1/flight/commerce','/ios-store/v1/flight/purchase-status','/ios-store/v1/flight/vip-status']:live?
  ['/ios-store/v1/readiness','/ios-store/v1/commerce','/ios-store/v1/purchase-status','/ios-store/v1/vip-status']:
  ['/native/readiness','/commerce','/native/purchase-status','/vip-status'];
 const vipSource=fs.readFileSync(path.join(root,'www','ui-vip.js'),'utf8');
@@ -26,10 +30,17 @@ const plus=plans.map(p=>'com.mjabid.play.plus.'+p);
 const skus=[...gold,...plus],amounts=[...prices,17.99,34.99,99.99];
 const account=uid=>({uid,isAnonymous:false,getIdToken:async()=>'mock-'+uid});
 const routes=[readiness,catalog,purchase,membershipPath];
+if(flight)routes.push(identity);
 let count=0;
 function setup(){
  const dom=new JSDOM('<button id="home">Home</button><div id="goldPkgList"></div><span id="hSubscriptionStatus"></span>',{url:'https://localhost',runScripts:'outside-only'});
  const w=dom.window,doc=w.document,uid=account('test-1');
+ if(flight){
+  // jsdom restricts localStorage on custom schemes. Keep only this test's empty in-memory store.
+  Object.defineProperty(w,'localStorage',{value:w.localStorage});
+  dom.reconfigure({url:'capacitor://localhost/'});
+ }
+ w.__mjStoreKit=flight?'SANDBOX':env;
  const s={enabled:true,canRestore:true,environment:env,android:false,clock:0,store:'app_store',status:'awaiting_confirmation',active:false,
   calls:[],errors:[],queries:[],accounts:[],bought:[],wallet:0,restored:0,prices:{},catalog:quantities.map((n,i)=>({key:'tier'+(i+1),baseGold:n,gold:n,sar:prices[i],offer:null}))};
  function check(valid,message){if(!valid){s.errors.push(message);throw Error(message);}}
@@ -50,34 +61,49 @@ function setup(){
   check(origin==='https://'+host&&routes.includes(p),'Unexpected route '+p);
   check(opt.redirect==='error'&&opt.cache==='no-store','No redirect or cache allowed');
   s.calls.push(p);
-  const post=[purchase,membershipPath].includes(p);
+  const post=[purchase,membershipPath,identity].includes(p);
   check(opt.method===(post?'POST':'GET'),'Unexpected method '+p);
   const expected=live&&!post&&typeof w.APP_VERSION==='string'?'?appVersion='+encodeURIComponent(w.APP_VERSION):'';
   check(!hash&&search===expected,'Unexpected release query on '+p);
   const selected=!live||search==='?appVersion=3.4.5';
   const enabled=s.enabled&&selected;
-  if(post)check(opt.headers.authorization==='Bearer mock-'+w.FB.user.uid,'Account mismatch on '+p);
+  if(post){
+   check(opt.headers.authorization==='Bearer mock-'+w.FB.user.uid,'Account mismatch on '+p);
+   check(!opt.body.includes('tf345_'),'Billing identity leaked on '+p);
+  }
   let data;
+  if(p===identity){
+   check(opt.body==='{}','Unexpected identity parameters');
+   data={ok:true,customer:customer(w.FB.user.uid),...s.identityExtra};
+   if(s.switchAtIdentity)w.FB.user=w.FB.auth.currentUser=account('test-2');
+  }
   if(p===readiness)data={ok:true,enabled,environment:s.environment,stores:{ios:enabled,android:s.android},...(live&&selected?{canRestore:s.canRestore}:{})};
   if(p===catalog){check(enabled,'Catalog requested outside sales window');data={ok:true,packages:s.catalog};}
   if(p===membershipPath)data=JSON.parse(opt.body).uid?{ok:true,active:true,serverTime:now}:membership();
   if(p===purchase){
    const request=JSON.parse(opt.body);
-   check(request.store==='APP_STORE'&&request.transactionId==='receipt-test-1','Invalid receipt lookup');
+   check(request.store==='APP_STORE'&&request.transactionId==='receipt-test-1'&&Object.keys(request).length===2,'Invalid receipt lookup');
    if(s.lostConfirmation){s.lostConfirmation=false;throw Error('offline');}
    const i=skus.indexOf(s.bought.at(-1)),vip=i>=gold.length;
    data=s.status==='awaiting_confirmation'?{ok:true,status:s.status}:{ok:true,orderId:'order-test',status:s.status,kind:vip?'vip':'gold',gold:vip?0:quantities[i],...(s.status==='completed'?{wallet:{gold:quantities[i]+100}}:{})};
+   if(s.status==='test_confirmed')data={ok:true,environment:env,status:s.status,kind:'gold',gold:0,productId:skus[i],...s.testExtra};
   }
+  if(flight)data={environment:env,...data};
   if(p===purchase&&s.wrongReceiptEnvironment)data.environment=wrong;
   if(s.switchOnResponse===p)w.GAME_SRV='other.invalid';
   return {ok:true,redirected:s.redirect===p,json:async()=>data};
  };
  w.Purchases={
   configure:async({appUserID})=>{
+   check(appUserID===customer(w.FB.user.uid),'Incorrect SDK configure identity');
    s.accounts.push(appUserID);
    if(s.changeIdentityOnConfigure)w.FB.user=w.FB.auth.currentUser=account('test-2');
   },
-  logIn:async({appUserID})=>s.accounts.push(appUserID),
+  logIn:async({appUserID})=>{
+   check(appUserID===customer(w.FB.user.uid),'Incorrect SDK login identity');
+   s.accounts.push(appUserID);
+   if(s.loginFailed)throw Error('offline');
+  },
   getProducts:async({productIdentifiers,type})=>{
    const ids=Array.from(productIdentifiers);
    s.queries.push({ids,type});
@@ -220,10 +246,10 @@ async function test(name,fn){
   assert.deepEqual(t.s.bought,[]);assert.equal(t.s.wallet,0);
  });
  await test('unrelated pending receipts stay isolated',async t=>{
-  const old=receiptKey(wrong);
-  t.w.localStorage.setItem(old,'["other-order"]');
+  const foreign=Object.keys(hosts).filter(key=>key!==env).map(receiptKey);
+  for(const old of foreign)t.w.localStorage.setItem(old,'["other-order"]');
   await t.shop.resume();
-  assert.equal(t.w.localStorage.getItem(old),'["other-order"]');
+  for(const old of foreign)assert.equal(t.w.localStorage.getItem(old),'["other-order"]');
   assert.ok(!t.s.calls.includes(purchase));
   assert.deepEqual(t.s.bought,[]);
  });
@@ -233,7 +259,7 @@ async function test(name,fn){
   assert.deepEqual(items.map(b=>b.textContent),prices.map(x=>x.toFixed(2)+' SAR'));
   await t.shop.openVip();assert.deepEqual(t.s.queries,[{ids:gold,type:'NON_SUBSCRIPTION'},{ids:plus,type:'SUBSCRIPTION'}]);
   for(const value of amounts.slice(5))assert.ok(t.text().includes(value.toFixed(2)+' SAR'));
-  assert.deepEqual(t.s.accounts,['test-1']);assert.deepEqual(t.s.bought,[]);
+  assert.deepEqual(t.s.accounts,[customer('test-1')]);assert.deepEqual(t.s.bought,[]);
  });
  await test('uses SDK price and stops if it changes during confirmation',async t=>{
   t.s.prices[gold[0]]='€1.49';await t.openGold();assert.match(t.text(),/€1.49/);assert.doesNotMatch(t.text(),/4\.99/);
@@ -258,6 +284,46 @@ async function test(name,fn){
   assert.equal(t.sheet().querySelector('.mjAmount').textContent,'+'+quantities[i].toLocaleString('en-US'));
   await t.shop.resume();assert.equal(t.s.wallet,1);
  });
+ await test('only flight may finish a test receipt without changing the wallet',async t=>{
+  t.s.status='test_confirmed';await t.openGold();
+  if(flight){
+   assert.match(t.text(),/عملية اختبار بلا خصم مالي/);
+   assert.match(t.text(),/يتغيّر الرصيد الحقيقي لحساب الاختبار المعتمد فقط/);
+   assert.doesNotMatch(t.text(),/تُضاف كمية الباقة/);
+  }else assert.doesNotMatch(t.text(),/اختبار|تجريبي/);
+  await t.payGold();
+  assert.equal(t.s.wallet,0);assert.deepEqual(t.s.bought,[gold[0]]);assert.doesNotMatch(t.text(),/وصل ذهبك|أُضيف إلى حسابك/);
+  assert.equal(t.sheet().querySelector('.mjAmount'),null);
+  if(flight){
+   assert.equal(t.sheet().querySelector('h2').textContent,'نجحت عملية الاختبار');
+   assert.equal(t.sheet().querySelector('.nativeStatus').textContent,'تأكّد الإيصال التجريبي. لم يتغيّر رصيدك الحقيقي.');
+   assert.equal(t.w.localStorage.getItem(pendingKey),'[]');
+   assert.equal(t.sheet().querySelectorAll('.nativeActions button').length,1);
+   await t.press('إغلاق');assert.ok(!t.sheet());await t.shop.resume();
+   assert.equal(t.s.calls.filter(p=>p===purchase).length,1);
+  }else{
+   assert.doesNotMatch(t.text(),/اختبار|تجريبي|نجحت/);
+   assert.equal(t.w.localStorage.getItem(pendingKey),'["receipt-test-1"]');
+   t.s.testExtra={environment:'FLIGHT'};await t.shop.resume();
+   assert.equal(t.w.localStorage.getItem(pendingKey),'["receipt-test-1"]');
+  }
+  assert.deepEqual(t.s.bought,[gold[0]]);assert.equal(t.s.wallet,0);
+ });
+ if(flight){
+  await test('delayed test receipt clears only its order and never charges again',async t=>{
+   t.w.localStorage.setItem(pendingKey,'["unrelated"]');
+   await t.openGold(4);await t.payGold();t.s.status='test_confirmed';await t.press('تحقق مجددًا');
+   assert.match(t.text(),/نجحت عملية الاختبار/);assert.equal(t.w.localStorage.getItem(pendingKey),'["unrelated"]');
+   assert.deepEqual(t.s.bought,[gold[4]]);assert.equal(t.s.wallet,0);
+  });
+  for(const testExtra of [{kind:'vip'},{gold:1},{gold:'0'},{productId:undefined},{productId:plus[0]},{productId:gold[2]},{environment:'PRODUCTION'}]){
+   await test('malformed or unrelated test confirmation remains pending '+JSON.stringify(testExtra),async t=>{
+    Object.assign(t.s,{status:'test_confirmed',testExtra});await t.openGold();await t.payGold();
+    assert.doesNotMatch(t.text(),/نجحت|وصل ذهبك/);assert.equal(t.s.wallet,0);
+    assert.equal(t.w.localStorage.getItem(pendingKey),'["receipt-test-1"]');
+   });
+  }
+ }
  await test('cancelled sheet does not submit a receipt or grant currency',async t=>{
   t.s.cancel=true;await t.openGold();await t.payGold();
   assert.match(t.text(),/أُلغيت/);assert.equal(t.s.wallet,0);assert.ok(!t.s.calls.includes(purchase));
@@ -375,7 +441,7 @@ async function test(name,fn){
   assert.deepEqual(t.s.bought,[]);
  });
  for(const extra of [{expiresAt:now,accessUntil:now},{accessUntil:expiresAt+1},{expiresAt:null},
-  {serverTime:null},{environment:wrong},{sandbox:live},{iosStoreV1:live?undefined:true}])await test('rejects invalid membership '+JSON.stringify(extra),async t=>{
+  {serverTime:null},{environment:wrong},{sandbox:env==='PRODUCTION'},{iosStoreV1:live?undefined:true}])await test('rejects invalid membership '+JSON.stringify(extra),async t=>{
   Object.assign(t.s,{active:true,extra});
   await t.shop.openVip();assert.equal(t.w.VipClient.active(),false);
   assert.equal(t.sheet().querySelectorAll('.mjDuration').length,0);
@@ -476,9 +542,89 @@ async function test(name,fn){
   Object.assign(t.s,{changeIdentityOnConfigure:true,status:'completed'});
   t.w.localStorage.setItem(pendingKey,'["receipt-test-1"]');
   await t.shop.resume();
-  assert.deepEqual(t.s.accounts,['test-1']);assert.equal(t.s.wallet,0);
+  assert.deepEqual(t.s.accounts,[customer('test-1')]);assert.equal(t.s.wallet,0);
   assert.ok(!t.s.calls.includes(purchase));assert.match(t.w.localStorage.getItem(pendingKey),/receipt-test-1/);
  });
+ await test('subscription cache matches the selected billing environment',async t=>{
+  assert.equal(t.shop.statusTtl(),env==='PRODUCTION'?45000:3000);
+  await t.w.VipClient.refresh(true);
+  t.s.clock=2999;await t.w.VipClient.refresh();assert.equal(t.s.calls.filter(p=>p===membershipPath).length,1);
+  t.s.clock=3000;await t.w.VipClient.refresh();assert.equal(t.s.calls.filter(p=>p===membershipPath).length,env==='PRODUCTION'?1:2);
+ });
+ if(live)await test('same game host cannot be used to change billing or recover another store order',async t=>{
+  const foreign=flight?'PRODUCTION':'FLIGHT';
+  t.w.localStorage.setItem(receiptKey(foreign),'["not-this-store"]');
+  await t.openGold();assert.ok(t.button('شراء'));t.s.calls.length=0;
+  t.w.MajabeedStoreEnvironment=foreign;
+  t.w.__mjStoreKit=flight?'PRODUCTION':'SANDBOX';
+  await t.payGold();await t.shop.resume();
+  assert.deepEqual(t.s.bought,[]);assert.deepEqual(t.s.calls,[]);
+  assert.equal(t.w.localStorage.getItem(receiptKey(foreign)),'["not-this-store"]');
+ });
+ if(flight){
+  await test('flight uses only the authenticated billing identity in the SDK, with game UID receipt keys',async t=>{
+   await t.openGold();await t.payGold();
+   assert.equal(t.s.calls.filter(p=>p===identity).length,1);
+   assert.equal(t.w.localStorage.getItem(pendingKey),'["receipt-test-1"]');
+   assert.equal(t.w.localStorage.length,1);
+   assert.deepEqual(t.s.accounts,[customer('test-1')]);
+   t.w.FB.user=t.w.FB.auth.currentUser=account('test-2');
+   await t.shop.openVip();assert.ok(t.button('استعادة'));await t.press('استعادة');
+   assert.equal(t.s.restored,1);assert.equal(t.s.calls.filter(p=>p===identity).length,2);
+   t.w.FB.user=t.w.FB.auth.currentUser=account('test-1');
+   t.s.status='completed';await t.shop.resume();
+   assert.deepEqual(t.s.accounts,['test-1','test-2','test-1'].map(customer));
+   assert.equal(t.s.calls.filter(p=>p===identity).length,3);assert.equal(t.s.wallet,1);
+   assert.equal(t.w.localStorage.getItem(pendingKey),'[]');
+  });
+  await test('invalid flight identities never reach configure, restore or verification',async t=>{
+   for(const identityExtra of [{ok:false},{environment:'PRODUCTION'},{environment:undefined},{sandbox:false},
+    {customer:'test-1'},{customer:null},{customer:{}},{customer:'tf345_'+'A'.repeat(64)},
+    {customer:'tf345_'+'1'.repeat(63)},{customer:'tf345_'+'1'.repeat(65)},{customer:'tf345_'+'1'.repeat(64)+'\n'}]){
+    t.s.identityExtra=identityExtra;await t.openGold();
+    assert.equal(!!t.button('شراء'),false);assert.deepEqual(t.s.accounts,[]);assert.deepEqual(t.s.queries,[]);
+   }
+   t.w.localStorage.setItem(pendingKey,'["receipt-test-1"]');t.s.status='completed';await t.shop.resume();
+   assert.equal(t.w.localStorage.getItem(pendingKey),'["receipt-test-1"]');assert.ok(!t.s.calls.includes(purchase));
+   t.s.enabled=false;await t.shop.openVip();await t.press('استعادة');
+   assert.deepEqual(t.s.accounts,[]);assert.equal(t.s.restored,0);assert.equal(t.s.wallet,0);
+  });
+  await test('identity response cannot configure a signed-out or newly selected user',async t=>{
+   t.s.switchAtIdentity=true;await t.openGold();
+   assert.ok(t.s.calls.includes(identity));assert.deepEqual(t.s.accounts,[]);assert.deepEqual(t.s.queries,[]);
+  });
+  await test('identity redirects and host changes never start the SDK',async t=>{
+   t.s.redirect=identity;await t.openGold();t.s.redirect=null;
+   t.s.switchOnResponse=identity;await t.openGold();
+   assert.deepEqual(t.s.accounts,[]);assert.deepEqual(t.s.queries,[]);
+  });
+  await test('two game users cannot use one flight identity or change a known identity',async t=>{
+   await t.openGold();assert.ok(t.button('شراء'));
+   t.w.FB.user=t.w.FB.auth.currentUser=account('test-2');
+   t.s.identityExtra={customer:customer('test-1')};await t.openGold();assert.ok(!t.button('شراء'));
+   t.s.identityExtra={};await t.openGold();assert.ok(t.button('شراء'));
+   t.w.FB.user=t.w.FB.auth.currentUser=account('test-1');
+   t.s.identityExtra={customer:'tf345_'+'c'.repeat(64)};await t.openGold();assert.ok(!t.button('شراء'));
+   assert.deepEqual(t.s.accounts,['test-1','test-2'].map(customer));
+  });
+  await test('failed SDK login requires a verified login before returning to the previous user',async t=>{
+   await t.openGold();t.w.FB.user=t.w.FB.auth.currentUser=account('test-2');
+   t.s.loginFailed=true;await t.openGold();assert.ok(!t.button('شراء'));
+   t.w.FB.user=t.w.FB.auth.currentUser=account('test-1');
+   t.s.loginFailed=false;await t.openGold();assert.ok(t.button('شراء'));
+   assert.deepEqual(t.s.accounts,['test-1','test-2','test-1'].map(customer));
+  });
+  await test('flight rejects invalid web origins and mismatched native flags before requesting credentials',async t=>{
+   for(const url of ['capacitor://majabeed-review-344.localhost/','https://localhost/','capacitor://localhost:1234/']){
+    t.dom.reconfigure({url});await t.openGold();assert.ok(!t.button('شراء'));
+   }
+   t.dom.reconfigure({url:'capacitor://localhost/'});
+   for(const flag of ['PRODUCTION','FLIGHT','UNAVAILABLE',undefined]){
+    t.w.__mjStoreKit=flag;await t.openGold();assert.ok(!t.button('شراء'));
+   }
+   assert.deepEqual(t.s.calls,[]);assert.deepEqual(t.s.accounts,[]);
+  });
+ }
  console.log(env+' '+count+' isolated iOS purchase cases passed');
 }
-(async()=>{await suite('PRODUCTION');await suite('SANDBOX');})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{await suite('PRODUCTION');await suite('SANDBOX');await suite('FLIGHT');})().catch(e=>{console.error(e);process.exitCode=1;});

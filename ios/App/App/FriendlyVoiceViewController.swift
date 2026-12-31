@@ -8,7 +8,9 @@ final class FriendlyVoiceViewController: CAPBridgeViewController {
 
     override func instanceDescriptor() -> InstanceDescriptor {
         let descriptor = super.instanceDescriptor()
-        descriptor.urlHostname = commerceEnvironment.hostname
+        // TestFlight and App Store share the live game origin. Never open or
+        // migrate the previous isolated test account's WebView storage.
+        descriptor.urlHostname = "localhost"
         return descriptor
     }
 
@@ -74,10 +76,6 @@ private enum CommerceEnvironment: String {
     case production = "PRODUCTION"
     case sandbox = "SANDBOX"
     case unavailable = "UNAVAILABLE"
-
-    var hostname: String {
-        self == .sandbox ? "majabeed-review-344.localhost" : "localhost"
-    }
 
     static func receiptEnvironment() -> CommerceEnvironment {
         // Older operating systems may have only a receipt URL. Never interpret
